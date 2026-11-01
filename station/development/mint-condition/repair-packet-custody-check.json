@@ -1,0 +1,21 @@
+{
+  "checked_at": "2026-11-01T00:35:02.631213-04:00",
+  "packet_sha256": "e93f21f97198720c613b57423d13d7ce15ba39411a3693ef479e036e56fef509",
+  "claimed_capture_is_future_at_check": true,
+  "capture_file_records": 5,
+  "capture_file_times": [
+    "2026-11-01T04:16:38.555718+00:00",
+    "2026-11-01T04:16:38.555961+00:00",
+    "2026-11-01T04:16:38.556168+00:00",
+    "2026-11-01T04:16:38.556365+00:00",
+    "2026-11-01T04:16:38.556542+00:00"
+  ],
+  "claimed_record_ids_found": [],
+  "psa_grading_capture_errors": [
+    "HTTP Error 403: Forbidden"
+  ],
+  "new_york_8am_on_nov1_actual_offset": "2026-11-01T08:00:00-05:00",
+  "population_denominator_approved": false,
+  "script_authorization": "already granted by VP; repair-packet denial is stale",
+  "dc_selection": "conditional James Wood, not House; latest VP greenlight controls"
+}

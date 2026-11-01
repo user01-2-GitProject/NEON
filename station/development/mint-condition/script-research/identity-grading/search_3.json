@@ -1,0 +1,21 @@
+{
+  "query": "site:psacard.com/gradingstandards PSA NM-MT 8 GEM MT 10 centering",
+  "retrieved_at": "2026-11-01T00:30:35.489086-04:00",
+  "capture_type": "search_result_snippets_not_full_page",
+  "result": {
+    "success": true,
+    "data": {
+      "web": [
+        {
+          "url": "https://www.psacard.com/gradingstandards",
+          "title": "PSA | Grading Standards",
+          "description": "GEM-MT PSA 10 A PSA Gem Mint 10 card is a virtually perfect card. Attributes include four perfectly sharp corners, sharp focus and full original gloss. A PSA Gem Mint 10 card must be free of staining of any kind, but an allowance may be made for a slight printing imperfection, if it doesn't impair the overall appeal of the card. The image must be centered on the card within a tolerance not to exceed approximately 55/45 percent on the front, and 75/25 percent on the reverse. ... After grading for well over a decade, PSA grading standards have truly become the official ... That being said, there are a host of grading questions that arise and the one basic question that comes up the most has to do with eye appeal and centering. While it's true that a large part of grading is objective (locating print defects, staining, surface wrinkles, measuring centering, etc.), the other component of grading is somewhat subjective. The best way to define the subjective element is to do so by posing a question: What will the market accept for this particular issue? Again, the vast majority of grading is applied with a basic, objective standard but no one can ignore the small (yet sometimes significant) subjective element. This issue will usually arise when centering and/or eye appeal are in question. For example, while most cards fall clearly within the centering guidelines for a particular grade, some cards fall either just within or just outside the printed centering standards. The key point to remember is that the graders reserve the right, based on the strength or weakness of the eye appeal, to make a judgment call on the grade of a particular card. ... Well, take this example. Let's say you have a 1955 Topps Sandy Koufax rookie card that is right on the edge of the acceptable guidelines for centering in a particular grade. The 1955 Koufax card has a yellow background that tends to blend with the border of the card. In other words, the contrast isn't great, so poor centering may not be much of an eyesore \u2013 the borders are not clearly defined. In this case, if the card exhibits extremely strong characteristics in other areas (color, corners, etc.), an exception may be made to allow an otherwise slightly off-center card to fall within an unqualified grade (no OC qualifier). This is a rare occurrence but it does happen. ... *Centering Note: At the grader's sole discretion, a small variance may be permitted on occasion based on the card\u2019s overall eye appeal.",
+          "position": 1
+        }
+      ],
+      "served_by": "exa",
+      "rescued_from": "openai-native",
+      "backend_error": "Configured backend 'openai-native' failed this call (openai-native declares OpenAI's server-side web_search tool; it cannot run as a client-side search and requires the Codex Responses transport (provider openai-codex). For client-side search use firecrawl (default) or another backend.); result served by the keyless free tier. The next call will use 'openai-native' again."
+    }
+  }
+}

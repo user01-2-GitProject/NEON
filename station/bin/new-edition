@@ -1,0 +1,15 @@
+#!/usr/bin/env python3
+"""Scaffold an edition folder. Safe to run any number of times: never overwrites.
+Usage: new-edition <show> <today|tomorrow|YYYY-MM-DD> <daily|am|pm>
+       new-edition --special <YYYY-MM-DD> <slug>
+Shows: ddd, diamond-hands, mint-condition, pull-rates"""
+import sys
+from station_lib import ROOT, SHOWS, resolve_date, edition_dir, scaffold
+
+a = sys.argv[1:]
+if len(a) == 3 and a[0] == "--special":
+    date = resolve_date(a[1]); print(scaffold(ROOT / "specials" / f"{date}-{a[2]}", "TBD"))
+elif len(a) == 3 and a[0] in SHOWS and a[2] in ("daily", "am", "pm"):
+    print(scaffold(edition_dir(a[0], resolve_date(a[1]), a[2]), SHOWS[a[0]]))
+else:
+    sys.exit(__doc__)

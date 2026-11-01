@@ -1,0 +1,50 @@
+{
+  "jobs": [
+    {
+      "id": "b9cec26f0e99",
+      "name": "[bot:n-e-o-n-president] Weekly Meeting",
+      "prompt": "[bot-mode:routine:v2] You are running the scheduled routine \"Weekly Meeting\" for agent 'n-e-o-n-president'. Execute it AS that agent so the run lands in its own history: run this in the terminal and relay the output:\n\nhermes -p 'n-e-o-n-president' chat -c 'Routine: Weekly Meeting' -q '[Scheduled routine] Hold a company wide group chat where the president goes down the list and lets everyone make their statements, then a second pass through the list happens so people get a chance to respond and make suggestions on the previous notes. everyone at the network will have notes regarding their roles and the execution of the shows with suggestions on improvement. consolidate and group the notes and suggestions into a concice summary and then take your own notes and suggestion and put them in a brief report and add to them for me to add my own thoughts before handing it back to you for implemation'\n\nIf the command fails, report the error instead.",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "no_agent": false,
+      "monitor_script": null,
+      "monitor_url": null,
+      "monitor_state": null,
+      "context_from": [
+        "self"
+      ],
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 9 * * 1",
+        "display": "0 9 * * 1"
+      },
+      "schedule_display": "0 9 * * 1",
+      "repeat": {
+        "times": null,
+        "completed": 0
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-10-31T22:41:10.799873-04:00",
+      "next_run_at": "2026-11-02T09:00:00-04:00",
+      "last_run_at": null,
+      "last_status": null,
+      "last_error": null,
+      "last_delivery_error": null,
+      "last_delivery_unverified": null,
+      "last_failure": null,
+      "failure_streak": 0,
+      "deliver": "bot-chat",
+      "origin": null,
+      "enabled_toolsets": null,
+      "workdir": null
+    }
+  ],
+  "updated_at": "2026-10-31T22:41:10.803076-04:00"
+}

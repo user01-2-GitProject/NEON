@@ -1,0 +1,18 @@
+Verification performed during the November 1, 2026 afternoon EST writing routine.
+
+Primary-source ledger CLI output
+  FINRA source [1]: evidence attached (1 quote).
+  TCGplayer source [2]: evidence attached (1 quote).
+  playbook-script.txt --evidence: citations OK.
+  research-and-handoff.md --evidence: citations OK.
+
+Warnings retained
+  Playbook does not cite source [2]; intentional, as the TCGplayer correction belongs to portfolio notes.
+  Handoff verifier does not recognize its Source [1] claim-map label as an inline claim citation; FINRA is linked in the script's generated Sources block and the evidence file. Local production-document references are named paths, not web-ledger citations.
+  Automated prose citation coverage was low (8% script, 1% handoff). No coverage threshold was applied. These checks certify valid citation identities and attached evidence, not complete sentence-by-sentence factual review or release readiness.
+
+Measured count
+  wc -w playbook-script.txt: 613 words, whole file after generated Sources block, including metadata, speaker labels, citations and URL. This is not a spoken-only count or a runtime measurement.
+
+Status
+  Complete review module, not a full episode. No Sunday edition commissioned by a daily trigger. No audio or feed/publication changes. Producer requests staged in research-and-handoff.md; not transmitted or acknowledged. Earlier masters untouched.

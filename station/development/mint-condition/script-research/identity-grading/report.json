@@ -1,0 +1,375 @@
+{
+  "generated_at": "2026-11-01T00:33:36.247192-04:00",
+  "overall_status": "PARTIAL: issuer snippets support #181 and RC; requested issuer checklist/card-image verification and live full PSA rubric blocked",
+  "identity": {
+    "supported_at_snippet_level": {
+      "player": "James Wood",
+      "year": 2025,
+      "issuer": "Topps",
+      "series": "Series 1 Baseball",
+      "card_number": "181",
+      "designation": "RC",
+      "evidence": {
+        "source_url": "https://ripped.topps.com/best-topps-series-1-rookie-cards/",
+        "raw_capture": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/search_13.json",
+        "retrieved_at": "2026-11-01T00:31:50.457935-04:00",
+        "capture_type": "primary_source_search_snippet_NOT_full_page",
+        "json_pointer": "/result/data/web/0/description",
+        "offset_units": "zero-based Unicode code points in decoded JSON description; end exclusive",
+        "start": 3,
+        "end": 50,
+        "exact_excerpt": "2025 Topps Series 1 Baseball #181 James Wood RC",
+        "page_publication_or_revision_date": null,
+        "search_index_crawl_time": null
+      }
+    },
+    "checklist_supported_at_snippet_level": {
+      "section": "BASE SET",
+      "player": "James Wood",
+      "team": "Washington Nationals",
+      "designation": "Rookie",
+      "evidence": {
+        "source_url": "https://www.topps.com/media/pdf/MLB2501-2025ToppsSeries1BBChecklist.pdf",
+        "raw_capture": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/search_2.json",
+        "retrieved_at": "2026-11-01T00:30:34.092208-04:00",
+        "capture_type": "primary_source_search_snippet_NOT_full_page",
+        "json_pointer": "/result/data/web/0/description",
+        "offset_units": "zero-based Unicode code points in decoded JSON description; end exclusive",
+        "start": 5534,
+        "end": 5573,
+        "exact_excerpt": "James Wood Washington Nationals® Rookie",
+        "page_publication_or_revision_date": null,
+        "search_index_crawl_time": null
+      },
+      "number_present_in_retrieved_checklist_snippet": false
+    },
+    "strict_issuer_checklist_or_card_image_gate_passed": false,
+    "final_verified_base_card_number": null,
+    "physical_RC_logo_visually_verified": false,
+    "base_vs_variation_image_verified": false,
+    "gaps": [
+      "Official Topps editorial snippet explicitly identifies #181 RC, but is not an inspected checklist or card image.",
+      "Issuer checklist snippet lists James Wood as Rookie in BASE SET; its captured text does not connect a number to that row.",
+      "Checklist PDF request returned HTTP 403 HTML, not a PDF. No card front/back was captured or inspected.",
+      "No secondary source was substituted for issuer identity confirmation."
+    ],
+    "pilot_gate": "Keep Wood conditional. If mentioning #181, say issuer search snippet only, not checklist/image verified; otherwise withhold the number pending issuer checklist or card front/back."
+  },
+  "psa": {
+    "live_full_standards_verified": false,
+    "current_revision_verified": false,
+    "standards_evidence": {
+      "source_url": "https://www.psacard.com/gradingstandards",
+      "raw_capture": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/search_3.json",
+      "retrieved_at": "2026-11-01T00:30:35.489086-04:00",
+      "capture_type": "primary_source_search_snippet_NOT_full_page",
+      "json_pointer": "/result/data/web/0/description",
+      "offset_units": "zero-based Unicode code points in decoded JSON description; end exclusive",
+      "start": 0,
+      "end": 13,
+      "exact_excerpt": "GEM-MT PSA 10",
+      "page_publication_or_revision_date": null,
+      "search_index_crawl_time": null
+    },
+    "usable_provisional_lesson": {
+      "status": "Official PSA introductory guidance retrieved only as indexed search snippets; NOT a current full formal rubric.",
+      "supported_checks": [
+        "Centering",
+        "Surface and edges",
+        "Folds or creases",
+        "Staining or damage"
+      ],
+      "grade_comparison_paraphrase": {
+        "10": "Near-perfect presentation, clean surface and crisp corners.",
+        "9": "Almost flawless; a small print issue or slight misalignment may remain.",
+        "8": "Can initially resemble a 9; modest corner fraying, a print issue or slight misalignment may appear."
+      },
+      "evidence_8_to_10": {
+        "source_url": "https://www.psacard.com/info/get-started",
+        "raw_capture": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/search_12.json",
+        "retrieved_at": "2026-11-01T00:31:49.451146-04:00",
+        "capture_type": "primary_source_search_snippet_NOT_full_page",
+        "json_pointer": "/result/data/web/0/description",
+        "offset_units": "zero-based Unicode code points in decoded JSON description; end exclusive",
+        "start": 1094,
+        "end": 1568,
+        "exact_excerpt": null,
+        "search_index_crawl_time": null,
+        "page_publication_or_revision_date": null
+      },
+      "scale": "PSA introductory page identifies a 10-point scale.",
+      "lesson_caveat": "Inspect multiple condition features; do not assign an actual card grade or imply that one defect mechanically determines its grade."
+    },
+    "blocked_or_withheld": [
+      "Exact formal descriptions for grades 1 through 9 and half-grades were not fully captured from the live standards page.",
+      "No centering tolerance is recommended for pilot narration: the raw standards snippet contains numbers, but live revision and full context remain unverified.",
+      "Do not use old PSA glossary centering values as the current grading rubric.",
+      "Do not treat pack, ticket, autograph, pin or coin grading standards as trading-card standards.",
+      "No revision history, date of a standards change, or guaranteed grade was inferred."
+    ]
+  },
+  "access_issues": [
+    "Direct HTTP requests returned 403 for Topps pages, Topps PDF and PSA standards.",
+    "Normal browser navigation showed Topps 403 and PSA Cloudflare verification. No challenge was bypassed.",
+    "web_extract failed because configured backend is search-only.",
+    "Search tool used its Exa fallback; all claim-bearing results selected are official Topps or PSA URLs. Snippets can be stale; retrieval time is not page crawl time."
+  ],
+  "source_evidence": [
+    {
+      "source_url": "https://ripped.topps.com/best-topps-series-1-rookie-cards/",
+      "raw_capture": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/search_13.json",
+      "retrieved_at": "2026-11-01T00:31:50.457935-04:00",
+      "capture_type": "primary_source_search_snippet_NOT_full_page",
+      "json_pointer": "/result/data/web/0/description",
+      "offset_units": "zero-based Unicode code points in decoded JSON description; end exclusive",
+      "start": 3,
+      "end": 50,
+      "exact_excerpt": "2025 Topps Series 1 Baseball #181 James Wood RC",
+      "page_publication_or_revision_date": null,
+      "search_index_crawl_time": null
+    },
+    {
+      "source_url": "https://www.topps.com/media/pdf/MLB2501-2025ToppsSeries1BBChecklist.pdf",
+      "raw_capture": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/search_2.json",
+      "retrieved_at": "2026-11-01T00:30:34.092208-04:00",
+      "capture_type": "primary_source_search_snippet_NOT_full_page",
+      "json_pointer": "/result/data/web/0/description",
+      "offset_units": "zero-based Unicode code points in decoded JSON description; end exclusive",
+      "start": 5534,
+      "end": 5573,
+      "exact_excerpt": "James Wood Washington Nationals® Rookie",
+      "page_publication_or_revision_date": null,
+      "search_index_crawl_time": null
+    },
+    {
+      "source_url": "https://www.psacard.com/gradingstandards",
+      "raw_capture": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/search_3.json",
+      "retrieved_at": "2026-11-01T00:30:35.489086-04:00",
+      "capture_type": "primary_source_search_snippet_NOT_full_page",
+      "json_pointer": "/result/data/web/0/description",
+      "offset_units": "zero-based Unicode code points in decoded JSON description; end exclusive",
+      "start": 0,
+      "end": 13,
+      "exact_excerpt": "GEM-MT PSA 10",
+      "page_publication_or_revision_date": null,
+      "search_index_crawl_time": null
+    },
+    {
+      "source_url": "https://www.psacard.com/info/get-started",
+      "raw_capture": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/search_12.json",
+      "retrieved_at": "2026-11-01T00:31:49.451146-04:00",
+      "capture_type": "primary_source_search_snippet_NOT_full_page",
+      "json_pointer": "/result/data/web/0/description",
+      "offset_units": "zero-based Unicode code points in decoded JSON description; end exclusive",
+      "start": 1094,
+      "end": 1568,
+      "exact_excerpt": null,
+      "search_index_crawl_time": null,
+      "page_publication_or_revision_date": null
+    }
+  ],
+  "raw_capture_policy": "Internal raw responses retained verbatim. Exact excerpts in this report: at most 25 words per source. Failed HTML captures are not evidence of page contents.",
+  "timestamp_policy": "Timestamps include machine-local UTC offset. HTTP fetch manifest records request initiation; search responses record immediately after tool return. Browser additional manifest records after capture. Initial PSA browser capture has no exact persisted capture timestamp; do not infer one from later Topps manifest.",
+  "artifacts": [
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/additional_browser_manifest.json",
+      "bytes": 658,
+      "sha256": "3a88ca84f85bcb733eb7d375c2e9db0a630de34b1ef6d39173cbff2b0cbc4fa8"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/browser_manifest.json",
+      "bytes": 303,
+      "sha256": "332ddd92a329e2f89d12ca17ec09ba58e5f54e4e2175babb58f9efecae8249d2"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/build_report.py",
+      "bytes": 7862,
+      "sha256": "a3f97127f56835bbdc5ddf72fc73436e8912367f8e898c3709b7212c1da134a9"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/checklist_fetch.json",
+      "bytes": 1368,
+      "sha256": "f1a7071a3b8284f52a8d02b55afd14f647c43b09f65521c41903754fd0e7e9bd"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/citation_ledger.json",
+      "bytes": 626,
+      "sha256": "770c706dc225177faddfb4974ec546f7032de15988061899a88b2212b4869120"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/fetch_manifest.json",
+      "bytes": 5981,
+      "sha256": "c37042935c76e2086deeb6acaa5e39bf6e2d5047f136cc7ff8424378ae2eb918"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/ledger_registration.json",
+      "bytes": 763,
+      "sha256": "3a640d93182ad160b9a72a79a83eec3cb57e8050d765e7fb7f83d08cbbb90ea6"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/psa_browser_blocked.html",
+      "bytes": 28915,
+      "sha256": "0a8be8754fc7bdc9eee625d53b99a719ebb143f3add8c71c163df054fcbdf974"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/psa_browser_blocked.png",
+      "bytes": 33660,
+      "sha256": "3bb42022bfc9c6770500056a2e0c8d863898aad220aae70896bada37503a8cf7"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/psa_browser_blocked.txt",
+      "bytes": 263,
+      "sha256": "3b9aa42e029f6e868d5088c670694ffcf5c8e0df8a1790f4dc87dc8161d4a56f"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/psa_get_started_browser.html",
+      "bytes": 28915,
+      "sha256": "1abb0e9424146546987cc74b08cf1671391dc330d8e79f4f2715ded127bbde05"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/psa_get_started_browser.png",
+      "bytes": 29656,
+      "sha256": "f529f4122b276760e252f751cd75cb0068f084c4a64a1da144cdeb94cbb24974"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/psa_get_started_browser.txt",
+      "bytes": 263,
+      "sha256": "c431cb619f416657553b631e52e31aabc3b73266ec8dcb1d34c3158264d09194"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/psa_standards.html",
+      "bytes": 5550,
+      "sha256": "de691fd78d55f65cbb753b0defb4ab6d2efb34ed609427c8a6e902bbc12b2002"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/search_1.json",
+      "bytes": 9111,
+      "sha256": "2ef2b8af03d730218213eec5ff046bbfc3795e5cc7cbbb93a94c459a407d7bcf"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/search_10.json",
+      "bytes": 24508,
+      "sha256": "89a28e35d86b413e475defd7ea326aca4347bc0f114d69e20c864a21a675ea96"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/search_11.json",
+      "bytes": 14710,
+      "sha256": "4e975ac71164545b488e18c6e738d91ee639dadbfef2974a55c0dbbcf7c294e5"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/search_12.json",
+      "bytes": 7379,
+      "sha256": "518d2b01617741bc719a3b9b133f3f5d7777a909658004f8256d1a5adc353c0a"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/search_13.json",
+      "bytes": 2855,
+      "sha256": "428a270959fa76fcbab5be105e6dadc43c4e4d27c1fd0e41205b8b68828b041c"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/search_14.json",
+      "bytes": 11181,
+      "sha256": "75325090019d24b5dc9405e1204f10dda4e3ec8ee96ca0e3d99740f0418c8274"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/search_15.json",
+      "bytes": 3724,
+      "sha256": "22ef4afb8d9238e2dbe9442878b3572ab1ac4a6440b101ce55a8f772bb0a1e3c"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/search_16.json",
+      "bytes": 10374,
+      "sha256": "8c44f634e25ebb70cde846dce3b63f4b4c79defaa69773478bc6a0995703e25f"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/search_17.json",
+      "bytes": 2896,
+      "sha256": "16f27fdbaeadb7457d57d4d57d328c6b6cf9e4201f94fb99c92c03762da413f2"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/search_18.json",
+      "bytes": 6264,
+      "sha256": "f081da2164d1f5fa06296ed2cbec04707aa8079f46632983f9c0b3e2018bc5c2"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/search_2.json",
+      "bytes": 23834,
+      "sha256": "9321e1ceddf38835adb422a13d8350011a17b210a4c65320245bacf4653e6fb0"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/search_3.json",
+      "bytes": 3417,
+      "sha256": "3771ba3b0097a8666720edc1a84a76c52ab60062a368533c4141c3b1fccb1122"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/search_4.json",
+      "bytes": 3808,
+      "sha256": "f03592e3b8c1e72ae6e15af8f22f4dc7e96caa9f6f6a2e312dc0f61c4ea05bb0"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/search_5.json",
+      "bytes": 2710,
+      "sha256": "3236f4bcdca532125ff735815096ba7636afbdce15aae057dc3b3c3527e3b699"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/search_6.json",
+      "bytes": 3394,
+      "sha256": "685c181922ef9ecb3296b6f5548b9e44a6df102413897be5618be8088eb978d7"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/search_7.json",
+      "bytes": 3408,
+      "sha256": "e2eceb9e642efdf1dc79d467693bd182d2dcc59f385015dfd9f96de3e00e6501"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/search_8.json",
+      "bytes": 3394,
+      "sha256": "403d0b802e88d2cd9c1622043d7dc8fa2eced2ccc80943214eda928dd543ea3b"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/search_9.json",
+      "bytes": 3417,
+      "sha256": "d38ce9b4a30e555b83618d1cfc89323827848287b1252ea9a106b7c5cd010c62"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/topps_best_rookies_browser.html",
+      "bytes": 107,
+      "sha256": "bad77b60df1a6b005d67a7e023b7882f2960a0659deef1ba5cc9b55939a2275e"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/topps_best_rookies_browser.png",
+      "bytes": 7391,
+      "sha256": "e45f1d319c6229dfbe1a0b08a7fc4055918096e02887ede977a736483f71f111"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/topps_best_rookies_browser.txt",
+      "bytes": 13,
+      "sha256": "58404bdf6dc25c24fedd979469e69bfb8dc9ebca64a469929a858a12b12b9c30"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/topps_checklist.html",
+      "bytes": 4555,
+      "sha256": "23a08c1869d5f17de80eeeed93c5e94607d514326398ec669a11d48451571102"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/topps_rookies.html",
+      "bytes": 103,
+      "sha256": "f261423d1da97890ff6bfccd31ff4ee0b74f69351cf75095fbe791cb16cbf5bd"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/topps_rookies_browser.html",
+      "bytes": 107,
+      "sha256": "bad77b60df1a6b005d67a7e023b7882f2960a0659deef1ba5cc9b55939a2275e"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/topps_rookies_browser.txt",
+      "bytes": 13,
+      "sha256": "58404bdf6dc25c24fedd979469e69bfb8dc9ebca64a469929a858a12b12b9c30"
+    },
+    {
+      "path": "/home/jimmy/Projects/neon/sports-cards-concept/script-research/identity-grading/topps_spotlight.html",
+      "bytes": 103,
+      "sha256": "f261423d1da97890ff6bfccd31ff4ee0b74f69351cf75095fbe791cb16cbf5bd"
+    }
+  ]
+}

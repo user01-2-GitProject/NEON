@@ -1,0 +1,57 @@
+{
+  "window_start_inclusive": "2026-08-03T00:00:00-04:00",
+  "window_end_exclusive": "2026-11-01T00:00:00-04:00",
+  "calendar_days": 90,
+  "segments": [
+    {
+      "start_seconds": 0,
+      "end_seconds": 45,
+      "segment": "Opening market data line",
+      "duration_seconds": 45
+    },
+    {
+      "start_seconds": 45,
+      "end_seconds": 60,
+      "segment": "Identity and single disclaimer",
+      "duration_seconds": 15
+    },
+    {
+      "start_seconds": 60,
+      "end_seconds": 360,
+      "segment": "The Pop Report, including PSA scale lesson",
+      "duration_seconds": 300
+    },
+    {
+      "start_seconds": 360,
+      "end_seconds": 720,
+      "segment": "The Market Desk",
+      "duration_seconds": 360
+    },
+    {
+      "start_seconds": 720,
+      "end_seconds": 900,
+      "segment": "Rookie Watch",
+      "duration_seconds": 180
+    },
+    {
+      "start_seconds": 900,
+      "end_seconds": 1080,
+      "segment": "Vintage/Modern Corner",
+      "duration_seconds": 180
+    },
+    {
+      "start_seconds": 1080,
+      "end_seconds": 1380,
+      "segment": "DC Corner",
+      "duration_seconds": 300
+    },
+    {
+      "start_seconds": 1380,
+      "end_seconds": 1440,
+      "segment": "Week-ahead and sign-off",
+      "duration_seconds": 60
+    }
+  ],
+  "planned_duration_seconds": 1440,
+  "concept_only": true
+}

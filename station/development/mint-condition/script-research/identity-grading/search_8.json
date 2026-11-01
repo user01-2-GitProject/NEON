@@ -1,0 +1,21 @@
+{
+  "query": "site:psacard.com/gradingstandards \"EX-MT 6\" \"EX 5\"",
+  "retrieved_at": "2026-11-01T00:31:30.057748-04:00",
+  "capture_type": "search_result_snippets_not_full_page",
+  "result": {
+    "success": true,
+    "data": {
+      "web": [
+        {
+          "url": "https://www.psacard.com/gradingstandards",
+          "title": "PSA | Grading Standards",
+          "description": "PSA | Grading Standards GEM-MT PSA 10 A PSA Gem Mint 10 card is a virtually perfect card. Attributes include four perfectly sharp corners, sharp focus and full original gloss. A PSA Gem Mint 10 card must be free of staining of any kind, but an allowance may be made for a slight printing imperfection, if it doesn't impair the overall appeal of the card. The image must be centered on the card within a tolerance not to exceed approximately 55/45 percent on the front, and 75/25 percent on the reverse. ## Additional Terms & Info Qualifiers MK Marks Any and all cards with writing, ink marks, pencil marks, etc. or evidence of the impression left from the act of writing will be designated \"MK.\" ... PSA will not grade cards that bear evidence of trimming, re-coloring, restoration, or any other forms of tampering, or are of questionable authenticity. ... On the other hand, PSA will ... In order for PSA to actually assign a grade to any of the cards that possess visible/defined borders on all four sides, evidence of that border must be present or the card must exhibit virtually-full borders based on the design of the specific issue. If the cut exceeds the visible border for the card in question, PSA will encapsulate the card as \"Authentic\" only. If the card is severely undersized and suffers in overall eye appeal, the graders may deem the card not suitable for authentication or reject the card as minimum-sized altogether. ... The grading of pins or coins often comes down to the strength or weakness of the eye appeal since the material in question is far less susceptible to wear than cardboard or paper. The areas/defects that PSA graders focus on include but are not limited to: scratches, dents, severity of rust (if present), centering of the picture (obverse and reverse), compression of the pin/coin, the overall condition of the paper (if present) on the reverse and overall print quality. Since collectible coins/pins often differ in their makeup, sometimes greatly, it is very difficult to apply one uniform grading standard to all collectibles that fall into this category. The factors above represent the basic, key elements in the PSA grading approach. At this time, pins and coins will not receive half-point grades. ... *Please note that the Minimum Grade (MG) option is only available on select service levels. If the option is available, the field to enter your MG will appear when filling out your submission form via the Online Submission Center.",
+          "position": 1
+        }
+      ],
+      "served_by": "exa",
+      "rescued_from": "openai-native",
+      "backend_error": "Configured backend 'openai-native' failed this call (openai-native declares OpenAI's server-side web_search tool; it cannot run as a client-side search and requires the Codex Responses transport (provider openai-codex). For client-side search use firecrawl (default) or another backend.); result served by the keyless free tier. The next call will use 'openai-native' again."
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "success": true,
+  "data": {
+    "web": [
+      {
+        "url": "https://www.psacard.com/cardfacts/basketball-cards/1986-fleer/michael-jordan-57/5003",
+        "title": "1986 Fleer Michael Jordan | PSA CardFacts\u00ae",
+        "description": "Census The PSA CardFacts Condition Census lists the ten finest PSA-graded examples of a particular card. The top five in the census are listed on the specific card's \"home page.\" The entire ... ### Prices By Grade #### 1986 FLEER 57 MICHAEL JORDAN",
+        "position": 1
+      },
+      {
+        "url": "https://www.psacard.com/cert/63337188/psa",
+        "title": "Cert Verification 63337188",
+        "description": "Cert Verification 63337188 According to the PSA database, the requested certification number is defined as the following: # 1986 FLEER #57 MICHAEL JORDAN Item Grade NM 7 ### Item Information Cert Number 63337188 Item Grade NM 7 Label Type w/ Fugitive Ink Technology Reverse Cert/Barcode Yes Year 1986 Brand/Title FLEER Subject MICHAEL JORDAN Card Number 57 Category BASKETBALL CARDS Note: If you believe the label on your cert or the item information listed above appears to be incorrect, please file a Label Correction Request through the Customer Request Center. PSA Estimate PSA Population 5,230 PSA Pop Higher 14,952",
+        "position": 2
+      },
+      {
+        "url": "https://www.oldsportscards.com/1986-fleer-basketball-cards/",
+        "title": "15 Most Valuable 1986 Fleer Basketball Cards - Old Sports Cards",
+        "description": "### GRADING ANALYSIS 505,450 TOTAL GRADED BY PSA 20,400 PSA 10 Population 4.0% PSA 10 Grade Rate ### MOST GRADED CARDS 1 #57 Michael Jordan 6.2% 31,449 2 #82 Akeem Olajuwon 2.6% 13,238 3 #7 Charles Barkley 2.6% 13,201 ### NEXT SET Prices based on recent public auction sales. Population data from PSA\u2019s Pop Report. Updated October 2026. ... ## 1986 Fleer #57 Michael Jordan Autograph Rookie Card Rookie Card Value Total PSA Population Population 0 Grade Rate 0.0%(Set Avg: 4.0%) - #1 ## 1986 Fleer #57 Michael Jordan Rookie Card Rookie Card PSA 10 Value$370,000 \u2013 $380,000 Total PSA Population 31,449 PSA 10 Population 335 PSA 10 Grade Rate 1.1%(Set Avg: 4.0%) Arguably the most iconic basketball card in the hobby, the Michael Jordan rookie card has skyrocketed in price since The Last Dance aired on ESPN between April and May of 2020. During May 2020, a few PSA 10 examples of this card sold for nearly six figures, which blows my mind.",
+        "position": 3
+      }
+    ],
+    "served_by": "exa",
+    "rescued_from": "openai-native",
+    "backend_error": "Configured backend 'openai-native' failed this call (openai-native declares OpenAI's server-side web_search tool; it cannot run as a client-side search and requires the Codex Responses transport (provider openai-codex). For client-side search use firecrawl (default) or another backend.); result served by the keyless free tier. The next call will use 'openai-native' again."
+  }
+}

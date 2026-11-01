@@ -1,0 +1,107 @@
+[
+  {
+    "file": "README.md",
+    "bytes": 4943,
+    "sha256": "65642877b736662fabea1af9538fcd3decdee64603ea584d3b11cc51eb827883"
+  },
+  {
+    "file": "editorial-and-fact-check.md",
+    "bytes": 12192,
+    "sha256": "abc848e706dc5ca4c7da6ac90d6ffd7a0a6c10d4231003dd4cdbe0d8c9b03c29"
+  },
+  {
+    "file": "measured-rundown.md",
+    "bytes": 1282,
+    "sha256": "d2c80a279a0443b2ea797640e3231af0820d1f1de43430e4129daffb670ff5d9"
+  },
+  {
+    "file": "pm-machine-transcript.md",
+    "bytes": 19630,
+    "sha256": "886a79801f772e15e305cefdfd1791d9e812ca2432cb72de525dd8bab601759d"
+  },
+  {
+    "file": "pm-machine-transcript.json",
+    "bytes": 48437,
+    "sha256": "25163ed91213931aa6e2baa42c96fe96aaed09482540185f401f9f10d2f02801"
+  },
+  {
+    "file": "am-machine-transcript.md",
+    "bytes": 27964,
+    "sha256": "c2aec3a3ab5f7e1b1e6dd756856512e50260948713d940751439c801d30bd5bd"
+  },
+  {
+    "file": "am-machine-transcript.json",
+    "bytes": 70104,
+    "sha256": "8bca23219b2db5429690b47860f04f603e35b2453601cf86ee5c2f305a11b539"
+  },
+  {
+    "file": "feed-verification.json",
+    "bytes": 2059,
+    "sha256": "5ff477b5ea8b064ff78df106a3096248ef87742e879d43c3c1a895f1c8b9e7a0"
+  },
+  {
+    "file": "retrieved-feed.xml",
+    "bytes": 11425,
+    "sha256": "e0c9914f9f673487164684e64f5eddf6d284257dfc46debf4bb94ac389111232"
+  },
+  {
+    "file": "am-pm-asset-verification.json",
+    "bytes": 4736,
+    "sha256": "38d60304f24bd7926ad7d8f8f9198b46a36e49134aeb502206ff75c9af6f4668"
+  },
+  {
+    "file": "citation-ledger.json",
+    "bytes": 3812,
+    "sha256": "4465d6bfe07f896fd47b34d30bd8f1bc98f1b4ea7240086e0ae5c4d5f6ec6d72"
+  },
+  {
+    "file": "primary-retrievals.json",
+    "bytes": 2583,
+    "sha256": "8b55919b267b80fb0b72321d36fdba74b1739a83b2d6f01b9e997020c4492768"
+  },
+  {
+    "file": "exchange-quote-checks.json",
+    "bytes": 3717,
+    "sha256": "8979caca9c45728d9e8f5c82fcfe0fd015c9c20407a0513e1926d19d66074d0b"
+  },
+  {
+    "file": "exchange-index-and-amzn-checks.json",
+    "bytes": 4093,
+    "sha256": "f13d71a3c49bb624e926e91489ceb53c110627d167a34419e115eaa2af665f29"
+  },
+  {
+    "file": "source-08.json",
+    "bytes": 1725,
+    "sha256": "6053a986d187b820cb341de83bf6a7d9c2d0ec9faa67b45f09e30a37eba11d37"
+  },
+  {
+    "file": "source-09.json",
+    "bytes": 1731,
+    "sha256": "aaba65e06be5174a15609ad8c944b48c08f4e6348c59e2fa034b4759751b068e"
+  },
+  {
+    "file": "source-10.json",
+    "bytes": 1269,
+    "sha256": "16c01e6959d17ab62819c8165294657713dc6bc8f89d95867274f87319319949"
+  },
+  {
+    "file": "source-11.json",
+    "bytes": 1715,
+    "sha256": "97b6b1596c4af2f28f4c36f87cb5ced35f5ab41be566248fc6126918331378bc"
+  },
+  {
+    "file": "verification-status.json",
+    "bytes": 998,
+    "sha256": "61a4e6fd1c5ef3e214a4ea619a42258245e3491776e02fccda2355907b7b6bbf"
+  },
+  {
+    "file": "transcribe_existing.py",
+    "bytes": 2346,
+    "sha256": "c13bd65aa5c5d9375e1bd1574cc3aa41e6821ef3640d90be21b399688d981b10"
+  },
+  {
+    "file": "archive-discovery.json",
+    "bytes": 413,
+    "sha256": "e26aca3bacf5945d0dc45b09d6191079d5f92d3eff551cad70e00da77b645a35"
+  }
+]

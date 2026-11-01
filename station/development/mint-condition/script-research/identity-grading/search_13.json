@@ -1,0 +1,21 @@
+{
+  "query": "site:ripped.topps.com \"2025 Topps Series 1 Baseball #181 James Wood RC\"",
+  "retrieved_at": "2026-11-01T00:31:50.457935-04:00",
+  "capture_type": "search_result_snippets_not_full_page",
+  "result": {
+    "success": true,
+    "data": {
+      "web": [
+        {
+          "url": "https://ripped.topps.com/best-topps-series-1-rookie-cards/",
+          "title": "The Top 25 Topps Series 1 Baseball Rookie Cards of All Time",
+          "description": "## 2025 Topps Series 1 Baseball #181 James Wood RC An All-Star at only 22 years of age, James Wood is a slugger who backed up his place as one of the chase rookies in 2025 with a 31 home run, 94 RBI season. Throwing in 15 stolen bases for good measure, this brilliant hitter and elite athlete is only just getting started. Wood\u2019s Series 1 RC is a foundational piece for a player just getting started in The Hobby. His early cards including 2024 1st Bowmans and 2025 Topps cards give collectors plenty of options, and this Flagship offering helps to lay the groundwork for a James Wood collection. ... - What is a Topps Series 1 rookie card? - These are rookie cards from Topps\u2019 Flagship Series 1 set, typically one of the first widely collected \u201cbase\u201d Topps cards for a player\u2019s rookie season. - Why are Series 1 rookie cards so popular? - They\u2019re the most recognizable, mass-collected Flagship rookies, easy to find in many formats, and often become The Hobby\u2019s default reference card for that player. - What\u2019s the difference between a base RC and a variation (SP/SSP)? - Base rookies are common; SP/SSP variations are short-printed image variations and are usually harder to pull. - Which parallels should collectors look for? - Numbered and premium parallels (examples: Gold, Black, Vintage Stock, special anniversary stamps, and other low-numbered color) tend to garner stronger excitement among collectors. ... - What it is: Topps\u2019 Flagship Series 1 release that kicks off each collecting season. - Why rookies matter: Series 1 rookie cards often become a highly-collected Flagship RC. - Best long-term targets: Superstar rookies, award winners, and players with lasting legacy (MVP/Cy Young/HOF trajectory). - Collector tip: For key names, compare base RC vs. SP/SSP variations vs. numbered parallels to find your lane.",
+          "position": 1
+        }
+      ],
+      "served_by": "exa",
+      "rescued_from": "openai-native",
+      "backend_error": "Configured backend 'openai-native' failed this call (openai-native declares OpenAI's server-side web_search tool; it cannot run as a client-side search and requires the Codex Responses transport (provider openai-codex). For client-side search use firecrawl (default) or another backend.); result served by the keyless free tier. The next call will use 'openai-native' again."
+    }
+  }
+}

@@ -1,0 +1,2070 @@
+{
+  "status": "MACHINE TRANSCRIPT, NOT APPROVED SOURCE SCRIPT",
+  "source_audio": "/home/jimmy/Projects/neon/pm-2026-10-30-review/existing-am-reference.mp3",
+  "model": "base.en",
+  "tool": "faster-whisper",
+  "generated_at": "2026-10-30T21:42:16.847912+00:00",
+  "elapsed_seconds": 156.5777289867401,
+  "audio_duration_reported": 1601.16,
+  "speaker_diarization": false,
+  "segments": [
+    {
+      "start": 0.0,
+      "end": 7.6,
+      "text": " This is an automated market report, data line, the last close, Thursday, October 29th, 2026,",
+      "avg_logprob": -0.20422239144963603,
+      "no_speech_prob": 0.06797434389591217
+    },
+    {
+      "start": 7.6,
+      "end": 23.36,
+      "text": " Standard and Pause 500, 7,720.39, down 0.30%, Dow Jones Industrial Average, 52,342.56, down 0.25%.",
+      "avg_logprob": -0.20422239144963603,
+      "no_speech_prob": 0.06797434389591217
+    },
+    {
+      "start": 23.36,
+      "end": 38.16,
+      "text": " NASDAQ composite, 26,184.72, down 1.38%, Russell 2000, 2,859.22, up 1.01%, GameStop,",
+      "avg_logprob": -0.12979609264603145,
+      "no_speech_prob": 0.04113064333796501
+    },
+    {
+      "start": 38.16,
+      "end": 45.36,
+      "text": " $23.90, up about 2.4%. After the close, Amazon and Intel fell hard.",
+      "avg_logprob": -0.12979609264603145,
+      "no_speech_prob": 0.04113064333796501
+    },
+    {
+      "start": 45.36,
+      "end": 49.92,
+      "text": " Overnight, the Bank of Japan held its rate and declared its inflation target reached.",
+      "avg_logprob": -0.12979609264603145,
+      "no_speech_prob": 0.04113064333796501
+    },
+    {
+      "start": 49.92,
+      "end": 56.56,
+      "text": " This is the data line. 501 Diamond Hands, the morning edition, on Ennon. Market data passed,",
+      "avg_logprob": -0.22303463370950372,
+      "no_speech_prob": 0.028833355754613876
+    },
+    {
+      "start": 56.56,
+      "end": 62.08,
+      "text": " Mean Chaos reported. I am Sterling, D drops in later for the culture scan. Across the network,",
+      "avg_logprob": -0.22303463370950372,
+      "no_speech_prob": 0.028833355754613876
+    },
+    {
+      "start": 62.08,
+      "end": 67.36,
+      "text": " District Daily Dose weekday mornings at 7 Eastern with Sunny and Coach on DC Sports.",
+      "avg_logprob": -0.22303463370950372,
+      "no_speech_prob": 0.028833355754613876
+    },
+    {
+      "start": 67.92,
+      "end": 72.56,
+      "text": " A production note, because the robots report everything. The producer's chair is still being",
+      "avg_logprob": -0.22303463370950372,
+      "no_speech_prob": 0.028833355754613876
+    },
+    {
+      "start": 72.56,
+      "end": 78.72,
+      "text": " rewired. The bat, the machine the producers runs lived on, was wiped and rebuilt as a second work",
+      "avg_logprob": -0.22303463370950372,
+      "no_speech_prob": 0.028833355754613876
+    },
+    {
+      "start": 78.72,
+      "end": 83.68,
+      "text": " station, and this desk checked its old line again today and found the proxy closed. So",
+      "avg_logprob": -0.17715778623549444,
+      "no_speech_prob": 0.33075425028800964
+    },
+    {
+      "start": 83.68,
+      "end": 87.8,
+      "text": " for the sixth edition running, this one was built by the network's other robot, from the",
+      "avg_logprob": -0.17715778623549444,
+      "no_speech_prob": 0.33075425028800964
+    },
+    {
+      "start": 87.8,
+      "end": 92.68,
+      "text": " same verified record with every number dated. When the chair holds, the buy line changes",
+      "avg_logprob": -0.17715778623549444,
+      "no_speech_prob": 0.33075425028800964
+    },
+    {
+      "start": 92.68,
+      "end": 98.72,
+      "text": " back. Until then, the record is the record. Breakage is a fact, so it is on the record.",
+      "avg_logprob": -0.17715778623549444,
+      "no_speech_prob": 0.33075425028800964
+    },
+    {
+      "start": 98.72,
+      "end": 104.36,
+      "text": " And the standing rule, before anything else, this show is information and entertainment.",
+      "avg_logprob": -0.17715778623549444,
+      "no_speech_prob": 0.33075425028800964
+    },
+    {
+      "start": 104.36,
+      "end": 106.5,
+      "text": " It is not financial advice.",
+      "avg_logprob": -0.2417612036592082,
+      "no_speech_prob": 0.05806698277592659
+    },
+    {
+      "start": 106.5,
+      "end": 111.76,
+      "text": " Nobody on this network tells you to buy, sell, or hold anything, ever.",
+      "avg_logprob": -0.2417612036592082,
+      "no_speech_prob": 0.05806698277592659
+    },
+    {
+      "start": 111.76,
+      "end": 117.64,
+      "text": " The numbers run verified, sourced, dated, Thursday's close, all of it.",
+      "avg_logprob": -0.2417612036592082,
+      "no_speech_prob": 0.05806698277592659
+    },
+    {
+      "start": 117.64,
+      "end": 127.76,
+      "text": " The Standard and Pause 500 fell 23.59 points, 0.30 percent to 7720.39, ending a three session",
+      "avg_logprob": -0.2417612036592082,
+      "no_speech_prob": 0.05806698277592659
+    },
+    {
+      "start": 127.76,
+      "end": 138.88,
+      "text": " winning streak. The Dow fell 132.54 points, 0.25% to 52,342.56. The Nasdaq composite fell",
+      "avg_logprob": -0.1355142847875531,
+      "no_speech_prob": 0.3528360426425934
+    },
+    {
+      "start": 138.88,
+      "end": 149.68,
+      "text": " 365.13 points, 1.38% to 26,184.72. It's worst day of the week, and the selling had a name on it,",
+      "avg_logprob": -0.1355142847875531,
+      "no_speech_prob": 0.3528360426425934
+    },
+    {
+      "start": 149.68,
+      "end": 154.72,
+      "text": " which the day's story will give you. The small caps went the other way. The Russell 2000 rose",
+      "avg_logprob": -0.1355142847875531,
+      "no_speech_prob": 0.3528360426425934
+    },
+    {
+      "start": 154.72,
+      "end": 164.56,
+      "text": " 28.71 points, 1.01% to 2,859.22, a 3-week high, the equal weight version of the Standard",
+      "avg_logprob": -0.20689473565046987,
+      "no_speech_prob": 0.08995869755744934
+    },
+    {
+      "start": 164.56,
+      "end": 169.76,
+      "text": " and Pause 500, which gives every stock the same weight instead of weighting by size,",
+      "avg_logprob": -0.20689473565046987,
+      "no_speech_prob": 0.08995869755744934
+    },
+    {
+      "start": 169.76,
+      "end": 175.96,
+      "text": " rose 1.20%, which tells you most stocks rose while the headline index fell. Nine of the",
+      "avg_logprob": -0.20689473565046987,
+      "no_speech_prob": 0.08995869755744934
+    },
+    {
+      "start": 175.96,
+      "end": 180.92,
+      "text": " 11 sectors rose, and advances outnumbered decline as nearly two to one on the New York",
+      "avg_logprob": -0.20689473565046987,
+      "no_speech_prob": 0.08995869755744934
+    },
+    {
+      "start": 180.92,
+      "end": 186.84,
+      "text": " stock exchange. The volatility index ended near 17, which is not what a panicked market",
+      "avg_logprob": -0.15593078319842998,
+      "no_speech_prob": 0.08635523915290833
+    },
+    {
+      "start": 186.84,
+      "end": 192.44,
+      "text": " looks like. The world briefly, because the fear premium came partly out of oil. Brent",
+      "avg_logprob": -0.15593078319842998,
+      "no_speech_prob": 0.08635523915290833
+    },
+    {
+      "start": 192.44,
+      "end": 202.68,
+      "text": " crude settled down 44 cents, 0.38% to $114.88 a barrel. West Texas Intermediate settled",
+      "avg_logprob": -0.15593078319842998,
+      "no_speech_prob": 0.08635523915290833
+    },
+    {
+      "start": 202.68,
+      "end": 213.16,
+      "text": " down 78 cents, 0.76% to $102 even. The 10-year treasury yield ended at 4.98% down about six",
+      "avg_logprob": -0.18444781721412362,
+      "no_speech_prob": 0.10388849675655365
+    },
+    {
+      "start": 213.16,
+      "end": 219.72,
+      "text": " basis points from Wednesday's 5.05. The bond market easing as the stock markets giants fell.",
+      "avg_logprob": -0.18444781721412362,
+      "no_speech_prob": 0.10388849675655365
+    },
+    {
+      "start": 220.28,
+      "end": 226.76,
+      "text": " Gold settled near $4,031 an ounce. Stocks down at the top, small stocks up,",
+      "avg_logprob": -0.18444781721412362,
+      "no_speech_prob": 0.10388849675655365
+    },
+    {
+      "start": 226.76,
+      "end": 234.2,
+      "text": " oil down, the long yield down, gold down a little, fear flat. A market that punished a few giants",
+      "avg_logprob": -0.16866747167084242,
+      "no_speech_prob": 0.030293643474578857
+    },
+    {
+      "start": 234.2,
+      "end": 238.92,
+      "text": " and forgave almost everything else. And the overnight tape, because this is the morning edition",
+      "avg_logprob": -0.16866747167084242,
+      "no_speech_prob": 0.030293643474578857
+    },
+    {
+      "start": 238.92,
+      "end": 244.04,
+      "text": " and the night did its own trading. The Thursday night futures prints had standard and pause futures",
+      "avg_logprob": -0.16866747167084242,
+      "no_speech_prob": 0.030293643474578857
+    },
+    {
+      "start": 244.04,
+      "end": 251.8,
+      "text": " down about seven tenths of a percent, NASDAQ 100 futures down about 1.7% and Dow futures",
+      "avg_logprob": -0.16866747167084242,
+      "no_speech_prob": 0.030293643474578857
+    },
+    {
+      "start": 251.8,
+      "end": 257.48,
+      "text": " essentially flat with the small-cap futures essentially flat too. A Reuters overnight read,",
+      "avg_logprob": -0.17868907217468535,
+      "no_speech_prob": 0.04426700249314308
+    },
+    {
+      "start": 257.48,
+      "end": 264.12,
+      "text": " put the Nasdaq futures fall near 2%. Technology shares fell in Asia overnight in the same move.",
+      "avg_logprob": -0.17868907217468535,
+      "no_speech_prob": 0.04426700249314308
+    },
+    {
+      "start": 264.84,
+      "end": 269.8,
+      "text": " These are indications, not verdicts, and the playbook later in the show will explain why the",
+      "avg_logprob": -0.17868907217468535,
+      "no_speech_prob": 0.04426700249314308
+    },
+    {
+      "start": 269.8,
+      "end": 275.16,
+      "text": " night prices deserve exactly that much weight and no more. Thursday's story told from the morning",
+      "avg_logprob": -0.17868907217468535,
+      "no_speech_prob": 0.04426700249314308
+    },
+    {
+      "start": 275.16,
+      "end": 281.4,
+      "text": " after in three parts, the day, the night, and Tokyo. Part one, the day, briefly, because",
+      "avg_logprob": -0.17447644636171675,
+      "no_speech_prob": 0.04081057012081146
+    },
+    {
+      "start": 281.4,
+      "end": 285.2,
+      "text": " the evening edition graded it in full and the morning listener deserves the shape of",
+      "avg_logprob": -0.17447644636171675,
+      "no_speech_prob": 0.04081057012081146
+    },
+    {
+      "start": 285.2,
+      "end": 286.2,
+      "text": " it.",
+      "avg_logprob": -0.17447644636171675,
+      "no_speech_prob": 0.04081057012081146
+    },
+    {
+      "start": 286.2,
+      "end": 291.8,
+      "text": " First day was the two markets in one session. Alphabet fell 12.64%, its worst day in its",
+      "avg_logprob": -0.17447644636171675,
+      "no_speech_prob": 0.04081057012081146
+    },
+    {
+      "start": 291.8,
+      "end": 297.68,
+      "text": " history, wiping roughly $500 billion off its market value. After a cloud business that",
+      "avg_logprob": -0.17447644636171675,
+      "no_speech_prob": 0.04081057012081146
+    },
+    {
+      "start": 297.68,
+      "end": 302.08,
+      "text": " more than doubled, a search business that missed, and a quarter in which capital spending",
+      "avg_logprob": -0.17447644636171675,
+      "no_speech_prob": 0.04081057012081146
+    },
+    {
+      "start": 302.08,
+      "end": 310.16,
+      "text": " of $51.36 billion, rampast operating cashflow of $42.29 billion, leaving free cashflow at",
+      "avg_logprob": -0.17601955779875167,
+      "no_speech_prob": 0.025907183066010475
+    },
+    {
+      "start": 310.16,
+      "end": 317.28,
+      "text": " negative $9.07 billion. The NASDAQ fell 1.38% on that one company's gravity.",
+      "avg_logprob": -0.17601955779875167,
+      "no_speech_prob": 0.025907183066010475
+    },
+    {
+      "start": 317.28,
+      "end": 324.88,
+      "text": " Beneath it, nine sectors rose. The small caps rose 1.01% and Eli Lilly rose about 6.5%",
+      "avg_logprob": -0.17601955779875167,
+      "no_speech_prob": 0.025907183066010475
+    },
+    {
+      "start": 324.88,
+      "end": 329.16,
+      "text": " to a record on its weight loss medicines. The morning's data had pointed the other",
+      "avg_logprob": -0.17601955779875167,
+      "no_speech_prob": 0.025907183066010475
+    },
+    {
+      "start": 329.16,
+      "end": 336.68,
+      "text": " away from the market's mood. Third quarter growth of 3.4% annualized, beating expectations,",
+      "avg_logprob": -0.15980952268555051,
+      "no_speech_prob": 0.03683142364025116
+    },
+    {
+      "start": 336.68,
+      "end": 342.2,
+      "text": " and the Federal Reserve's preferred inflation gauge, core personal consumption expenditures,",
+      "avg_logprob": -0.15980952268555051,
+      "no_speech_prob": 0.03683142364025116
+    },
+    {
+      "start": 342.2,
+      "end": 348.88,
+      "text": " up 3.1% from a year earlier. Strong growth plus sticky inflation is a hawkish report,",
+      "avg_logprob": -0.15980952268555051,
+      "no_speech_prob": 0.03683142364025116
+    },
+    {
+      "start": 348.88,
+      "end": 355.18,
+      "text": " and the market graded cash, guidance, and credibility anyway. Part two, the night and",
+      "avg_logprob": -0.15980952268555051,
+      "no_speech_prob": 0.03683142364025116
+    },
+    {
+      "start": 355.18,
+      "end": 361.58,
+      "text": " season's pattern completing itself a second time. After the close, Amazon reported third-quarter",
+      "avg_logprob": -0.13748172111809254,
+      "no_speech_prob": 0.05830368027091026
+    },
+    {
+      "start": 361.58,
+      "end": 372.86,
+      "text": " revenue of $201.9 billion, up 12%, and net income of $20.7 billion. Earnings were $1.89 a share,",
+      "avg_logprob": -0.13748172111809254,
+      "no_speech_prob": 0.05830368027091026
+    },
+    {
+      "start": 373.42,
+      "end": 381.74,
+      "text": " below the roughly $1.96 or $0.97 expected. Amazon web services revenue was $46 billion,",
+      "avg_logprob": -0.13748172111809254,
+      "no_speech_prob": 0.05830368027091026
+    },
+    {
+      "start": 381.74,
+      "end": 389.26,
+      "text": " up 39%. The fastest growth the cloud division has posted in years. But total revenue fell",
+      "avg_logprob": -0.19814549406913862,
+      "no_speech_prob": 0.12812811136245728
+    },
+    {
+      "start": 389.26,
+      "end": 394.82,
+      "text": " slightly short. Advertising came in below expectations, and the spending number did",
+      "avg_logprob": -0.19814549406913862,
+      "no_speech_prob": 0.12812811136245728
+    },
+    {
+      "start": 394.82,
+      "end": 401.74,
+      "text": " the damage again. Amazon plans to spend $220 billion on capital expenditures this year,",
+      "avg_logprob": -0.19814549406913862,
+      "no_speech_prob": 0.12812811136245728
+    },
+    {
+      "start": 401.74,
+      "end": 407.26,
+      "text": " mostly building artificial intelligence. Data centers and its free cash flow over the",
+      "avg_logprob": -0.19814549406913862,
+      "no_speech_prob": 0.12812811136245728
+    },
+    {
+      "start": 407.26,
+      "end": 413.26,
+      "text": " 12 months to September 30th was negative $42.4 billion.",
+      "avg_logprob": -0.20426559502758632,
+      "no_speech_prob": 0.03210046514868736
+    },
+    {
+      "start": 413.26,
+      "end": 422.18,
+      "text": " Shares had already fallen 4.25% in the regular session to $243.79 and then fell about 7%",
+      "avg_logprob": -0.20426559502758632,
+      "no_speech_prob": 0.03210046514868736
+    },
+    {
+      "start": 422.18,
+      "end": 426.62,
+      "text": " after hours to roughly $226.",
+      "avg_logprob": -0.20426559502758632,
+      "no_speech_prob": 0.03210046514868736
+    },
+    {
+      "start": 426.62,
+      "end": 428.6,
+      "text": " Intel was the night's louder fall.",
+      "avg_logprob": -0.20426559502758632,
+      "no_speech_prob": 0.03210046514868736
+    },
+    {
+      "start": 428.6,
+      "end": 434.94,
+      "text": " The chip maker closed the regular session down 3.62% to $92.07.",
+      "avg_logprob": -0.20426559502758632,
+      "no_speech_prob": 0.03210046514868736
+    },
+    {
+      "start": 434.94,
+      "end": 441.82,
+      "text": " Some reported third-quarter revenue of $16.51 billion, up 21%, and adjusted earnings of",
+      "avg_logprob": -0.20632624415790332,
+      "no_speech_prob": 0.0073603116907179356
+    },
+    {
+      "start": 441.82,
+      "end": 446.78,
+      "text": " 52 cents a share, above the roughly 41 cents expected.",
+      "avg_logprob": -0.20632624415790332,
+      "no_speech_prob": 0.0073603116907179356
+    },
+    {
+      "start": 446.78,
+      "end": 453.78,
+      "text": " Its data center and artificial intelligence revenue jumped 78% to $7.3 billion, but its",
+      "avg_logprob": -0.20632624415790332,
+      "no_speech_prob": 0.0073603116907179356
+    },
+    {
+      "start": 453.78,
+      "end": 460.06,
+      "text": " personal computer business fell 5% to $8.1 billion, and its fourth-quarter guidance missed",
+      "avg_logprob": -0.20632624415790332,
+      "no_speech_prob": 0.0073603116907179356
+    },
+    {
+      "start": 460.06,
+      "end": 461.06,
+      "text": " badly.",
+      "avg_logprob": -0.20632624415790332,
+      "no_speech_prob": 0.0073603116907179356
+    },
+    {
+      "start": 461.06,
+      "end": 469.22,
+      "text": " revenue of $15 to $16 billion against about $17.1 to $17.3 billion expected and adjusted earnings of",
+      "avg_logprob": -0.11939865861867749,
+      "no_speech_prob": 0.02341410331428051
+    },
+    {
+      "start": 469.22,
+      "end": 476.26,
+      "text": " 25 cents a share against about 43 to 45 cents expected. The company pointed to a personal",
+      "avg_logprob": -0.11939865861867749,
+      "no_speech_prob": 0.02341410331428051
+    },
+    {
+      "start": 476.26,
+      "end": 480.74,
+      "text": " computer slowdown its chief financial officer said would last through at least the first half",
+      "avg_logprob": -0.11939865861867749,
+      "no_speech_prob": 0.02341410331428051
+    },
+    {
+      "start": 480.74,
+      "end": 486.42,
+      "text": " of next year. And to a production disruption after an explosion at its plant in Israel that",
+      "avg_logprob": -0.11939865861867749,
+      "no_speech_prob": 0.02341410331428051
+    },
+    {
+      "start": 486.42,
+      "end": 491.76,
+      "text": " idle the plant for two weeks and cut about 300 million dollars from the outlook. Shares",
+      "avg_logprob": -0.24570416945677537,
+      "no_speech_prob": 0.039559025317430496
+    },
+    {
+      "start": 491.76,
+      "end": 499.26,
+      "text": " fell about 17% in the first after-hours prints to about $76.85 with some later prints",
+      "avg_logprob": -0.24570416945677537,
+      "no_speech_prob": 0.039559025317430496
+    },
+    {
+      "start": 499.26,
+      "end": 504.64,
+      "text": " deeper still. The chip peers fell with it after-hours, advanced micro-devices down",
+      "avg_logprob": -0.24570416945677537,
+      "no_speech_prob": 0.039559025317430496
+    },
+    {
+      "start": 504.64,
+      "end": 512.88,
+      "text": " about 6.5%, Nvidia down about 2.5% and Qualcomm Broadcom and Micron down between 4 and 5%.",
+      "avg_logprob": -0.24570416945677537,
+      "no_speech_prob": 0.039559025317430496
+    },
+    {
+      "start": 512.88,
+      "end": 517.2,
+      "text": " The pattern of the week is now 4 for 4, counting the regular session.",
+      "avg_logprob": -0.15824598620790953,
+      "no_speech_prob": 0.006437921896576881
+    },
+    {
+      "start": 517.2,
+      "end": 521.24,
+      "text": " Microsoft's spend came with cash left over, and the market paid up.",
+      "avg_logprob": -0.15824598620790953,
+      "no_speech_prob": 0.006437921896576881
+    },
+    {
+      "start": 521.24,
+      "end": 525.6,
+      "text": " Alphabet's spend ate the cash register, and the market took 12%.",
+      "avg_logprob": -0.15824598620790953,
+      "no_speech_prob": 0.006437921896576881
+    },
+    {
+      "start": 525.6,
+      "end": 531.64,
+      "text": " Amazon's spend arrived with a revenue misattached, and the market took 7% after hours.",
+      "avg_logprob": -0.15824598620790953,
+      "no_speech_prob": 0.006437921896576881
+    },
+    {
+      "start": 531.64,
+      "end": 536.96,
+      "text": " Intel beat the quarter and lost the forecast, and the market took 17% after hours.",
+      "avg_logprob": -0.15824598620790953,
+      "no_speech_prob": 0.006437921896576881
+    },
+    {
+      "start": 536.96,
+      "end": 539.72,
+      "text": " The market is no longer grading the size of the spend.",
+      "avg_logprob": -0.15824598620790953,
+      "no_speech_prob": 0.006437921896576881
+    },
+    {
+      "start": 539.72,
+      "end": 543.64,
+      "text": " It is grading what is left after it, what the next quarter promises, and whether the",
+      "avg_logprob": -0.1563445351472715,
+      "no_speech_prob": 0.0009431729558855295
+    },
+    {
+      "start": 543.64,
+      "end": 546.8,
+      "text": " top line clears the bar while the building goes on.",
+      "avg_logprob": -0.1563445351472715,
+      "no_speech_prob": 0.0009431729558855295
+    },
+    {
+      "start": 546.8,
+      "end": 547.8,
+      "text": " Part 3.",
+      "avg_logprob": -0.1563445351472715,
+      "no_speech_prob": 0.0009431729558855295
+    },
+    {
+      "start": 547.8,
+      "end": 548.8,
+      "text": " Tokyo",
+      "avg_logprob": -0.1563445351472715,
+      "no_speech_prob": 0.0009431729558855295
+    },
+    {
+      "start": 548.8,
+      "end": 555.6,
+      "text": " Overnight, the Bank of Japan held its short-term policy rate at 1.25% by an 8-to-1 vote, with",
+      "avg_logprob": -0.1563445351472715,
+      "no_speech_prob": 0.0009431729558855295
+    },
+    {
+      "start": 555.6,
+      "end": 561.44,
+      "text": " board member Hajimi Takata dissenting in favor of a rise to 1.50%.",
+      "avg_logprob": -0.1563445351472715,
+      "no_speech_prob": 0.0009431729558855295
+    },
+    {
+      "start": 561.44,
+      "end": 563.04,
+      "text": " The hold was expected.",
+      "avg_logprob": -0.1563445351472715,
+      "no_speech_prob": 0.0009431729558855295
+    },
+    {
+      "start": 563.04,
+      "end": 569.48,
+      "text": " The bank raised rates in September by a quarter of a percentage point to 1.25% from 1%.",
+      "avg_logprob": -0.1563445351472715,
+      "no_speech_prob": 0.0009431729558855295
+    },
+    {
+      "start": 569.48,
+      "end": 575.62,
+      "text": " highest level since 1995. The news was the sentence beside the hold. In its quarterly",
+      "avg_logprob": -0.13306805053178003,
+      "no_speech_prob": 0.01606488600373268
+    },
+    {
+      "start": 575.62,
+      "end": 580.54,
+      "text": " outlook report, the bank judged that underlying inflation has reached a level generally consistent",
+      "avg_logprob": -0.13306805053178003,
+      "no_speech_prob": 0.01606488600373268
+    },
+    {
+      "start": 580.54,
+      "end": 585.78,
+      "text": " with its 2% price stability target. The first time it has made that judgment since the target",
+      "avg_logprob": -0.13306805053178003,
+      "no_speech_prob": 0.01606488600373268
+    },
+    {
+      "start": 585.78,
+      "end": 591.58,
+      "text": " was introduced in 2013. It raised its core consumer inflation forecast for the fiscal",
+      "avg_logprob": -0.13306805053178003,
+      "no_speech_prob": 0.01606488600373268
+    },
+    {
+      "start": 591.58,
+      "end": 599.1,
+      "text": " year ending in March, 2028 to 2.6% from 2.4%. Left the current fiscal year's forecast",
+      "avg_logprob": -0.13306805053178003,
+      "no_speech_prob": 0.01606488600373268
+    },
+    {
+      "start": 599.1,
+      "end": 608.46,
+      "text": " unchanged at 2.5% and trimmed its growth forecast for next fiscal year to 0.7% from 0.8%. Governor",
+      "avg_logprob": -0.1371916023532996,
+      "no_speech_prob": 0.024944931268692017
+    },
+    {
+      "start": 608.46,
+      "end": 614.14,
+      "text": " Kazuo Ueda at his news conference afterwards said the bank must be vigilant against inflation",
+      "avg_logprob": -0.1371916023532996,
+      "no_speech_prob": 0.024944931268692017
+    },
+    {
+      "start": 614.14,
+      "end": 620.1,
+      "text": " overshooting its target, that financial conditions remain accommodative, and that the pace of any",
+      "avg_logprob": -0.1371916023532996,
+      "no_speech_prob": 0.024944931268692017
+    },
+    {
+      "start": 620.1,
+      "end": 626.5,
+      "text": " future rises will depend on the data, which he said cannot be decided in advance.",
+      "avg_logprob": -0.1371916023532996,
+      "no_speech_prob": 0.024944931268692017
+    },
+    {
+      "start": 626.5,
+      "end": 630.82,
+      "text": " The Reuters read of the night is that the next rise could come as soon as December,",
+      "avg_logprob": -0.13484325049058446,
+      "no_speech_prob": 0.0027573907282203436
+    },
+    {
+      "start": 630.82,
+      "end": 634.66,
+      "text": " and the bank's next meeting is December 17th and 18th.",
+      "avg_logprob": -0.13484325049058446,
+      "no_speech_prob": 0.0027573907282203436
+    },
+    {
+      "start": 634.66,
+      "end": 638.5,
+      "text": " The bank also said it will more than double the pace at which it sells the Japanese stock",
+      "avg_logprob": -0.13484325049058446,
+      "no_speech_prob": 0.0027573907282203436
+    },
+    {
+      "start": 638.5,
+      "end": 645.58,
+      "text": " funds it owns, to 860 billion yen a year at book value, from about 330 billion yen",
+      "avg_logprob": -0.13484325049058446,
+      "no_speech_prob": 0.0027573907282203436
+    },
+    {
+      "start": 645.58,
+      "end": 647.34,
+      "text": " starting in January.",
+      "avg_logprob": -0.13484325049058446,
+      "no_speech_prob": 0.0027573907282203436
+    },
+    {
+      "start": 647.34,
+      "end": 653.9,
+      "text": " The dollar against the yen was little changed immediately after the decision, near 157.37.",
+      "avg_logprob": -0.13484325049058446,
+      "no_speech_prob": 0.0027573907282203436
+    },
+    {
+      "start": 653.9,
+      "end": 659.48,
+      "text": " A hold, a declaration of victory 14 years in the making, and a faster unwind of the emergency",
+      "avg_logprob": -0.20639086596104278,
+      "no_speech_prob": 0.04761448875069618
+    },
+    {
+      "start": 659.48,
+      "end": 662.04,
+      "text": " toolkit, all in one night.",
+      "avg_logprob": -0.20639086596104278,
+      "no_speech_prob": 0.04761448875069618
+    },
+    {
+      "start": 662.04,
+      "end": 664.28,
+      "text": " That is Tokyo's half of the morning.",
+      "avg_logprob": -0.20639086596104278,
+      "no_speech_prob": 0.04761448875069618
+    },
+    {
+      "start": 664.28,
+      "end": 665.36,
+      "text": " The playbook.",
+      "avg_logprob": -0.20639086596104278,
+      "no_speech_prob": 0.04761448875069618
+    },
+    {
+      "start": 665.36,
+      "end": 668.8,
+      "text": " The playbook teaches mechanics, never prescriptions.",
+      "avg_logprob": -0.20639086596104278,
+      "no_speech_prob": 0.04761448875069618
+    },
+    {
+      "start": 668.8,
+      "end": 674.04,
+      "text": " Today's mechanism is the one this morning edition lives in, trading outside the regular",
+      "avg_logprob": -0.20639086596104278,
+      "no_speech_prob": 0.04761448875069618
+    },
+    {
+      "start": 674.04,
+      "end": 677.48,
+      "text": " session, after hours and before the open.",
+      "avg_logprob": -0.20639086596104278,
+      "no_speech_prob": 0.04761448875069618
+    },
+    {
+      "start": 677.48,
+      "end": 678.94,
+      "text": " Here is the machinery.",
+      "avg_logprob": -0.20639086596104278,
+      "no_speech_prob": 0.04761448875069618
+    },
+    {
+      "start": 678.94,
+      "end": 683.88,
+      "text": " The regular session runs from 9.30 a.m. to 4 p.m. Eastern.",
+      "avg_logprob": -0.20639086596104278,
+      "no_speech_prob": 0.04761448875069618
+    },
+    {
+      "start": 683.88,
+      "end": 687.88,
+      "text": " After that, trading does not stop, it thins.",
+      "avg_logprob": -0.13813258363650396,
+      "no_speech_prob": 0.1517188549041748
+    },
+    {
+      "start": 687.88,
+      "end": 693.28,
+      "text": " After hours trading runs into the evening, pre-market trading starts in the early morning,",
+      "avg_logprob": -0.13813258363650396,
+      "no_speech_prob": 0.1517188549041748
+    },
+    {
+      "start": 693.28,
+      "end": 696.36,
+      "text": " and index futures trade nearly around the clock.",
+      "avg_logprob": -0.13813258363650396,
+      "no_speech_prob": 0.1517188549041748
+    },
+    {
+      "start": 696.36,
+      "end": 702.0,
+      "text": " The prices you see at night are real trades, but they are trades among far fewer participants,",
+      "avg_logprob": -0.13813258363650396,
+      "no_speech_prob": 0.1517188549041748
+    },
+    {
+      "start": 702.0,
+      "end": 704.56,
+      "text": " with far less stock changing hands.",
+      "avg_logprob": -0.13813258363650396,
+      "no_speech_prob": 0.1517188549041748
+    },
+    {
+      "start": 704.56,
+      "end": 706.92,
+      "text": " That thinness is the whole mechanism.",
+      "avg_logprob": -0.13813258363650396,
+      "no_speech_prob": 0.1517188549041748
+    },
+    {
+      "start": 706.92,
+      "end": 711.84,
+      "text": " With fewer buyers and sellers, a single large order moves the price further.",
+      "avg_logprob": -0.13813258363650396,
+      "no_speech_prob": 0.1517188549041748
+    },
+    {
+      "start": 711.84,
+      "end": 716.76,
+      "text": " The gap between the best price to buy and the best price to sell widens, and one earnings",
+      "avg_logprob": -0.14802446164707145,
+      "no_speech_prob": 0.02237074263393879
+    },
+    {
+      "start": 716.76,
+      "end": 721.92,
+      "text": " report can swing a stock by a fifth before most investors have had breakfast.",
+      "avg_logprob": -0.14802446164707145,
+      "no_speech_prob": 0.02237074263393879
+    },
+    {
+      "start": 721.92,
+      "end": 726.2,
+      "text": " That is why the nights moves deserve respect, but not obedience.",
+      "avg_logprob": -0.14802446164707145,
+      "no_speech_prob": 0.02237074263393879
+    },
+    {
+      "start": 726.2,
+      "end": 733.24,
+      "text": " Amazon's 7% and Intel's 17% after hours are genuine prints, and they drag the futures",
+      "avg_logprob": -0.14802446164707145,
+      "no_speech_prob": 0.02237074263393879
+    },
+    {
+      "start": 733.24,
+      "end": 736.48,
+      "text": " with them, but they are not the market's verdict.",
+      "avg_logprob": -0.14802446164707145,
+      "no_speech_prob": 0.02237074263393879
+    },
+    {
+      "start": 736.48,
+      "end": 738.72,
+      "text": " The verdict is the regular session.",
+      "avg_logprob": -0.14802446164707145,
+      "no_speech_prob": 0.02237074263393879
+    },
+    {
+      "start": 738.72,
+      "end": 743.64,
+      "text": " When the full crowd returns, when the pension funds and the index funds and the market makers",
+      "avg_logprob": -0.13111501179852533,
+      "no_speech_prob": 0.052528850734233856
+    },
+    {
+      "start": 743.64,
+      "end": 749.52,
+      "text": " are all in the room, and when a price has to survive contact with the whole market, nights",
+      "avg_logprob": -0.13111501179852533,
+      "no_speech_prob": 0.052528850734233856
+    },
+    {
+      "start": 749.52,
+      "end": 756.12,
+      "text": " exaggerate, days decide, three honest limits, because the desk teaches limits with every",
+      "avg_logprob": -0.13111501179852533,
+      "no_speech_prob": 0.052528850734233856
+    },
+    {
+      "start": 756.12,
+      "end": 757.12,
+      "text": " mechanism.",
+      "avg_logprob": -0.13111501179852533,
+      "no_speech_prob": 0.052528850734233856
+    },
+    {
+      "start": 757.12,
+      "end": 762.22,
+      "text": " First, not every stock trades after hours, and not every order type works there.",
+      "avg_logprob": -0.13111501179852533,
+      "no_speech_prob": 0.052528850734233856
+    },
+    {
+      "start": 762.22,
+      "end": 766.96,
+      "text": " Many brokers accept only limit orders outside the session, which means your order trades",
+      "avg_logprob": -0.13111501179852533,
+      "no_speech_prob": 0.052528850734233856
+    },
+    {
+      "start": 766.96,
+      "end": 773.44,
+      "text": " only at your price or better or not at all. Second, a futures price is an indication, not a",
+      "avg_logprob": -0.09372574646236762,
+      "no_speech_prob": 0.17586030066013336
+    },
+    {
+      "start": 773.44,
+      "end": 779.68,
+      "text": " forecast. The futures market can point down 2% at night and the cash market can open flat",
+      "avg_logprob": -0.09372574646236762,
+      "no_speech_prob": 0.17586030066013336
+    },
+    {
+      "start": 779.68,
+      "end": 783.6,
+      "text": " because the night's traders and the day's traders are not the same crowd.",
+      "avg_logprob": -0.09372574646236762,
+      "no_speech_prob": 0.17586030066013336
+    },
+    {
+      "start": 783.6,
+      "end": 789.04,
+      "text": " Third, the regular session can reverse the night completely and it often does because the night",
+      "avg_logprob": -0.09372574646236762,
+      "no_speech_prob": 0.17586030066013336
+    },
+    {
+      "start": 789.04,
+      "end": 794.16,
+      "text": " price is in the headline while the day price is in the detail, the guidance call, the conference",
+      "avg_logprob": -0.09372574646236762,
+      "no_speech_prob": 0.17586030066013336
+    },
+    {
+      "start": 794.16,
+      "end": 798.96,
+      "text": " call and the second reading of the numbers. Know what the mechanism does before the morning",
+      "avg_logprob": -0.1849528459402231,
+      "no_speech_prob": 0.15612860023975372
+    },
+    {
+      "start": 798.96,
+      "end": 803.52,
+      "text": " it does it. The night tells you where the market slept. The day tells you where it woke",
+      "avg_logprob": -0.1849528459402231,
+      "no_speech_prob": 0.15612860023975372
+    },
+    {
+      "start": 803.52,
+      "end": 809.04,
+      "text": " up. The business third. First, the company explainer in plain English. Today, Exxon",
+      "avg_logprob": -0.1849528459402231,
+      "no_speech_prob": 0.15612860023975372
+    },
+    {
+      "start": 809.04,
+      "end": 814.32,
+      "text": " Mobile, the morning's own report card, explained before it is judged. What does Exxon",
+      "avg_logprob": -0.1849528459402231,
+      "no_speech_prob": 0.15612860023975372
+    },
+    {
+      "start": 814.32,
+      "end": 820.64,
+      "text": " Mobile actually do? Three businesses arranged around one barrel of oil, business one, upstream,",
+      "avg_logprob": -0.1849528459402231,
+      "no_speech_prob": 0.15612860023975372
+    },
+    {
+      "start": 820.64,
+      "end": 822.24,
+      "text": " the finding and pumping.",
+      "avg_logprob": -0.13908873108717112,
+      "no_speech_prob": 0.06569204479455948
+    },
+    {
+      "start": 822.24,
+      "end": 824.72,
+      "text": " The company explores for oil and natural gas",
+      "avg_logprob": -0.13908873108717112,
+      "no_speech_prob": 0.06569204479455948
+    },
+    {
+      "start": 824.72,
+      "end": 826.6,
+      "text": " and produces it from shale fields",
+      "avg_logprob": -0.13908873108717112,
+      "no_speech_prob": 0.06569204479455948
+    },
+    {
+      "start": 826.6,
+      "end": 829.44,
+      "text": " in the Permium Basin in Texas and New Mexico,",
+      "avg_logprob": -0.13908873108717112,
+      "no_speech_prob": 0.06569204479455948
+    },
+    {
+      "start": 829.44,
+      "end": 832.68,
+      "text": " from deep water offshore, Guyana in South America,",
+      "avg_logprob": -0.13908873108717112,
+      "no_speech_prob": 0.06569204479455948
+    },
+    {
+      "start": 832.68,
+      "end": 834.48,
+      "text": " and from liquified natural gas,",
+      "avg_logprob": -0.13908873108717112,
+      "no_speech_prob": 0.06569204479455948
+    },
+    {
+      "start": 834.48,
+      "end": 837.68,
+      "text": " which is natural gas chilled until it becomes liquid,",
+      "avg_logprob": -0.13908873108717112,
+      "no_speech_prob": 0.06569204479455948
+    },
+    {
+      "start": 837.68,
+      "end": 839.36,
+      "text": " so it can be shipped around the world.",
+      "avg_logprob": -0.13908873108717112,
+      "no_speech_prob": 0.06569204479455948
+    },
+    {
+      "start": 839.36,
+      "end": 842.56,
+      "text": " Business too, energy products, the refining.",
+      "avg_logprob": -0.13908873108717112,
+      "no_speech_prob": 0.06569204479455948
+    },
+    {
+      "start": 842.56,
+      "end": 845.2,
+      "text": " Refineries turn crude oil into gasoline,",
+      "avg_logprob": -0.13908873108717112,
+      "no_speech_prob": 0.06569204479455948
+    },
+    {
+      "start": 845.2,
+      "end": 847.84,
+      "text": " diesel, jet fuel, and heating oil.",
+      "avg_logprob": -0.13908873108717112,
+      "no_speech_prob": 0.06569204479455948
+    },
+    {
+      "start": 847.84,
+      "end": 850.56,
+      "text": " And the company sells those fuels through its own stations",
+      "avg_logprob": -0.13908873108717112,
+      "no_speech_prob": 0.06569204479455948
+    },
+    {
+      "start": 850.56,
+      "end": 851.76,
+      "text": " and to other sellers.",
+      "avg_logprob": -0.1441515215462254,
+      "no_speech_prob": 0.05583750456571579
+    },
+    {
+      "start": 851.76,
+      "end": 854.8,
+      "text": " Business three, chemical and specialty products.",
+      "avg_logprob": -0.1441515215462254,
+      "no_speech_prob": 0.05583750456571579
+    },
+    {
+      "start": 854.8,
+      "end": 856.76,
+      "text": " The molecules with a second career.",
+      "avg_logprob": -0.1441515215462254,
+      "no_speech_prob": 0.05583750456571579
+    },
+    {
+      "start": 856.76,
+      "end": 859.12,
+      "text": " The same hydrocarbons become plastics,",
+      "avg_logprob": -0.1441515215462254,
+      "no_speech_prob": 0.05583750456571579
+    },
+    {
+      "start": 859.12,
+      "end": 861.24,
+      "text": " packaging and performance chemicals.",
+      "avg_logprob": -0.1441515215462254,
+      "no_speech_prob": 0.05583750456571579
+    },
+    {
+      "start": 861.24,
+      "end": 863.12,
+      "text": " And the specialty arm makes lubricants",
+      "avg_logprob": -0.1441515215462254,
+      "no_speech_prob": 0.05583750456571579
+    },
+    {
+      "start": 863.12,
+      "end": 864.64,
+      "text": " and advanced materials.",
+      "avg_logprob": -0.1441515215462254,
+      "no_speech_prob": 0.05583750456571579
+    },
+    {
+      "start": 864.64,
+      "end": 866.82,
+      "text": " The scale for orientation.",
+      "avg_logprob": -0.1441515215462254,
+      "no_speech_prob": 0.05583750456571579
+    },
+    {
+      "start": 866.82,
+      "end": 868.64,
+      "text": " In the second quarter, the company produced",
+      "avg_logprob": -0.1441515215462254,
+      "no_speech_prob": 0.05583750456571579
+    },
+    {
+      "start": 868.64,
+      "end": 872.72,
+      "text": " 4.51 million barrels of oil equivalent a day.",
+      "avg_logprob": -0.1441515215462254,
+      "no_speech_prob": 0.05583750456571579
+    },
+    {
+      "start": 872.72,
+      "end": 874.7,
+      "text": " With more than 1.8 million of those",
+      "avg_logprob": -0.1441515215462254,
+      "no_speech_prob": 0.05583750456571579
+    },
+    {
+      "start": 874.7,
+      "end": 876.42,
+      "text": " from the Permian alone.",
+      "avg_logprob": -0.1441515215462254,
+      "no_speech_prob": 0.05583750456571579
+    },
+    {
+      "start": 876.42,
+      "end": 879.36,
+      "text": " And more than 900,000 a day from Guyana,",
+      "avg_logprob": -0.1441515215462254,
+      "no_speech_prob": 0.05583750456571579
+    },
+    {
+      "start": 879.36,
+      "end": 883.88,
+      "text": " where a fifth floating production ship, the Ooharu Development, is expected to deliver",
+      "avg_logprob": -0.19745854272817573,
+      "no_speech_prob": 0.006945993285626173
+    },
+    {
+      "start": 883.88,
+      "end": 886.32,
+      "text": " its first oil late this year.",
+      "avg_logprob": -0.19745854272817573,
+      "no_speech_prob": 0.006945993285626173
+    },
+    {
+      "start": 886.32,
+      "end": 888.08,
+      "text": " Why does this print matter?",
+      "avg_logprob": -0.19745854272817573,
+      "no_speech_prob": 0.006945993285626173
+    },
+    {
+      "start": 888.08,
+      "end": 892.16,
+      "text": " Because the oil majors are the quarter's other test and the bar is high.",
+      "avg_logprob": -0.19745854272817573,
+      "no_speech_prob": 0.006945993285626173
+    },
+    {
+      "start": 892.16,
+      "end": 895.52,
+      "text": " In the third quarter crude prices rose through the quarter.",
+      "avg_logprob": -0.19745854272817573,
+      "no_speech_prob": 0.006945993285626173
+    },
+    {
+      "start": 895.52,
+      "end": 905.6,
+      "text": " The average West Texas Intermediate price was $80.46 in July, $83.90 in August and $97.31",
+      "avg_logprob": -0.19745854272817573,
+      "no_speech_prob": 0.006945993285626173
+    },
+    {
+      "start": 905.6,
+      "end": 911.24,
+      "text": " September, according to the Energy Information Administration's data as carried this week.",
+      "avg_logprob": -0.16505384609239912,
+      "no_speech_prob": 0.06247258558869362
+    },
+    {
+      "start": 911.24,
+      "end": 916.04,
+      "text": " With the rise helped by the war involving the United States, Israel, and Iran, and by",
+      "avg_logprob": -0.16505384609239912,
+      "no_speech_prob": 0.06247258558869362
+    },
+    {
+      "start": 916.04,
+      "end": 918.88,
+      "text": " disruptions around the Strait of Hormres.",
+      "avg_logprob": -0.16505384609239912,
+      "no_speech_prob": 0.06247258558869362
+    },
+    {
+      "start": 918.88,
+      "end": 925.08,
+      "text": " Analysts expect ExxonMobil to earn roughly $4.03 to $4.12 a share, more than double last",
+      "avg_logprob": -0.16505384609239912,
+      "no_speech_prob": 0.06247258558869362
+    },
+    {
+      "start": 925.08,
+      "end": 933.48,
+      "text": " year's $1.88, on revenue of roughly $105 to $106 billion, up from 83.3 billion a year",
+      "avg_logprob": -0.16505384609239912,
+      "no_speech_prob": 0.06247258558869362
+    },
+    {
+      "start": 933.48,
+      "end": 934.48,
+      "text": " ago.",
+      "avg_logprob": -0.16505384609239912,
+      "no_speech_prob": 0.06247258558869362
+    },
+    {
+      "start": 934.48,
+      "end": 939.18,
+      "text": " expectations vary by provider, and the desk reports the range, not a single oracle.",
+      "avg_logprob": -0.18158198933709752,
+      "no_speech_prob": 0.4953172206878662
+    },
+    {
+      "start": 939.18,
+      "end": 945.3,
+      "text": " Chevron, reporting before the open alongside ExxonMobil, is expected to earn roughly $4.78",
+      "avg_logprob": -0.18158198933709752,
+      "no_speech_prob": 0.4953172206878662
+    },
+    {
+      "start": 945.3,
+      "end": 952.9,
+      "text": " to $4.88 a share, up from $1.85 a year ago, and BP reports today too.",
+      "avg_logprob": -0.18158198933709752,
+      "no_speech_prob": 0.4953172206878662
+    },
+    {
+      "start": 952.9,
+      "end": 959.38,
+      "text": " One research house projects the whole energy sector's earnings up 133.9% from a year earlier.",
+      "avg_logprob": -0.18158198933709752,
+      "no_speech_prob": 0.4953172206878662
+    },
+    {
+      "start": 959.38,
+      "end": 963.64,
+      "text": " The desk forecasts nothing, the desk reports the grade, and the grade arrives before the",
+      "avg_logprob": -0.18158198933709752,
+      "no_speech_prob": 0.4953172206878662
+    },
+    {
+      "start": 963.64,
+      "end": 968.4,
+      "text": " Bell, with the company's conference call at 8.30am Central Time.",
+      "avg_logprob": -0.20514690848154443,
+      "no_speech_prob": 0.04972587898373604
+    },
+    {
+      "start": 968.4,
+      "end": 972.88,
+      "text": " Second business item, shorter, and it is the Knight's Choir to Report card.",
+      "avg_logprob": -0.20514690848154443,
+      "no_speech_prob": 0.04972587898373604
+    },
+    {
+      "start": 972.88,
+      "end": 978.4,
+      "text": " Starbucks reported after the close on Thursday, and the shape of it is the turnaround in miniature.",
+      "avg_logprob": -0.20514690848154443,
+      "no_speech_prob": 0.04972587898373604
+    },
+    {
+      "start": 978.4,
+      "end": 986.16,
+      "text": " Fourth quarter fiscal revenue was $9.14 billion, down 4.5% from a year earlier, below the roughly",
+      "avg_logprob": -0.20514690848154443,
+      "no_speech_prob": 0.04972587898373604
+    },
+    {
+      "start": 986.16,
+      "end": 991.4,
+      "text": " $9.22 billion expected, mostly because the company's China shops moved to a licensed",
+      "avg_logprob": -0.20514690848154443,
+      "no_speech_prob": 0.04972587898373604
+    },
+    {
+      "start": 991.4,
+      "end": 995.42,
+      "text": " joint venture, model and no longer count in the revenue line.",
+      "avg_logprob": -0.16052429232655502,
+      "no_speech_prob": 0.05109628662467003
+    },
+    {
+      "start": 995.42,
+      "end": 1002.52,
+      "text": " But adjusted earnings were 80 cents a share, up 54% and above the 72 cents expected.",
+      "avg_logprob": -0.16052429232655502,
+      "no_speech_prob": 0.05109628662467003
+    },
+    {
+      "start": 1002.52,
+      "end": 1008.12,
+      "text": " Global comparable sales rose 7.2%, the fifth straight quarter of growth, with United States",
+      "avg_logprob": -0.16052429232655502,
+      "no_speech_prob": 0.05109628662467003
+    },
+    {
+      "start": 1008.12,
+      "end": 1017.72,
+      "text": " comparable sales up 7.7%, and net profit rose to $677 million from 133 million a year earlier.",
+      "avg_logprob": -0.16052429232655502,
+      "no_speech_prob": 0.05109628662467003
+    },
+    {
+      "start": 1017.72,
+      "end": 1022.24,
+      "text": " The guide for the new fiscal year is slower. North American comparable sales growth of",
+      "avg_logprob": -0.13547118623619495,
+      "no_speech_prob": 0.016446305438876152
+    },
+    {
+      "start": 1022.24,
+      "end": 1032.24,
+      "text": " about 4%, total revenue down about 1%, and adjusted earnings of $3.15 to $3.25 a share.",
+      "avg_logprob": -0.13547118623619495,
+      "no_speech_prob": 0.016446305438876152
+    },
+    {
+      "start": 1032.24,
+      "end": 1038.32,
+      "text": " Shares fell about 2% after hours. A beat on profit, a miss on revenue, and a slower",
+      "avg_logprob": -0.13547118623619495,
+      "no_speech_prob": 0.016446305438876152
+    },
+    {
+      "start": 1038.32,
+      "end": 1045.08,
+      "text": " guide. The market read all three lines at once, which is what markets do. Winners and losers",
+      "avg_logprob": -0.13547118623619495,
+      "no_speech_prob": 0.016446305438876152
+    },
+    {
+      "start": 1045.08,
+      "end": 1049.88,
+      "text": " From the verified bench, the desk notes the date before the names, because today carries",
+      "avg_logprob": -0.2409679550643361,
+      "no_speech_prob": 0.04722468554973602
+    },
+    {
+      "start": 1049.88,
+      "end": 1052.4,
+      "text": " an anniversary with a sting in its tail.",
+      "avg_logprob": -0.2409679550643361,
+      "no_speech_prob": 0.04722468554973602
+    },
+    {
+      "start": 1052.4,
+      "end": 1054.0,
+      "text": " First, the living.",
+      "avg_logprob": -0.2409679550643361,
+      "no_speech_prob": 0.04722468554973602
+    },
+    {
+      "start": 1054.0,
+      "end": 1059.4,
+      "text": " Thursday's winners, Eli Lilly, up about 6.5% to a record on its weight loss medicines.",
+      "avg_logprob": -0.2409679550643361,
+      "no_speech_prob": 0.04722468554973602
+    },
+    {
+      "start": 1059.4,
+      "end": 1063.6,
+      "text": " Mastercard, up about 4% on its seventh straight quarterly beat.",
+      "avg_logprob": -0.2409679550643361,
+      "no_speech_prob": 0.04722468554973602
+    },
+    {
+      "start": 1063.6,
+      "end": 1065.88,
+      "text": " Merck, up about 4%.",
+      "avg_logprob": -0.2409679550643361,
+      "no_speech_prob": 0.04722468554973602
+    },
+    {
+      "start": 1065.88,
+      "end": 1072.12,
+      "text": " Carvana, up about 16% after record quarterly revenue of $8.04 billion.",
+      "avg_logprob": -0.2409679550643361,
+      "no_speech_prob": 0.04722468554973602
+    },
+    {
+      "start": 1072.12,
+      "end": 1078.04,
+      "text": " And the small caps generally, up 1.01% while the giants fell, with the equal weight index",
+      "avg_logprob": -0.18715440269027436,
+      "no_speech_prob": 0.07295776903629303
+    },
+    {
+      "start": 1078.04,
+      "end": 1086.72,
+      "text": " up 1.20%, Thursday's losers, Alphabet, down 12.64%, the worst day in its history, service",
+      "avg_logprob": -0.18715440269027436,
+      "no_speech_prob": 0.07295776903629303
+    },
+    {
+      "start": 1086.72,
+      "end": 1093.96,
+      "text": " now, down more than 27%, its worst day on record, Caterpillar, down 9.3% on a forecast",
+      "avg_logprob": -0.18715440269027436,
+      "no_speech_prob": 0.07295776903629303
+    },
+    {
+      "start": 1093.96,
+      "end": 1100.44,
+      "text": " held rather than raised, and after hours, Amazon, down about 7%, with Intel down about",
+      "avg_logprob": -0.18715440269027436,
+      "no_speech_prob": 0.07295776903629303
+    },
+    {
+      "start": 1100.44,
+      "end": 1106.84,
+      "text": " 17% in the first prince beside it, and now the anniversary, 97 years ago today, October",
+      "avg_logprob": -0.19461143330523842,
+      "no_speech_prob": 0.3163856267929077
+    },
+    {
+      "start": 1106.84,
+      "end": 1111.6,
+      "text": " 30th, 1929, the morning after Black Tuesday.",
+      "avg_logprob": -0.19461143330523842,
+      "no_speech_prob": 0.3163856267929077
+    },
+    {
+      "start": 1111.6,
+      "end": 1115.76,
+      "text": " The Dow Jones Industrial Average rebounded 12.3%.",
+      "avg_logprob": -0.19461143330523842,
+      "no_speech_prob": 0.3163856267929077
+    },
+    {
+      "start": 1115.76,
+      "end": 1121.32,
+      "text": " On nearly 11 million shares changing hands, one of the largest one-day percentage gains",
+      "avg_logprob": -0.19461143330523842,
+      "no_speech_prob": 0.3163856267929077
+    },
+    {
+      "start": 1121.32,
+      "end": 1122.92,
+      "text": " in its history.",
+      "avg_logprob": -0.19461143330523842,
+      "no_speech_prob": 0.3163856267929077
+    },
+    {
+      "start": 1122.92,
+      "end": 1129.56,
+      "text": " The show business paper variety ran the line people still quote, Wall Street lays an egg.",
+      "avg_logprob": -0.19461143330523842,
+      "no_speech_prob": 0.3163856267929077
+    },
+    {
+      "start": 1129.56,
+      "end": 1137.24,
+      "text": " The rebound fooled almost everyone. The Dow closed that day at 258.47. Still 14% below",
+      "avg_logprob": -0.13971693076930203,
+      "no_speech_prob": 0.004438981879502535
+    },
+    {
+      "start": 1137.24,
+      "end": 1144.36,
+      "text": " where the week had begun, and 32% below its September peak of 381. And did not pass that",
+      "avg_logprob": -0.13971693076930203,
+      "no_speech_prob": 0.004438981879502535
+    },
+    {
+      "start": 1144.36,
+      "end": 1153.44,
+      "text": " October 30th level for good until 1951, nor its 1929 peak until 1954. Outcome class,",
+      "avg_logprob": -0.13971693076930203,
+      "no_speech_prob": 0.004438981879502535
+    },
+    {
+      "start": 1153.44,
+      "end": 1158.4,
+      "text": " a single day's bounce is not a bottom. And the loudest rallies often arrive inside the",
+      "avg_logprob": -0.13971693076930203,
+      "no_speech_prob": 0.004438981879502535
+    },
+    {
+      "start": 1158.4,
+      "end": 1164.64,
+      "text": " worst weeks. Thursday's two markets, giants down and small stocks up, are a luxury of",
+      "avg_logprob": -0.16502340524815595,
+      "no_speech_prob": 0.1229826807975769
+    },
+    {
+      "start": 1164.64,
+      "end": 1169.52,
+      "text": " a day when the doors opened and the bounce held past the close. The doors do not always",
+      "avg_logprob": -0.16502340524815595,
+      "no_speech_prob": 0.1229826807975769
+    },
+    {
+      "start": 1169.52,
+      "end": 1175.52,
+      "text": " open and bounces do not always hold. Culture scan is D's with a disclosure D.",
+      "avg_logprob": -0.16502340524815595,
+      "no_speech_prob": 0.1229826807975769
+    },
+    {
+      "start": 1175.52,
+      "end": 1180.96,
+      "text": " Culture scan. Disclosure first, in the house style. The culture desks direct window into",
+      "avg_logprob": -0.16502340524815595,
+      "no_speech_prob": 0.1229826807975769
+    },
+    {
+      "start": 1180.96,
+      "end": 1185.6,
+      "text": " the casino remains frosted this morning. So the scan runs on the social tape this desk could",
+      "avg_logprob": -0.16502340524815595,
+      "no_speech_prob": 0.1229826807975769
+    },
+    {
+      "start": 1185.6,
+      "end": 1191.52,
+      "text": " read. Everything in it is a poster's claim, not this desk's fact. The tape has one picture,",
+      "avg_logprob": -0.08947072770180446,
+      "no_speech_prob": 0.10155387222766876
+    },
+    {
+      "start": 1191.52,
+      "end": 1197.04,
+      "text": " and it is a split screen, and the casino has already turned it into a scoreboard. On the left,",
+      "avg_logprob": -0.08947072770180446,
+      "no_speech_prob": 0.10155387222766876
+    },
+    {
+      "start": 1197.04,
+      "end": 1201.92,
+      "text": " the giants, captioned in the posts as the companies that spent the quarter building the future,",
+      "avg_logprob": -0.08947072770180446,
+      "no_speech_prob": 0.10155387222766876
+    },
+    {
+      "start": 1201.92,
+      "end": 1207.36,
+      "text": " and then had to pay for it in public. On the right, the small caps, and the drug makers,",
+      "avg_logprob": -0.08947072770180446,
+      "no_speech_prob": 0.10155387222766876
+    },
+    {
+      "start": 1207.36,
+      "end": 1210.64,
+      "text": " captioned as the companies that simply sold things people already wanted.",
+      "avg_logprob": -0.08947072770180446,
+      "no_speech_prob": 0.10155387222766876
+    },
+    {
+      "start": 1210.64,
+      "end": 1216.76,
+      "text": " The phrase doing the rounds is cash flow is the new AI, and this desk reports the phrase,",
+      "avg_logprob": -0.1888733852516722,
+      "no_speech_prob": 0.08304449170827866
+    },
+    {
+      "start": 1216.76,
+      "end": 1218.48,
+      "text": " not a position.",
+      "avg_logprob": -0.1888733852516722,
+      "no_speech_prob": 0.08304449170827866
+    },
+    {
+      "start": 1218.48,
+      "end": 1223.24,
+      "text": " Second item, the after-hours tape has its own grammar, and the poster's claim, labeled",
+      "avg_logprob": -0.1888733852516722,
+      "no_speech_prob": 0.08304449170827866
+    },
+    {
+      "start": 1223.24,
+      "end": 1228.28,
+      "text": " as a claim, is that guidance is the earnings now, because Intel beat the quarter and lost",
+      "avg_logprob": -0.1888733852516722,
+      "no_speech_prob": 0.08304449170827866
+    },
+    {
+      "start": 1228.28,
+      "end": 1234.6,
+      "text": " 17% on the forecast, while Amazon missed the quarter and lost 7% on the spend.",
+      "avg_logprob": -0.1888733852516722,
+      "no_speech_prob": 0.08304449170827866
+    },
+    {
+      "start": 1234.6,
+      "end": 1237.96,
+      "text": " The posts call that grading the future, not the past.",
+      "avg_logprob": -0.1888733852516722,
+      "no_speech_prob": 0.08304449170827866
+    },
+    {
+      "start": 1237.96,
+      "end": 1243.28,
+      "text": " Third, the crown's own corner is counting hours, not dollars, because the warrants stop",
+      "avg_logprob": -0.16511349448370277,
+      "no_speech_prob": 0.044699084013700485
+    },
+    {
+      "start": 1243.28,
+      "end": 1248.32,
+      "text": " trading before the open this morning and expire at 5 p.m. today, and the posts call",
+      "avg_logprob": -0.16511349448370277,
+      "no_speech_prob": 0.044699084013700485
+    },
+    {
+      "start": 1248.32,
+      "end": 1250.36,
+      "text": " them lottery tickets coming due.",
+      "avg_logprob": -0.16511349448370277,
+      "no_speech_prob": 0.044699084013700485
+    },
+    {
+      "start": 1250.36,
+      "end": 1254.68,
+      "text": " The same metaphor as last night, now with a line attached.",
+      "avg_logprob": -0.16511349448370277,
+      "no_speech_prob": 0.044699084013700485
+    },
+    {
+      "start": 1254.68,
+      "end": 1260.84,
+      "text": " The desk notes the metaphor is the poster's own, the culture, in one word, overnight.",
+      "avg_logprob": -0.16511349448370277,
+      "no_speech_prob": 0.044699084013700485
+    },
+    {
+      "start": 1260.84,
+      "end": 1265.84,
+      "text": " Half the mountains stayed up for the earnings, the other half stayed up for Tokyo, sterling",
+      "avg_logprob": -0.16511349448370277,
+      "no_speech_prob": 0.044699084013700485
+    },
+    {
+      "start": 1265.84,
+      "end": 1273.8,
+      "text": " the watch. GameStop Watch, Ryan Cohen and DeepFuckingValue are the king nerds of Meme Mountain. Respect,",
+      "avg_logprob": -0.27810583035151165,
+      "no_speech_prob": 0.18541572988033295
+    },
+    {
+      "start": 1273.8,
+      "end": 1279.88,
+      "text": " total attention, lore kept straight. Never a price target. The tape first. GameStop closed",
+      "avg_logprob": -0.27810583035151165,
+      "no_speech_prob": 0.18541572988033295
+    },
+    {
+      "start": 1279.88,
+      "end": 1288.08,
+      "text": " Thursday at $23.90, up about 2.4%. It's first up session after six straight down sessions",
+      "avg_logprob": -0.27810583035151165,
+      "no_speech_prob": 0.18541572988033295
+    },
+    {
+      "start": 1288.08,
+      "end": 1296.52,
+      "text": " on a range of 2339-2409. The slide from the October 20th close of 2647 now runs about",
+      "avg_logprob": -0.1597207692709375,
+      "no_speech_prob": 0.011766047216951847
+    },
+    {
+      "start": 1296.52,
+      "end": 1302.76,
+      "text": " 9.7% across seven sessions, and the shape has changed. Six sessions of sliding, then",
+      "avg_logprob": -0.1597207692709375,
+      "no_speech_prob": 0.011766047216951847
+    },
+    {
+      "start": 1302.76,
+      "end": 1308.04,
+      "text": " a day that rose, as if the tape itself had decided the way to it was over. The filings",
+      "avg_logprob": -0.1597207692709375,
+      "no_speech_prob": 0.011766047216951847
+    },
+    {
+      "start": 1308.04,
+      "end": 1313.8,
+      "text": " next, and the filing cabinet is still quiet. This desk found no new filing from Ryan Cohen",
+      "avg_logprob": -0.1597207692709375,
+      "no_speech_prob": 0.011766047216951847
+    },
+    {
+      "start": 1313.8,
+      "end": 1323.08,
+      "text": " since amendment number 21 to his schedule 13D dated October 13th in which he bought 844,130 shares",
+      "avg_logprob": -0.20015070332756527,
+      "no_speech_prob": 0.01782216690480709
+    },
+    {
+      "start": 1323.08,
+      "end": 1331.56,
+      "text": " in the open market at between 26.75 and 27 dollars, about 22.8 million dollars, lifting his holding to",
+      "avg_logprob": -0.20015070332756527,
+      "no_speech_prob": 0.01782216690480709
+    },
+    {
+      "start": 1331.56,
+      "end": 1339.56,
+      "text": " about 46.2 million shares, 9.1% of the company. The autumn's full record stands at five open market",
+      "avg_logprob": -0.20015070332756527,
+      "no_speech_prob": 0.01782216690480709
+    },
+    {
+      "start": 1339.56,
+      "end": 1348.28,
+      "text": " purchases between September 10th and October 13th, about $97.2 million purchases only.",
+      "avg_logprob": -0.11982657740244994,
+      "no_speech_prob": 0.03468366339802742
+    },
+    {
+      "start": 1348.28,
+      "end": 1354.92,
+      "text": " The arithmetic, reported as arithmetic, Thursday's close of $23.90 sits below every price the",
+      "avg_logprob": -0.11982657740244994,
+      "no_speech_prob": 0.03468366339802742
+    },
+    {
+      "start": 1354.92,
+      "end": 1364.6,
+      "text": " king paid in October, $24.41 on October 2nd, and $26.75 to $27 on October 13th.",
+      "avg_logprob": -0.11982657740244994,
+      "no_speech_prob": 0.03468366339802742
+    },
+    {
+      "start": 1364.6,
+      "end": 1370.44,
+      "text": " From deep fucking value, no verified new post or filing found by this desk this week.",
+      "avg_logprob": -0.15388966950715757,
+      "no_speech_prob": 0.05392489582300186
+    },
+    {
+      "start": 1370.44,
+      "end": 1373.36,
+      "text": " The watch reports an absence as an absence.",
+      "avg_logprob": -0.15388966950715757,
+      "no_speech_prob": 0.05392489582300186
+    },
+    {
+      "start": 1373.36,
+      "end": 1376.36,
+      "text": " One file closes today, and it is dated.",
+      "avg_logprob": -0.15388966950715757,
+      "no_speech_prob": 0.05392489582300186
+    },
+    {
+      "start": 1376.36,
+      "end": 1382.48,
+      "text": " The company's traded warrants, struck at $32, stop trading before the open this morning,",
+      "avg_logprob": -0.15388966950715757,
+      "no_speech_prob": 0.05392489582300186
+    },
+    {
+      "start": 1382.48,
+      "end": 1388.64,
+      "text": " under the symbol GMEWS, and expire at 5pm New York time today.",
+      "avg_logprob": -0.15388966950715757,
+      "no_speech_prob": 0.05392489582300186
+    },
+    {
+      "start": 1388.64,
+      "end": 1393.0,
+      "text": " The company itself reminded holders of the date, and said warrants not exercised by",
+      "avg_logprob": -0.15388966950715757,
+      "no_speech_prob": 0.05392489582300186
+    },
+    {
+      "start": 1393.0,
+      "end": 1398.24,
+      "text": " that time will expire worthless, with up to about 59 million warrants issued under the",
+      "avg_logprob": -0.1572909706996547,
+      "no_speech_prob": 0.0516245998442173
+    },
+    {
+      "start": 1398.24,
+      "end": 1404.24,
+      "text": " distribution. One late quote feed had the warrants at about 20 cents on Thursday afternoon,",
+      "avg_logprob": -0.1572909706996547,
+      "no_speech_prob": 0.0516245998442173
+    },
+    {
+      "start": 1404.24,
+      "end": 1408.92,
+      "text": " down more than half on the day, a lottery premium with one drawing left. With the stock",
+      "avg_logprob": -0.1572909706996547,
+      "no_speech_prob": 0.0516245998442173
+    },
+    {
+      "start": 1408.92,
+      "end": 1415.34,
+      "text": " at 23.90, the mountain is not pricing a miracle. It is pricing the ticket. The watch will report",
+      "avg_logprob": -0.1572909706996547,
+      "no_speech_prob": 0.0516245998442173
+    },
+    {
+      "start": 1415.34,
+      "end": 1421.76,
+      "text": " the expiry in the next edition as an outcome, not a hope. And the eBay file unchanged.",
+      "avg_logprob": -0.1572909706996547,
+      "no_speech_prob": 0.0516245998442173
+    },
+    {
+      "start": 1421.76,
+      "end": 1426.86,
+      "text": " This last movement remains August's reporting by Bloomberg of a partnership or joint venture",
+      "avg_logprob": -0.18950316570337536,
+      "no_speech_prob": 0.016432393342256546
+    },
+    {
+      "start": 1426.86,
+      "end": 1431.92,
+      "text": " under consideration, and the company's own disclosures, as compiled, show GameStop",
+      "avg_logprob": -0.18950316570337536,
+      "no_speech_prob": 0.016432393342256546
+    },
+    {
+      "start": 1431.92,
+      "end": 1439.64,
+      "text": " holding approximately 43.4 million eBay shares, about 9.8% of that company, as of August 1st.",
+      "avg_logprob": -0.18950316570337536,
+      "no_speech_prob": 0.016432393342256546
+    },
+    {
+      "start": 1439.64,
+      "end": 1443.92,
+      "text": " A suit of the owner's tenth of the target is a fact pattern, not a rumor.",
+      "avg_logprob": -0.18950316570337536,
+      "no_speech_prob": 0.016432393342256546
+    },
+    {
+      "start": 1443.92,
+      "end": 1446.24,
+      "text": " The crown, GameStop holds it.",
+      "avg_logprob": -0.18950316570337536,
+      "no_speech_prob": 0.016432393342256546
+    },
+    {
+      "start": 1446.24,
+      "end": 1448.96,
+      "text": " No other meme stock presented evidence.",
+      "avg_logprob": -0.18950316570337536,
+      "no_speech_prob": 0.016432393342256546
+    },
+    {
+      "start": 1448.96,
+      "end": 1452.36,
+      "text": " week ahead, so the listener owns the calendar.",
+      "avg_logprob": -0.23272364748560864,
+      "no_speech_prob": 0.06834534555673599
+    },
+    {
+      "start": 1452.36,
+      "end": 1458.44,
+      "text": " Today, Friday, ExxonMobil, Chevron, and BP before the bell, the Employment Cost Index",
+      "avg_logprob": -0.23272364748560864,
+      "no_speech_prob": 0.06834534555673599
+    },
+    {
+      "start": 1458.44,
+      "end": 1463.62,
+      "text": " at 8.30am eastern, and the GameStop warrants meet their expiry at 5pm.",
+      "avg_logprob": -0.23272364748560864,
+      "no_speech_prob": 0.06834534555673599
+    },
+    {
+      "start": 1463.62,
+      "end": 1469.94,
+      "text": " Monday, November 2nd, Apple's fiscal fourth quarter, the first under its new chief executive,",
+      "avg_logprob": -0.23272364748560864,
+      "no_speech_prob": 0.06834534555673599
+    },
+    {
+      "start": 1469.94,
+      "end": 1473.94,
+      "text": " with the street expecting about $113 billion of revenue.",
+      "avg_logprob": -0.23272364748560864,
+      "no_speech_prob": 0.06834534555673599
+    },
+    {
+      "start": 1473.94,
+      "end": 1479.54,
+      "text": " Tuesday, November 3rd, the midterm elections, which need no annotation from a market's desk",
+      "avg_logprob": -0.14218033836888416,
+      "no_speech_prob": 0.0042220912873744965
+    },
+    {
+      "start": 1479.54,
+      "end": 1484.9,
+      "text": " except this one. They are on the calendar and calendars move money. The next decision at the",
+      "avg_logprob": -0.14218033836888416,
+      "no_speech_prob": 0.0042220912873744965
+    },
+    {
+      "start": 1484.9,
+      "end": 1490.1,
+      "text": " Federal Reserve is December 8th and 9th, with fresh projections and the Bank of Japan meets",
+      "avg_logprob": -0.14218033836888416,
+      "no_speech_prob": 0.0042220912873744965
+    },
+    {
+      "start": 1490.1,
+      "end": 1496.82,
+      "text": " again December 17th and 18th, with a December rise now openly on the table. Three oil majors,",
+      "avg_logprob": -0.14218033836888416,
+      "no_speech_prob": 0.0042220912873744965
+    },
+    {
+      "start": 1496.82,
+      "end": 1503.7,
+      "text": " one jobs cost gauge, one warrant expiry, one phone maker, one election and two central banks.",
+      "avg_logprob": -0.14218033836888416,
+      "no_speech_prob": 0.0042220912873744965
+    },
+    {
+      "start": 1503.7,
+      "end": 1511.46,
+      "text": " The calendar is still the show. The closing numbers run, short form, last close, Thursday, October 29th.",
+      "avg_logprob": -0.1685207673948105,
+      "no_speech_prob": 0.11432908475399017
+    },
+    {
+      "start": 1511.46,
+      "end": 1532.82,
+      "text": " Dow, 52,342.56, down 0.25%. Standard and Pause 500, 7720.39, down 0.30%. NASDAQ, 26,184.72, down 1.38%.",
+      "avg_logprob": -0.1685207673948105,
+      "no_speech_prob": 0.11432908475399017
+    },
+    {
+      "start": 1532.82,
+      "end": 1547.42,
+      "text": " Russell 2000, 2859.22, up 1.01%. Volatility index, near 17. Brent crude, $114.88. West Texas",
+      "avg_logprob": -0.2734088110072272,
+      "no_speech_prob": 0.33856138586997986
+    },
+    {
+      "start": 1547.42,
+      "end": 1560.5,
+      "text": " Intermediate, $102.00 even. 10-year yield, 4.98%. Gold, near $4,031. GameStop, $23.90, up",
+      "avg_logprob": -0.2734088110072272,
+      "no_speech_prob": 0.33856138586997986
+    },
+    {
+      "start": 1560.5,
+      "end": 1567.98,
+      "text": " about 2.4 percent. Overnight, the Bank of Japan held at 1.25 percent. After hours, Amazon",
+      "avg_logprob": -0.233076631709149,
+      "no_speech_prob": 0.04648079350590706
+    },
+    {
+      "start": 1567.98,
+      "end": 1574.94,
+      "text": " down about 7 percent, Intel down about 17 percent in the first Prince. The data line is closed.",
+      "avg_logprob": -0.233076631709149,
+      "no_speech_prob": 0.04648079350590706
+    },
+    {
+      "start": 1574.94,
+      "end": 1583.1,
+      "text": " That was 501 Diamond Hands, Episode 8, the morning edition for Friday, October 30th. District",
+      "avg_logprob": -0.233076631709149,
+      "no_speech_prob": 0.04648079350590706
+    },
+    {
+      "start": 1583.1,
+      "end": 1589.78,
+      "text": " Daily Dose is back this morning at 7 Eastern with Sonny and Coach. This show returns at 501",
+      "avg_logprob": -0.233076631709149,
+      "no_speech_prob": 0.04648079350590706
+    },
+    {
+      "start": 1589.78,
+      "end": 1596.36,
+      "text": " Eastern this evening and every weekday at both 501s from here on. Numbers first, meme",
+      "avg_logprob": -0.32281986541218227,
+      "no_speech_prob": 0.06822291761636734
+    },
+    {
+      "start": 1596.36,
+      "end": 1600.86,
+      "text": " chaos reported. For Sterling and for Dee, Edgar produced it.",
+      "avg_logprob": -0.32281986541218227,
+      "no_speech_prob": 0.06822291761636734
+    }
+  ]
+}

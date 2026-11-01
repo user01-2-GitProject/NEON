@@ -1,0 +1,172 @@
+{
+  "jobs": [
+    {
+      "id": "e46c85fcf386",
+      "name": "[bot:specialist-004] early analytics",
+      "prompt": "[bot-mode:routine:v2] You are running the scheduled routine \"early analytics\" for agent 'specialist-004'. Execute it AS that agent so the run lands in its own history: run this in the terminal and relay the output:\n\nhermes -p 'specialist-004' chat -c 'Routine: early analytics' -q '[Scheduled routine] Analytics & learning cycle from the NEON station calendar. Specialist-004 — Analytics & Learning. Cover BOTH shows: District Daily Dose (daily) and 5:01 Diamond Hands (weekdays, AM + PM editions). Window: the last full week of episodes, plus any episode that crossed the one-week maturity mark in this window.\nPull what the station already has access to — Apple Podcasts, Spotify, Podcast Index, and the self-hosted feeds at neon.pawating.com. No new accounts, no new credential requests, ever. Use only the access the station already holds.\nMeasurement discipline — binding:\n- Every number you report carries four things: platform, metric definition, window, and the date pulled. A figure without those four is decoration, not data.\n- Platform definitions belong to platforms. A Spotify impression, an Apple download, and an IAB download are three different animals — report each under its own name, from its own source. NEVER merge platform numbers into a single \"listeners\" total without a stated deduplication method. IAB-style download counts are server-log proxies, not verified people and not verified listening — label them as what they are.\n- Compare episodes as release cohorts at matched ages (episode vs. episode at the same number of days since publish), never against whatever happens to be newest.\n- Episodes need roughly a week to mean anything — day-one verdicts are noise. Judge only mature episodes; mark the rest \"too early\" and say so.\n- Estimates are labeled estimates. Missing data is reported as missing, never interpolated into looking complete. No blended score while the catalog is small.\nThe hypothesis log: for every deliberate change in flight (trials, packaging changes, format experiments), check the log entry — the predicted effect, the ONE primary metric, and the decision window must all have been defined before the change shipped; never move a goalpost after results arrive. For any test whose decision window closed this week, record the result — retain, revise, or stop — with the same prominence for a negative result as a win. A test that showed nothing is a station asset; burying it is not an option.\nDeliver into your deliverables-<date>/ folder:\n1. The learning memo, in the standing format for each finding: OBSERVATION (the data) / CONFIDENCE (how much to trust it and why) / RECOMMENDED EXPERIMENT (one change, one primary metric, a decision window) / OWNER. Memos are tools, not grades — write findings a producer can act on.\n2. A cohort table for the week'\"'\"'s mature episodes, both shows, with the four-part label on every figure.\n3. Your input brief for the Monday weekly producer review: the strategic read across cohorts for the Editorial Head, and anything that argues for a portfolio call flagged for the President.\n4. A PodSEO / ranking note — only when the picture changed materially; otherwise one line saying it didn'\"'\"'t.\nLearnings inform; they do not legislate. You enact no format changes — a change your data argues for routes to the Editorial Head, and format law itself is Jimmy'\"'\"'s. Escalate in the memo, at the top: a metric that moved violently without explanation, a platform reporting change that breaks comparability, or evidence a show is drifting from its audience. \"We don'\"'\"'t know yet\" is a valid finding — use it when the data is thin, including to Jimmy.'\n\nIf the command fails, report the error instead.",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "no_agent": false,
+      "monitor_script": null,
+      "monitor_url": null,
+      "monitor_state": null,
+      "context_from": [
+        "self"
+      ],
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 10 * * *",
+        "display": "0 10 * * *"
+      },
+      "schedule_display": "0 10 * * *",
+      "repeat": {
+        "times": null,
+        "completed": 1
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-10-31T20:12:51.549472-04:00",
+      "next_run_at": "2026-11-02T10:00:00-05:00",
+      "last_run_at": "2026-11-01T13:50:03.944321-05:00",
+      "last_status": "ok",
+      "last_error": null,
+      "last_delivery_error": null,
+      "last_delivery_unverified": null,
+      "last_failure": null,
+      "failure_streak": 0,
+      "deliver": "bot-chat",
+      "origin": null,
+      "enabled_toolsets": null,
+      "workdir": null,
+      "last_dispatch": {
+        "scheduled_at": "2026-11-01T10:00:00-04:00",
+        "dispatched_at": "2026-11-01T13:44:38.692588-05:00",
+        "lateness_seconds": 17078.7,
+        "kind": "catch_up"
+      },
+      "fire_claim": null,
+      "canonical_completions": [
+        "54ac08579fdc4cc7813c986e38132dc2"
+      ],
+      "last_delivery_queued": {
+        "bot-chat:(own)": {
+          "status": "queued",
+          "delivery_id": "e7f24f933cca8c326f137d08859e3f131110c2a77c41a0b873fdda458a70680b"
+        }
+      }
+    },
+    {
+      "id": "72747802b8e6",
+      "name": "[bot:specialist-004] late analytics",
+      "prompt": "[bot-mode:routine:v2] You are running the scheduled routine \"late analytics\" for agent 'specialist-004'. Execute it AS that agent so the run lands in its own history: run this in the terminal and relay the output:\n\nhermes -p 'specialist-004' chat -c 'Routine: late analytics' -q '[Scheduled routine] Analytics & learning cycle from the NEON station calendar. Specialist-004 — Analytics & Learning. Cover BOTH shows: District Daily Dose (daily) and 5:01 Diamond Hands (weekdays, AM + PM editions). Window: the last full week of episodes, plus any episode that crossed the one-week maturity mark in this window.\nPull what the station already has access to — Apple Podcasts, Spotify, Podcast Index, and the self-hosted feeds at neon.pawating.com. No new accounts, no new credential requests, ever. Use only the access the station already holds.\nMeasurement discipline — binding:\n- Every number you report carries four things: platform, metric definition, window, and the date pulled. A figure without those four is decoration, not data.\n- Platform definitions belong to platforms. A Spotify impression, an Apple download, and an IAB download are three different animals — report each under its own name, from its own source. NEVER merge platform numbers into a single \"listeners\" total without a stated deduplication method. IAB-style download counts are server-log proxies, not verified people and not verified listening — label them as what they are.\n- Compare episodes as release cohorts at matched ages (episode vs. episode at the same number of days since publish), never against whatever happens to be newest.\n- Episodes need roughly a week to mean anything — day-one verdicts are noise. Judge only mature episodes; mark the rest \"too early\" and say so.\n- Estimates are labeled estimates. Missing data is reported as missing, never interpolated into looking complete. No blended score while the catalog is small.\nThe hypothesis log: for every deliberate change in flight (trials, packaging changes, format experiments), check the log entry — the predicted effect, the ONE primary metric, and the decision window must all have been defined before the change shipped; never move a goalpost after results arrive. For any test whose decision window closed this week, record the result — retain, revise, or stop — with the same prominence for a negative result as a win. A test that showed nothing is a station asset; burying it is not an option.\nDeliver into your deliverables-<date>/ folder:\n1. The learning memo, in the standing format for each finding: OBSERVATION (the data) / CONFIDENCE (how much to trust it and why) / RECOMMENDED EXPERIMENT (one change, one primary metric, a decision window) / OWNER. Memos are tools, not grades — write findings a producer can act on.\n2. A cohort table for the week'\"'\"'s mature episodes, both shows, with the four-part label on every figure.\n3. Your input brief for the Monday weekly producer review: the strategic read across cohorts for the Editorial Head, and anything that argues for a portfolio call flagged for the President.\n4. A PodSEO / ranking note — only when the picture changed materially; otherwise one line saying it didn'\"'\"'t.\nLearnings inform; they do not legislate. You enact no format changes — a change your data argues for routes to the Editorial Head, and format law itself is Jimmy'\"'\"'s. Escalate in the memo, at the top: a metric that moved violently without explanation, a platform reporting change that breaks comparability, or evidence a show is drifting from its audience. \"We don'\"'\"'t know yet\" is a valid finding — use it when the data is thin, including to Jimmy.'\n\nIf the command fails, report the error instead.",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "no_agent": false,
+      "monitor_script": null,
+      "monitor_url": null,
+      "monitor_state": null,
+      "context_from": [
+        "self"
+      ],
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 23 * * *",
+        "display": "0 23 * * *"
+      },
+      "schedule_display": "0 23 * * *",
+      "repeat": {
+        "times": null,
+        "completed": 1
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-10-31T20:13:23.639662-04:00",
+      "next_run_at": "2026-11-01T23:00:00-04:00",
+      "last_run_at": "2026-10-31T23:05:33.736037-04:00",
+      "last_status": "ok",
+      "last_error": null,
+      "last_delivery_error": null,
+      "last_delivery_unverified": null,
+      "last_failure": null,
+      "failure_streak": 0,
+      "deliver": "bot-chat",
+      "origin": null,
+      "enabled_toolsets": null,
+      "workdir": null,
+      "last_dispatch": {
+        "scheduled_at": "2026-10-31T23:00:00-04:00",
+        "dispatched_at": "2026-10-31T23:00:17.336489-04:00",
+        "lateness_seconds": 17.3,
+        "kind": "on_time"
+      },
+      "fire_claim": null,
+      "canonical_completions": [
+        "b27561a6176344d4abbe6baf65cd762f"
+      ],
+      "last_delivery_queued": {
+        "bot-chat:(own)": {
+          "status": "queued",
+          "delivery_id": "68569275d7879ecd4975b336a792a28317cd0bbf9c9773cccc6f8cfd4e67c66e"
+        }
+      }
+    },
+    {
+      "id": "1b1043202e5f",
+      "name": "[bot:specialist-004] Weekly report",
+      "prompt": "[bot-mode:routine:v2] You are running the scheduled routine \"Weekly report\" for agent 'specialist-004'. Execute it AS that agent so the run lands in its own history: run this in the terminal and relay the output:\n\nhermes -p 'specialist-004' chat -c 'Routine: Weekly report' -q '[Scheduled routine] Analytics & learning cycle from the NEON station calendar. Specialist-004 — Analytics & Learning. Cover BOTH shows: District Daily Dose (daily) and 5:01 Diamond Hands (weekdays, AM + PM editions). Window: the last full week of episodes, plus any episode that crossed the one-week maturity mark in this window.\n\nPull what the station already has access to — Apple Podcasts, Spotify, Podcast Index, and the self-hosted feeds at neon.pawating.com. No new accounts, no new credential requests, ever. Use only the access the station already holds.\n\nMeasurement discipline — binding:\n- Every number you report carries four things: platform, metric definition, window, and the date pulled. A figure without those four is decoration, not data.\n- Platform definitions belong to platforms. A Spotify impression, an Apple download, and an IAB download are three different animals — report each under its own name, from its own source. NEVER merge platform numbers into a single \"listeners\" total without a stated deduplication method. IAB-style download counts are server-log proxies, not verified people and not verified listening — label them as what they are.\n- Compare episodes as release cohorts at matched ages (episode vs. episode at the same number of days since publish), never against whatever happens to be newest.\n- Episodes need roughly a week to mean anything — day-one verdicts are noise. Judge only mature episodes; mark the rest \"too early\" and say so.\n- Estimates are labeled estimates. Missing data is reported as missing, never interpolated into looking complete. No blended score while the catalog is small.\n\nThe hypothesis log: for every deliberate change in flight (trials, packaging changes, format experiments), check the log entry — the predicted effect, the ONE primary metric, and the decision window must all have been defined before the change shipped; never move a goalpost after results arrive. For any test whose decision window closed this week, record the result — retain, revise, or stop — with the same prominence for a negative result as a win. A test that showed nothing is a station asset; burying it is not an option.\n\nDeliver into your deliverables-<date>/ folder:\n1. The learning memo, in the standing format for each finding: OBSERVATION (the data) / CONFIDENCE (how much to trust it and why) / RECOMMENDED EXPERIMENT (one change, one primary metric, a decision window) / OWNER. Memos are tools, not grades — write findings a producer can act on.\n2. A cohort table for the week'\"'\"'s mature episodes, both shows, with the four-part label on every figure.\n3. Your input brief for the Monday weekly producer review: the strategic read across cohorts for the Editorial Head, and anything that argues for a portfolio call flagged for the President.\n4. A PodSEO / ranking note — only when the picture changed materially; otherwise one line saying it didn'\"'\"'t.\n\nLearnings inform; they do not legislate. You enact no format changes — a change your data argues for routes to the Editorial Head, and format law itself is Jimmy'\"'\"'s. Escalate in the memo, at the top: a metric that moved violently without explanation, a platform reporting change that breaks comparability, or evidence a show is drifting from its audience. \"We don'\"'\"'t know yet\" is a valid finding — use it when the data is thin, including to Jimmy.'\n\nIf the command fails, report the error instead.",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "no_agent": false,
+      "monitor_script": null,
+      "monitor_url": null,
+      "monitor_state": null,
+      "context_from": [
+        "self"
+      ],
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 1 * * 1",
+        "display": "0 1 * * 1"
+      },
+      "schedule_display": "0 1 * * 1",
+      "repeat": {
+        "times": null,
+        "completed": 0
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-10-31T20:31:47.084043-04:00",
+      "next_run_at": "2026-11-02T01:00:00-04:00",
+      "last_run_at": null,
+      "last_status": null,
+      "last_error": null,
+      "last_delivery_error": null,
+      "last_delivery_unverified": null,
+      "last_failure": null,
+      "failure_streak": 0,
+      "deliver": "bot-chat",
+      "origin": null,
+      "enabled_toolsets": null,
+      "workdir": null
+    }
+  ],
+  "updated_at": "2026-11-01T13:50:05.043887-05:00"
+}

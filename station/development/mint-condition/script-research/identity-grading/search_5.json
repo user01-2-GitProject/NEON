@@ -1,0 +1,21 @@
+{
+  "query": "site:ripped.topps.com/2025-topps-baseball-series-1-rookies-to-collect-product/ \"James Wood\" \"181\"",
+  "retrieved_at": "2026-11-01T00:31:27.104902-04:00",
+  "capture_type": "search_result_snippets_not_full_page",
+  "result": {
+    "success": true,
+    "data": {
+      "web": [
+        {
+          "url": "https://ripped.topps.com/2025-topps-baseball-series-1-rookies-to-collect-product/",
+          "title": "2025 Topps Baseball Series 1 Rookies to Collect",
+          "description": "The hunt for the next superstar starts here. 2025 Topps Baseball Series 1 is loaded with rookie talent, marking the official Flagship debut for some of the most exciting young players in the game. These cards could define a generation; the one\u2019s collectors will chase for years to come. Will this year\u2019s rookies become the next baseball legends? Only time will tell, but their journey begins now. ... ### player info \u2022 no. 2 pick in the 2023 MLB draft \u2022 2023 Golden spikes award winner \u2022 recorded three home runs with the nationals in 2024 ### Set info \u2022 350 card base set ... ### player info \u2022 second-round pick in the 2021 MLB draft by the Padres \u2022 traded to the nationals in 2022 \u2022 recorded nine home runs with the nationals in 2024 ... ### player info \u2022 drafted by the Orioles in the fourth round of the 2020 MLB draft \u2022 made his MLB debut on August 2, 2024 \u2022 2024 International League Top Prospect Award winner ... ### player info \u2022 no. 6 pick in the 2023 MLB draft \u2022 made MLB debut on July 19, 2024 \u2022 2023 Eastern League most valuable player ### set info \u2022 350 card base set ### What they\u2019ve said \u2022 \u201cIt is a treat to watch this kid\u2019s offensive approach, as he plays pepper with the whole field. His bat skills are so elite he has no time for walks or strikeouts. When he gets his pitch, he attacks, and, more often than not, he connects.\u201d \u2013 justbaseball.com ### player info \u2022 no. 8 pick in the 2023 MLB draft \u2022 made MLB debut on July 3, 2024 \u2022 recorded three home runs with the twins in 2024 ### set info \u2022 350 card base set ... He\u2019s here.\u201d",
+          "position": 1
+        }
+      ],
+      "served_by": "exa",
+      "rescued_from": "openai-native",
+      "backend_error": "Configured backend 'openai-native' failed this call (openai-native declares OpenAI's server-side web_search tool; it cannot run as a client-side search and requires the Codex Responses transport (provider openai-codex). For client-side search use firecrawl (default) or another backend.); result served by the keyless free tier. The next call will use 'openai-native' again."
+    }
+  }
+}

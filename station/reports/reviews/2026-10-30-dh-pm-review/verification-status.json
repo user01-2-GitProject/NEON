@@ -1,0 +1,24 @@
+{
+  "status": "REVIEW ONLY; NOT ORIGINAL SCRIPT/RELEASE QA",
+  "existing_audio_only": true,
+  "modules_observed": 12,
+  "timing_contiguous": true,
+  "pm_runtime_seconds": 1130.4,
+  "am_runtime_seconds": 1601.16,
+  "full_decode_both_pass": true,
+  "rss_bytes_match_both": true,
+  "asr_segments": {
+    "am": 294,
+    "pm": 201
+  },
+  "original_source_script_available": false,
+  "ear_check_completed": false,
+  "source_verification_complete": false,
+  "new_audio_generated": false,
+  "published_by_this_agent": false,
+  "spend_new_paid_service": false,
+  "citation_evidence_gate_pass": true,
+  "citation_verifier_output": "info: stats: 45 prose sentence(s), 1 with declared provenance (2%) \u2014 1 cited, 0 marked [unverified] (a sentence may be both); 7 distinct source(s) cited, 12 in ledger (7 with evidence quotes)\nwarn: registered in the ledger but not cited in this draft: [2], [3], [4], [6], [7]\ncitations OK\n",
+  "am_asr_last_segment_end": 1600.86,
+  "pm_asr_last_segment_end": 1130.1
+}

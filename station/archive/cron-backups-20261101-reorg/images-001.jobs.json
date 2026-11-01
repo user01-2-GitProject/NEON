@@ -1,0 +1,172 @@
+{
+  "jobs": [
+    {
+      "id": "6b71c70355e4",
+      "name": "[bot:images-001] 5:01 Diamond Hands daily cover art",
+      "prompt": "you are creating the morning cover art for the 5:01 Diamond Hands show, the cover shall always feature apes, ape imagery, and ape adjascency like banannas or the concrete jungle of Wall Street. Keep the current art style and rules: One will always represent \"Sterling\" the regal, british host. read the producers daily script for the topic and make the content related. output goes with publishing to be added to each show",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "no_agent": false,
+      "monitor_script": null,
+      "monitor_url": null,
+      "monitor_state": null,
+      "context_from": [
+        "self"
+      ],
+      "schedule": {
+        "kind": "cron",
+        "expr": "30 4 * * *",
+        "display": "30 4 * * *"
+      },
+      "schedule_display": "30 4 * * *",
+      "repeat": {
+        "times": null,
+        "completed": 1
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-10-31T18:54:51.322779-04:00",
+      "next_run_at": "2026-11-02T04:30:00-05:00",
+      "last_run_at": "2026-11-01T04:44:29.106275-05:00",
+      "last_status": "error",
+      "last_error": "RuntimeError: Request timed out.",
+      "last_delivery_error": null,
+      "last_delivery_unverified": null,
+      "last_failure": {
+        "at": "2026-11-01T04:44:29.106275-05:00",
+        "detail": "RuntimeError: Request timed out."
+      },
+      "failure_streak": 1,
+      "deliver": "bot-chat",
+      "origin": null,
+      "enabled_toolsets": null,
+      "workdir": null,
+      "last_dispatch": {
+        "scheduled_at": "2026-11-01T04:30:00-05:00",
+        "dispatched_at": "2026-11-01T04:30:17.198718-05:00",
+        "lateness_seconds": 17.2,
+        "kind": "on_time"
+      },
+      "fire_claim": null,
+      "canonical_completions": [
+        "85b6a5dfddad4a46ade674aa5665d6ed"
+      ],
+      "last_delivery_queued": {
+        "bot-chat:(own)": {
+          "status": "queued",
+          "delivery_id": "b096c258503606a59c8c93b01fd3b17694fa6cc4428a507ac7e4c1d71fbafaf9"
+        }
+      }
+    },
+    {
+      "id": "5fd3945e2b55",
+      "name": "[bot:images-001] 5:01 Diamond Hands pm show cover art",
+      "prompt": "you are creating the morning cover art for the 5:01 Diamond Hands show, the cover shall always feature apes, ape imagery, and ape adjascency like banannas or the concrete jungle of Wall Street. Keep the current art style and rules: One will always represent \"Sterling\" the regal, british host. read the producers daily script for the topic and make the content related. output goes with publishing to be added to each show",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "no_agent": false,
+      "monitor_script": null,
+      "monitor_url": null,
+      "monitor_state": null,
+      "context_from": [
+        "self"
+      ],
+      "schedule": {
+        "kind": "cron",
+        "expr": "30 16 * * 1-5",
+        "display": "30 16 * * 1-5"
+      },
+      "schedule_display": "30 16 * * 1-5",
+      "repeat": {
+        "times": null,
+        "completed": 0
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-10-31T18:55:34.945389-04:00",
+      "next_run_at": "2026-11-02T16:30:00-04:00",
+      "last_run_at": null,
+      "last_status": null,
+      "last_error": null,
+      "last_delivery_error": null,
+      "last_delivery_unverified": null,
+      "last_failure": null,
+      "failure_streak": 0,
+      "deliver": "bot-chat",
+      "origin": null,
+      "enabled_toolsets": null,
+      "workdir": null
+    },
+    {
+      "id": "2839de142d9d",
+      "name": "[bot:images-001] District Daily Dose daily cover art",
+      "prompt": "You are creating the daily cover art for the District Daily Dose, a washington DC based sports show that always comes in a political cartoon or new yorker magazine art style, topics should always feature DC imagery and relevant sports imagery. uniforms are always official, never created on the spot or look alikes. the football team always uses the Redskins logo, uniform, and imagery and the basketball team always uses the Bullets logo, uniform, and imagery.",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": null,
+      "no_agent": false,
+      "monitor_script": null,
+      "monitor_url": null,
+      "monitor_state": null,
+      "context_from": [
+        "self"
+      ],
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 7 * * *",
+        "display": "0 7 * * *"
+      },
+      "schedule_display": "0 7 * * *",
+      "repeat": {
+        "times": null,
+        "completed": 1
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-10-31T19:08:32.283099-04:00",
+      "next_run_at": "2026-11-02T07:00:00-05:00",
+      "last_run_at": "2026-11-01T13:54:05.855180-05:00",
+      "last_status": "error",
+      "last_error": "RuntimeError: Provider returned an empty stream with no finish_reason (possible upstream error or malformed SSE response).",
+      "last_delivery_error": null,
+      "last_delivery_unverified": null,
+      "last_failure": {
+        "at": "2026-11-01T13:54:05.855180-05:00",
+        "detail": "RuntimeError: Provider returned an empty stream with no finish_reason (possible upstream error or malformed SSE response)."
+      },
+      "failure_streak": 1,
+      "deliver": "local",
+      "origin": null,
+      "enabled_toolsets": null,
+      "workdir": null,
+      "last_dispatch": {
+        "scheduled_at": "2026-11-01T07:00:00-04:00",
+        "dispatched_at": "2026-11-01T13:44:37.685346-05:00",
+        "lateness_seconds": 27877.7,
+        "kind": "catch_up"
+      },
+      "fire_claim": null,
+      "canonical_completions": [
+        "05688b802f8a49afbbd1b987d039779e"
+      ]
+    }
+  ],
+  "updated_at": "2026-11-01T13:54:05.866162-05:00"
+}

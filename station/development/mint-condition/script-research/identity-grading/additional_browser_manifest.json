@@ -1,0 +1,30 @@
+[
+  {
+    "id": "psa_get_started",
+    "retrieved_at": "2026-11-01T00:32:03.088485-04:00",
+    "page": {
+      "url": "https://www.psacard.com/info/get-started",
+      "title": "\ud83d\udc34 Just a moment...",
+      "w": 1280,
+      "h": 577,
+      "sx": 0,
+      "sy": 0,
+      "pw": 1280,
+      "ph": 577
+    }
+  },
+  {
+    "id": "topps_best_rookies",
+    "retrieved_at": "2026-11-01T00:32:03.190707-04:00",
+    "page": {
+      "url": "https://ripped.topps.com/best-topps-series-1-rookie-cards/",
+      "title": "\ud83d\udc34 Error 403 Forbidden",
+      "w": 1280,
+      "h": 577,
+      "sx": 0,
+      "sy": 0,
+      "pw": 1280,
+      "ph": 577
+    }
+  }
+]

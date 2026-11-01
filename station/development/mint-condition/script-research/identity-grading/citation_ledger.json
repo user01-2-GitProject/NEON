@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": 1,
+      "url": "https://ripped.topps.com/best-topps-series-1-rookie-cards",
+      "title": "",
+      "accessed": "2026-11-01"
+    },
+    {
+      "id": 2,
+      "url": "https://www.topps.com/media/pdf/MLB2501-2025ToppsSeries1BBChecklist.pdf",
+      "title": "",
+      "accessed": "2026-11-01"
+    },
+    {
+      "id": 3,
+      "url": "https://www.psacard.com/gradingstandards",
+      "title": "",
+      "accessed": "2026-11-01"
+    },
+    {
+      "id": 4,
+      "url": "https://www.psacard.com/info/get-started",
+      "title": "",
+      "accessed": "2026-11-01"
+    }
+  ]
+}

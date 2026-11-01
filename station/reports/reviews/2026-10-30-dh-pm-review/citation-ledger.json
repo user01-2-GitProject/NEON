@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": 1,
+      "url": "https://www.intc.com/news-events/press-releases/detail/1786/intel-reports-third-quarter-2026-financial-results",
+      "title": "Intel Reports Third-Quarter 2026 Financial Results :: Intel Corporation (INTC)",
+      "accessed": "2026-10-30",
+      "quotes": [
+        {
+          "text": "Forecasting fourth-quarter 2026 revenue of $15.0 billion to $16.0 billion",
+          "added": "2026-10-30"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "url": "https://ir.aboutamazon.com/news-release/news-release-details/2026/Amazon-com-Announces-Third-Quarter-Results",
+      "title": "Amazon.com, Inc. - Amazon.com Announces Third Quarter Results",
+      "accessed": "2026-10-30"
+    },
+    {
+      "id": 3,
+      "url": "https://chevroncorp.gcs-web.com/news-releases/news-release-details/chevron-reports-third-quarter-2026-results",
+      "title": "Chevron Reports Third Quarter 2026 Results | Chevron Corporation",
+      "accessed": "2026-10-30"
+    },
+    {
+      "id": 4,
+      "url": "https://investor.gamestop.com/news-releases/news-details/2026/GameStop-Reminds-Holders-of-October-30-2026-Warrant-Expiration-Date/default.aspx",
+      "title": "GameStop Reminds Holders of October 30, 2026 Warrant Expiration Date |  GameStop Corp.",
+      "accessed": "2026-10-30"
+    },
+    {
+      "id": 5,
+      "url": "https://www.aboutamazon.com/news/company-news/amazon-earnings-q3-2026-report",
+      "title": "Amazon Q3 2026 earnings — company newsroom",
+      "accessed": "2026-10-30",
+      "quotes": [
+        {
+          "text": "driven primarily by a year-over-year increase of $94.8 billion in purchases of property and equipment",
+          "added": "2026-10-30"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "url": "https://www.sec.gov/Archives/edgar/data/1326380/000132638026000064/pressrelease-warrantexpira.htm",
+      "title": "GameStop warrant expiration SEC exhibit",
+      "accessed": "2026-10-30"
+    },
+    {
+      "id": 7,
+      "url": "https://www.chevron.com/newsroom/2026/q4/chevron-reports-third-quarter-2026-results",
+      "title": "Chevron company newsroom third-quarter release",
+      "accessed": "2026-10-30"
+    },
+    {
+      "id": 8,
+      "url": "https://api.nasdaq.com/api/quote/GME/info?assetclass=stocks",
+      "title": "Nasdaq-operated GME quote snapshot",
+      "accessed": "2026-10-30",
+      "quotes": [
+        {
+          "text": "Closed at Oct 30, 2026 4:00 PM ET",
+          "added": "2026-10-30"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "url": "https://api.nasdaq.com/api/quote/INTC/info?assetclass=stocks",
+      "title": "Nasdaq-operated INTC quote snapshot",
+      "accessed": "2026-10-30",
+      "quotes": [
+        {
+          "text": "Closed at Oct 30, 2026 4:00 PM ET",
+          "added": "2026-10-30"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "url": "https://api.nasdaq.com/api/quote/COMP/info?assetclass=index",
+      "title": "Nasdaq-operated COMP quote snapshot",
+      "accessed": "2026-10-30",
+      "quotes": [
+        {
+          "text": "Oct 30, 2026",
+          "added": "2026-10-30"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "url": "https://api.nasdaq.com/api/quote/AMZN/info?assetclass=stocks",
+      "title": "Nasdaq-operated AMZN quote snapshot",
+      "accessed": "2026-10-30",
+      "quotes": [
+        {
+          "text": "Closed at Oct 30, 2026 4:00 PM ET",
+          "added": "2026-10-30"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "url": "https://neon.pawating.com/501-diamond-hands/feed.xml",
+      "title": "Retrieved NEON markets RSS, October 30 PM review",
+      "accessed": "2026-10-30",
+      "quotes": [
+        {
+          "text": "The Show-Me Session",
+          "added": "2026-10-30"
+        }
+      ]
+    }
+  ]
+}

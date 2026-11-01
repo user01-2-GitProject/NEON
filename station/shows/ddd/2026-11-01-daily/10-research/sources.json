@@ -1,0 +1,48 @@
+{
+  "cutoff_utc": "2026-11-01T09:54:02.482625+00:00",
+  "cutoff_local": "2026-11-01 04:54 EST (slate snapshot)",
+  "claims": [
+    {
+      "claim": "All 21 start times, matchups, lines and totals; DC pregame and home/road records",
+      "sources": {
+        "nba": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=20261101&limit=100",
+        "nhl": "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard?dates=20261101&limit=100",
+        "nfl": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=20261101&limit=100",
+        "mlb": "https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/scoreboard?dates=20261101&limit=100"
+      },
+      "raw_files": [
+        "nba-raw.json",
+        "nhl-raw.json",
+        "nfl-raw.json",
+        "mlb-raw.json"
+      ],
+      "mapping": "Event id in verified-table.json; competitions[0].competitors records and odds[0]. Quote close fields are displayed pregame fields, not asserted final closing odds."
+    },
+    {
+      "claim": "Bullets next game Monday November 2 at Orlando at 19:30 EST",
+      "source": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/wsh/schedule",
+      "raw_file": "bullets-schedule-raw.json",
+      "mapping": "events date 2026-11-03T00:30Z converted using America/New_York"
+    },
+    {
+      "claim": "Friday Washington 95 Charlotte 79; Davis 25/13; Dybantsa 17/8 and 5/11 FG; Young 21/9/7; trivia answer",
+      "source": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401909277",
+      "raw_file": "bullets-box-raw.json",
+      "mapping": "header.competitions competitor scores; boxscore.players statistics labels/athletes"
+    },
+    {
+      "claim": "Nationals October 29 Braxton Roxby waiver claim",
+      "source": "https://statsapi.mlb.com/api/v1/transactions?teamId=120&startDate=2026-10-29&endDate=2026-11-01",
+      "raw_file": "nationals-transactions-raw.json",
+      "mapping": "transactions[].description"
+    },
+    {
+      "claim": "Seven-point win covers -6; six pushes; loss by fewer than six covers +6; -110 risks 110 for 100 profit",
+      "source": "Definition of quoted point spread and American odds; no probability or recommendation asserted"
+    },
+    {
+      "claim": "Viewing tests and tactical cases",
+      "source": "Explicit host editorial/conditional analysis, not measured matchup findings"
+    }
+  ]
+}
