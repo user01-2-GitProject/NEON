@@ -53,7 +53,7 @@ Editions: `daily` for DDD and weeklies, `am` / `pm` for Diamond Hands.
 4. **A missing input is a blocker, not permission to invent.** Mark `blocked` with the exact missing file or claim, then do what you can.
 5. **The show must go on.** At the deadline, ship what passed QA; mark what was dropped as `cut`.
 6. Data and evidence are JSON. Editorial thinking is Markdown.
-7. Nothing is ever deleted. Git keeps every version; the Obsidian copy only adds.
+7. Nothing is ever deleted. Git keeps every version and the keeper pushes it to the **private** GitHub repo `user01-2-GitProject/neon-station` every 15 minutes. The Obsidian copy only adds. The public `user01-2-GitProject/NEON` repo (the network bible: README, DECISIONS) is also ours to keep, but station material never goes there.
 
 ## The clock (Eastern, 12-hour)
 
