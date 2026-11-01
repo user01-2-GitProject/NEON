@@ -5,8 +5,14 @@
 3. Commits the whole project to local git (history = nothing is ever lost).
 4. Mirrors documents (.md/.txt) into the Obsidian vault at NEON/Station (never deletes there).
 Prints only when it did something notable."""
-import shutil, subprocess, datetime as dt
+import shutil, subprocess, datetime as dt, fcntl, sys
 from station_lib import ROOT, PROJECT, VAULT_MIRROR, SHOWS, expected, edition_dir, scaffold, now_et
+
+_lock = open(ROOT / "archive" / ".keeper.lock", "w")
+try:
+    fcntl.flock(_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+except BlockingIOError:
+    sys.exit(0)  # another keeper run is in progress
 
 ALLOWED_ROOT = {"README.md", "MOVED.md", "station", ".git", ".gitignore"}
 log = []
