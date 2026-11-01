@@ -17,12 +17,19 @@ STAGES = [  # (folder, owner or None = show producer)
     ("30-art", "images-001"), ("40-qa", "specialist-002"), ("50-release", "specialist-002"),
     ("60-verify", "specialist-002"),
 ]
-# Daily editions that must exist. weekday(): Mon=0 .. Sun=6. Time = drop, 24h for code.
+# Daily editions that must exist. weekday(): Mon=0 .. Sun=6. Times are 24h (code only; humans see 12h).
+# due = when each stage must be DONE (the next step's start time).
 EDITIONS = [
-    # show, edition, days, drop (h, m), audio_by
-    ("ddd", "daily", range(7), (7, 0), "iggy (Muse, interim)"),
-    ("diamond-hands", "am", range(5), (5, 1), "iggy (Muse Sterling voice)"),
-    ("diamond-hands", "pm", range(5), (17, 1), "iggy (Muse Sterling voice)"),
+    # show, edition, days, drop (h, m), audio_by, due
+    ("ddd", "daily", range(7), (7, 0), "iggy (Muse, interim)",
+     {"10-research": (3, 30), "00-brief": (4, 0), "20-script": (5, 30), "30-art": (5, 30),
+      "40-qa": (6, 0), "50-release": (6, 0), "60-verify": (7, 40)}),
+    ("diamond-hands", "am", range(5), (5, 1), "iggy (Muse Sterling voice)",
+     {"10-research": (2, 45), "00-brief": (3, 0), "20-script": (4, 0), "30-art": (4, 0),
+      "40-qa": (4, 15), "50-release": (4, 15), "60-verify": (5, 40)}),
+    ("diamond-hands", "pm", range(5), (17, 1), "iggy (Muse Sterling voice)",
+     {"10-research": (14, 30), "00-brief": (15, 0), "20-script": (16, 0), "30-art": (16, 0),
+      "40-qa": (16, 15), "50-release": (16, 15), "60-verify": (17, 40)}),
 ]
 
 def now_et():
@@ -39,8 +46,9 @@ def edition_dir(show, date, ed):
     return ROOT / "shows" / show / f"{date.isoformat()}-{ed}"
 
 def expected(date):
-    return [(s, e, dt.datetime(date.year, date.month, date.day, *drop, tzinfo=ET), audio)
-            for s, e, days, drop, audio in EDITIONS if date.weekday() in days]
+    mk = lambda hm: dt.datetime(date.year, date.month, date.day, *hm, tzinfo=ET)
+    return [(s, e, mk(drop), audio, {k: mk(v) for k, v in due.items()})
+            for s, e, days, drop, audio, due in EDITIONS if date.weekday() in days]
 
 def scaffold(d, producer, extra=None):
     for s, _ in STAGES:

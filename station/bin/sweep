@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Report the state of every expected edition (and any scaffolded special) for a date.
-Usage: sweep [today|tomorrow|YYYY-MM-DD] [--due HOURS]   (--due: only editions dropping within HOURS)
+Usage: sweep [today|tomorrow|YYYY-MM-DD] [--due HOURS]
+  --due H : only editions dropping within the next H hours (or in the last 3 hours),
+            and only stages already PAST their deadline count as problems (alert mode).
 Exit 1 if anything needs action."""
 import json, sys, datetime as dt
 from station_lib import ROOT, resolve_date, expected, edition_dir, now_et, h12
@@ -11,14 +13,15 @@ if "--due" in args:
     i = args.index("--due"); due = float(args[i + 1]); del args[i:i + 2]
 date = resolve_date(args[0] if args else None)
 now = now_et()
-rows = [(edition_dir(s, date, e), drop, audio) for s, e, drop, audio in expected(date)]
-rows += [(p, None, "n/a") for p in sorted(ROOT.glob(f"specials/{date}-*"))]
+grace = dt.timedelta(minutes=5)
+rows = [(edition_dir(s, date, e), drop, audio, dl) for s, e, drop, audio, dl in expected(date)]
+rows += [(p, None, "n/a", {}) for p in sorted(ROOT.glob(f"specials/{date}-*"))]
 if due is not None:
-    rows = [r for r in rows if r[1] and now - dt.timedelta(hours=1) <= r[1] <= now + dt.timedelta(hours=due)]
+    rows = [r for r in rows if r[1] and now - dt.timedelta(hours=3) <= r[1] <= now + dt.timedelta(hours=due)]
 if not rows:
     print(f"Sweep {date}: nothing due."); sys.exit(0)
 bad = 0
-for d, drop, audio in rows:
+for d, drop, audio, deadlines in rows:
     label = f"{d.relative_to(ROOT)}" + (f"  (drops {h12(drop)}; audio: {audio})" if drop else "")
     st = d / "STATUS.json"
     if not st.exists():
@@ -29,11 +32,15 @@ for d, drop, audio in rows:
     print(f"== {label}")
     for s, v in data["stages"].items():
         n = sum(1 for p in (d / s).rglob("*") if p.is_file())
+        dl = deadlines.get(s)
+        when = f" due {h12(dl)}" if dl else ""
         flag = ""
         if v["state"] == "done" and not n: flag = "  << DONE BUT EMPTY"
         elif v["state"] in ("blocked", "cut"): flag = f"  << {v['state'].upper()}: {v.get('blocker')}"
-        elif v["state"] != "done": flag = "  << not done"
+        elif v["state"] != "done":
+            if due is None or (dl and now > dl + grace): flag = f"  << NOT DONE{when}"
+            else: when += " (upcoming)"
         bad += bool(flag)
-        print(f"   {s:12} {v['state']:8} {v['owner']:15} files={n}{flag}")
+        print(f"   {s:12} {v['state']:8} {v['owner']:15} files={n}{when}{flag}")
 print(f"\n{bad} item(s) need an owner's action." if bad else "\nAll clear.")
 sys.exit(1 if bad else 0)

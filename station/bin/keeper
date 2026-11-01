@@ -12,7 +12,7 @@ ALLOWED_ROOT = {"README.md", "MOVED.md", "station", ".git", ".gitignore"}
 log = []
 today = now_et().date()
 for d in (today, today + dt.timedelta(days=1)):
-    for show, ed, _, _ in expected(d):
+    for show, ed, _, _, _ in expected(d):
         p = edition_dir(show, d, ed)
         if not (p / "STATUS.json").exists():
             scaffold(p, SHOWS[show]); log.append(f"scaffolded {p.relative_to(ROOT)}")
