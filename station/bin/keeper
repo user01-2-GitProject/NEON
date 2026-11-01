@@ -32,6 +32,10 @@ if git("status", "--porcelain").stdout.strip():
     git("add", "-A")
     r = git("commit", "-q", "-m", f"station keeper {now_et():%Y-%m-%d %I:%M %p} ET")
     if r.returncode: log.append(f"git commit failed: {r.stderr.strip()[:200]}")
+# Off-machine backup (private GitHub repo user01-2-GitProject/neon-station; approved by Jimmy Nov 1 2026).
+if git("rev-list", "--count", "origin/main..main").stdout.strip() not in ("", "0"):
+    r = git("push", "-q", "origin", "main")
+    if r.returncode: log.append(f"git push failed: {r.stderr.strip()[:200]}")
 
 if VAULT_MIRROR.parent.exists():
     n = 0
@@ -53,5 +57,5 @@ with LOG.open("a") as f:
         f.write(f"{now_et():%Y-%m-%d %I:%M %p} {line}\n")
 # Only alarming lines reach chat (empty stdout = silent cron run).
 for line in log:
-    if line.startswith(("STRAY", "git commit failed", "vault not found")):
+    if line.startswith(("STRAY", "git commit failed", "git push failed", "vault not found")):
         print(line)
