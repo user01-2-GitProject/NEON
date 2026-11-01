@@ -21,13 +21,13 @@ STAGES = [  # (folder, owner or None = show producer)
 # due = when each stage must be DONE (the next step's start time).
 EDITIONS = [
     # show, edition, days, drop (h, m), audio_by, due
-    ("ddd", "daily", range(7), (7, 0), "iggy (Muse, interim)",
-     {"10-research": (3, 30), "00-brief": (4, 0), "20-script": (5, 30), "30-art": (5, 30),
-      "40-qa": (6, 0), "50-release": (6, 0), "60-verify": (7, 40)}),
-    ("diamond-hands", "am", range(5), (5, 1), "iggy (Muse Sterling voice)",
+    ("ddd", "daily", range(7), (8, 0), "iggy (Muse voices)",
+     {"10-research": (4, 30), "00-brief": (5, 0), "20-script": (6, 30), "30-art": (6, 30),
+      "40-qa": (7, 0), "50-release": (7, 0), "60-verify": (8, 40)}),
+    ("diamond-hands", "am", range(5), (5, 1), "iggy (Muse voices)",
      {"10-research": (2, 45), "00-brief": (3, 0), "20-script": (4, 0), "30-art": (4, 0),
       "40-qa": (4, 15), "50-release": (4, 15), "60-verify": (5, 40)}),
-    ("diamond-hands", "pm", range(5), (17, 1), "iggy (Muse Sterling voice)",
+    ("diamond-hands", "pm", range(5), (17, 1), "iggy (Muse voices)",
      {"10-research": (14, 30), "00-brief": (15, 0), "20-script": (16, 0), "30-art": (16, 0),
       "40-qa": (16, 15), "50-release": (16, 15), "60-verify": (17, 40)}),
 ]

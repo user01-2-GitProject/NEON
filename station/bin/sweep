@@ -42,5 +42,13 @@ for d, drop, audio, deadlines in rows:
             else: when += " (upcoming)"
         bad += bool(flag)
         print(f"   {s:12} {v['state']:8} {v['owner']:15} files={n}{when}{flag}")
+    if drop:
+        tname = f"{date}-{d.parent.name}-{d.name.split('-')[-1]}.md"
+        rel = deadlines.get("50-release")
+        has_t = any((ROOT / "iggy" / b / tname).exists() for b in ("inbox", "done"))
+        if rel and now > rel + grace and not has_t:
+            print(f"   !! NO TICKET for iggy ({tname}); she will run her fallback"); bad += 1
+        if now > drop + dt.timedelta(minutes=20) and not (ROOT / "iggy" / "outbox" / tname).exists():
+            print(f"   !! NO RECEIPT from iggy ({tname})"); bad += 1
 print(f"\n{bad} item(s) need an owner's action." if bad else "\nAll clear.")
 sys.exit(1 if bad else 0)

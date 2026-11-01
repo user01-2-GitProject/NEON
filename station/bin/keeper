@@ -25,6 +25,8 @@ for item in PROJECT.iterdir():
         shutil.move(str(item), str(dest))
         log.append(f"STRAY at project root moved: {item.name} -> {dest.relative_to(PROJECT)}")
 
+(ROOT / "iggy" / "HEARTBEAT").write_text(f"{now_et():%Y-%m-%d %I:%M %p} ET\n")
+
 git = lambda *a: subprocess.run(["git", "-C", str(PROJECT), *a], capture_output=True, text=True)
 if git("status", "--porcelain").stdout.strip():
     git("add", "-A")

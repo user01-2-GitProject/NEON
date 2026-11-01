@@ -57,18 +57,20 @@ Editions: `daily` for DDD and weeklies, `am` / `pm` for Diamond Hands.
 
 ## The clock (Eastern, 12-hour)
 
-| Step | Owner | DDD (drops 7:00 AM daily) | DH AM (drops 5:01 AM, weekdays) | DH PM (drops 5:01 PM, weekdays) |
+| Step | Owner | DDD (drops 8:00 AM daily) | DH AM (drops 5:01 AM, weekdays) | DH PM (drops 5:01 PM, weekdays) |
 |---|---|---|---|---|
 | Research (overnight) | specialist-001 | 9:00 PM night before | 9:00 PM night before | — |
 | Research (update) | specialist-001 | 2:00 AM | 2:00 AM | 1:30 PM |
-| Brief | producer | 3:30 AM (producer-002) | 2:45 AM (producer-001) | 2:30 PM (producer-001) |
-| Script | writer-001 | 4:00 AM | 3:00 AM | 3:00 PM |
-| Cover art (works from the brief) | images-001 | 4:15 AM | 3:15 AM | 3:15 PM |
-| QA + release ticket to iggy | specialist-002 | 5:30 AM | 4:00 AM | 4:00 PM |
-| Sweep alerts | President (automatic) | 5:30 and 6:30 AM | 3:30 and 4:30 AM | 3:30 and 4:30 PM |
-| **iggy picks up, renders, publishes** | iggy | **6:00 AM** | **4:15 AM** | **4:15 PM** |
-| Live verification | specialist-002 | 7:20 AM | 5:20 AM | 5:20 PM |
+| Brief | producer | 4:30 AM (producer-002) | 2:45 AM (producer-001) | 2:30 PM (producer-001) |
+| Script | writer-001 | 5:00 AM | 3:00 AM | 3:00 PM |
+| Cover art (works from the brief) | images-001 | 5:15 AM | 3:15 AM | 3:15 PM |
+| QA + release ticket to iggy | specialist-002 | 6:30 AM | 4:00 AM | 4:00 PM |
+| Sweep alerts (silent when clear) | President (automatic) | 6:30, 7:30 and 9:00 AM | 3:30, 4:30 and 6:30 AM | 3:30, 4:30 and 6:00 PM |
+| **iggy picks up, renders, publishes** | iggy | **7:00 AM** | **4:15 AM** | **4:15 PM** |
+| Live verification | specialist-002 | 8:20 AM | 5:20 AM | 5:20 PM |
+
+DDD moved to an 8:00 AM drop on Nov 1, 2026 (iggy reported Jimmy's Oct 31 ruling; confirmed in the Nov 1 meeting). Expected editions, drop times and deadlines live in `bin/station_lib.py`.
 
 ## Audio and publishing (as of Nov 1, 2026)
 
-The Muse voice pack belongs to iggy alone. **Diamond Hands audio (Sterling, Dee) is rendered and published by iggy** unless we find an equivalent Sterling voice. DDD also runs on iggy's Muse voices (Sonny, Coach) and iggy publishes the feeds, so it goes through iggy too for now. That ends only when Jimmy approves new DDD voices and a publishing path that doesn't need iggy. New shows (Mint Condition, Pull Rates) are born on Kokoro and never touch iggy.
+The Muse voice pack belongs to iggy alone. **Diamond Hands audio (Sterling, Dee) is rendered and published by iggy** unless we find an equivalent Sterling voice. DDD also runs on iggy's Muse voices (Sonny, Coach), so it goes through iggy too. Jimmy's Nov 1 direction: iggy is not cut out. She keeps publishing to the Muse feed and the self-hosted feeds in whatever capacity we settle on. New shows (Mint Condition, Pull Rates) are born on Kokoro and never touch iggy.
