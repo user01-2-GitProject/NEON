@@ -38,7 +38,7 @@ for d, drop, audio, deadlines in rows:
         if v["state"] == "done" and not n: flag = "  << DONE BUT EMPTY"
         elif v["state"] in ("blocked", "cut"): flag = f"  << {v['state'].upper()}: {v.get('blocker')}"
         elif v["state"] != "done":
-            if due is None or (dl and now > dl + grace): flag = f"  << NOT DONE{when}"
+            if due is None or (dl and now > dl + grace): flag = "  << NOT DONE"
             else: when += " (upcoming)"
         bad += bool(flag)
         print(f"   {s:12} {v['state']:8} {v['owner']:15} files={n}{when}{flag}")
