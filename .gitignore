@@ -1,2 +1,8 @@
 station/iggy/HEARTBEAT
 station/archive/.keeper.lock
+# Configs never leave the Rig (Jimmy, Nov 1 2026)
+*.jobs.json
+jobs.json
+.env
+*.yaml
+*.toml
