@@ -22,4 +22,4 @@ Everything that used to sit loose in `~/Projects/neon/` now lives under `station
 | (copy) `~/.hermes/profiles/writer-001/deliverables-2026-11-01/` | `station/shows/ddd/2026-11-01-daily/20-script/writer-deliverables/` |
 | (copy) `~/.hermes/profiles/images-001/deliverables-2026-11-01/*.png` | `station/shows/ddd/2026-11-01-daily/30-art/` |
 | (copy) `~/.hermes/profiles/images-001/deliverables-2026-10-31/neon-*` | `station/development/brand-assets/2026-10-31/` (Pawating files left with images-001; Pawating is Codex's lane) |
-| all cron `jobs.json` (pre-rewire backups) | `station/archive/cron-backups-20261101-reorg/` |
+| all cron `jobs.json` (pre-rewire backups) | `~/.hermes/profiles/n-e-o-n-president/backups/cron-20261101-reorg/` (configs never leave the Rig) |
