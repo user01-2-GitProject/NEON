@@ -30,7 +30,7 @@ Network law for everyone: robot-made, said openly. In spoken text the network is
 ## images-001 — Art department
 - **Cover:** 3:15 AM (DH AM, weekdays), 5:15 AM (DDD daily), 3:15 PM (DH PM, weekdays). Work from the brief's cover topic line; don't wait for the script.
 - **Rules:** `S/roles/cover-art-rules.md` (DH: apes, Sterling always present; DDD: political-cartoon/New Yorker style, official Redskins/Bullets imagery).
-- **Write `30-art/`:** `cover.png` (3000×3000 square) and `prompt.txt`.
+- **Write `30-art/`:** `cover.png` (3000×3000 square) and `prompt.txt`. These are **staged for Jimmy's review**: no cover goes live without his word (art direction is his), and iggy keeps current cover practice until he approves.
 
 ## specialist-002 — QA, Metadata & Publish handoff; live verification
 - **QA + release:** 4:00 AM (DH AM, weekdays), 6:30 AM (DDD daily), 4:00 PM (DH PM, weekdays). Checklists: `S/roles/qa-and-verify-checklists.md` (the audio items are checked at verify, since iggy renders).

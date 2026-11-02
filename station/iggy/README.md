@@ -16,7 +16,7 @@ Also check any file whose name starts with `URGENT-`. Emergencies also reach you
 
 ## A ticket
 
-`inbox/<YYYY-MM-DD>-<show>-<edition>.md` lists: **production date written next to the drop time** (e.g. "Mon Nov 2, 2026 — drops 5:01 PM"), QA verdict, script path, **script word count and estimated runtime** (words ÷ 150 per minute), metadata path (title, description, episode number, GUID rule), cover path (`30-art/cover.png`; use it as the episode art), voice cast, and notes. Every path is inside `~/Projects/neon/station/shows/...`.
+`inbox/<YYYY-MM-DD>-<show>-<edition>.md` lists: **production date written next to the drop time** (e.g. "Mon Nov 2, 2026 — drops 5:01 PM"), QA verdict, script path, **script word count and estimated runtime** (words ÷ 150 per minute), metadata path (title, description, episode number, GUID rule), cover path (`30-art/cover.png`, **staged for Jimmy's review only**: no cover moves without his word, so keep publishing covers exactly as you do today until he approves the art direction), voice cast, and notes. Every path is inside `~/Projects/neon/station/shows/...`.
 
 ## What you do
 
