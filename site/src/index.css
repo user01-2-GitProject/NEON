@@ -247,6 +247,10 @@ button {
 .hero {
   padding: 6rem 0 5rem;
   text-align: center;
+  background:
+    linear-gradient(rgba(247, 243, 234, 0.72), rgba(247, 243, 234, 0.88)),
+    url('./assets/neon-site-background.png') center / cover no-repeat;
+  border-bottom: 1px solid var(--border);
 }
 
 .hero-logo {
@@ -441,6 +445,12 @@ button {
 }
 
 @media (max-width: 640px) {
+  .hero {
+    background:
+      linear-gradient(rgba(247, 243, 234, 0.82), rgba(247, 243, 234, 0.94)),
+      url('./assets/neon-site-background.png') center / cover no-repeat;
+  }
+
   .hero h1 {
     font-size: 2rem;
   }
