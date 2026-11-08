@@ -462,3 +462,34 @@ button {
     gap: 1.1rem;
   }
 }
+
+/* Decorative engraved plates (Nous-style section art): one observatory
+   plate, two views of it -- the skyline of dishes under the moon between
+   sections, the cutaway workings before the footer. Pure decoration. */
+.plate {
+  height: 230px;
+  background-repeat: no-repeat;
+  background-size: cover;
+  border-top: 1px solid var(--gold-border);
+  border-bottom: 1px solid var(--gold-border);
+}
+
+.plate--sky {
+  background-image:
+    linear-gradient(rgba(247, 243, 234, 0.10), rgba(247, 243, 234, 0.22)),
+    url('./assets/observatory-views.jpg');
+  background-position: center 12%;
+}
+
+.plate--works {
+  height: 200px;
+  background-image:
+    linear-gradient(rgba(247, 243, 234, 0.22), rgba(247, 243, 234, 0.10)),
+    url('./assets/observatory-views.jpg');
+  background-position: center 92%;
+}
+
+@media (max-width: 640px) {
+  .plate { height: 150px; }
+  .plate--works { height: 130px; }
+}

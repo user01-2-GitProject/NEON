@@ -84,6 +84,8 @@ function Hero() {
         </div>
       </section>
 
+      <div className="plate plate--sky" aria-hidden="true" />
+
       <section id="about" className="section about">
         <div className="container about-inner">
           <p className="eyebrow">Call sign: {SITE_NAME}</p>
@@ -95,6 +97,8 @@ function Hero() {
           </p>
         </div>
       </section>
+
+      <div className="plate plate--works" aria-hidden="true" />
     </main>
   )
 }
