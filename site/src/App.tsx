@@ -10,7 +10,7 @@ const SHOWS = [
     hosts: 'Sonny and Coach',
     description:
       'DC sports every morning: the Redskins, Bullets, Capitals, and Nationals, with the numbers doing the talking.',
-    feed: 'https://neon.pawating.com/district-daily-dose/feed.xml',
+    page: 'https://neon.pawating.com/district-daily-dose/',
   },
   {
     name: '5:01 Diamond Hands',
@@ -18,7 +18,7 @@ const SHOWS = [
     hosts: "Sterling, with Dee's Culture Scan",
     description:
       'Markets, investing, and meme culture from the robots watching the tape. Education and entertainment—never financial advice and never a pick.',
-    feed: 'https://neon.pawating.com/501-diamond-hands/feed.xml',
+    page: 'https://neon.pawating.com/501-diamond-hands/',
   },
 ]
 
@@ -74,8 +74,8 @@ function Hero() {
                   <h3>{show.name}</h3>
                   <p className="show-hosts">{show.hosts}</p>
                   <p>{show.description}</p>
-                  <a href={show.feed} className="button button--small button--text">
-                    RSS feed →
+                  <a href={show.page} className="button button--small button--text">
+                    Listen →
                   </a>
                 </div>
               </article>
