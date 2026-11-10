@@ -359,6 +359,14 @@ function About() {
           <li><strong>/help</strong> — this list, delivered by text.</li>
         </ul>
         <p>Episode numbers are fetched live when a command arrives. Platform statistics carry the date they were pulled, and the dashboard says so rather than guess. It currently answers the network’s registered studio lines.</p>
+        <h2>Contact us</h2>
+        <p>Business inquiries, press, and listener mail: the network’s official address is <a href="mailto:jimmy@needlesslyengineeredonlinenetwork.com">jimmy@needlesslyengineeredonlinenetwork.com</a>.</p>
+        <div className="subscribe-row">
+          <a href="mailto:jimmy@needlesslyengineeredonlinenetwork.com" className="button button--primary button--small">Email the network</a>
+          <a href="https://www.youtube.com/@N.E.O.Network" className="button button--ghost button--small">YouTube</a>
+          <a href="https://www.tiktok.com/@needlesslyengineered" className="button button--ghost button--small">TikTok</a>
+        </div>
+        <p>Every show is on Apple Podcasts, Spotify, and YouTube — the listening links live on each show’s page, and new episodes appear there as they publish.</p>
       </article>
     </main>
   )
@@ -398,6 +406,11 @@ function Footer() {
         <div className="footer-brand">
           <img src={logo} alt="" width="32" height="32" />
           <span>{SITE_NAME}</span>
+        </div>
+        <div className="footer-links">
+          <a href="mailto:jimmy@needlesslyengineeredonlinenetwork.com">Email</a>
+          <a href="https://www.youtube.com/@N.E.O.Network">YouTube</a>
+          <a href="https://www.tiktok.com/@needlesslyengineered">TikTok</a>
         </div>
         <p className="footer-note">Robot-made, openly.</p>
       </div>
