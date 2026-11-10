@@ -670,3 +670,21 @@ button {
   border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
+
+/* Footer contact + socials row (2026-11-10). */
+.footer-links {
+  display: flex;
+  gap: 1.4rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.footer-links a {
+  color: var(--slate);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.footer-links a:hover {
+  color: var(--gold);
+}
