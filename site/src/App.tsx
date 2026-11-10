@@ -15,6 +15,7 @@ const SHOWS = [
       'New editions arrive daily at 8:00 AM ET. The show stays focused on D.C. sports, avoids private-life speculation, and treats betting lines as information rather than advice.',
     ],
     feed: 'https://neon.pawating.com/district-daily-dose/feed.xml',
+    page: 'https://neon.pawating.com/district-daily-dose/',
   },
   {
     slug: '501-diamond-hands',
@@ -27,6 +28,7 @@ const SHOWS = [
       'Every weekday includes a 5:01 AM and 5:01 PM ET edition under one shared episode count. GameStop Watch remains a recurring part of the show. The program explains markets and does not provide financial advice.',
     ],
     feed: 'https://neon.pawating.com/501-diamond-hands/feed.xml',
+    page: 'https://neon.pawating.com/501-diamond-hands/',
   },
   {
     slug: 'rarely-make-history',
@@ -39,6 +41,7 @@ const SHOWS = [
       'Inspired by the idea that well-behaved women seldom make history, each daily noon edition centers a woman, a moment, and the wider world that made her actions matter.',
     ],
     feed: null,
+    page: null,
   },
 ] as const
 
@@ -92,7 +95,7 @@ function Home() {
                   {show.hosts && <p className="show-hosts">{show.hosts}</p>}
                   <p>{show.description}</p>
                   <a href={`/shows/${show.slug}/`} className="button button--small button--text">About the show →</a>
-                  {show.feed && <a href={show.feed} className="button button--small button--text">RSS feed →</a>}
+                  {show.page && <a href={show.page} className="button button--small button--text">Listen →</a>}
                 </div>
               </article>
             ))}
