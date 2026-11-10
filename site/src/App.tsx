@@ -66,7 +66,7 @@ const SHOWS = [
       'Rarely Make History tells the stories of women who shaped history, including people whose influence has been minimized, misunderstood, or left out of familiar accounts.',
       'Inspired by the idea that well-behaved women seldom make history, each daily noon edition centers a woman, a moment, and the wider world that made her actions matter.',
     ],
-    art: null,
+    art: 'https://neon.pawating.com/rarely-make-history/show-cover.jpg',
     feed: null,
     page: null,
     apple: null,
