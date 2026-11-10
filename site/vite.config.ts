@@ -16,6 +16,7 @@ export default defineConfig({
         diamondHands: resolve(root, 'shows/501-diamond-hands/index.html'),
         districtDailyDose: resolve(root, 'shows/district-daily-dose/index.html'),
         rarelyMakeHistory: resolve(root, 'shows/rarely-make-history/index.html'),
+        unsuspectedKillers: resolve(root, 'shows/unsuspected-killers/index.html'),
       },
     },
   },
