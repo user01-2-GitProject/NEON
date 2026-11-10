@@ -308,6 +308,7 @@ function Home() {
                   {show.hosts && <p className="show-hosts">{show.hosts}</p>}
                   <p>{show.description}</p>
                   {show.feed && <LatestLine feed={show.feed} />}
+                  <SubscribeRow show={show} />
                   <a href={`/shows/${show.slug}/`} className="button button--small button--text">About the show →</a>
                   {show.page && <a href={show.page} className="button button--small button--text">Listen →</a>}
                 </div>
