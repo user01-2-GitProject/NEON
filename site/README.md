@@ -5,7 +5,8 @@ Standalone website for the NEON podcast network.
 ## Status
 
 The site uses the approved network name, show facts, schedules, hosts, and RSS
-links. DNS, deployment, feed migration, and publication remain Jimmy-gated.
+links. It includes an About page and one search-friendly page for each show.
+DNS, deployment, feed migration, and publication remain Jimmy-gated.
 
 The React scaffold was imported on November 5, 2026 from `/tmp/neon-website`
 (source commit `339b9e9`, branch `neon/website`) and replaced the earlier plain
@@ -33,14 +34,14 @@ HTML/CSS prototype on this branch. Git history preserves the prototype.
 
 ```
 src/
-  App.tsx        # page data and components
+  App.tsx        # page data, routes, and components
   index.css      # design tokens + component styles
   assets/
     neon-logo.png  # network logo
 ```
 
-`src/App.tsx` holds the current show information and RSS links. Keep public
-branding as `N E O N`, spelled one letter at a time.
+`src/App.tsx` holds the current show information, routes, and RSS links. Keep
+public branding as `N E O N`, spelled one letter at a time.
 
 ## Scripts
 
@@ -54,11 +55,11 @@ npm run preview  # serve the production build locally
 
 ## Deploy
 
-Cloudflare Pages configuration:
+Vercel project `neon-network` configuration:
 
 - Root directory: `site`
 - Build command: `npm run build`
 - Output directory: `dist`
-- Node.js: 22
+- Production domain: `www.needlesslyengineeredonlinenetwork.com`
 
 `dist/` is generated static output and is not committed.

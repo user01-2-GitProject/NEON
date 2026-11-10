@@ -29,15 +29,17 @@
     rgba(61, 90, 126, 0.12) 0 10px 24px -4px,
     rgba(61, 90, 126, 0.06) 0 4px 8px -2px;
 
-  --sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    'Helvetica Neue', Arial, sans-serif;
-  --serif: 'Georgia', 'Times New Roman', Times, serif;
+  /* Newsprint type: Playfair Display headlines over Newsreader body
+     text, both in the blue ink palette -- an old newspaper's two voices. */
+  --sans: 'Newsreader', 'Georgia', 'Times New Roman', Times, serif;
+  --serif: 'Playfair Display', 'Georgia', 'Times New Roman', Times, serif;
   --mono: ui-monospace, Consolas, 'Liberation Mono', monospace;
 
   --radius: 6px;
   --radius-xl: 14px;
 
-  font: 17px/150% var(--sans);
+  font: 18px/158% var(--sans);
+  font-optical-sizing: auto;
   letter-spacing: 0.14px;
   color-scheme: light;
   color: var(--text);
@@ -101,17 +103,17 @@ h4 {
 
 h1 {
   font-size: 2.25rem;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 h2 {
   font-size: 1.6rem;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 h3 {
   font-size: 1.25rem;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 p {
@@ -247,6 +249,10 @@ button {
 .hero {
   padding: 6rem 0 5rem;
   text-align: center;
+  background:
+    linear-gradient(rgba(247, 243, 234, 0.72), rgba(247, 243, 234, 0.88)),
+    url('./assets/neon-site-background.png') center / cover no-repeat;
+  border-bottom: 1px solid var(--border);
 }
 
 .hero-logo {
@@ -384,6 +390,37 @@ button {
   font-size: 2rem;
 }
 
+.page {
+  flex: 1;
+}
+
+.article {
+  max-width: 720px;
+}
+
+.article h1 {
+  margin-top: 0.8rem;
+  font-size: clamp(2.2rem, 7vw, 3.6rem);
+  padding-bottom: 0.9rem;
+  border-bottom: 3px double var(--text-dark);
+}
+
+.article h2 {
+  margin-top: 2.5rem;
+}
+
+.article p {
+  font-size: 1.06rem;
+  line-height: 1.75;
+}
+
+.article .lede {
+  color: var(--text-dark);
+  font-family: var(--serif);
+  font-size: 1.35rem;
+  line-height: 1.5;
+}
+
 .card--episode .episode-meta {
   display: flex;
   gap: 0.75rem;
@@ -441,6 +478,12 @@ button {
 }
 
 @media (max-width: 640px) {
+  .hero {
+    background:
+      linear-gradient(rgba(247, 243, 234, 0.82), rgba(247, 243, 234, 0.94)),
+      url('./assets/neon-site-background.png') center / cover no-repeat;
+  }
+
   .hero h1 {
     font-size: 2rem;
   }
@@ -449,6 +492,181 @@ button {
     height: 160px;
   }
   .nav-menu {
-    gap: 1.1rem;
+    gap: 0.8rem;
   }
+  .brand span {
+    display: none;
+  }
+}
+
+/* Decorative engraved plates (Nous-style section art): one observatory
+   plate, two views of it -- the skyline of dishes under the moon between
+   sections, the cutaway workings before the footer. Pure decoration. */
+.plate {
+  height: 230px;
+  background-repeat: no-repeat;
+  background-size: cover;
+  border-top: 1px solid var(--gold-border);
+  border-bottom: 1px solid var(--gold-border);
+}
+
+.plate--sky {
+  background-image:
+    linear-gradient(rgba(247, 243, 234, 0.10), rgba(247, 243, 234, 0.22)),
+    url('./assets/observatory-views.jpg');
+  background-position: center 12%;
+}
+
+.plate--works {
+  height: 200px;
+  background-image:
+    linear-gradient(rgba(247, 243, 234, 0.22), rgba(247, 243, 234, 0.10)),
+    url('./assets/observatory-views.jpg');
+  background-position: center 92%;
+}
+
+@media (max-width: 640px) {
+  .plate { height: 150px; }
+  .plate--works { height: 130px; }
+}
+
+/* Feed-driven episodes + subscribe row (the publishing pipeline: a show
+   page reads its own RSS feed, so publishing an episode updates the
+   site with no code change). */
+.show-latest {
+  color: var(--slate);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.subscribe-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 1.5rem 0 0.5rem;
+}
+
+.episodes {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.episode {
+  display: flex;
+  gap: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: 1rem 1.25rem;
+}
+
+.episode-art {
+  width: 84px;
+  height: 84px;
+  flex: none;
+  object-fit: cover;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+
+.episode-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.episode-body h3 {
+  font-size: 1.05rem;
+  margin-bottom: 0.25rem;
+}
+
+.episodes .episode-meta {
+  color: var(--text-dim);
+  font-size: 0.88rem;
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+
+.episodes .episode-desc {
+  font-size: 0.98rem;
+  line-height: 1.6;
+}
+
+.episode-player {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 640px) {
+  .episode {
+    flex-direction: column;
+  }
+  .episode-art {
+    width: 64px;
+    height: 64px;
+  }
+  .episode-player {
+    width: 100%;
+  }
+}
+
+/* Show art + company art (2026-11-10): every show page carries its own
+   cover as a framed plate between double rules, home cards carry the
+   covers too, and the About page carries the network mark. Shows with
+   no art of their own yet stand in with the logo. */
+.card-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 1.1rem;
+  background: #f9f0df;
+}
+
+.card-art--logo {
+  object-fit: contain;
+  padding: 1.5rem;
+}
+
+.show-art-frame {
+  margin: 1.75rem 0;
+  padding: 1.25rem 0;
+  text-align: center;
+  border-top: 3px double var(--text-dark);
+  border-bottom: 3px double var(--text-dark);
+}
+
+.show-art {
+  width: min(340px, 100%);
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border: 1px solid var(--text-dark);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  background: #f9f0df;
+}
+
+.show-art-frame figcaption,
+.about-art figcaption {
+  margin-top: 0.65rem;
+  color: var(--text-dim);
+  font-style: italic;
+  font-size: 0.92rem;
+}
+
+.about-art {
+  margin: 2rem 0;
+  text-align: center;
+}
+
+.about-art img {
+  width: 240px;
+  height: 240px;
+  object-fit: cover;
+  border: 1px solid var(--text-dark);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
 }
