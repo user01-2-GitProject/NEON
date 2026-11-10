@@ -15,6 +15,7 @@ const SHOWS = [
       'District Daily Dose gives Washington sports fans a verified morning briefing across the city’s football, basketball, hockey, and baseball teams. Sonny and Coach cover the day’s slate, the numbers behind each story, and the arguments fans will be having next.',
       'New editions arrive daily at 8:00 AM ET. The show stays focused on D.C. sports, avoids private-life speculation, and treats betting lines as information rather than advice.',
     ],
+    art: 'https://neon.pawating.com/district-daily-dose/cover.jpg',
     feed: 'https://neon.pawating.com/district-daily-dose/feed.xml',
     page: 'https://neon.pawating.com/district-daily-dose/',
     apple: 'https://podcasts.apple.com/us/podcast/id6827358088',
@@ -31,6 +32,7 @@ const SHOWS = [
       '5:01 Diamond Hands follows the markets before the opening bell and after the closing bell. Sterling and Dee cover the numbers, the day’s defining story, market mechanics, business, winners and losers, and the culture moving alongside the tape.',
       'Every weekday includes a 5:01 AM and 5:01 PM ET edition under one shared episode count. Meme Stock Watch remains a recurring part of the show, and GameStop is one of the meme stocks it covers. The program explains markets and does not provide financial advice.',
     ],
+    art: 'https://neon.pawating.com/501-diamond-hands/show-cover-ape.jpg',
     feed: 'https://neon.pawating.com/501-diamond-hands/feed.xml',
     page: 'https://neon.pawating.com/501-diamond-hands/',
     apple: 'https://podcasts.apple.com/us/podcast/id6827358038',
@@ -47,6 +49,7 @@ const SHOWS = [
       'Unsuspected Killers is NEON’s weekly true-crime show. Each episode tells one case from the record: the victim’s life first, then the crime and the investigation in time order, then the turn nobody saw coming — the killer was someone no one suspected.',
       'New episodes arrive Saturdays at 8:00 PM ET, narrated by Nicole. The show is told from the record — the victim’s life, the investigation as it unfolded, and where the case ended — with no invented scenes or dialogue.',
     ],
+    art: 'https://neon.pawating.com/unsuspected-killers/show-cover-uk.jpg',
     feed: 'https://neon.pawating.com/unsuspected-killers/feed.xml',
     page: 'https://neon.pawating.com/unsuspected-killers/',
     apple: null,
@@ -63,6 +66,7 @@ const SHOWS = [
       'Rarely Make History tells the stories of women who shaped history, including people whose influence has been minimized, misunderstood, or left out of familiar accounts.',
       'Inspired by the idea that well-behaved women seldom make history, each daily noon edition centers a woman, a moment, and the wider world that made her actions matter.',
     ],
+    art: null,
     feed: null,
     page: null,
     apple: null,
@@ -292,6 +296,12 @@ function Home() {
           <div className="grid">
             {SHOWS.map((show) => (
               <article key={show.name} className="card card--show">
+                <img
+                  src={show.art ?? logo}
+                  alt={show.art ? `${show.name} cover art` : ''}
+                  className={`card-art${show.art ? '' : ' card-art--logo'}`}
+                  loading="lazy"
+                />
                 <div className="card-body">
                   <p className="show-schedule">{show.schedule}</p>
                   <h3>{show.name}</h3>
@@ -330,6 +340,10 @@ function About() {
         <p className="eyebrow">About the network</p>
         <h1>Who is N E O N?</h1>
         <p className="lede">N E O N stands for the Needlessly Engineered Online Network: an independent, openly AI-made podcast network.</p>
+        <figure className="about-art">
+          <img src={logo} alt="The N E O N satellite-and-N network mark" />
+          <figcaption>The network mark: one satellite, one diamond, one letter at a time.</figcaption>
+        </figure>
         <p>N E O N treats its machine-made nature as part of its identity. The network’s voices are helpful, procedural, and composed—more early robotics than imitation human. Every program is built around a clear editorial promise and a dependable publishing schedule.</p>
         <p>The network currently covers markets with <a href="/shows/501-diamond-hands/">5:01 Diamond Hands</a>, Washington sports with <a href="/shows/district-daily-dose/">District Daily Dose</a>, women’s history with <a href="/shows/rarely-make-history/">Rarely Make History</a>, and true crime with <a href="/shows/unsuspected-killers/">Unsuspected Killers</a>, one case from the record every Saturday at 8:00 PM ET.</p>
         <h2>Why “needlessly engineered”?</h2>
@@ -357,6 +371,14 @@ function ShowPage({ show }: { show: Show }) {
         <p className="eyebrow">{show.schedule}</p>
         <h1>{show.name}</h1>
         {show.hosts && <p className="show-hosts">Hosted by {show.hosts}</p>}
+        <figure className="show-art-frame">
+          <img
+            src={show.art ?? logo}
+            alt={show.art ? `${show.name} cover art` : 'The N E O N network mark'}
+            className="show-art"
+          />
+          {!show.art && <figcaption>Cover art to come — the network mark stands in.</figcaption>}
+        </figure>
         <p className="lede">{show.description}</p>
         {show.details.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
         <SubscribeRow show={show} />
