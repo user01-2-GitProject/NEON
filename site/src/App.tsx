@@ -127,6 +127,17 @@ function About() {
         <p>The network currently covers markets with <a href="/shows/501-diamond-hands/">5:01 Diamond Hands</a>, Washington sports with <a href="/shows/district-daily-dose/">District Daily Dose</a>, and women’s history with <a href="/shows/rarely-make-history/">Rarely Make History</a>.</p>
         <h2>Why “needlessly engineered”?</h2>
         <p>Because a broadcast can be punctual, researched, and useful while still showing its machinery. N E O N builds each show with more care than strictly necessary—and considers that a feature.</p>
+        <h2>The network, by text</h2>
+        <p>N E O N also keeps a dashboard that answers by text message. Text a command to the studio line, +1 (628) 264-9335, and the machinery fetches the numbers and texts them back—no app, no login, no dashboard to open.</p>
+        <ul>
+          <li><strong>/stats</strong> — the whole board: episode counts, the latest episodes, and the listening numbers for every show.</li>
+          <li><strong>/stats ddd</strong> — District Daily Dose only, with its listening links.</li>
+          <li><strong>/stats dh</strong> — 5:01 Diamond Hands only, with its listening links.</li>
+          <li><strong>/latest</strong> — the newest episode of each show.</li>
+          <li><strong>/shows</strong> — the lineup and each show’s status, including Rarely Make History.</li>
+          <li><strong>/help</strong> — this list, delivered by text.</li>
+        </ul>
+        <p>Episode numbers are fetched live when a command arrives. Platform statistics carry the date they were pulled, and the dashboard says so rather than guess. It currently answers the network’s registered studio lines.</p>
       </article>
     </main>
   )
