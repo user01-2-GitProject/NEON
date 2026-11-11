@@ -60,21 +60,21 @@ const SHOWS = [
   {
     slug: 'rarely-make-history',
     name: 'Rarely Make History',
-    schedule: 'Daily at noon ET',
+    schedule: 'Saturdays and Sundays at noon ET',
     hosts: 'Cleo and Sabrina',
-    description: 'A daily history show about the women whose choices, work, and resistance changed the world.',
+    description: 'A weekend history show about the women whose choices, work, and resistance changed the world.',
     details: [
       'Rarely Make History tells the stories of women who shaped history, including people whose influence has been minimized, misunderstood, or left out of familiar accounts.',
-      'Inspired by the idea that well-behaved women seldom make history, each daily noon edition centers a woman, a moment, and the wider world that made her actions matter. Cleo tells each story; Sabrina asks the questions the audience is asking.',
+      'Inspired by the idea that well-behaved women seldom make history, each weekend noon edition centers a woman, a moment, and the wider world that made her actions matter. Cleo tells each story; Sabrina asks the questions the audience is asking.',
     ],
     art: 'https://neon.pawating.com/rarely-make-history/show-cover.jpg',
     // Feed went live 2026-11-10 (Episode 1, Cleopatra VII) — EpisodeList
     // reads it automatically now that feed is set.
     feed: 'https://neon.pawating.com/rarely-make-history/feed.xml',
     page: 'https://neon.pawating.com/rarely-make-history/',
-    apple: null,
-    spotify: null,
-    youtube: null,
+    apple: 'https://podcasts.apple.com/us/podcast/rarely-make-history/id6833573897',
+    spotify: 'https://open.spotify.com/show/0fxjAdUBADH1LRcFdNBZEh',
+    youtube: 'https://www.youtube.com/playlist?list=PLWpMsB68g88s',
   },
 ] as const
 
@@ -452,7 +452,7 @@ function About() {
           <li><a href="/shows/district-daily-dose/"><strong>District Daily Dose</strong></a> — a DC sports podcast: a daily, numbers-first briefing on Washington football, basketball, hockey, and baseball, hosted by Sonny and Coach. New editions arrive every morning at 8:00 AM ET.</li>
           <li><a href="/shows/501-diamond-hands/"><strong>5:01 Diamond Hands</strong></a> — a markets podcast that airs twice every weekday, at 5:01 AM and 5:01 PM ET. Sterling hosts, Dee runs the culture scan, and Meme Stock Watch tracks the meme-stock circus — market information and mechanics, never financial advice.</li>
           <li><a href="/shows/unsuspected-killers/"><strong>Unsuspected Killers</strong></a> — a true crime podcast telling one case from the record every Saturday at 8:00 PM ET: the victim’s life first, then the crime and the investigation in order, then the turn nobody saw coming. Narrated by Nicole.</li>
-          <li><a href="/shows/rarely-make-history/"><strong>Rarely Make History</strong></a> — a history podcast about the women whose choices, work, and resistance changed the world, daily at noon ET. Cleo tells each story; Sabrina asks the questions the audience is asking.</li>
+          <li><a href="/shows/rarely-make-history/"><strong>Rarely Make History</strong></a> — a history podcast about the women whose choices, work, and resistance changed the world, Saturdays and Sundays at noon ET. Cleo tells each story; Sabrina asks the questions the audience is asking.</li>
         </ul>
         <h2>How the shows are made</h2>
         <p>Each show runs on a format law: a fixed structure, a fixed cast, and a fixed standard for what counts as a fact. Machines gather the day’s material, write to that law, render the voices, and publish to feeds that flow to Apple Podcasts, Spotify, and YouTube. The result is a small network with an unusual promise — shows that arrive on time, say what they are, and never pretend their hosts are human. New shows join the same umbrella, so a listener who finds one show can find the rest of the network in the same places.</p>
