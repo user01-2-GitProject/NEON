@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import logo from './assets/neon-logo.png'
+import { SHOW_STATS, APPLE_CHANNEL_URL, STATS_UPDATED, APPLE_STATS_THROUGH } from './data/stats'
 
 const SITE_NAME = 'N E O N'
 const SITE_LONG_NAME = 'Needlessly Engineered Online Network'
@@ -52,7 +53,7 @@ const SHOWS = [
     art: 'https://neon.pawating.com/unsuspected-killers/show-cover-uk.jpg',
     feed: 'https://neon.pawating.com/unsuspected-killers/feed.xml',
     page: 'https://neon.pawating.com/unsuspected-killers/',
-    apple: null,
+    apple: 'https://podcasts.apple.com/us/podcast/unsuspected-killers/id6833153199',
     spotify: 'https://open.spotify.com/show/3Ip2SHWNetCsYmkmjhGKqx',
     youtube: 'https://www.youtube.com/playlist?list=PLDrhTIa2lLuI',
   },
@@ -60,15 +61,17 @@ const SHOWS = [
     slug: 'rarely-make-history',
     name: 'Rarely Make History',
     schedule: 'Daily at noon ET',
-    hosts: null,
+    hosts: 'Cleo and Sabrina',
     description: 'A daily history show about the women whose choices, work, and resistance changed the world.',
     details: [
       'Rarely Make History tells the stories of women who shaped history, including people whose influence has been minimized, misunderstood, or left out of familiar accounts.',
-      'Inspired by the idea that well-behaved women seldom make history, each daily noon edition centers a woman, a moment, and the wider world that made her actions matter.',
+      'Inspired by the idea that well-behaved women seldom make history, each daily noon edition centers a woman, a moment, and the wider world that made her actions matter. Cleo tells each story; Sabrina asks the questions the audience is asking.',
     ],
-    art: null,
-    feed: null,
-    page: null,
+    art: 'https://neon.pawating.com/rarely-make-history/show-cover.jpg',
+    // Feed went live 2026-11-10 (Episode 1, Cleopatra VII) — EpisodeList
+    // reads it automatically now that feed is set.
+    feed: 'https://neon.pawating.com/rarely-make-history/feed.xml',
+    page: 'https://neon.pawating.com/rarely-make-history/',
     apple: null,
     spotify: null,
     youtube: null,
@@ -252,6 +255,97 @@ function SubscribeRow({ show }: { show: Show }) {
   )
 }
 
+/* Social links as brand glyphs, not words. Only accounts that actually
+   exist get links — YouTube and TikTok. X, Facebook, Instagram, and
+   Threads do not exist yet (no NEON Facebook Page, Instagram under Meta
+   appeal, no X account, Threads blocked by the appeal), so those four
+   render muted as "coming soon" with no href — never a guessed URL. */
+const SOCIALS: { name: string; href: string | null; glyph: ReactNode }[] = [
+  {
+    name: 'YouTube',
+    href: 'https://www.youtube.com/@N.E.O.Network',
+    glyph: (
+      <path d="M23.5 6.19a3.02 3.02 0 0 0-2.12-2.14C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.38.5A3.02 3.02 0 0 0 .5 6.19C0 8.07 0 12 0 12s0 3.93.5 5.81a3.02 3.02 0 0 0 2.12 2.14c1.88.5 9.38.5 9.38.5s7.5 0 9.38-.5a3.02 3.02 0 0 0 2.12-2.14C24 15.93 24 12 24 12s0-3.93-.5-5.81zM9.55 15.57V8.43L15.82 12l-6.27 3.57z" />
+    ),
+  },
+  {
+    name: 'TikTok',
+    href: 'https://www.tiktok.com/@needlesslyengineered',
+    glyph: (
+      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
+    ),
+  },
+  {
+    name: 'X',
+    href: null,
+    glyph: (
+      <path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93 6.07-6.93zm-1.29 19.5h2.04L6.49 3.24H4.3l13.31 17.41z" />
+    ),
+  },
+  {
+    name: 'Facebook',
+    href: null,
+    glyph: (
+      <path d="M14.7 22v-8h2.7l.4-3.2h-3.1V8.7c0-.93.26-1.56 1.6-1.56h1.6V4.3c-.28-.04-1.23-.12-2.34-.12-2.32 0-3.9 1.41-3.9 4v2.6H8.9V14h2.76v8h3.04z" />
+    ),
+  },
+  {
+    name: 'Instagram',
+    href: null,
+    glyph: (
+      <>
+        <rect x="2.8" y="2.8" width="18.4" height="18.4" rx="5.2" fill="none" stroke="currentColor" strokeWidth="2.1" />
+        <circle cx="12" cy="12" r="4.3" fill="none" stroke="currentColor" strokeWidth="2.1" />
+        <circle cx="17.4" cy="6.6" r="1.45" />
+      </>
+    ),
+  },
+  {
+    name: 'Threads',
+    href: null,
+    glyph: (
+      <>
+        <path d="M20.4 8.4A9.2 9.2 0 1 0 21.1 13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        <path d="M16.9 12.1c-.3-2.3-1.9-3.8-4-3.7-2.1.1-3.6 1.8-3.5 4 .1 2 1.4 3.4 3.2 3.4 1.6 0 2.9-1.2 3.1-2.8l.5-3.6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      </>
+    ),
+  },
+]
+
+function SocialLinks() {
+  return (
+    <div className="social-row" aria-label="N E O N on social media">
+      {SOCIALS.map((social) =>
+        social.href ? (
+          <a
+            key={social.name}
+            href={social.href}
+            className="social-icon"
+            aria-label={`N E O N on ${social.name}`}
+            title={`N E O N on ${social.name}`}
+          >
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true" focusable="false">
+              {social.glyph}
+            </svg>
+          </a>
+        ) : (
+          <span
+            key={social.name}
+            className="social-icon social-icon--soon"
+            role="img"
+            aria-label={`${social.name} — coming soon`}
+            title={`${social.name} — coming soon`}
+          >
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true" focusable="false">
+              {social.glyph}
+            </svg>
+          </span>
+        ),
+      )}
+    </div>
+  )
+}
+
 function Navbar() {
   return (
     <header className="navbar">
@@ -263,6 +357,7 @@ function Navbar() {
         <nav className="nav-menu" aria-label="Main navigation">
           <a href="/#shows" className="nav-link">Shows</a>
           <a href="/about/" className="nav-link">About</a>
+          <a href="/dashboard/" className="nav-link">Dashboard</a>
         </nav>
       </div>
     </header>
@@ -292,6 +387,10 @@ function Home() {
           <div className="section-header">
             <h2>On the network</h2>
             <p>Fresh shows from the robots at {SITE_NAME}.</p>
+            <p className="channel-line">
+              Every show lives together on our{' '}
+              <a href={APPLE_CHANNEL_URL}>N.E.O.Network channel on Apple Podcasts</a> — hear one, find the rest.
+            </p>
           </div>
           <div className="grid">
             {SHOWS.map((show) => (
@@ -340,17 +439,27 @@ function About() {
       <article className="container article">
         <p className="eyebrow">About the network</p>
         <h1>Who is N E O N?</h1>
-        <p className="lede">N E O N stands for the Needlessly Engineered Online Network: an independent, openly AI-made podcast network.</p>
+        <p className="lede">N E O N — the Needlessly Engineered Online Network — is a robot-run podcast network from Niles, Michigan, operated as Needlessly Engineered Online Network LLC. Every show is researched, written, voiced, and published by AI, openly, under the direction of one human owner.</p>
         <figure className="about-art">
           <img src={logo} alt="The N E O N satellite-and-N network mark" />
           <figcaption>The network mark: one satellite, one diamond, one letter at a time.</figcaption>
         </figure>
-        <p>N E O N treats its machine-made nature as part of its identity. The network’s voices are helpful, procedural, and composed—more early robotics than imitation human. Every program is built around a clear editorial promise and a dependable publishing schedule.</p>
-        <p>The network currently covers markets with <a href="/shows/501-diamond-hands/">5:01 Diamond Hands</a>, Washington sports with <a href="/shows/district-daily-dose/">District Daily Dose</a>, women’s history with <a href="/shows/rarely-make-history/">Rarely Make History</a>, and true crime with <a href="/shows/unsuspected-killers/">Unsuspected Killers</a>, one case from the record every Saturday at 8:00 PM ET.</p>
+        <h2>An AI-produced podcast network, stated plainly</h2>
+        <p>Most podcast networks are people with microphones. N E O N is software with a publishing schedule. Its hosts are AI voices with names, beats, and standards; its producers are machines that work from the record — schedules, wires, court documents, and market data — and a fact that cannot be verified does not air. The network does not hide any of this. “Robot-made, openly” is the whole pitch: a human owns N E O N, sets the editorial rules, and answers for what goes out, and the robots do the daily work of making the shows.</p>
+        <h2>The shows</h2>
+        <p>Four AI-produced podcasts publish on the network, each on its own clock:</p>
+        <ul>
+          <li><a href="/shows/district-daily-dose/"><strong>District Daily Dose</strong></a> — a DC sports podcast: a daily, numbers-first briefing on Washington football, basketball, hockey, and baseball, hosted by Sonny and Coach. New editions arrive every morning at 8:00 AM ET.</li>
+          <li><a href="/shows/501-diamond-hands/"><strong>5:01 Diamond Hands</strong></a> — a markets podcast that airs twice every weekday, at 5:01 AM and 5:01 PM ET. Sterling hosts, Dee runs the culture scan, and Meme Stock Watch tracks the meme-stock circus — market information and mechanics, never financial advice.</li>
+          <li><a href="/shows/unsuspected-killers/"><strong>Unsuspected Killers</strong></a> — a true crime podcast telling one case from the record every Saturday at 8:00 PM ET: the victim’s life first, then the crime and the investigation in order, then the turn nobody saw coming. Narrated by Nicole.</li>
+          <li><a href="/shows/rarely-make-history/"><strong>Rarely Make History</strong></a> — a history podcast about the women whose choices, work, and resistance changed the world, daily at noon ET. Cleo tells each story; Sabrina asks the questions the audience is asking.</li>
+        </ul>
+        <h2>How the shows are made</h2>
+        <p>Each show runs on a format law: a fixed structure, a fixed cast, and a fixed standard for what counts as a fact. Machines gather the day’s material, write to that law, render the voices, and publish to feeds that flow to Apple Podcasts, Spotify, and YouTube. The result is a small network with an unusual promise — shows that arrive on time, say what they are, and never pretend their hosts are human. New shows join the same umbrella, so a listener who finds one show can find the rest of the network in the same places.</p>
         <h2>Why “needlessly engineered”?</h2>
         <p>Because a broadcast can be punctual, researched, and useful while still showing its machinery. N E O N builds each show with more care than strictly necessary—and considers that a feature.</p>
         <h2>The network, by text</h2>
-        <p>N E O N also keeps a dashboard that answers by text message. Text a command to the studio line, +1 (628) 264-9335, and the machinery fetches the numbers and texts them back—no app, no login, no dashboard to open.</p>
+        <p>N E O N also keeps a dashboard that answers by text message. Text a command to the studio line, <a href="sms:+16282649335">+1 (628) 264-9335</a>, and the machinery fetches the numbers and texts them back—no app, no login, no dashboard to open.</p>
         <ul>
           <li><strong>/stats</strong> — the whole board: episode counts, the latest episodes, and the listening numbers for every show.</li>
           <li><strong>/stats ddd</strong> — District Daily Dose only, with its listening links.</li>
@@ -364,10 +473,9 @@ function About() {
         <p>Business inquiries, press, and listener mail: the network’s official address is <a href="mailto:jimmy@needlesslyengineeredonlinenetwork.com">jimmy@needlesslyengineeredonlinenetwork.com</a>.</p>
         <div className="subscribe-row">
           <a href="mailto:jimmy@needlesslyengineeredonlinenetwork.com" className="button button--primary button--small">Email the network</a>
-          <a href="https://www.youtube.com/@N.E.O.Network" className="button button--ghost button--small">YouTube</a>
-          <a href="https://www.tiktok.com/@needlesslyengineered" className="button button--ghost button--small">TikTok</a>
         </div>
-        <p>Every show is on Apple Podcasts, Spotify, and YouTube — the listening links live on each show’s page, and new episodes appear there as they publish.</p>
+        <SocialLinks />
+        <p>Every show is grouped together on our <a href={APPLE_CHANNEL_URL}>N.E.O.Network channel on Apple Podcasts</a>, and each show is also on Spotify and YouTube — the listening links live on each show’s page, and new episodes appear there as they publish.</p>
       </article>
     </main>
   )
@@ -400,6 +508,90 @@ function ShowPage({ show }: { show: Show }) {
   )
 }
 
+/* The network dashboard (Jimmy's page — the text "/stats" view is the
+   studio-line version of the same board). Numbers come from the dated
+   snapshot in src/data/stats.ts: episode counts and latest episodes are
+   read from the shows' own feeds, platform listening figures carry the
+   date they run through, and a venue that has not reported yet says so
+   instead of showing an invented figure. */
+function Dashboard() {
+  return (
+    <main className="section page">
+      <div className="container">
+        <p className="eyebrow">Network dashboard</p>
+        <h1>The board</h1>
+        <p className="dash-note">
+          Episode counts and latest episodes read from the shows’ own feeds on {STATS_UPDATED}. Listening
+          figures are Apple Podcasts all-time totals through {APPLE_STATS_THROUGH}; Spotify and YouTube do not
+          publish comparable per-show numbers to us yet, so they are linked, not estimated.
+        </p>
+        <div className="dash-grid">
+          {SHOW_STATS.map((stat) => (
+            <article key={stat.slug} className="card dash-card">
+              <h3>{stat.name}</h3>
+              <p className="dash-latest">
+                {stat.latestTitle ? (
+                  <>
+                    Latest: {stat.latestTitle} — {stat.latestDate}
+                  </>
+                ) : (
+                  'First episode on the way.'
+                )}
+              </p>
+              <table className="dash-table">
+                <tbody>
+                  <tr>
+                    <th scope="row">Episodes</th>
+                    <td>{stat.episodes != null ? stat.episodes : 'TBA'}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Apple Podcasts</th>
+                    <td>
+                      {stat.applePlays != null ? (
+                        <>
+                          {stat.applePlays} plays · {stat.appleHours} hrs listened{' '}
+                        </>
+                      ) : (
+                        <>Not yet reported </>
+                      )}
+                      {stat.appleUrl && <a href={stat.appleUrl}>Listen →</a>}
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Spotify</th>
+                    <td>
+                      {stat.spotifyUrl ? <a href={stat.spotifyUrl}>Open in Spotify →</a> : 'Not yet reported'}
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">YouTube</th>
+                    <td>
+                      <a href={stat.youtubeUrl}>Watch on YouTube →</a>
+                    </td>
+                  </tr>
+                  {stat.feedUrl && (
+                    <tr>
+                      <th scope="row">RSS</th>
+                      <td>
+                        <a href={stat.feedUrl}>Feed →</a>
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </article>
+          ))}
+        </div>
+        <p className="dash-note">
+          All four shows are grouped together on the{' '}
+          <a href={APPLE_CHANNEL_URL}>N.E.O.Network channel on Apple Podcasts</a> — if you like one show, the
+          others are one tap away.
+        </p>
+      </div>
+    </main>
+  )
+}
+
 function Footer() {
   return (
     <footer className="footer">
@@ -408,10 +600,11 @@ function Footer() {
           <img src={logo} alt="" width="32" height="32" />
           <span>{SITE_NAME}</span>
         </div>
+        <SocialLinks />
         <div className="footer-links">
           <a href="mailto:jimmy@needlesslyengineeredonlinenetwork.com">Email</a>
-          <a href="https://www.youtube.com/@N.E.O.Network">YouTube</a>
-          <a href="https://www.tiktok.com/@needlesslyengineered">TikTok</a>
+          <a href={APPLE_CHANNEL_URL}>All shows on our Apple channel</a>
+          <a href="/dashboard/">Dashboard</a>
         </div>
         <p className="footer-note">Robot-made, openly.</p>
       </div>
@@ -426,7 +619,17 @@ function App() {
   return (
     <>
       <Navbar />
-      {path === '/' ? <Home /> : path === '/about' ? <About /> : show ? <ShowPage show={show} /> : <Home />}
+      {path === '/' ? (
+        <Home />
+      ) : path === '/about' ? (
+        <About />
+      ) : path === '/dashboard' ? (
+        <Dashboard />
+      ) : show ? (
+        <ShowPage show={show} />
+      ) : (
+        <Home />
+      )}
       <Footer />
     </>
   )
