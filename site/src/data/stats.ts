@@ -5,11 +5,11 @@
 
    Sources: Apple Podcasts Connect all-time plays and hours listened
    through November 8, 2026. Episode counts and latest episodes read
-   from the shows' own RSS feeds on November 10, 2026. A venue that
+   from the shows' own RSS feeds on November 12, 2026. A venue that
    has not reported yet is null here and renders as "not yet reported"
    — never estimated, never invented. */
 
-export const STATS_UPDATED = 'November 10, 2026'
+export const STATS_UPDATED = 'November 12, 2026'
 export const APPLE_STATS_THROUGH = 'November 8, 2026'
 
 export const APPLE_CHANNEL_URL =
@@ -25,7 +25,7 @@ export type ShowStats = {
   appleHours: number | null
   appleUrl: string | null
   spotifyUrl: string | null
-  youtubeUrl: string
+  youtubeUrl: string | null
   feedUrl: string | null
 }
 
@@ -33,10 +33,10 @@ export const SHOW_STATS: ShowStats[] = [
   {
     slug: 'district-daily-dose',
     name: 'District Daily Dose',
-    episodes: 22,
+    episodes: 24,
     latestTitle:
-      'District Daily Dose: Deadline Day Goes Quiet in Ashburn, Caps Draw Ersson Tonight in Ottawa',
-    latestDate: 'Tue, Nov 10, 2026',
+      'District Daily Dose: Redskins at the Giants, Bullets Collapse Late, Capitals Visit New Jersey',
+    latestDate: 'Thu, Nov 12, 2026',
     applePlays: 25,
     appleHours: 2,
     appleUrl: 'https://podcasts.apple.com/us/podcast/id6827358088',
@@ -47,9 +47,9 @@ export const SHOW_STATS: ShowStats[] = [
   {
     slug: '501-diamond-hands',
     name: '5:01 Diamond Hands',
-    episodes: 23,
-    latestTitle: 'The Medicine and the Disease',
-    latestDate: 'Tue, Nov 10, 2026',
+    episodes: 26,
+    latestTitle: '5:01 Diamond Hands: Nvidia, Minus Jensen Huang',
+    latestDate: 'Thu, Nov 12, 2026',
     applePlays: 35,
     appleHours: 4,
     appleUrl: 'https://podcasts.apple.com/us/podcast/id6827358038',
@@ -82,5 +82,18 @@ export const SHOW_STATS: ShowStats[] = [
     spotifyUrl: 'https://open.spotify.com/show/0fxjAdUBADH1LRcFdNBZEh',
     youtubeUrl: 'https://www.youtube.com/@N.E.O.Network/podcasts',
     feedUrl: 'https://neon.pawating.com/rarely-make-history/feed.xml',
+  },
+  {
+    slug: 'the-going-rate',
+    name: 'The Going Rate',
+    episodes: 2,
+    latestTitle: 'The Going Rate — Ohio, Indiana, and Kentucky',
+    latestDate: 'Thu, Nov 12, 2026',
+    applePlays: null,
+    appleHours: null,
+    appleUrl: null,
+    spotifyUrl: null,
+    youtubeUrl: null,
+    feedUrl: 'https://www.needlesslyengineeredonlinenetwork.com/the-going-rate/feed.xml',
   },
 ]
