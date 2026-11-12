@@ -19,6 +19,7 @@ export default defineConfig({
         districtDailyDose: resolve(root, 'shows/district-daily-dose/index.html'),
         rarelyMakeHistory: resolve(root, 'shows/rarely-make-history/index.html'),
         unsuspectedKillers: resolve(root, 'shows/unsuspected-killers/index.html'),
+        goingRate: resolve(root, 'shows/the-going-rate/index.html'),
       },
     },
   },
