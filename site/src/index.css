@@ -472,6 +472,23 @@ button {
   color: var(--text-dark);
 }
 
+/* The footer brand is a link (to the dashboard) with no visible label
+   saying so — hover/focus gold is the only cue (Jimmy, 2026-11-12). */
+.footer-brand--link {
+  text-decoration: none;
+  transition: color 0.15s ease, transform 0.1s ease;
+}
+
+.footer-brand--link:hover {
+  color: var(--gold);
+  transform: translateY(-1px);
+}
+
+.footer-brand--link:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 3px;
+}
+
 .footer-note {
   color: var(--text-dim);
   font-size: 0.9rem;
