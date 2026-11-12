@@ -740,6 +740,10 @@ button {
   transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
 }
 
+.social-icon svg {
+  display: block;
+}
+
 .social-icon:hover {
   color: var(--gold);
   border-color: var(--gold-border);
