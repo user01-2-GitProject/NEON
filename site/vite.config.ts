@@ -14,6 +14,7 @@ export default defineConfig({
         home: resolve(root, 'index.html'),
         about: resolve(root, 'about/index.html'),
         dashboard: resolve(root, 'dashboard/index.html'),
+        archive: resolve(root, 'archive/index.html'),
         diamondHands: resolve(root, 'shows/501-diamond-hands/index.html'),
         districtDailyDose: resolve(root, 'shows/district-daily-dose/index.html'),
         rarelyMakeHistory: resolve(root, 'shows/rarely-make-history/index.html'),
