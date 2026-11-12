@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/the-going-rate/:path*",
+      "destination": "https://neon.pawating.com/the-going-rate/:path*"
+    }
+  ]
+}
