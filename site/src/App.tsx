@@ -661,10 +661,10 @@ const FOOTER_ICONS: { name: string; href: string; label: string; glyph: ReactNod
     label: 'All shows on our Apple Podcasts channel',
     glyph: (
       <>
-        <circle cx="12" cy="8.6" r="6.4" fill="none" stroke="currentColor" strokeWidth="1.7" />
-        <circle cx="12" cy="8.6" r="3.4" fill="none" stroke="currentColor" strokeWidth="1.7" />
-        <circle cx="12" cy="8.6" r="1.7" />
-        <rect x="10.6" y="11.9" width="2.8" height="6.6" rx="1.4" />
+        <circle cx="12" cy="9.6" r="6" fill="none" stroke="currentColor" strokeWidth="1.7" />
+        <circle cx="12" cy="9.6" r="3.2" fill="none" stroke="currentColor" strokeWidth="1.7" />
+        <circle cx="12" cy="9.6" r="1.6" />
+        <rect x="10.6" y="13.4" width="2.8" height="7" rx="1.4" />
       </>
     ),
   },
@@ -678,6 +678,18 @@ const FOOTER_ICONS: { name: string; href: string; label: string; glyph: ReactNod
         <path d="M8.1 9.9c2.6-.8 5.3-.6 7.8.7" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
         <path d="M8.4 12.6c2.3-.7 4.7-.5 6.9.6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
         <path d="M8.7 15.2c2-.6 4-.4 5.9.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+      </>
+    ),
+  },
+  {
+    name: 'Pawating',
+    href: 'https://pawating.com',
+    label: 'Pawating — Al Ellum, the studio behind the network',
+    glyph: (
+      <>
+        <circle cx="12" cy="6.9" r="3.9" />
+        <path d="M4.8 17.8c.2-3.2 3.4-5 7.2-5s7 1.8 7.2 5v.6H4.8z" />
+        <rect x="4.2" y="19.3" width="15.6" height="1.9" rx="0.7" />
       </>
     ),
   },
