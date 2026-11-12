@@ -358,6 +358,7 @@ function Navbar() {
           <a href="/#shows" className="nav-link">Shows</a>
           <a href="/about/" className="nav-link">About</a>
           <a href="/dashboard/" className="nav-link">Dashboard</a>
+          <a href="/archive/" className="nav-link">Forgotten Shows</a>
         </nav>
       </div>
     </header>
@@ -508,6 +509,50 @@ function ShowPage({ show }: { show: Show }) {
   )
 }
 
+/* Forgotten Shows — the archive. Episodes that aired and were then pulled
+   from the podcast feeds: mistakes, misfires, false starts. They are not
+   part of the shows anymore and no directory carries them, but they
+   happened, so they stay playable here, with the reason attached. */
+const FORGOTTEN = [
+  {
+    show: 'Rarely Make History',
+    showHref: '/shows/rarely-make-history/',
+    title: 'Rarely Make History: Sister Rosetta Tharpe (1915–1973)',
+    dateLabel: 'November 11, 2026',
+    durationLabel: '8m 10s',
+    art: 'https://neon.pawating.com/rarely-make-history/art/2026-11-11-sister-rosetta-tharpe.jpg',
+    audio: 'https://neon.pawating.com/rarely-make-history/episodes/2026-11-11-sister-rosetta-tharpe.mp3',
+    note: 'Pulled from the podcast feeds on November 12, 2026. This episode went out with the wrong voices — a production error replaced Cleo and Sabrina — so it no longer runs as part of the show. It stays here for the record. Sister Rosetta Tharpe gets a proper episode, in the show’s real voices, when her turn comes around in the slate.',
+  },
+]
+
+function ArchivePage() {
+  return (
+    <main className="section page">
+      <article className="container article">
+        <p className="eyebrow">The archive</p>
+        <h1>Forgotten Shows</h1>
+        <p className="lede">Episodes that aired and were then pulled from the podcast feeds — mistakes, misfires, and false starts. They are not part of the shows anymore, but they happened, so they live here.</p>
+        <div className="episodes">
+          {FORGOTTEN.map((ep) => (
+            <article key={ep.title} className="episode">
+              {ep.art && <img src={ep.art} alt="" className="episode-art" loading="lazy" />}
+              <div className="episode-body">
+                <h3>{ep.title}</h3>
+                <p className="episode-meta">
+                  {ep.dateLabel} · {ep.durationLabel} · <a href={ep.showHref}>{ep.show}</a>
+                </p>
+                <p className="episode-desc">{ep.note}</p>
+                <audio controls preload="none" src={ep.audio} className="episode-player" />
+              </div>
+            </article>
+          ))}
+        </div>
+      </article>
+    </main>
+  )
+}
+
 /* The network dashboard (Jimmy's page — the text "/stats" view is the
    studio-line version of the same board). Numbers come from the dated
    snapshot in src/data/stats.ts: episode counts and latest episodes are
@@ -605,6 +650,7 @@ function Footer() {
           <a href="mailto:jimmy@needlesslyengineeredonlinenetwork.com">Email</a>
           <a href={APPLE_CHANNEL_URL}>All shows on our Apple channel</a>
           <a href="/dashboard/">Dashboard</a>
+          <a href="/archive/">Forgotten Shows</a>
         </div>
         <p className="footer-note">Robot-made, openly.</p>
       </div>
@@ -625,6 +671,8 @@ function App() {
         <About />
       ) : path === '/dashboard' ? (
         <Dashboard />
+      ) : path === '/archive' ? (
+        <ArchivePage />
       ) : show ? (
         <ShowPage show={show} />
       ) : (

@@ -73,9 +73,9 @@ export const SHOW_STATS: ShowStats[] = [
   {
     slug: 'rarely-make-history',
     name: 'Rarely Make History',
-    episodes: 2,
-    latestTitle: 'Rarely Make History: Sister Rosetta Tharpe (1915–1973)',
-    latestDate: 'Wed, Nov 11, 2026',
+    episodes: 1,
+    latestTitle: 'Rarely Make History: Cleopatra VII (69–30 BC)',
+    latestDate: 'Tue, Nov 10, 2026',
     applePlays: null,
     appleHours: null,
     appleUrl: 'https://podcasts.apple.com/us/podcast/rarely-make-history/id6833573897',
