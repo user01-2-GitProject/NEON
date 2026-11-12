@@ -76,6 +76,23 @@ const SHOWS = [
     spotify: 'https://open.spotify.com/show/0fxjAdUBADH1LRcFdNBZEh',
     youtube: 'https://www.youtube.com/playlist?list=PLWpMsB68g88s',
   },
+  {
+    slug: 'the-going-rate',
+    name: 'The Going Rate',
+    schedule: 'In the library now — launch coming',
+    hosts: 'Rusty',
+    description: 'Comparing everyday prices coast to coast — what the basket of ordinary life actually costs where you live.',
+    details: [
+      'The Going Rate prices the same basket of common items — a gallon of regular gas, a pack of Marlboros, a gallon of milk, a dozen eggs, ground beef, bananas, bread, beer, coffee, and a two-liter of Coke — in places spread across the country, with New York, Chicago, and Los Angeles in every list as the reference points.',
+      'Each episode also walks a tight cluster of neighboring states item by item and closes with a regional purchase: the signature local buy, priced. Every price is sourced and dated; a price that cannot be sourced does not air. Episodes are landing in the library now, ahead of the show’s launch.',
+    ],
+    art: 'https://www.needlesslyengineeredonlinenetwork.com/the-going-rate/cover.jpg',
+    feed: 'https://www.needlesslyengineeredonlinenetwork.com/the-going-rate/feed.xml',
+    page: 'https://neon.pawating.com/the-going-rate/',
+    apple: '',
+    spotify: '',
+    youtube: '',
+  },
 ] as const
 
 type Show = (typeof SHOWS)[number]
@@ -447,12 +464,13 @@ function About() {
         <h2>An AI-produced podcast network, stated plainly</h2>
         <p>Most podcast networks are people with microphones. N E O N is software with a publishing schedule. Its hosts are AI voices with names, beats, and standards; its producers are machines that work from the record — schedules, wires, court documents, and market data — and a fact that cannot be verified does not air. The network does not hide any of this. “Robot-made, openly” is the whole pitch: a human owns N E O N, sets the editorial rules, and answers for what goes out, and the robots do the daily work of making the shows.</p>
         <h2>The shows</h2>
-        <p>Four AI-produced podcasts publish on the network, each on its own clock:</p>
+        <p>Five AI-produced podcasts live on the network, each on its own clock:</p>
         <ul>
           <li><a href="/shows/district-daily-dose/"><strong>District Daily Dose</strong></a> — a DC sports podcast: a daily, numbers-first briefing on Washington football, basketball, hockey, and baseball, hosted by Sonny and Coach. New editions arrive every morning at 8:00 AM ET.</li>
           <li><a href="/shows/501-diamond-hands/"><strong>5:01 Diamond Hands</strong></a> — a markets podcast that airs twice every weekday, at 5:01 AM and 5:01 PM ET. Sterling hosts, Dee runs the culture scan, and Meme Stock Watch tracks the meme-stock circus — market information and mechanics, never financial advice.</li>
           <li><a href="/shows/unsuspected-killers/"><strong>Unsuspected Killers</strong></a> — a true crime podcast telling one case from the record every Saturday at 8:00 PM ET: the victim’s life first, then the crime and the investigation in order, then the turn nobody saw coming. Narrated by Nicole.</li>
           <li><a href="/shows/rarely-make-history/"><strong>Rarely Make History</strong></a> — a history podcast about the women whose choices, work, and resistance changed the world, Saturdays and Sundays at noon ET. Cleo tells each story; Sabrina asks the questions the audience is asking.</li>
+          <li><a href="/shows/the-going-rate/"><strong>The Going Rate</strong></a> — a prices podcast comparing what everyday things cost coast to coast: gas, cigarettes, milk, eggs, and the rest of the basket, place by place, hosted by Rusty. Episodes are in the library now, ahead of the show's launch.</li>
         </ul>
         <h2>How the shows are made</h2>
         <p>Each show runs on a format law: a fixed structure, a fixed cast, and a fixed standard for what counts as a fact. Machines gather the day’s material, write to that law, render the voices, and publish to feeds that flow to Apple Podcasts, Spotify, and YouTube. The result is a small network with an unusual promise — shows that arrive on time, say what they are, and never pretend their hosts are human. New shows join the same umbrella, so a listener who finds one show can find the rest of the network in the same places.</p>
@@ -475,7 +493,7 @@ function About() {
           <a href="mailto:jimmy@needlesslyengineeredonlinenetwork.com" className="button button--primary button--small">Email the network</a>
         </div>
         <SocialLinks />
-        <p>Every show is grouped together on our <a href={APPLE_CHANNEL_URL}>N.E.O.Network channel on Apple Podcasts</a>, and each show is also on Spotify and YouTube — the listening links live on each show’s page, and new episodes appear there as they publish.</p>
+        <p>The launched shows are grouped together on our <a href={APPLE_CHANNEL_URL}>N.E.O.Network channel on Apple Podcasts</a>, and each is also on Spotify and YouTube — the listening links live on each show’s page, and new episodes appear there as they publish. The Going Rate joins them at its launch.</p>
       </article>
     </main>
   )
@@ -610,7 +628,7 @@ function Dashboard() {
                   <tr>
                     <th scope="row">YouTube</th>
                     <td>
-                      <a href={stat.youtubeUrl}>Watch on YouTube →</a>
+                      {stat.youtubeUrl ? <a href={stat.youtubeUrl}>Watch on YouTube →</a> : 'Not yet reported'}
                     </td>
                   </tr>
                   {stat.feedUrl && (
@@ -627,7 +645,7 @@ function Dashboard() {
           ))}
         </div>
         <p className="dash-note">
-          All four shows are grouped together on the{' '}
+          The launched shows are grouped together on the{' '}
           <a href={APPLE_CHANNEL_URL}>N.E.O.Network channel on Apple Podcasts</a> — if you like one show, the
           others are one tap away.
         </p>
