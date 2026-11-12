@@ -357,7 +357,6 @@ function Navbar() {
         <nav className="nav-menu" aria-label="Main navigation">
           <a href="/#shows" className="nav-link">Shows</a>
           <a href="/about/" className="nav-link">About</a>
-          <a href="/dashboard/" className="nav-link">Dashboard</a>
           <a href="/archive/" className="nav-link">Forgotten Shows</a>
         </nav>
       </div>
@@ -637,19 +636,81 @@ function Dashboard() {
   )
 }
 
+/* Footer contact + listening icons (Jimmy, 2026-11-12): no words for
+   these — the mail, Apple Podcasts, and Spotify glyphs carry the links.
+   Spotify has no network channel page the way Apple does, so its icon
+   opens Spotify search for the network name, where every show appears. */
+const SPOTIFY_NETWORK_URL =
+  'https://open.spotify.com/search/Needlessly%20Engineered%20Online%20Network'
+
+const FOOTER_ICONS: { name: string; href: string; label: string; glyph: ReactNode }[] = [
+  {
+    name: 'Email',
+    href: 'mailto:jimmy@needlesslyengineeredonlinenetwork.com',
+    label: 'Email the network',
+    glyph: (
+      <>
+        <rect x="3" y="5.5" width="18" height="13" rx="2" fill="none" stroke="currentColor" strokeWidth="1.9" />
+        <path d="M4.2 7.4 12 13l7.8-5.6" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+      </>
+    ),
+  },
+  {
+    name: 'Apple Podcasts',
+    href: APPLE_CHANNEL_URL,
+    label: 'All shows on our Apple Podcasts channel',
+    glyph: (
+      <>
+        <circle cx="12" cy="8.6" r="6.4" fill="none" stroke="currentColor" strokeWidth="1.7" />
+        <circle cx="12" cy="8.6" r="3.4" fill="none" stroke="currentColor" strokeWidth="1.7" />
+        <circle cx="12" cy="8.6" r="1.7" />
+        <rect x="10.6" y="11.9" width="2.8" height="6.6" rx="1.4" />
+      </>
+    ),
+  },
+  {
+    name: 'Spotify',
+    href: SPOTIFY_NETWORK_URL,
+    label: 'N E O N shows on Spotify',
+    glyph: (
+      <>
+        <circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" strokeWidth="1.9" />
+        <path d="M8.1 9.9c2.6-.8 5.3-.6 7.8.7" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+        <path d="M8.4 12.6c2.3-.7 4.7-.5 6.9.6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+        <path d="M8.7 15.2c2-.6 4-.4 5.9.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+      </>
+    ),
+  },
+]
+
 function Footer() {
   return (
     <footer className="footer">
       <div className="container footer-inner">
-        <div className="footer-brand">
+        {/* The round N above the socials is the way in — it leads to the
+            dashboard, so no "Dashboard" word appears anywhere in the
+            navigation or footer (Jimmy, 2026-11-12). */}
+        <a href="/dashboard/" className="footer-brand footer-brand--link" aria-label={`${SITE_NAME} dashboard`}>
           <img src={logo} alt="" width="32" height="32" />
           <span>{SITE_NAME}</span>
-        </div>
+        </a>
         <SocialLinks />
+        <div className="social-row" aria-label="Email and listening">
+          {FOOTER_ICONS.map((icon) => (
+            <a
+              key={icon.name}
+              href={icon.href}
+              className="social-icon"
+              aria-label={icon.label}
+              title={icon.label}
+            >
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true" focusable="false">
+                {icon.glyph}
+              </svg>
+            </a>
+          ))}
+        </div>
         <div className="footer-links">
-          <a href="mailto:jimmy@needlesslyengineeredonlinenetwork.com">Email</a>
-          <a href={APPLE_CHANNEL_URL}>All shows on our Apple channel</a>
-          <a href="/dashboard/">Dashboard</a>
           <a href="/archive/">Forgotten Shows</a>
         </div>
         <p className="footer-note">Robot-made, openly.</p>
