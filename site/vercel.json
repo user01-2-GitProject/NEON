@@ -3,6 +3,22 @@
     {
       "source": "/the-going-rate/:path*",
       "destination": "https://neon.pawating.com/the-going-rate/:path*"
+    },
+    {
+      "source": "/district-daily-dose/:path*",
+      "destination": "https://neon.pawating.com/district-daily-dose/:path*"
+    },
+    {
+      "source": "/501-diamond-hands/:path*",
+      "destination": "https://neon.pawating.com/501-diamond-hands/:path*"
+    },
+    {
+      "source": "/unsuspected-killers/:path*",
+      "destination": "https://neon.pawating.com/unsuspected-killers/:path*"
+    },
+    {
+      "source": "/rarely-make-history/:path*",
+      "destination": "https://neon.pawating.com/rarely-make-history/:path*"
     }
   ]
 }
