@@ -89,7 +89,7 @@ const SHOWS = [
     art: 'https://www.needlesslyengineeredonlinenetwork.com/the-going-rate/cover.jpg',
     feed: 'https://www.needlesslyengineeredonlinenetwork.com/the-going-rate/feed.xml',
     page: 'https://www.needlesslyengineeredonlinenetwork.com/shows/the-going-rate/',
-    apple: '',
+    apple: 'https://podcasts.apple.com/us/podcast/id6834241104',
     spotify: 'https://open.spotify.com/show/1H6g9osyrcxHQga5DUQTy5',
     youtube: 'https://www.youtube.com/playlist?list=PLIzAycd0nZoU',
   },
