@@ -584,8 +584,8 @@ function Dashboard() {
         <h1>The board</h1>
         <p className="dash-note">
           Episode counts and latest episodes read from the shows’ own feeds on {STATS_UPDATED}. Listening
-          figures are Apple Podcasts all-time totals through {APPLE_STATS_THROUGH}; Spotify and YouTube do not
-          publish comparable per-show numbers to us yet, so they are linked, not estimated.
+          figures are Apple Podcasts all-time totals through {APPLE_STATS_THROUGH}; Spotify, YouTube and TuneIn do
+          not publish comparable per-show numbers to us yet, so they are linked, not estimated.
         </p>
         <div className="dash-grid">
           {SHOW_STATS.map((stat) => (
@@ -629,6 +629,12 @@ function Dashboard() {
                     <th scope="row">YouTube</th>
                     <td>
                       {stat.youtubeUrl ? <a href={stat.youtubeUrl}>Watch on YouTube →</a> : 'Not yet reported'}
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">TuneIn</th>
+                    <td>
+                      {stat.tuneinUrl ? <a href={stat.tuneinUrl}>Listen on TuneIn →</a> : 'Not yet reported'}
                     </td>
                   </tr>
                   {stat.feedUrl && (
