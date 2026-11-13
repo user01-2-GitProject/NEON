@@ -42,7 +42,7 @@ export const SHOW_STATS: ShowStats[] = [
     appleUrl: 'https://podcasts.apple.com/us/podcast/id6827358088',
     spotifyUrl: 'https://open.spotify.com/show/3c8Q8kUbdZFuAFkB1UBix7',
     youtubeUrl: 'https://www.youtube.com/@N.E.O.Network/podcasts',
-    feedUrl: 'https://neon.pawating.com/district-daily-dose/feed.xml',
+    feedUrl: 'https://www.needlesslyengineeredonlinenetwork.com/district-daily-dose/feed.xml',
   },
   {
     slug: '501-diamond-hands',
@@ -55,7 +55,7 @@ export const SHOW_STATS: ShowStats[] = [
     appleUrl: 'https://podcasts.apple.com/us/podcast/id6827358038',
     spotifyUrl: 'https://open.spotify.com/show/0MugbNv6sHYt2n7ju9MCqa',
     youtubeUrl: 'https://www.youtube.com/@N.E.O.Network/podcasts',
-    feedUrl: 'https://neon.pawating.com/501-diamond-hands/feed.xml',
+    feedUrl: 'https://www.needlesslyengineeredonlinenetwork.com/501-diamond-hands/feed.xml',
   },
   {
     slug: 'unsuspected-killers',
@@ -68,7 +68,7 @@ export const SHOW_STATS: ShowStats[] = [
     appleUrl: 'https://podcasts.apple.com/us/podcast/unsuspected-killers/id6833153199',
     spotifyUrl: 'https://open.spotify.com/show/3Ip2SHWNetCsYmkmjhGKqx',
     youtubeUrl: 'https://www.youtube.com/playlist?list=PLDrhTIa2lLuI',
-    feedUrl: 'https://neon.pawating.com/unsuspected-killers/feed.xml',
+    feedUrl: 'https://www.needlesslyengineeredonlinenetwork.com/unsuspected-killers/feed.xml',
   },
   {
     slug: 'rarely-make-history',
@@ -81,7 +81,7 @@ export const SHOW_STATS: ShowStats[] = [
     appleUrl: 'https://podcasts.apple.com/us/podcast/rarely-make-history/id6833573897',
     spotifyUrl: 'https://open.spotify.com/show/0fxjAdUBADH1LRcFdNBZEh',
     youtubeUrl: 'https://www.youtube.com/@N.E.O.Network/podcasts',
-    feedUrl: 'https://neon.pawating.com/rarely-make-history/feed.xml',
+    feedUrl: 'https://www.needlesslyengineeredonlinenetwork.com/rarely-make-history/feed.xml',
   },
   {
     slug: 'the-going-rate',
@@ -92,8 +92,8 @@ export const SHOW_STATS: ShowStats[] = [
     applePlays: null,
     appleHours: null,
     appleUrl: null,
-    spotifyUrl: null,
-    youtubeUrl: null,
+    spotifyUrl: 'https://open.spotify.com/show/1H6g9osyrcxHQga5DUQTy5',
+    youtubeUrl: 'https://www.youtube.com/playlist?list=PLIzAycd0nZoU',
     feedUrl: 'https://www.needlesslyengineeredonlinenetwork.com/the-going-rate/feed.xml',
   },
 ]

@@ -16,9 +16,9 @@ const SHOWS = [
       'District Daily Dose gives Washington sports fans a verified morning briefing across the city’s football, basketball, hockey, and baseball teams. Sonny and Coach cover the day’s slate, the numbers behind each story, and the arguments fans will be having next.',
       'New editions arrive daily at 8:00 AM ET. The show stays focused on D.C. sports, avoids private-life speculation, and treats betting lines as information rather than advice.',
     ],
-    art: 'https://neon.pawating.com/district-daily-dose/cover.jpg',
-    feed: 'https://neon.pawating.com/district-daily-dose/feed.xml',
-    page: 'https://neon.pawating.com/district-daily-dose/',
+    art: 'https://www.needlesslyengineeredonlinenetwork.com/district-daily-dose/cover.jpg',
+    feed: 'https://www.needlesslyengineeredonlinenetwork.com/district-daily-dose/feed.xml',
+    page: 'https://www.needlesslyengineeredonlinenetwork.com/shows/district-daily-dose/',
     apple: 'https://podcasts.apple.com/us/podcast/id6827358088',
     spotify: 'https://open.spotify.com/show/3c8Q8kUbdZFuAFkB1UBix7',
     youtube: 'https://www.youtube.com/@N.E.O.Network/podcasts',
@@ -33,9 +33,9 @@ const SHOWS = [
       '5:01 Diamond Hands follows the markets before the opening bell and after the closing bell. Sterling and Dee cover the numbers, the day’s defining story, market mechanics, business, winners and losers, and the culture moving alongside the tape.',
       'Every weekday includes a 5:01 AM and 5:01 PM ET edition under one shared episode count. Meme Stock Watch remains a recurring part of the show, and GameStop is one of the meme stocks it covers. The program explains markets and does not provide financial advice.',
     ],
-    art: 'https://neon.pawating.com/501-diamond-hands/show-cover-ape.jpg',
-    feed: 'https://neon.pawating.com/501-diamond-hands/feed.xml',
-    page: 'https://neon.pawating.com/501-diamond-hands/',
+    art: 'https://www.needlesslyengineeredonlinenetwork.com/501-diamond-hands/show-cover-ape.jpg',
+    feed: 'https://www.needlesslyengineeredonlinenetwork.com/501-diamond-hands/feed.xml',
+    page: 'https://www.needlesslyengineeredonlinenetwork.com/shows/501-diamond-hands/',
     apple: 'https://podcasts.apple.com/us/podcast/id6827358038',
     spotify: 'https://open.spotify.com/show/0MugbNv6sHYt2n7ju9MCqa',
     youtube: 'https://www.youtube.com/@N.E.O.Network/podcasts',
@@ -50,9 +50,9 @@ const SHOWS = [
       'Unsuspected Killers is NEON’s weekly true-crime show. Each episode tells one case from the record: the victim’s life first, then the crime and the investigation in time order, then the turn nobody saw coming — the killer was someone no one suspected.',
       'New episodes arrive Saturdays at 8:00 PM ET, narrated by Nicole. The show is told from the record — the victim’s life, the investigation as it unfolded, and where the case ended — with no invented scenes or dialogue.',
     ],
-    art: 'https://neon.pawating.com/unsuspected-killers/show-cover-uk.jpg',
-    feed: 'https://neon.pawating.com/unsuspected-killers/feed.xml',
-    page: 'https://neon.pawating.com/unsuspected-killers/',
+    art: 'https://www.needlesslyengineeredonlinenetwork.com/unsuspected-killers/show-cover-uk.jpg',
+    feed: 'https://www.needlesslyengineeredonlinenetwork.com/unsuspected-killers/feed.xml',
+    page: 'https://www.needlesslyengineeredonlinenetwork.com/shows/unsuspected-killers/',
     apple: 'https://podcasts.apple.com/us/podcast/unsuspected-killers/id6833153199',
     spotify: 'https://open.spotify.com/show/3Ip2SHWNetCsYmkmjhGKqx',
     youtube: 'https://www.youtube.com/playlist?list=PLDrhTIa2lLuI',
@@ -67,11 +67,11 @@ const SHOWS = [
       'Rarely Make History tells the stories of women who shaped history, including people whose influence has been minimized, misunderstood, or left out of familiar accounts.',
       'Inspired by the idea that well-behaved women seldom make history, each weekend noon edition centers a woman, a moment, and the wider world that made her actions matter. Cleo tells each story; Sabrina asks the questions the audience is asking.',
     ],
-    art: 'https://neon.pawating.com/rarely-make-history/show-cover.jpg',
+    art: 'https://www.needlesslyengineeredonlinenetwork.com/rarely-make-history/show-cover.jpg',
     // Feed went live 2026-11-10 (Episode 1, Cleopatra VII) — EpisodeList
     // reads it automatically now that feed is set.
-    feed: 'https://neon.pawating.com/rarely-make-history/feed.xml',
-    page: 'https://neon.pawating.com/rarely-make-history/',
+    feed: 'https://www.needlesslyengineeredonlinenetwork.com/rarely-make-history/feed.xml',
+    page: 'https://www.needlesslyengineeredonlinenetwork.com/shows/rarely-make-history/',
     apple: 'https://podcasts.apple.com/us/podcast/rarely-make-history/id6833573897',
     spotify: 'https://open.spotify.com/show/0fxjAdUBADH1LRcFdNBZEh',
     youtube: 'https://www.youtube.com/playlist?list=PLWpMsB68g88s',
@@ -79,19 +79,19 @@ const SHOWS = [
   {
     slug: 'the-going-rate',
     name: 'The Going Rate',
-    schedule: 'In the library now — launch coming',
+    schedule: 'Now live — first episodes in the library',
     hosts: 'Rusty',
     description: 'Comparing everyday prices coast to coast — what the basket of ordinary life actually costs where you live.',
     details: [
       'The Going Rate prices the same basket of common items — a gallon of regular gas, a pack of Marlboros, a gallon of milk, a dozen eggs, ground beef, bananas, bread, beer, coffee, and a two-liter of Coke — in places spread across the country, with New York, Chicago, and Los Angeles in every list as the reference points.',
-      'Each episode also walks a tight cluster of neighboring states item by item and closes with a regional purchase: the signature local buy, priced. Every price is sourced and dated; a price that cannot be sourced does not air. Episodes are landing in the library now, ahead of the show’s launch.',
+      'Each episode also walks a tight cluster of neighboring states item by item and closes with a regional purchase: the signature local buy, priced. Every price is sourced and dated; a price that cannot be sourced does not air. The show launched on November 12, 2026, with its first episodes in the library.',
     ],
     art: 'https://www.needlesslyengineeredonlinenetwork.com/the-going-rate/cover.jpg',
     feed: 'https://www.needlesslyengineeredonlinenetwork.com/the-going-rate/feed.xml',
-    page: 'https://neon.pawating.com/the-going-rate/',
+    page: 'https://www.needlesslyengineeredonlinenetwork.com/shows/the-going-rate/',
     apple: '',
-    spotify: '',
-    youtube: '',
+    spotify: 'https://open.spotify.com/show/1H6g9osyrcxHQga5DUQTy5',
+    youtube: 'https://www.youtube.com/playlist?list=PLIzAycd0nZoU',
   },
 ] as const
 
@@ -100,7 +100,7 @@ type Show = (typeof SHOWS)[number]
 /* Feed-driven episodes: the publishing pipeline. Each show's RSS feed is
    the source of truth — publish an episode to the feed and it appears
    here with no site change. Feeds are fetched straight from
-   neon.pawating.com (they send Access-Control-Allow-Origin: *). */
+   the network's own domain, where they are served same-origin. */
 type Episode = {
   title: string
   ts: number
@@ -537,8 +537,8 @@ const FORGOTTEN = [
     title: 'Rarely Make History: Sister Rosetta Tharpe (1915–1973)',
     dateLabel: 'November 11, 2026',
     durationLabel: '8m 10s',
-    art: 'https://neon.pawating.com/rarely-make-history/art/2026-11-11-sister-rosetta-tharpe.jpg',
-    audio: 'https://neon.pawating.com/rarely-make-history/episodes/2026-11-11-sister-rosetta-tharpe.mp3',
+    art: 'https://www.needlesslyengineeredonlinenetwork.com/rarely-make-history/art/2026-11-11-sister-rosetta-tharpe.jpg',
+    audio: 'https://www.needlesslyengineeredonlinenetwork.com/rarely-make-history/episodes/2026-11-11-sister-rosetta-tharpe.mp3',
     note: 'Pulled from the podcast feeds on November 12, 2026. This episode went out with the wrong voices — a production error replaced Cleo and Sabrina — so it no longer runs as part of the show. It stays here for the record. Sister Rosetta Tharpe gets a proper episode, in the show’s real voices, when her turn comes around in the slate.',
   },
 ]
