@@ -23,6 +23,7 @@ const SHOWS = [
     spotify: 'https://open.spotify.com/show/3c8Q8kUbdZFuAFkB1UBix7',
     youtube: 'https://www.youtube.com/@N.E.O.Network/podcasts',
     tunein: 'https://tunein.com/podcasts/District-Daily-Dose-p4868255/',
+    tuneinId: 'p4868255',
   },
   {
     slug: '501-diamond-hands',
@@ -41,6 +42,7 @@ const SHOWS = [
     spotify: 'https://open.spotify.com/show/0MugbNv6sHYt2n7ju9MCqa',
     youtube: 'https://www.youtube.com/@N.E.O.Network/podcasts',
     tunein: 'https://tunein.com/podcasts/501-Diamond-Hands-p4868256/',
+    tuneinId: 'p4868256',
   },
   {
     slug: 'unsuspected-killers',
@@ -59,6 +61,7 @@ const SHOWS = [
     spotify: 'https://open.spotify.com/show/3Ip2SHWNetCsYmkmjhGKqx',
     youtube: 'https://www.youtube.com/playlist?list=PLDrhTIa2lLuI',
     tunein: 'https://tunein.com/podcasts/True-Crime/Unsuspected-Killers-p4868257/',
+    tuneinId: 'p4868257',
   },
   {
     slug: 'rarely-make-history',
@@ -79,6 +82,7 @@ const SHOWS = [
     spotify: 'https://open.spotify.com/show/0fxjAdUBADH1LRcFdNBZEh',
     youtube: 'https://www.youtube.com/playlist?list=PLWpMsB68g88s',
     tunein: 'https://tunein.com/podcasts/Arts--Culture-Podcasts/Rarely-Make-History-p4868258/',
+    tuneinId: 'p4868258',
   },
   {
     slug: 'the-going-rate',
@@ -97,6 +101,7 @@ const SHOWS = [
     spotify: 'https://open.spotify.com/show/1H6g9osyrcxHQga5DUQTy5',
     youtube: 'https://www.youtube.com/playlist?list=PLIzAycd0nZoU',
     tunein: 'https://tunein.com/radio/The-Going-Rate-p4868263/',
+    tuneinId: 'p4868263',
   },
 ] as const
 
@@ -523,6 +528,16 @@ function ShowPage({ show }: { show: Show }) {
         <p className="lede">{show.description}</p>
         {show.details.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
         <SubscribeRow show={show} />
+        {show.tuneinId && (
+          <div className="tunein-player">
+            <h2>Listen on TuneIn</h2>
+            <iframe
+              title={`${show.name} on TuneIn`}
+              src={`https://tunein.com/embed/player/${show.tuneinId}/`}
+              loading="lazy"
+            />
+          </div>
+        )}
         <EpisodeList show={show} />
         <h2>Part of N E O N</h2>
         <p>{show.name} is an openly AI-made production of the <a href="/about/">Needlessly Engineered Online Network</a>.</p>
