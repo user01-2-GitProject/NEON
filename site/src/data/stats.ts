@@ -96,7 +96,7 @@ export const SHOW_STATS: ShowStats[] = [
     latestDate: 'Thu, Nov 12, 2026',
     applePlays: null,
     appleHours: null,
-    appleUrl: null,
+    appleUrl: 'https://podcasts.apple.com/us/podcast/the-going-rate/id6834241104',
     spotifyUrl: 'https://open.spotify.com/show/1H6g9osyrcxHQga5DUQTy5',
     youtubeUrl: 'https://www.youtube.com/playlist?list=PLIzAycd0nZoU',
     tuneinUrl: 'https://tunein.com/radio/The-Going-Rate-p4868263/',
