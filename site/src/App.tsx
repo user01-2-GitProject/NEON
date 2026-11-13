@@ -79,19 +79,19 @@ const SHOWS = [
   {
     slug: 'the-going-rate',
     name: 'The Going Rate',
-    schedule: 'In the library now — launch coming',
+    schedule: 'Now live — first episodes in the library',
     hosts: 'Rusty',
     description: 'Comparing everyday prices coast to coast — what the basket of ordinary life actually costs where you live.',
     details: [
       'The Going Rate prices the same basket of common items — a gallon of regular gas, a pack of Marlboros, a gallon of milk, a dozen eggs, ground beef, bananas, bread, beer, coffee, and a two-liter of Coke — in places spread across the country, with New York, Chicago, and Los Angeles in every list as the reference points.',
-      'Each episode also walks a tight cluster of neighboring states item by item and closes with a regional purchase: the signature local buy, priced. Every price is sourced and dated; a price that cannot be sourced does not air. Episodes are landing in the library now, ahead of the show’s launch.',
+      'Each episode also walks a tight cluster of neighboring states item by item and closes with a regional purchase: the signature local buy, priced. Every price is sourced and dated; a price that cannot be sourced does not air. The show launched on November 12, 2026, with its first episodes in the library.',
     ],
     art: 'https://www.needlesslyengineeredonlinenetwork.com/the-going-rate/cover.jpg',
     feed: 'https://www.needlesslyengineeredonlinenetwork.com/the-going-rate/feed.xml',
     page: 'https://www.needlesslyengineeredonlinenetwork.com/shows/the-going-rate/',
     apple: '',
-    spotify: '',
-    youtube: '',
+    spotify: 'https://open.spotify.com/show/1H6g9osyrcxHQga5DUQTy5',
+    youtube: 'https://www.youtube.com/playlist?list=PLIzAycd0nZoU',
   },
 ] as const
 
