@@ -92,8 +92,8 @@ export const SHOW_STATS: ShowStats[] = [
     applePlays: null,
     appleHours: null,
     appleUrl: null,
-    spotifyUrl: null,
-    youtubeUrl: null,
+    spotifyUrl: 'https://open.spotify.com/show/1H6g9osyrcxHQga5DUQTy5',
+    youtubeUrl: 'https://www.youtube.com/playlist?list=PLIzAycd0nZoU',
     feedUrl: 'https://www.needlesslyengineeredonlinenetwork.com/the-going-rate/feed.xml',
   },
 ]
