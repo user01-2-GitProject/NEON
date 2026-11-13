@@ -26,6 +26,7 @@ export type ShowStats = {
   appleUrl: string | null
   spotifyUrl: string | null
   youtubeUrl: string | null
+  tuneinUrl: string | null
   feedUrl: string | null
 }
 
@@ -42,6 +43,7 @@ export const SHOW_STATS: ShowStats[] = [
     appleUrl: 'https://podcasts.apple.com/us/podcast/id6827358088',
     spotifyUrl: 'https://open.spotify.com/show/3c8Q8kUbdZFuAFkB1UBix7',
     youtubeUrl: 'https://www.youtube.com/@N.E.O.Network/podcasts',
+    tuneinUrl: 'https://tunein.com/podcasts/District-Daily-Dose-p4868255/',
     feedUrl: 'https://www.needlesslyengineeredonlinenetwork.com/district-daily-dose/feed.xml',
   },
   {
@@ -55,6 +57,7 @@ export const SHOW_STATS: ShowStats[] = [
     appleUrl: 'https://podcasts.apple.com/us/podcast/id6827358038',
     spotifyUrl: 'https://open.spotify.com/show/0MugbNv6sHYt2n7ju9MCqa',
     youtubeUrl: 'https://www.youtube.com/@N.E.O.Network/podcasts',
+    tuneinUrl: 'https://tunein.com/podcasts/501-Diamond-Hands-p4868256/',
     feedUrl: 'https://www.needlesslyengineeredonlinenetwork.com/501-diamond-hands/feed.xml',
   },
   {
@@ -68,6 +71,7 @@ export const SHOW_STATS: ShowStats[] = [
     appleUrl: 'https://podcasts.apple.com/us/podcast/unsuspected-killers/id6833153199',
     spotifyUrl: 'https://open.spotify.com/show/3Ip2SHWNetCsYmkmjhGKqx',
     youtubeUrl: 'https://www.youtube.com/playlist?list=PLDrhTIa2lLuI',
+    tuneinUrl: 'https://tunein.com/podcasts/True-Crime/Unsuspected-Killers-p4868257/',
     feedUrl: 'https://www.needlesslyengineeredonlinenetwork.com/unsuspected-killers/feed.xml',
   },
   {
@@ -81,6 +85,7 @@ export const SHOW_STATS: ShowStats[] = [
     appleUrl: 'https://podcasts.apple.com/us/podcast/rarely-make-history/id6833573897',
     spotifyUrl: 'https://open.spotify.com/show/0fxjAdUBADH1LRcFdNBZEh',
     youtubeUrl: 'https://www.youtube.com/@N.E.O.Network/podcasts',
+    tuneinUrl: 'https://tunein.com/podcasts/Arts--Culture-Podcasts/Rarely-Make-History-p4868258/',
     feedUrl: 'https://www.needlesslyengineeredonlinenetwork.com/rarely-make-history/feed.xml',
   },
   {
@@ -94,6 +99,7 @@ export const SHOW_STATS: ShowStats[] = [
     appleUrl: null,
     spotifyUrl: 'https://open.spotify.com/show/1H6g9osyrcxHQga5DUQTy5',
     youtubeUrl: 'https://www.youtube.com/playlist?list=PLIzAycd0nZoU',
+    tuneinUrl: 'https://tunein.com/radio/The-Going-Rate-p4868263/',
     feedUrl: 'https://www.needlesslyengineeredonlinenetwork.com/the-going-rate/feed.xml',
   },
 ]
