@@ -22,6 +22,7 @@ const SHOWS = [
     apple: 'https://podcasts.apple.com/us/podcast/id6827358088',
     spotify: 'https://open.spotify.com/show/3c8Q8kUbdZFuAFkB1UBix7',
     youtube: 'https://www.youtube.com/@N.E.O.Network/podcasts',
+    tunein: 'https://tunein.com/podcasts/District-Daily-Dose-p4868255/',
   },
   {
     slug: '501-diamond-hands',
@@ -39,6 +40,7 @@ const SHOWS = [
     apple: 'https://podcasts.apple.com/us/podcast/id6827358038',
     spotify: 'https://open.spotify.com/show/0MugbNv6sHYt2n7ju9MCqa',
     youtube: 'https://www.youtube.com/@N.E.O.Network/podcasts',
+    tunein: 'https://tunein.com/podcasts/501-Diamond-Hands-p4868256/',
   },
   {
     slug: 'unsuspected-killers',
@@ -56,6 +58,7 @@ const SHOWS = [
     apple: 'https://podcasts.apple.com/us/podcast/unsuspected-killers/id6833153199',
     spotify: 'https://open.spotify.com/show/3Ip2SHWNetCsYmkmjhGKqx',
     youtube: 'https://www.youtube.com/playlist?list=PLDrhTIa2lLuI',
+    tunein: 'https://tunein.com/podcasts/True-Crime/Unsuspected-Killers-p4868257/',
   },
   {
     slug: 'rarely-make-history',
@@ -75,6 +78,7 @@ const SHOWS = [
     apple: 'https://podcasts.apple.com/us/podcast/rarely-make-history/id6833573897',
     spotify: 'https://open.spotify.com/show/0fxjAdUBADH1LRcFdNBZEh',
     youtube: 'https://www.youtube.com/playlist?list=PLWpMsB68g88s',
+    tunein: 'https://tunein.com/podcasts/Arts--Culture-Podcasts/Rarely-Make-History-p4868258/',
   },
   {
     slug: 'the-going-rate',
@@ -92,6 +96,7 @@ const SHOWS = [
     apple: 'https://podcasts.apple.com/us/podcast/id6834241104',
     spotify: 'https://open.spotify.com/show/1H6g9osyrcxHQga5DUQTy5',
     youtube: 'https://www.youtube.com/playlist?list=PLIzAycd0nZoU',
+    tunein: 'https://tunein.com/radio/The-Going-Rate-p4868263/',
   },
 ] as const
 
@@ -259,6 +264,7 @@ function SubscribeRow({ show }: { show: Show }) {
   if (show.apple) links.push({ label: 'Apple Podcasts', href: show.apple })
   if (show.spotify) links.push({ label: 'Spotify', href: show.spotify })
   if (show.youtube) links.push({ label: 'YouTube', href: show.youtube })
+  if (show.tunein) links.push({ label: 'TuneIn', href: show.tunein })
   if (show.feed) links.push({ label: 'RSS feed', href: show.feed })
   if (links.length === 0) return null
   return (
@@ -584,8 +590,9 @@ function Dashboard() {
         <h1>The board</h1>
         <p className="dash-note">
           Episode counts and latest episodes read from the shows’ own feeds on {STATS_UPDATED}. Listening
-          figures are Apple Podcasts all-time totals through {APPLE_STATS_THROUGH}; Spotify, YouTube and TuneIn do
-          not publish comparable per-show numbers to us yet, so they are linked, not estimated.
+          figures are Apple Podcasts all-time totals through {APPLE_STATS_THROUGH}; Spotify and YouTube do not
+          publish comparable per-show numbers to us yet, so they are linked, not estimated. TuneIn offers
+          podcasters no listener numbers in its portal, so its row waits for their reporting to reach us.
         </p>
         <div className="dash-grid">
           {SHOW_STATS.map((stat) => (
@@ -634,7 +641,13 @@ function Dashboard() {
                   <tr>
                     <th scope="row">TuneIn</th>
                     <td>
-                      {stat.tuneinUrl ? <a href={stat.tuneinUrl}>Listen on TuneIn →</a> : 'Not yet reported'}
+                      {stat.tuneinSessions != null ? (
+                        <>
+                          {stat.tuneinSessions} session starts · {stat.tuneinHours} hrs listened
+                        </>
+                      ) : (
+                        'Not yet reported'
+                      )}
                     </td>
                   </tr>
                   {stat.feedUrl && (
