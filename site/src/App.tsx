@@ -48,7 +48,7 @@ const SHOWS = [
     slug: 'unsuspected-killers',
     name: 'Unsuspected Killers',
     schedule: 'Saturdays at 8:00 PM ET',
-    hosts: 'Narrated by Nicole',
+    hosts: 'Nicole',
     description: 'NEON’s weekly true-crime show. Each episode tells one case from the record: the victim’s life first, then the crime and the investigation in order, then the turn nobody saw coming.',
     details: [
       'Unsuspected Killers is NEON’s weekly true-crime show. Each episode tells one case from the record: the victim’s life first, then the crime and the investigation in time order, then the turn nobody saw coming — the killer was someone no one suspected.',
