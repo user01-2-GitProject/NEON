@@ -6,21 +6,21 @@
    - dark navy-slate (the "N" mark)
 */
 :root {
-  --bg: #f7f3ea;
+  --bg: #f9f2e2;
   --surface: #ffffff;
   --text: #33475e;
   --text-dim: #6b7a8e;
-  --text-dark: #1e2a3a;
+  --text-dark: #183341;
 
   --slate: #3d5a7e;      /* primary dish line work */
   --slate-deep: #2a3d57; /* darker navy-slate accents */
   --slate-soft: #6e84a3; /* muted slate */
 
-  --teal: #4a6f8f;       /* teal-gray */
-  --gold: #c9a227;       /* golden-tan sunburst */
+  --teal: #425d63;       /* teal-gray */
+  --gold: #a8895e;       /* golden-tan sunburst */
   --gold-soft: #d9c79a;
-  --gold-bg: rgba(201, 162, 39, 0.10);
-  --gold-border: rgba(201, 162, 39, 0.35);
+  --gold-bg: rgba(168, 137, 94, 0.10);
+  --gold-border: rgba(168, 137, 94, 0.35);
 
   --border: #d8d2c2;
   --border-focus: var(--gold);
@@ -203,7 +203,7 @@ button {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgba(247, 243, 234, 0.85);
+  background: rgba(249, 242, 226, 0.85);
   border-bottom: 1px solid var(--border);
   backdrop-filter: blur(8px);
 }
@@ -250,7 +250,7 @@ button {
   padding: 6rem 0 5rem;
   text-align: center;
   background:
-    linear-gradient(rgba(247, 243, 234, 0.72), rgba(247, 243, 234, 0.88)),
+    linear-gradient(rgba(249, 242, 226, 0.72), rgba(249, 242, 226, 0.88)),
     url('./assets/neon-site-background.png') center / cover no-repeat;
   border-bottom: 1px solid var(--border);
 }
@@ -497,7 +497,7 @@ button {
 @media (max-width: 640px) {
   .hero {
     background:
-      linear-gradient(rgba(247, 243, 234, 0.82), rgba(247, 243, 234, 0.94)),
+      linear-gradient(rgba(249, 242, 226, 0.82), rgba(249, 242, 226, 0.94)),
       url('./assets/neon-site-background.png') center / cover no-repeat;
   }
 
@@ -529,7 +529,7 @@ button {
 
 .plate--sky {
   background-image:
-    linear-gradient(rgba(247, 243, 234, 0.10), rgba(247, 243, 234, 0.22)),
+    linear-gradient(rgba(249, 242, 226, 0.10), rgba(249, 242, 226, 0.22)),
     url('./assets/observatory-views.jpg');
   background-position: center 12%;
 }
@@ -537,7 +537,7 @@ button {
 .plate--works {
   height: 200px;
   background-image:
-    linear-gradient(rgba(247, 243, 234, 0.22), rgba(247, 243, 234, 0.10)),
+    linear-gradient(rgba(249, 242, 226, 0.22), rgba(249, 242, 226, 0.10)),
     url('./assets/observatory-views.jpg');
   background-position: center 92%;
 }
