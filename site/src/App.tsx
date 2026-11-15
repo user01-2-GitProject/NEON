@@ -5,6 +5,63 @@ import { SHOW_STATS, APPLE_CHANNEL_URL, STATS_UPDATED, APPLE_STATS_THROUGH } fro
 const SITE_NAME = 'N E O N'
 const SITE_LONG_NAME = 'Needlessly Engineered Online Network'
 
+/* Theme (item 26): 'neon-theme' in localStorage wins; with no stored
+   choice the visitor's OS preference decides on first visit. The
+   matching inline script in each page's <head> applies the same choice
+   before first paint, so dark visitors never see a light flash. */
+const THEME_KEY = 'neon-theme'
+type Theme = 'light' | 'dark'
+
+function getStoredTheme(): Theme | null {
+  try {
+    const stored = localStorage.getItem(THEME_KEY)
+    return stored === 'dark' || stored === 'light' ? stored : null
+  } catch {
+    return null
+  }
+}
+
+function getPreferredTheme(): Theme {
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+}
+
+function applyTheme(theme: Theme) {
+  if (theme === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark')
+  } else {
+    document.documentElement.removeAttribute('data-theme')
+  }
+  const meta = document.querySelector('meta[name="theme-color"]')
+  if (meta) meta.setAttribute('content', theme === 'dark' ? '#183341' : '#f9f2e2')
+}
+
+function useTheme() {
+  const [theme, setTheme] = useState<Theme>(() => getStoredTheme() ?? getPreferredTheme())
+  useEffect(() => {
+    applyTheme(theme)
+  }, [theme])
+  useEffect(() => {
+    // No stored choice: follow the OS if it changes while the page is open.
+    if (getStoredTheme() != null) return
+    const mq = window.matchMedia('(prefers-color-scheme: dark)')
+    const onChange = (event: MediaQueryListEvent) => setTheme(event.matches ? 'dark' : 'light')
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+  const toggleTheme = () => {
+    setTheme((current) => {
+      const next: Theme = current === 'dark' ? 'light' : 'dark'
+      try {
+        localStorage.setItem(THEME_KEY, next)
+      } catch {
+        // Private mode: the choice lasts the session, not the visit.
+      }
+      return next
+    })
+  }
+  return { theme, toggleTheme }
+}
+
 const SHOWS = [
   {
     slug: 'district-daily-dose',
@@ -374,7 +431,26 @@ function SocialLinks() {
   )
 }
 
-function Navbar() {
+/* Theme toggle (item 26): dark mode is a visitor's option — light stays
+   the default and canonical look. The toggle lives in the navbar, so it
+   is on every page; the choice persists in localStorage. */
+function ThemeToggle({ theme, onToggle }: { theme: Theme; onToggle: () => void }) {
+  const dark = theme === 'dark'
+  return (
+    <button
+      type="button"
+      className="theme-toggle"
+      onClick={onToggle}
+      aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+      title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+    >
+      <span aria-hidden="true">{dark ? '☀' : '☾'}</span>
+      {dark ? 'Light' : 'Dark'}
+    </button>
+  )
+}
+
+function Navbar({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => void }) {
   return (
     <header className="navbar">
       <div className="container navbar-inner">
@@ -386,6 +462,7 @@ function Navbar() {
           <a href="/#shows" className="nav-link">Shows</a>
           <a href="/about/" className="nav-link">About</a>
           <a href="/archive/" className="nav-link">Forgotten Shows</a>
+          <ThemeToggle theme={theme} onToggle={onToggleTheme} />
         </nav>
       </div>
     </header>
@@ -789,12 +866,13 @@ function Footer() {
 }
 
 function App() {
+  const { theme, toggleTheme } = useTheme()
   const path = window.location.pathname.replace(/\/$/, '') || '/'
   const show = SHOWS.find(({ slug }) => path === `/shows/${slug}`)
 
   return (
     <>
-      <Navbar />
+      <Navbar theme={theme} onToggleTheme={toggleTheme} />
       {path === '/' ? (
         <Home />
       ) : path === '/about' ? (

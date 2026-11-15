@@ -4,6 +4,21 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f9f2e2" />
+    <script>
+      /* NEON theme (item 26): light is the default. A stored choice wins;
+         otherwise the visitor's OS preference. Runs before first paint so
+         dark visitors never see a light flash. */
+      (function () {
+        var stored = null;
+        try { stored = localStorage.getItem('neon-theme'); } catch (e) {}
+        var theme = stored === 'dark' || stored === 'light'
+          ? stored
+          : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        if (theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#183341' : '#f9f2e2');
+      })();
+    </script>
     <title>Rarely Make History | Women’s History Podcast | N E O N</title>
     <meta name="description" content="Rarely Make History is a weekend women’s history podcast about the choices, work, and resistance that changed the world. New editions arrive Saturdays and Sundays at noon ET." />
     <link rel="canonical" href="https://www.needlesslyengineeredonlinenetwork.com/shows/rarely-make-history/" />
