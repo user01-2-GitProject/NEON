@@ -5,11 +5,11 @@
 
    Sources: Apple Podcasts Connect all-time plays and hours listened
    through November 8, 2026. Episode counts and latest episodes read
-   from the shows' own RSS feeds on November 12, 2026. A venue that
+   from the shows' own RSS feeds on November 15, 2026. A venue that
    has not reported yet is null here and renders as "not yet reported"
    — never estimated, never invented. */
 
-export const STATS_UPDATED = 'November 12, 2026'
+export const STATS_UPDATED = 'November 15, 2026'
 export const APPLE_STATS_THROUGH = 'November 8, 2026'
 
 export const APPLE_CHANNEL_URL =
@@ -35,10 +35,10 @@ export const SHOW_STATS: ShowStats[] = [
   {
     slug: 'district-daily-dose',
     name: 'District Daily Dose',
-    episodes: 24,
+    episodes: 26,
     latestTitle:
-      'District Daily Dose: Redskins at the Giants, Bullets Collapse Late, Capitals Visit New Jersey',
-    latestDate: 'Thu, Nov 12, 2026',
+      'District Daily Dose: Redskins Respond; Capitals Get the Rematch',
+    latestDate: 'Sat, Nov 14, 2026',
     applePlays: 25,
     appleHours: 2,
     appleUrl: 'https://podcasts.apple.com/us/podcast/id6827358088',
@@ -51,9 +51,9 @@ export const SHOW_STATS: ShowStats[] = [
   {
     slug: '501-diamond-hands',
     name: '5:01 Diamond Hands',
-    episodes: 26,
-    latestTitle: '5:01 Diamond Hands: Nvidia, Minus Jensen Huang',
-    latestDate: 'Thu, Nov 12, 2026',
+    episodes: 28,
+    latestTitle: 'The Leadership Discount',
+    latestDate: 'Fri, Nov 13, 2026',
     applePlays: 35,
     appleHours: 4,
     appleUrl: 'https://podcasts.apple.com/us/podcast/id6827358038',
@@ -66,9 +66,9 @@ export const SHOW_STATS: ShowStats[] = [
   {
     slug: 'unsuspected-killers',
     name: 'Unsuspected Killers',
-    episodes: 2,
-    latestTitle: 'Unsuspected Killers: The Borden Murders',
-    latestDate: 'Sat, Nov 7, 2026',
+    episodes: 3,
+    latestTitle: 'The John List Murders',
+    latestDate: 'Sat, Nov 14, 2026',
     applePlays: null,
     appleHours: null,
     appleUrl: 'https://podcasts.apple.com/us/podcast/unsuspected-killers/id6833153199',
@@ -81,9 +81,9 @@ export const SHOW_STATS: ShowStats[] = [
   {
     slug: 'rarely-make-history',
     name: 'Rarely Make History',
-    episodes: 1,
-    latestTitle: 'Rarely Make History: Cleopatra VII (69–30 BC)',
-    latestDate: 'Tue, Nov 10, 2026',
+    episodes: 2,
+    latestTitle: 'Rarely Make History: Joan of Arc (c. 1412–1431)',
+    latestDate: 'Sat, Nov 14, 2026',
     applePlays: null,
     appleHours: null,
     appleUrl: 'https://podcasts.apple.com/us/podcast/rarely-make-history/id6833573897',
