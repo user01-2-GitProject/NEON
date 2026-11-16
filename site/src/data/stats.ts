@@ -35,10 +35,10 @@ export const SHOW_STATS: ShowStats[] = [
   {
     slug: 'district-daily-dose',
     name: 'District Daily Dose',
-    episodes: 26,
+    episodes: 27,
     latestTitle:
-      'District Daily Dose: Redskins Respond; Capitals Get the Rematch',
-    latestDate: 'Sat, Nov 14, 2026',
+      'District Daily Dose: Redskins Escape; Bullets Face Houston',
+    latestDate: 'Sun, Nov 15, 2026',
     applePlays: 25,
     appleHours: 2,
     appleUrl: 'https://podcasts.apple.com/us/podcast/id6827358088',
@@ -81,9 +81,9 @@ export const SHOW_STATS: ShowStats[] = [
   {
     slug: 'rarely-make-history',
     name: 'Rarely Make History',
-    episodes: 2,
-    latestTitle: 'Rarely Make History: Joan of Arc (c. 1412–1431)',
-    latestDate: 'Sat, Nov 14, 2026',
+    episodes: 3,
+    latestTitle: 'Rarely Make History: Mata Hari (1876–1917)',
+    latestDate: 'Sun, Nov 15, 2026',
     applePlays: null,
     appleHours: null,
     appleUrl: 'https://podcasts.apple.com/us/podcast/rarely-make-history/id6833573897',
