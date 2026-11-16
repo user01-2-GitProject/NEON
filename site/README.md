@@ -5,8 +5,9 @@ Standalone website for the NEON podcast network.
 ## Status
 
 The site uses the approved network name, show facts, schedules, hosts, and RSS
-links. It includes an About page and one search-friendly page for each show.
-DNS, deployment, feed migration, and publication remain Jimmy-gated.
+links. It includes About, dashboard, and archive pages plus one
+search-friendly page for each show. DNS, deployment, feed migration, and
+publication remain Jimmy-gated.
 
 The React scaffold was imported on November 5, 2026 from `/tmp/neon-website`
 (source commit `339b9e9`, branch `neon/website`) and replaced the earlier plain
@@ -20,25 +21,40 @@ HTML/CSS prototype on this branch. Git history preserves the prototype.
 
 ## Palette (from the network logo)
 
+The logo is the source of truth for brand colors. The tokens below mirror
+the light theme in `src/index.css` — change the values there, not here.
+(Dark mode re-maps the same tokens in the `[data-theme='dark']` block of
+the same file.)
+
 | Token | Hex | Use |
 |-------|-----|-----|
-| `--bg` | `#f7f3ea` | Cream page background |
+| `--bg` | `#f9f2e2` | Paper page background |
 | `--surface` | `#ffffff` | Card/surface white |
 | `--text` | `#33475e` | Body text |
+| `--text-dark` | `#183341` | Headings and dark ink |
 | `--slate` | `#3d5a7e` | Primary (dish line work) |
 | `--slate-deep` | `#2a3d57` | Dark accents |
-| `--gold` | `#c9a227` | Golden-tan sunburst accents |
-| `--gold-bg` | `rgba(201, 162, 39, 0.10)` | Subtle gold fills |
+| `--teal` | `#425d63` | Teal-gray accents |
+| `--gold` | `#a8895e` | Golden-tan sunburst accents |
+| `--gold-bg` | `rgba(168, 137, 94, 0.10)` | Subtle gold fills |
 
 ## Project structure
 
 ```
 src/
   App.tsx        # page data, routes, and components
+  main.tsx       # React entry point
   index.css      # design tokens + component styles
+  data/
+    stats.ts     # per-show episode counts + Apple links
   assets/
     neon-logo.png  # network logo
 ```
+
+Pages are separate documents, not one SPA: `index.html` plus `about/`,
+`dashboard/`, `archive/`, and `shows/<slug>/` each have their own
+`index.html` and share `src/App.tsx`. The entry points are listed in
+`vite.config.ts` — add a page there when adding a page here.
 
 `src/App.tsx` holds the current show information, routes, and RSS links. Keep
 public branding as `N E O N`, spelled one letter at a time.
