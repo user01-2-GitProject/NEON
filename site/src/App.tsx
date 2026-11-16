@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import logo from './assets/neon-logo.png'
 import { SHOW_STATS, APPLE_CHANNEL_URL, STATS_UPDATED, APPLE_STATS_THROUGH } from './data/stats'
 
@@ -275,6 +275,221 @@ function useEpisodes(feed: string | null) {
   return state
 }
 
+/* In-site audio player (Jimmy, 2026-11-16): one shared <audio> element
+   owned by the App, so a visitor starts an episode from its row and the
+   bottom bar carries play/pause, seek, speed, and ±15s while they stay
+   on the page. Audio URLs come from the feeds' enclosure elements — the
+   same source the episode lists already read; all 63 live enclosure
+   URLs returned 200 when the player was built (2026-11-16). Each show
+   page is its own document (no client-side routing), so playback stops
+   on a page change; the bar does not pretend otherwise. */
+type Track = {
+  audio: string
+  title: string
+  show: string
+  art: string | null
+  durationSecs: number | null
+}
+
+type PlayerApi = {
+  track: Track | null
+  isPlaying: boolean
+  currentTime: number
+  duration: number
+  rate: number
+  playEpisode: (track: Track) => void
+  toggle: () => void
+  seekTo: (secs: number) => void
+  skip: (deltaSecs: number) => void
+  setRate: (rate: number) => void
+}
+
+const PlayerContext = createContext<PlayerApi | null>(null)
+
+function usePlayer(): PlayerApi {
+  const api = useContext(PlayerContext)
+  if (!api) throw new Error('usePlayer must be used inside PlayerProvider')
+  return api
+}
+
+const PLAYBACK_RATES = [1, 1.25, 1.5, 2]
+
+function PlayerProvider({ children }: { children: ReactNode }) {
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const trackRef = useRef<Track | null>(null)
+  const rateRef = useRef(1)
+  const [track, setTrack] = useState<Track | null>(null)
+  const [isPlaying, setIsPlaying] = useState(false)
+  const [currentTime, setCurrentTime] = useState(0)
+  const [duration, setDuration] = useState(0)
+  const [rate, setRateState] = useState(1)
+
+  useEffect(() => {
+    const audio = audioRef.current
+    if (!audio) return
+    const onTime = () => setCurrentTime(audio.currentTime)
+    const onMeta = () => setDuration(audio.duration || 0)
+    const onPlay = () => setIsPlaying(true)
+    const onPause = () => setIsPlaying(false)
+    const onEnded = () => setIsPlaying(false)
+    audio.addEventListener('timeupdate', onTime)
+    audio.addEventListener('loadedmetadata', onMeta)
+    audio.addEventListener('durationchange', onMeta)
+    audio.addEventListener('play', onPlay)
+    audio.addEventListener('pause', onPause)
+    audio.addEventListener('ended', onEnded)
+    return () => {
+      audio.removeEventListener('timeupdate', onTime)
+      audio.removeEventListener('loadedmetadata', onMeta)
+      audio.removeEventListener('durationchange', onMeta)
+      audio.removeEventListener('play', onPlay)
+      audio.removeEventListener('pause', onPause)
+      audio.removeEventListener('ended', onEnded)
+    }
+  }, [])
+
+  const playEpisode = useCallback((next: Track) => {
+    const audio = audioRef.current
+    if (!audio) return
+    if (trackRef.current && trackRef.current.audio === next.audio) {
+      // Same episode: the row button toggles play/pause.
+      if (audio.paused) void audio.play().catch(() => undefined)
+      else audio.pause()
+      return
+    }
+    trackRef.current = next
+    setTrack(next)
+    setCurrentTime(0)
+    setDuration(next.durationSecs ?? 0)
+    audio.src = next.audio
+    audio.playbackRate = rateRef.current
+    void audio.play().catch(() => undefined)
+  }, [])
+
+  const toggle = useCallback(() => {
+    const audio = audioRef.current
+    if (!audio || !trackRef.current) return
+    if (audio.paused) void audio.play().catch(() => undefined)
+    else audio.pause()
+  }, [])
+
+  const seekTo = useCallback((secs: number) => {
+    const audio = audioRef.current
+    if (!audio) return
+    const total = audio.duration || 0
+    const clamped = total > 0 ? Math.min(Math.max(secs, 0), total) : Math.max(secs, 0)
+    audio.currentTime = clamped
+    setCurrentTime(clamped)
+  }, [])
+
+  const skip = useCallback(
+    (deltaSecs: number) => {
+      const audio = audioRef.current
+      if (!audio) return
+      seekTo(audio.currentTime + deltaSecs)
+    },
+    [seekTo],
+  )
+
+  const setRate = useCallback((next: number) => {
+    const audio = audioRef.current
+    rateRef.current = next
+    setRateState(next)
+    if (audio) audio.playbackRate = next
+  }, [])
+
+  const api: PlayerApi = {
+    track,
+    isPlaying,
+    currentTime,
+    duration,
+    rate,
+    playEpisode,
+    toggle,
+    seekTo,
+    skip,
+    setRate,
+  }
+
+  return (
+    <PlayerContext.Provider value={api}>
+      {/* The one shared audio element. No controls — the bottom bar is
+          the interface. preload="metadata" so the bar knows the length
+          without downloading the episode. */}
+      <audio ref={audioRef} preload="metadata" />
+      {children}
+    </PlayerContext.Provider>
+  )
+}
+
+function PlayerBar() {
+  const player = usePlayer()
+  const { track, isPlaying, currentTime, duration, rate } = player
+
+  // The fixed bar would cover the footer — reserve its height at the
+  // bottom of the page while a track is loaded.
+  useEffect(() => {
+    document.body.classList.toggle('has-player', track != null)
+    return () => document.body.classList.remove('has-player')
+  }, [track])
+
+  if (!track) return null
+  const total = duration > 0 ? duration : track.durationSecs ?? 0
+  const seekMax = Math.floor(total)
+  const elapsed = formatDuration(Math.floor(currentTime)) ?? '0:00'
+  const totalLabel = formatDuration(Math.floor(total)) ?? '0:00'
+  return (
+    <div className="player-bar" role="region" aria-label="Audio player">
+      <div className="container player-bar-inner">
+        <button
+          type="button"
+          className="player-play"
+          onClick={player.toggle}
+          aria-label={isPlaying ? `Pause ${track.title}` : `Play ${track.title}`}
+        >
+          <span aria-hidden="true">{isPlaying ? '❚❚' : '▶'}</span>
+        </button>
+        <button type="button" className="player-skip" onClick={() => player.skip(-15)} aria-label="Back 15 seconds">
+          −15s
+        </button>
+        <div className="player-track">
+          <p className="player-title">{track.title}</p>
+          <p className="player-show">{track.show}</p>
+        </div>
+        <span className="player-time">{elapsed}</span>
+        <input
+          type="range"
+          className="player-seek"
+          min={0}
+          max={seekMax}
+          step={1}
+          value={Math.min(Math.floor(currentTime), seekMax)}
+          onChange={(event) => player.seekTo(Number(event.target.value))}
+          aria-label={`Seek in ${track.title}`}
+          disabled={seekMax === 0}
+        />
+        <span className="player-time">{totalLabel}</span>
+        <button type="button" className="player-skip" onClick={() => player.skip(15)} aria-label="Forward 15 seconds">
+          +15s
+        </button>
+        <div className="player-speed" role="group" aria-label="Playback speed">
+          {PLAYBACK_RATES.map((r) => (
+            <button
+              key={r}
+              type="button"
+              className={`player-rate${r === rate ? ' player-rate--active' : ''}`}
+              aria-pressed={r === rate}
+              onClick={() => player.setRate(r)}
+            >
+              {r}×
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function LatestLine({ feed }: { feed: string }) {
   const { eps } = useEpisodes(feed)
   if (!eps || eps.length === 0) return null
@@ -288,6 +503,7 @@ function LatestLine({ feed }: { feed: string }) {
 
 function EpisodeList({ show }: { show: Show }) {
   const { eps, failed } = useEpisodes(show.feed)
+  const player = usePlayer()
   if (!show.feed) return null
   return (
     <>
@@ -301,20 +517,36 @@ function EpisodeList({ show }: { show: Show }) {
         <p>Loading episodes…</p>
       ) : (
         <div className="episodes">
-          {eps.slice(0, 10).map((ep) => (
-            <article key={`${ep.ts}-${ep.title}`} className="episode">
-              {ep.art && <img src={ep.art} alt="" className="episode-art" loading="lazy" />}
-              <div className="episode-body">
-                <h3>{ep.title}</h3>
-                <p className="episode-meta">
-                  {ep.dateLabel}
-                  {ep.durationSecs != null && <> · {formatDuration(ep.durationSecs)}</>}
-                </p>
-                {ep.description && <p className="episode-desc">{ep.description}</p>}
-                {ep.audio && <audio controls preload="none" src={ep.audio} className="episode-player" />}
-              </div>
-            </article>
-          ))}
+          {eps.slice(0, 10).map((ep) => {
+            const track: Track | null = ep.audio
+              ? { audio: ep.audio, title: ep.title, show: show.name, art: ep.art, durationSecs: ep.durationSecs }
+              : null
+            const isCurrent = track != null && player.track?.audio === track.audio
+            const isPlaying = isCurrent && player.isPlaying
+            return (
+              <article key={`${ep.ts}-${ep.title}`} className="episode">
+                {ep.art && <img src={ep.art} alt="" className="episode-art" loading="lazy" />}
+                <div className="episode-body">
+                  <h3>{ep.title}</h3>
+                  <p className="episode-meta">
+                    {ep.dateLabel}
+                    {ep.durationSecs != null && <> · {formatDuration(ep.durationSecs)}</>}
+                  </p>
+                  {ep.description && <p className="episode-desc">{ep.description}</p>}
+                  {track && (
+                    <button
+                      type="button"
+                      className={`button button--ghost button--small episode-play${isCurrent ? ' episode-play--current' : ''}`}
+                      onClick={() => player.playEpisode(track)}
+                      aria-label={isPlaying ? `Pause ${ep.title}` : `Play ${ep.title}`}
+                    >
+                      {isPlaying ? '❚❚ Pause' : '▶ Play'}
+                    </button>
+                  )}
+                </div>
+              </article>
+            )
+          })}
         </div>
       )}
     </>
@@ -872,7 +1104,7 @@ function App() {
   const show = SHOWS.find(({ slug }) => path === `/shows/${slug}`)
 
   return (
-    <>
+    <PlayerProvider>
       <Navbar theme={theme} onToggleTheme={toggleTheme} />
       {path === '/' ? (
         <Home />
@@ -888,7 +1120,8 @@ function App() {
         <Home />
       )}
       <Footer />
-    </>
+      <PlayerBar />
+    </PlayerProvider>
   )
 }
 
