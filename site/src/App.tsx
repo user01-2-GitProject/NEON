@@ -560,7 +560,6 @@ function About() {
         <div className="subscribe-row">
           <a href="mailto:jimmy@needlesslyengineeredonlinenetwork.com" className="button button--primary button--small">Email the network</a>
         </div>
-        <SocialLinks />
         <p>The launched shows are grouped together on our <a href={APPLE_CHANNEL_URL}>N.E.O.Network channel on Apple Podcasts</a>, and each is also on Spotify and YouTube — the listening links live on each show’s page, and new episodes appear there as they publish. The Going Rate joins them at its launch.</p>
       </article>
     </main>
