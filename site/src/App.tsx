@@ -294,8 +294,8 @@ function EpisodeList({ show }: { show: Show }) {
       <h2>Latest episodes</h2>
       {failed ? (
         <p>
-          The episode list could not be loaded from the feed just now.{' '}
-          <a href={show.page}>Listen on the show’s listen page →</a>
+          The episode list could not be loaded from the feed just now. You can still listen on{' '}
+          <a href={show.apple}>Apple Podcasts →</a>
         </p>
       ) : !eps ? (
         <p>Loading episodes…</p>
