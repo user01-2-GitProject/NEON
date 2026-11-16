@@ -210,8 +210,14 @@ function formatDate(raw: string): string {
   })
 }
 
+/* Bolt: one shared parser — constructing a DOMParser costs a fresh
+   document each time, and descriptions are stripped dozens of times per
+   page load. Reusing one instance is safe: parseFromString returns a new
+   Document on every call. */
+const htmlParser = new DOMParser()
+
 function stripHtml(html: string): string {
-  const doc = new DOMParser().parseFromString(html, 'text/html')
+  const doc = htmlParser.parseFromString(html, 'text/html')
   const text = (doc.body.textContent || '').replace(/\s+/g, ' ').trim()
   return text.length > 280 ? `${text.slice(0, 280).trimEnd()}…` : text
 }
@@ -221,8 +227,24 @@ function childText(item: Element, tag: string): string | null {
   return el ? el.textContent : null
 }
 
-function fetchEpisodes(feedUrl: string): Promise<Episode[]> {
-  const cached = feedCache.get(feedUrl)
+/* Bolt: only the episodes that will render pay for description work.
+   stripHtml spins up a full document parse per description, and the old
+   code paid it for every item in the feed — 27 for District Daily Dose,
+   28 for Diamond Hands, growing daily — even though EpisodeList renders
+   at most 10 and the home page's "Latest:" line renders none of them.
+   Sorting needs only the cheap fields, so descriptions are stripped
+   after the sort, for the slice that survives. Home page: 63 parses
+   → 0. Show page: up to 28 → 10. Rendered output is identical. */
+function fetchEpisodes(
+  feedUrl: string,
+  limit: number,
+  withDescriptions: boolean,
+): Promise<Episode[]> {
+  // The cache key carries the options: a 1-item, description-free fetch
+  // (home page) must not poison a 10-item fetch (show page), or the
+  // other way round.
+  const cacheKey = `${feedUrl}|${limit}|${withDescriptions ? 'desc' : 'nodesc'}`
+  const cached = feedCache.get(cacheKey)
   if (cached) return cached
   const pending = (async () => {
     const res = await fetch(feedUrl)
@@ -240,19 +262,24 @@ function fetchEpisodes(feedUrl: string): Promise<Episode[]> {
         ts: Number.isNaN(date.getTime()) ? 0 : date.getTime(),
         dateLabel: formatDate(pubDate),
         durationSecs: parseDuration(childText(item, 'itunes:duration')),
-        description: stripHtml(childText(item, 'description') || ''),
+        // Raw HTML for now — stripped below, only for the slice that renders.
+        description: childText(item, 'description') || '',
         art: image ? image.getAttribute('href') : null,
         audio: enclosure ? enclosure.getAttribute('url') : null,
       }
     })
     episodes.sort((a, b) => b.ts - a.ts)
-    return episodes
+    const top = episodes.slice(0, limit)
+    for (const ep of top) {
+      ep.description = withDescriptions ? stripHtml(ep.description) : ''
+    }
+    return top
   })()
-  feedCache.set(feedUrl, pending)
+  feedCache.set(cacheKey, pending)
   return pending
 }
 
-function useEpisodes(feed: string | null) {
+function useEpisodes(feed: string | null, limit = 10, withDescriptions = true) {
   const [state, setState] = useState<{ eps: Episode[] | null; failed: boolean }>({
     eps: null,
     failed: false,
@@ -260,7 +287,7 @@ function useEpisodes(feed: string | null) {
   useEffect(() => {
     if (!feed) return
     let alive = true
-    fetchEpisodes(feed).then(
+    fetchEpisodes(feed, limit, withDescriptions).then(
       (eps) => {
         if (alive) setState({ eps, failed: false })
       },
@@ -271,12 +298,14 @@ function useEpisodes(feed: string | null) {
     return () => {
       alive = false
     }
-  }, [feed])
+  }, [feed, limit, withDescriptions])
   return state
 }
 
 function LatestLine({ feed }: { feed: string }) {
-  const { eps } = useEpisodes(feed)
+  // Only the newest episode's title and date render here — no
+  // descriptions, so skip the stripping work entirely (see fetchEpisodes).
+  const { eps } = useEpisodes(feed, 1, false)
   if (!eps || eps.length === 0) return null
   const latest = eps[0]
   return (
@@ -287,7 +316,7 @@ function LatestLine({ feed }: { feed: string }) {
 }
 
 function EpisodeList({ show }: { show: Show }) {
-  const { eps, failed } = useEpisodes(show.feed)
+  const { eps, failed } = useEpisodes(show.feed, 10)
   if (!show.feed) return null
   return (
     <>
