@@ -398,6 +398,18 @@ const SOCIALS: { name: string; href: string | null; glyph: ReactNode }[] = [
   },
 ]
 
+/* One shared 24×24 frame for every social glyph: the viewBox, size,
+   fill, and hidden-from-assistive-tech attributes are identical wherever
+   a brand glyph renders, so they live here instead of being copied into
+   each link. */
+function SocialGlyph({ glyph }: { glyph: ReactNode }) {
+  return (
+    <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true" focusable="false">
+      {glyph}
+    </svg>
+  )
+}
+
 function SocialLinks() {
   return (
     <div className="social-row" aria-label="N E O N on social media">
@@ -410,9 +422,7 @@ function SocialLinks() {
             aria-label={`N E O N on ${social.name}`}
             title={`N E O N on ${social.name}`}
           >
-            <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true" focusable="false">
-              {social.glyph}
-            </svg>
+            <SocialGlyph glyph={social.glyph} />
           </a>
         ) : (
           <span
@@ -422,9 +432,7 @@ function SocialLinks() {
             aria-label={`${social.name} — coming soon`}
             title={`${social.name} — coming soon`}
           >
-            <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true" focusable="false">
-              {social.glyph}
-            </svg>
+            <SocialGlyph glyph={social.glyph} />
           </span>
         ),
       )}
@@ -850,9 +858,7 @@ function Footer() {
               {icon.img ? (
                 <img src={icon.img} alt="" width="26" height="26" className="social-icon-img" aria-hidden="true" />
               ) : (
-                <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true" focusable="false">
-                  {icon.glyph}
-                </svg>
+                <SocialGlyph glyph={icon.glyph} />
               )}
             </a>
           ))}
