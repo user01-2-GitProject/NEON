@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import logo from './assets/neon-logo.png'
 import { SHOW_STATS, APPLE_CHANNEL_URL, STATS_UPDATED, APPLE_STATS_THROUGH } from './data/stats'
+import { recordEvent } from './telemetry'
 
 const SITE_NAME = 'N E O N'
 const SITE_LONG_NAME = 'Needlessly Engineered Online Network'
@@ -224,6 +225,8 @@ function childText(item: Element, tag: string): string | null {
 function fetchEpisodes(feedUrl: string): Promise<Episode[]> {
   const cached = feedCache.get(feedUrl)
   if (cached) return cached
+  const host = new URL(feedUrl).hostname
+  const start = performance.now()
   const pending = (async () => {
     const res = await fetch(feedUrl)
     if (!res.ok) throw new Error(`Feed request failed: ${res.status}`)
@@ -248,6 +251,11 @@ function fetchEpisodes(feedUrl: string): Promise<Episode[]> {
     episodes.sort((a, b) => b.ts - a.ts)
     return episodes
   })()
+  const durationMs = () => Math.round(performance.now() - start)
+  pending.then(
+    (eps) => recordEvent('feed_fetch', { feed: host, status: 'ok', durationMs: durationMs(), episodes: eps.length }),
+    (err: unknown) => recordEvent('feed_fetch', { feed: host, status: 'error', kind: err instanceof Error ? err.message : 'unknown', durationMs: durationMs() }),
+  )
   feedCache.set(feedUrl, pending)
   return pending
 }
@@ -311,7 +319,7 @@ function EpisodeList({ show }: { show: Show }) {
                   {ep.durationSecs != null && <> · {formatDuration(ep.durationSecs)}</>}
                 </p>
                 {ep.description && <p className="episode-desc">{ep.description}</p>}
-                {ep.audio && <audio controls preload="none" src={ep.audio} className="episode-player" />}
+                {ep.audio && <audio controls preload="none" src={ep.audio} className="episode-player" onError={() => recordEvent('audio_error', { show: show.slug, episode: ep.title })} />}
               </div>
             </article>
           ))}
@@ -659,7 +667,7 @@ function ArchivePage() {
                   {ep.dateLabel} · {ep.durationLabel} · <a href={ep.showHref}>{ep.show}</a>
                 </p>
                 <p className="episode-desc">{ep.note}</p>
-                <audio controls preload="none" src={ep.audio} className="episode-player" />
+                <audio controls preload="none" src={ep.audio} className="episode-player" onError={() => recordEvent('audio_error', { show: ep.show, episode: ep.title })} />
               </div>
             </article>
           ))}
