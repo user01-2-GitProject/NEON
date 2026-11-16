@@ -341,10 +341,11 @@ function SubscribeRow({ show }: { show: Show }) {
 }
 
 /* Social links as brand glyphs, not words. Only accounts that actually
-   exist get links — YouTube and TikTok. X, Facebook, Instagram, and
-   Threads do not exist yet (no NEON Facebook Page, Instagram under Meta
-   appeal, no X account, Threads blocked by the appeal), so those four
-   render muted as "coming soon" with no href — never a guessed URL. */
+   exist get links — YouTube, TikTok, and X (verified 2026-11-16:
+   https://x.com/N_E_O_Network). Facebook, Instagram, and Threads do
+   not exist yet (no NEON Facebook Page, no Instagram account, Threads
+   needs Instagram first), so those three render muted as "coming soon"
+   with no href — never a guessed URL. */
 const SOCIALS: { name: string; href: string | null; glyph: ReactNode }[] = [
   {
     name: 'YouTube',
@@ -362,7 +363,7 @@ const SOCIALS: { name: string; href: string | null; glyph: ReactNode }[] = [
   },
   {
     name: 'X',
-    href: null,
+    href: 'https://x.com/N_E_O_Network',
     glyph: (
       <path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93 6.07-6.93zm-1.29 19.5h2.04L6.49 3.24H4.3l13.31 17.41z" />
     ),
