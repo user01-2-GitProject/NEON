@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import logo from './assets/neon-logo.png'
 import { SHOW_STATS, APPLE_CHANNEL_URL, STATS_UPDATED, APPLE_STATS_THROUGH } from './data/stats'
+import { formatDate, formatDuration, parseDuration } from './lib/format'
 
 const SITE_NAME = 'N E O N'
 const SITE_LONG_NAME = 'Needlessly Engineered Online Network'
@@ -179,36 +180,6 @@ type Episode = {
 }
 
 const feedCache = new Map<string, Promise<Episode[]>>()
-
-function parseDuration(raw: string | null): number | null {
-  if (!raw) return null
-  const text = raw.trim()
-  if (!text) return null
-  if (/^\d+(\.\d+)?$/.test(text)) return Math.round(parseFloat(text))
-  const parts = text.split(':').map((part) => Number(part))
-  if (parts.length > 3 || parts.some((n) => Number.isNaN(n))) return null
-  return parts.reduce((acc, n) => acc * 60 + n, 0)
-}
-
-function formatDuration(secs: number | null): string | null {
-  if (secs == null) return null
-  const h = Math.floor(secs / 3600)
-  const m = Math.floor((secs % 3600) / 60)
-  const s = secs % 60
-  const mm = h > 0 ? String(m).padStart(2, '0') : String(m)
-  return `${h > 0 ? `${h}:` : ''}${mm}:${String(s).padStart(2, '0')}`
-}
-
-function formatDate(raw: string): string {
-  const d = new Date(raw)
-  if (Number.isNaN(d.getTime())) return raw
-  return d.toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  })
-}
 
 function stripHtml(html: string): string {
   const doc = new DOMParser().parseFromString(html, 'text/html')
