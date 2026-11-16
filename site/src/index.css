@@ -50,6 +50,111 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Dark mode (item 26, Jimmy 2026-11-15): the logo's ink side. Light
+   stays the default and canonical look — this block only applies when
+   the visitor asks for dark (toggle or OS preference). Every value is
+   one of the four logo-canon colors (#F9F2E2 paper, #183341 ink,
+   #425D63 teal, #A8895E gold) or a mix of them — the PR body carries
+   the derivation of each token. */
+[data-theme='dark'] {
+  --bg: #183341;        /* ink — the base surface */
+  --surface: #25404b;   /* 70% ink + 30% teal */
+  --text: #f9f2e2;      /* paper */
+  --text-dim: #b9beb6;  /* 65% paper + 35% teal */
+  --text-dark: #f9f2e2; /* paper — headings and rules read light on ink */
+
+  --slate: #d9c79a;      /* gold-soft — links and accents on ink */
+  --slate-deep: #d9c79a; /* gold-soft */
+  --slate-soft: #b9beb6; /* dim, kept in step with --text-dim */
+
+  --gold-bg: rgba(168, 137, 94, 0.22);
+  --gold-border: rgba(168, 137, 94, 0.55);
+
+  --border: #82918f; /* 65% teal + 35% paper */
+  --border-focus: var(--gold);
+
+  --shadow:
+    rgba(12, 26, 33, 0.55) 0 10px 24px -4px,
+    rgba(12, 26, 33, 0.35) 0 4px 8px -2px;
+
+  /* Native controls (audio players, scrollbars) follow the theme. */
+  color-scheme: dark;
+}
+
+/* Dark mode: values the light theme hardcodes instead of routing
+   through a token — the same canon colors, restated for the dark
+   surface. */
+[data-theme='dark'] .navbar {
+  background: rgba(24, 51, 65, 0.85);
+}
+
+[data-theme='dark'] .hero {
+  background:
+    linear-gradient(rgba(24, 51, 65, 0.72), rgba(24, 51, 65, 0.88)),
+    url('./assets/neon-site-background.png') center / cover no-repeat;
+}
+
+[data-theme='dark'] .plate--sky {
+  background-image:
+    linear-gradient(rgba(24, 51, 65, 0.45), rgba(24, 51, 65, 0.60)),
+    url('./assets/observatory-views.jpg');
+}
+
+[data-theme='dark'] .plate--works {
+  background-image:
+    linear-gradient(rgba(24, 51, 65, 0.60), rgba(24, 51, 65, 0.45)),
+    url('./assets/observatory-views.jpg');
+}
+
+/* Cover art sits on the dark surface, not on the light paper tone
+   (Q6 W8's #F9F0DF) — the plate problem from item 14, in reverse. */
+[data-theme='dark'] .card-art,
+[data-theme='dark'] .show-art {
+  background: var(--surface);
+}
+
+/* The hero plate's whisper shadow is ink on ink in dark — restated as
+   the darker ink shade so the plate still lifts off the surface. */
+[data-theme='dark'] .hero-logo {
+  box-shadow:
+    0 0 0 1px var(--gold),
+    0 0 0 5px var(--bg),
+    0 0 0 7px var(--text-dark),
+    0 14px 28px rgba(12, 26, 33, 0.6);
+}
+
+/* Gold on ink is 4.03:1 — large text only. Links and hovers use
+   gold-soft (7.92:1) in dark so every text pairing passes AA. */
+[data-theme='dark'] a:hover,
+[data-theme='dark'] .nav-link:hover,
+[data-theme='dark'] .footer-links a:hover,
+[data-theme='dark'] .footer-brand--link:hover,
+[data-theme='dark'] .social-icon:hover,
+[data-theme='dark'] .button--text:hover,
+[data-theme='dark'] .theme-toggle:hover {
+  color: var(--gold-soft);
+}
+
+/* The primary button goes gold-soft in dark: ink text on gold is
+   4.03:1 (fails AA); ink on gold-soft is 7.92:1. Hover lightens to
+   paper, still ink text. */
+[data-theme='dark'] .button--primary {
+  background: var(--gold-soft);
+  color: #183341;
+}
+
+[data-theme='dark'] .button--primary:hover {
+  background: #f9f2e2;
+  color: #183341;
+}
+
+/* TuneIn's player is cross-origin and stays light — frame it so it
+   reads as a player on the dark page, not a leak. */
+[data-theme='dark'] .tunein-player iframe {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -251,6 +356,28 @@ button {
 
 .nav-link:hover {
   color: var(--gold);
+}
+
+/* Theme toggle (item 26): sits in the navbar on every page. */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.8rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.theme-toggle:hover {
+  color: var(--gold);
+  border-color: var(--gold-border);
+  background: var(--gold-bg);
 }
 
 .hero {
@@ -529,6 +656,15 @@ button {
   }
   .brand span {
     display: none;
+  }
+}
+
+/* Dark mode: the mobile hero overlay darkens with the rest of the hero. */
+@media (max-width: 640px) {
+  [data-theme='dark'] .hero {
+    background:
+      linear-gradient(rgba(24, 51, 65, 0.82), rgba(24, 51, 65, 0.94)),
+      url('./assets/neon-site-background.png') center / cover no-repeat;
   }
 }
 
