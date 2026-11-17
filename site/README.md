@@ -47,8 +47,13 @@ src/
   index.css      # design tokens + component styles
   data/
     stats.ts     # per-show episode counts + Apple links
+  lib/
+    format.ts      # pure episode-formatting helpers (no DOM/React)
+    format.test.ts # node:test behavior tests — run with `npm test`
   assets/
-    neon-logo.png  # network logo
+    neon-logo.png            # network logo
+    neon-site-background.png # hero background art
+    observatory-views.jpg    # plate section backdrops
 ```
 
 Pages are separate documents, not one SPA: `index.html` plus `about/`,
