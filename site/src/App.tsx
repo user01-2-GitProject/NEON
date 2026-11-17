@@ -672,6 +672,22 @@ function ArchivePage() {
   )
 }
 
+/* One dashboard table row: the <tr>/<th scope="row"> shell is identical
+   for every row, so it lives here instead of being copied six times per
+   card — each row then reads as a label plus its value. */
+function DashRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <tr>
+      <th scope="row">{label}</th>
+      <td>{children}</td>
+    </tr>
+  )
+}
+
+/* A venue that has not reported yet says so — one shared string, so the
+   wording cannot drift between rows. */
+const NOT_YET_REPORTED = 'Not yet reported'
+
 /* The network dashboard (Jimmy's page — the text "/stats" view is the
    studio-line version of the same board). Numbers come from the dated
    snapshot in src/data/stats.ts: episode counts and latest episodes are
@@ -705,54 +721,36 @@ function Dashboard() {
               </p>
               <table className="dash-table">
                 <tbody>
-                  <tr>
-                    <th scope="row">Episodes</th>
-                    <td>{stat.episodes != null ? stat.episodes : 'TBA'}</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Apple Podcasts</th>
-                    <td>
-                      {stat.applePlays != null ? (
-                        <>
-                          {stat.applePlays} plays · {stat.appleHours} hrs listened{' '}
-                        </>
-                      ) : (
-                        <>Not yet reported </>
-                      )}
-                      {stat.appleUrl && <a href={stat.appleUrl}>Listen →</a>}
-                    </td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Spotify</th>
-                    <td>
-                      {stat.spotifyUrl ? <a href={stat.spotifyUrl}>Open in Spotify →</a> : 'Not yet reported'}
-                    </td>
-                  </tr>
-                  <tr>
-                    <th scope="row">YouTube</th>
-                    <td>
-                      {stat.youtubeUrl ? <a href={stat.youtubeUrl}>Watch on YouTube →</a> : 'Not yet reported'}
-                    </td>
-                  </tr>
-                  <tr>
-                    <th scope="row">TuneIn</th>
-                    <td>
-                      {stat.tuneinSessions != null ? (
-                        <>
-                          {stat.tuneinSessions} session starts · {stat.tuneinHours} hrs listened
-                        </>
-                      ) : (
-                        'Not yet reported'
-                      )}
-                    </td>
-                  </tr>
+                  <DashRow label="Episodes">{stat.episodes != null ? stat.episodes : 'TBA'}</DashRow>
+                  <DashRow label="Apple Podcasts">
+                    {stat.applePlays != null ? (
+                      <>
+                        {stat.applePlays} plays · {stat.appleHours} hrs listened{' '}
+                      </>
+                    ) : (
+                      <>{NOT_YET_REPORTED} </>
+                    )}
+                    {stat.appleUrl && <a href={stat.appleUrl}>Listen →</a>}
+                  </DashRow>
+                  <DashRow label="Spotify">
+                    {stat.spotifyUrl ? <a href={stat.spotifyUrl}>Open in Spotify →</a> : NOT_YET_REPORTED}
+                  </DashRow>
+                  <DashRow label="YouTube">
+                    {stat.youtubeUrl ? <a href={stat.youtubeUrl}>Watch on YouTube →</a> : NOT_YET_REPORTED}
+                  </DashRow>
+                  <DashRow label="TuneIn">
+                    {stat.tuneinSessions != null ? (
+                      <>
+                        {stat.tuneinSessions} session starts · {stat.tuneinHours} hrs listened
+                      </>
+                    ) : (
+                      NOT_YET_REPORTED
+                    )}
+                  </DashRow>
                   {stat.feedUrl && (
-                    <tr>
-                      <th scope="row">RSS</th>
-                      <td>
-                        <a href={stat.feedUrl}>Feed →</a>
-                      </td>
-                    </tr>
+                    <DashRow label="RSS">
+                      <a href={stat.feedUrl}>Feed →</a>
+                    </DashRow>
                   )}
                 </tbody>
               </table>
