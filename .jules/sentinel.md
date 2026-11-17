@@ -25,3 +25,11 @@ external files, drop `'unsafe-inline'` from `script-src` and re-verify
 with the CSP coverage check (enumerate every fetched origin first).
 Never "tighten" this CSP by removing `'unsafe-inline'` while inline
 scripts remain — dark mode and the SEO schema break silently.
+
+## 2026-11-16 - CSP blocked the site's only third-party frame; frames need enumerating too
+
+**Vulnerability:** The morning's CSP (PR #40) set `default-src 'self'` with no `frame-src`, which silently blocks the TuneIn player iframe on every show page — and that iframe had no `sandbox` attribute, so had the CSP ever been loosened the embed could navigate the top page.
+
+**Learning:** The CSP coverage check enumerated fetches, scripts, styles, fonts, images, and media — but not frames. `frame-src` falls back to `default-src`, so a missing directive is a deny, not a gap. A blocked embed makes no noise in the build; only a browser console shows the violation.
+
+**Prevention:** Enumerate every `<iframe>` src host before shipping a CSP change, and add an explicit `frame-src` for each one. Sandbox every third-party frame even when the CSP already confines it — the CSP is the fence, the sandbox is the lock on the frame itself.
