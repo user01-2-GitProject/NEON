@@ -9,7 +9,7 @@
   --bg: #f9f2e2;
   --surface: #ffffff;
   --text: #33475e;
-  --text-dim: #6b7a8e;
+  --text-dim: #5a6b7c;  /* item 79 / C-1: 4.92:1 on paper, 5.48:1 on white (was #6b7a8e: 3.92:1 / 4.38:1) */
   --text-dark: #183341;
 
   --slate: #3d5a7e;      /* primary dish line work */
@@ -17,6 +17,11 @@
 
   --gold: #a8895e;       /* golden-tan sunburst */
   --gold-soft: #d9c79a;
+  /* Text-safe gold (item 79 / C-1, 2026-11-17): plain gold on paper is
+     2.94:1 and fails AA at every size, so hover *text* uses this
+     darkened gold — 5.54:1 on paper, 6.18:1 on white. Plain gold stays
+     for everything that is not text (borders, rules, focus ring). */
+  --gold-text: #7a5c2e;
   --gold-bg: rgba(168, 137, 94, 0.10);
   --gold-border: rgba(168, 137, 94, 0.35);
 
@@ -216,7 +221,23 @@ a {
 }
 
 a:hover {
-  color: var(--gold);
+  color: var(--gold-text);
+}
+
+/* Running-text links are always underlined (item 79 / C-1, WCAG 1.4.1):
+   slate links differ from body text by only 1.34:1, so color alone
+   cannot distinguish them. Paragraph and list links inside articles,
+   plus the channel-line and dashboard-note paragraph links, get the
+   underline; nav, footer, and button links stay unadorned, identified
+   by position as they are now. The footer brand is untouched — its
+   "hover/focus gold is the only cue" ruling (Jimmy, 2026-11-12) stands
+   until he confirms the underline scope. */
+.article p a,
+.article li a,
+.channel-line a,
+.dash-note a,
+.episode-desc a {
+  text-decoration: underline;
 }
 
 h1,
@@ -380,7 +401,7 @@ button {
 }
 
 .nav-link:hover {
-  color: var(--gold);
+  color: var(--gold-text);
 }
 
 /* Theme toggle (item 26): sits in the navbar on every page. */
@@ -400,7 +421,7 @@ button {
 }
 
 .theme-toggle:hover {
-  color: var(--gold);
+  color: var(--gold-text);
   border-color: var(--gold-border);
   background: var(--gold-bg);
 }
@@ -517,7 +538,7 @@ button {
 }
 
 .button--text:hover {
-  color: var(--gold);
+  color: var(--gold-text);
   background: transparent;
   box-shadow: none;
 }
@@ -620,7 +641,7 @@ button {
 }
 
 .footer-brand--link:hover {
-  color: var(--gold);
+  color: var(--gold-text);
   transform: translateY(-1px);
 }
 
@@ -867,7 +888,7 @@ button {
 }
 
 .footer-links a:hover {
-  color: var(--gold);
+  color: var(--gold-text);
 }
 
 /* Social brand glyphs (2026-11-10, darts batch): logo icons instead of
