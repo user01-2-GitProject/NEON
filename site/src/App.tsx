@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import logo from './assets/neon-logo.png'
 import { SHOW_STATS, APPLE_CHANNEL_URL, STATS_UPDATED, APPLE_STATS_THROUGH } from './data/stats'
 import { formatDate, formatDuration, parseDuration } from './lib/format'
+import { recordEvent } from './telemetry'
 
 const SITE_NAME = 'N E O N'
 const SITE_LONG_NAME = 'Needlessly Engineered Online Network'
@@ -292,6 +293,17 @@ function EpisodeList({ show }: { show: Show }) {
   )
 }
 
+/* Outbound clicks are the conversion funnel: every listen action leaves
+   the site, and nothing measured which destination a visitor chose, from
+   which show. The handler runs before the browser follows the link. */
+function trackOutbound(destination: string, show?: string): void {
+  recordEvent('outbound_click', { destination, ...(show ? { show } : {}) })
+}
+
+function slugify(label: string): string {
+  return label.toLowerCase().split(' ').join('-')
+}
+
 function SubscribeRow({ show }: { show: Show }) {
   const links: { label: string; href: string }[] = []
   if (show.apple) links.push({ label: 'Apple Podcasts', href: show.apple })
@@ -303,7 +315,12 @@ function SubscribeRow({ show }: { show: Show }) {
   return (
     <div className="subscribe-row">
       {links.map((link) => (
-        <a key={link.label} href={link.href} className="button button--ghost button--small">
+        <a
+          key={link.label}
+          href={link.href}
+          className="button button--ghost button--small"
+          onClick={() => trackOutbound(slugify(link.label), show.slug)}
+        >
           {link.label}
         </a>
       ))}
@@ -392,6 +409,7 @@ function SocialLinks() {
             className="social-icon"
             aria-label={`N E O N on ${social.name}`}
             title={`N E O N on ${social.name}`}
+            onClick={() => trackOutbound(slugify(social.name))}
           >
             <SocialGlyph glyph={social.glyph} />
           </a>
@@ -824,6 +842,7 @@ function Footer() {
               className="social-icon"
               aria-label={icon.label}
               title={icon.label}
+              onClick={() => trackOutbound(slugify(icon.name))}
             >
               {icon.img ? (
                 <img src={icon.img} alt="" width="26" height="26" className="social-icon-img" aria-hidden="true" />
