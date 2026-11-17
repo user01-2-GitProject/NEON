@@ -661,9 +661,9 @@ function Dashboard() {
         <h1>The board</h1>
         <p className="dash-note">
           Episode counts and latest episodes read from the shows’ own feeds on {STATS_UPDATED}. Listening
-          figures are Apple Podcasts all-time totals through {APPLE_STATS_THROUGH}; Spotify and YouTube do not
-          publish comparable per-show numbers to us yet, so they are linked, not estimated. TuneIn offers
-          podcasters no listener numbers in its portal, so its row waits for their reporting to reach us.
+          figures are Apple Podcasts all-time totals through {APPLE_STATS_THROUGH}. Spotify and YouTube do not
+          publish comparable per-show numbers, so their rows link out instead of estimating. TuneIn shares no
+          listener numbers with podcasters, so its row stays blank until it does.
         </p>
         <div className="dash-grid">
           {SHOW_STATS.map((stat) => (
@@ -682,7 +682,7 @@ function Dashboard() {
                 <tbody>
                   <tr>
                     <th scope="row">Episodes</th>
-                    <td>{stat.episodes != null ? stat.episodes : 'TBA'}</td>
+                    <td>{stat.episodes != null ? stat.episodes : 'Not yet reported'}</td>
                   </tr>
                   <tr>
                     <th scope="row">Apple Podcasts</th>
