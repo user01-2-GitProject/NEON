@@ -292,13 +292,22 @@ function EpisodeList({ show }: { show: Show }) {
   )
 }
 
+/* The subscribe row lists every platform the show is actually on, in
+   one fixed order — a table of label + field, so adding a platform is
+   one line instead of another if-push, and the order cannot drift
+   between the home cards and the show pages. */
+const SUBSCRIBE_LINKS: { label: string; field: 'apple' | 'spotify' | 'youtube' | 'tunein' | 'feed' }[] = [
+  { label: 'Apple Podcasts', field: 'apple' },
+  { label: 'Spotify', field: 'spotify' },
+  { label: 'YouTube', field: 'youtube' },
+  { label: 'TuneIn', field: 'tunein' },
+  { label: 'RSS feed', field: 'feed' },
+]
+
 function SubscribeRow({ show }: { show: Show }) {
-  const links: { label: string; href: string }[] = []
-  if (show.apple) links.push({ label: 'Apple Podcasts', href: show.apple })
-  if (show.spotify) links.push({ label: 'Spotify', href: show.spotify })
-  if (show.youtube) links.push({ label: 'YouTube', href: show.youtube })
-  if (show.tunein) links.push({ label: 'TuneIn', href: show.tunein })
-  if (show.feed) links.push({ label: 'RSS feed', href: show.feed })
+  const links = SUBSCRIBE_LINKS.flatMap(({ label, field }) =>
+    show[field] ? [{ label, href: show[field] }] : [],
+  )
   if (links.length === 0) return null
   return (
     <div className="subscribe-row">
