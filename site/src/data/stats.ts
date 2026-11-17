@@ -15,6 +15,9 @@ export const APPLE_STATS_THROUGH = 'November 8, 2026'
 export const APPLE_CHANNEL_URL =
   'https://podcasts.apple.com/us/channel/n-e-o-network/id6833199047'
 
+export const YOUTUBE_PODCASTS_URL =
+  'https://www.youtube.com/@N.E.O.Network/podcasts'
+
 export type ShowStats = {
   slug: string
   name: string
@@ -43,7 +46,7 @@ export const SHOW_STATS: ShowStats[] = [
     appleHours: 2,
     appleUrl: 'https://podcasts.apple.com/us/podcast/id6827358088',
     spotifyUrl: 'https://open.spotify.com/show/3c8Q8kUbdZFuAFkB1UBix7',
-    youtubeUrl: 'https://www.youtube.com/@N.E.O.Network/podcasts',
+    youtubeUrl: YOUTUBE_PODCASTS_URL,
     tuneinSessions: null,
     tuneinHours: null,
     feedUrl: 'https://www.needlesslyengineeredonlinenetwork.com/district-daily-dose/feed.xml',
@@ -58,7 +61,7 @@ export const SHOW_STATS: ShowStats[] = [
     appleHours: 4,
     appleUrl: 'https://podcasts.apple.com/us/podcast/id6827358038',
     spotifyUrl: 'https://open.spotify.com/show/0MugbNv6sHYt2n7ju9MCqa',
-    youtubeUrl: 'https://www.youtube.com/@N.E.O.Network/podcasts',
+    youtubeUrl: YOUTUBE_PODCASTS_URL,
     tuneinSessions: null,
     tuneinHours: null,
     feedUrl: 'https://www.needlesslyengineeredonlinenetwork.com/501-diamond-hands/feed.xml',
@@ -88,7 +91,7 @@ export const SHOW_STATS: ShowStats[] = [
     appleHours: null,
     appleUrl: 'https://podcasts.apple.com/us/podcast/rarely-make-history/id6833573897',
     spotifyUrl: 'https://open.spotify.com/show/0fxjAdUBADH1LRcFdNBZEh',
-    youtubeUrl: 'https://www.youtube.com/@N.E.O.Network/podcasts',
+    youtubeUrl: YOUTUBE_PODCASTS_URL,
     tuneinSessions: null,
     tuneinHours: null,
     feedUrl: 'https://www.needlesslyengineeredonlinenetwork.com/rarely-make-history/feed.xml',
