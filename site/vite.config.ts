@@ -20,6 +20,7 @@ export default defineConfig({
         rarelyMakeHistory: resolve(root, 'shows/rarely-make-history/index.html'),
         unsuspectedKillers: resolve(root, 'shows/unsuspected-killers/index.html'),
         goingRate: resolve(root, 'shows/the-going-rate/index.html'),
+        fourSeasonParenting: resolve(root, 'shows/four-season-parenting/index.html'),
       },
     },
   },
