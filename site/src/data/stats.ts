@@ -5,7 +5,9 @@
 
    Sources: Apple Podcasts Connect all-time plays and hours listened
    through November 8, 2026. Episode counts and latest episodes read
-   from the shows' own RSS feeds on November 15, 2026. A venue that
+   from the shows' own RSS feeds on November 15, 2026 — except
+   4 Season Parenting, read from its live feed on November 17, 2026
+   (two episodes: the Please Touch Museum pair). A venue that
    has not reported yet is null here and renders as "not yet reported"
    — never estimated, never invented. */
 
@@ -110,5 +112,24 @@ export const SHOW_STATS: ShowStats[] = [
     tuneinSessions: null,
     tuneinHours: null,
     feedUrl: 'https://www.needlesslyengineeredonlinenetwork.com/the-going-rate/feed.xml',
+  },
+  {
+    // 4 Season Parenting (item 64): Apple has not reported figures yet,
+    // so plays/hours are null and render as "Not yet reported". No
+    // per-show Spotify link verified yet, so that is null too. The
+    // feed lives at neon.pawating.com — the site-domain feed URL 404s.
+    slug: 'four-season-parenting',
+    name: '4 Season Parenting',
+    episodes: 2,
+    latestTitle: 'Please Touch Museum — The Mom\'s Show',
+    latestDate: 'Tue, Nov 17, 2026',
+    applePlays: null,
+    appleHours: null,
+    appleUrl: 'https://podcasts.apple.com/us/podcast/id6835707473',
+    spotifyUrl: null,
+    youtubeUrl: YOUTUBE_PODCASTS_URL,
+    tuneinSessions: null,
+    tuneinHours: null,
+    feedUrl: 'https://neon.pawating.com/four-season-parenting/feed.xml',
   },
 ]
