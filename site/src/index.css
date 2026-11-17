@@ -14,9 +14,7 @@
 
   --slate: #3d5a7e;      /* primary dish line work */
   --slate-deep: #2a3d57; /* darker navy-slate accents */
-  --slate-soft: #6e84a3; /* muted slate */
 
-  --teal: #425d63;       /* teal-gray */
   --gold: #a8895e;       /* golden-tan sunburst */
   --gold-soft: #d9c79a;
   --gold-bg: rgba(168, 137, 94, 0.10);
@@ -33,7 +31,6 @@
      text, both in the blue ink palette -- an old newspaper's two voices. */
   --sans: 'Newsreader', 'Georgia', 'Times New Roman', Times, serif;
   --serif: 'Playfair Display', 'Georgia', 'Times New Roman', Times, serif;
-  --mono: ui-monospace, Consolas, 'Liberation Mono', monospace;
 
   --radius: 6px;
   --radius-xl: 14px;
@@ -65,7 +62,6 @@
 
   --slate: #d9c79a;      /* gold-soft — links and accents on ink */
   --slate-deep: #d9c79a; /* gold-soft */
-  --slate-soft: #b9beb6; /* dim, kept in step with --text-dim */
 
   --gold-bg: rgba(168, 137, 94, 0.22);
   --gold-border: rgba(168, 137, 94, 0.55);
