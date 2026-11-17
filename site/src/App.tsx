@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import logo from './assets/neon-logo.png'
 import { SHOW_STATS, APPLE_CHANNEL_URL, STATS_UPDATED, APPLE_STATS_THROUGH } from './data/stats'
-import { formatDate, formatDuration, parseDuration } from './lib/format'
+import { formatDate, formatDuration, parseDuration, truncateText } from './lib/format'
 
 const SITE_NAME = 'N E O N'
 const SITE_LONG_NAME = 'Needlessly Engineered Online Network'
@@ -184,7 +184,7 @@ const feedCache = new Map<string, Promise<Episode[]>>()
 function stripHtml(html: string): string {
   const doc = new DOMParser().parseFromString(html, 'text/html')
   const text = (doc.body.textContent || '').replace(/\s+/g, ' ').trim()
-  return text.length > 280 ? `${text.slice(0, 280).trimEnd()}…` : text
+  return truncateText(text)
 }
 
 function childText(item: Element, tag: string): string | null {

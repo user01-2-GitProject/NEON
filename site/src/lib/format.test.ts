@@ -4,7 +4,7 @@
 /// <reference types="node" />
 import { describe, it } from 'node:test'
 import { strict as assert } from 'node:assert'
-import { formatDate, formatDuration, parseDuration } from './format.ts'
+import { formatDate, formatDuration, parseDuration, truncateText } from './format.ts'
 
 describe('parseDuration', () => {
   it('parses H:MM:SS feed durations', () => {
@@ -57,5 +57,32 @@ describe('formatDate', () => {
 
   it('passes an unparseable date through unchanged', () => {
     assert.equal(formatDate('not a date'), 'not a date')
+  })
+})
+
+describe('truncateText', () => {
+  it('leaves short text untouched', () => {
+    assert.equal(truncateText('A short description.'), 'A short description.')
+  })
+
+  it('leaves text of exactly 280 characters untouched', () => {
+    const text = 'a'.repeat(280)
+    assert.equal(truncateText(text), text)
+  })
+
+  it('truncates longer text to 280 characters plus an ellipsis', () => {
+    assert.equal(truncateText('a'.repeat(281)), `${'a'.repeat(280)}…`)
+  })
+
+  it('trims whitespace at the cut before adding the ellipsis', () => {
+    assert.equal(truncateText(`${'a'.repeat(278)}  b`), `${'a'.repeat(278)}…`)
+  })
+
+  it('returns an empty string unchanged', () => {
+    assert.equal(truncateText(''), '')
+  })
+
+  it('honours an explicit limit', () => {
+    assert.equal(truncateText('abcdef', 4), 'abcd…')
   })
 })

@@ -31,3 +31,10 @@ export function formatDate(raw: string): string {
     year: 'numeric',
   })
 }
+
+/* Episode descriptions are cut to 280 characters on show pages, with an
+   ellipsis marking the cut. Whitespace at the cut is trimmed first, so
+   the ellipsis never follows a stray space. */
+export function truncateText(text: string, maxLength = 280): string {
+  return text.length > maxLength ? `${text.slice(0, maxLength).trimEnd()}…` : text
+}
