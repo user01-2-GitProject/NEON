@@ -591,6 +591,13 @@ function ShowPage({ show }: { show: Show }) {
               title={`${show.name} on TuneIn`}
               src={`https://tunein.com/embed/player/${show.tuneinId}/`}
               loading="lazy"
+              /* Sandboxed third-party embed: the player needs scripts and
+                 its own origin (session/cookies) to play, but it must not
+                 navigate the top page, open popups, or submit forms —
+                 no allow-top-navigation, allow-popups, or allow-forms.
+                 The CSP admits tunein.com frames only (frame-src). */
+              sandbox="allow-scripts allow-same-origin"
+              allow="autoplay; encrypted-media"
             />
           </div>
         )}
