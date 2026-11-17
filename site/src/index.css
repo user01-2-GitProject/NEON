@@ -268,6 +268,19 @@ button {
   font-family: inherit;
 }
 
+/* Visible keyboard focus, everywhere (Palette): one consistent ring on
+   every focusable element. Until now the footer brand link was the only
+   control with a designed focus style — everything else fell back to
+   the browser default. The ring uses --slate, not the --border-focus
+   gold token: slate is 6.36:1 on paper in light mode and gold-soft
+   7.92:1 on ink in dark mode (WCAG 2.4.11 needs 3:1), while gold on
+   paper is 2.94:1. Mouse users see nothing change — :focus-visible
+   only fires for keyboard focus. */
+:focus-visible {
+  outline: 2px solid var(--slate);
+  outline-offset: 2px;
+}
+
 /* Layout */
 .container {
   max-width: 980px;
