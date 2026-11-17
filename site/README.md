@@ -65,6 +65,7 @@ public branding as `N E O N`, spelled one letter at a time.
 npm install
 npm run dev      # start the development server
 npm run build    # type-check + production build to dist/
+npm test         # node:test episode-formatting helpers (src/lib/format.test.ts)
 npm run lint     # oxlint
 npm run preview  # serve the production build locally
 ```
