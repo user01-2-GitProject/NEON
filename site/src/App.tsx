@@ -451,7 +451,7 @@ function Navbar({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => v
 
 function Home() {
   return (
-    <main id="top">
+    <main id="main-content" tabIndex={-1}>
       <section className="hero">
         <div className="container">
           <img src={logo} alt="" className="hero-logo" />
@@ -520,7 +520,7 @@ function Home() {
 
 function About() {
   return (
-    <main className="section page">
+    <main id="main-content" tabIndex={-1} className="section page">
       <article className="container article">
         <p className="eyebrow">About the network</p>
         <h1>Who is N E O N?</h1>
@@ -568,7 +568,7 @@ function About() {
 
 function ShowPage({ show }: { show: Show }) {
   return (
-    <main className="section page">
+    <main id="main-content" tabIndex={-1} className="section page">
       <article className="container article">
         <p className="eyebrow">{show.schedule}</p>
         <h1>{show.name}</h1>
@@ -622,7 +622,7 @@ const FORGOTTEN = [
 
 function ArchivePage() {
   return (
-    <main className="section page">
+    <main id="main-content" tabIndex={-1} className="section page">
       <article className="container article">
         <p className="eyebrow">The archive</p>
         <h1>Forgotten Shows</h1>
@@ -655,7 +655,7 @@ function ArchivePage() {
    instead of showing an invented figure. */
 function Dashboard() {
   return (
-    <main className="section page">
+    <main id="main-content" tabIndex={-1} className="section page">
       <div className="container">
         <p className="eyebrow">Network dashboard</p>
         <h1>The board</h1>
@@ -849,6 +849,11 @@ function App() {
 
   return (
     <>
+      {/* Skip link: first tab stop on every page — keyboard users jump
+          straight past the brand, nav, and theme toggle to the content. */}
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
       <Navbar theme={theme} onToggleTheme={toggleTheme} />
       {path === '/' ? (
         <Home />

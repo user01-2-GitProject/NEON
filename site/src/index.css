@@ -185,6 +185,34 @@ body {
   margin: 0;
 }
 
+/* Skip link: off-screen until focused, then a solid button top-left.
+   Text is the ink/paper pair (11.85:1 both modes); the ring is --slate
+   (6.36:1 light, 7.92:1 dark) with page background on both sides via
+   the offset gap. tabIndex={-1} on each <main> moves focus with the
+   jump; no outline on the target, so the page is never boxed. */
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -100%;
+  z-index: 100;
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius);
+  background: var(--text-dark);
+  color: var(--bg);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.skip-link:focus-visible {
+  top: 1rem;
+  outline: 3px solid var(--slate);
+  outline-offset: 2px;
+}
+
+#main-content:focus {
+  outline: none;
+}
+
 a {
   color: var(--slate);
   text-decoration: none;
