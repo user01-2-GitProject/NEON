@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import logo from './assets/neon-logo.png'
 import { SHOW_STATS, APPLE_CHANNEL_URL, STATS_UPDATED, APPLE_STATS_THROUGH } from './data/stats'
+import { formatDate, formatDuration, parseDuration } from './lib/format'
 
 const SITE_NAME = 'N E O N'
 const SITE_LONG_NAME = 'Needlessly Engineered Online Network'
@@ -180,40 +181,10 @@ type Episode = {
 
 const feedCache = new Map<string, Promise<Episode[]>>()
 
-function parseDuration(raw: string | null): number | null {
-  if (!raw) return null
-  const text = raw.trim()
-  if (!text) return null
-  if (/^\d+(\.\d+)?$/.test(text)) return Math.round(parseFloat(text))
-  const parts = text.split(':').map((part) => Number(part))
-  if (parts.length > 3 || parts.some((n) => Number.isNaN(n))) return null
-  return parts.reduce((acc, n) => acc * 60 + n, 0)
-}
-
-function formatDuration(secs: number | null): string | null {
-  if (secs == null) return null
-  const h = Math.floor(secs / 3600)
-  const m = Math.floor((secs % 3600) / 60)
-  const s = secs % 60
-  const mm = h > 0 ? String(m).padStart(2, '0') : String(m)
-  return `${h > 0 ? `${h}:` : ''}${mm}:${String(s).padStart(2, '0')}`
-}
-
-function formatDate(raw: string): string {
-  const d = new Date(raw)
-  if (Number.isNaN(d.getTime())) return raw
-  return d.toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  })
-}
-
-/* Bolt: one shared parser — constructing a DOMParser costs a fresh
-   document each time, and descriptions are stripped dozens of times per
-   page load. Reusing one instance is safe: parseFromString returns a new
-   Document on every call. */
+/* One shared parser for description stripping: a fresh DOMParser per
+   description is a needless allocation on every feed fetch.
+   parseFromString returns a fresh document per call and keeps no state
+   between calls, so sharing one parser is safe. */
 const htmlParser = new DOMParser()
 
 function stripHtml(html: string): string {
@@ -227,23 +198,19 @@ function childText(item: Element, tag: string): string | null {
   return el ? el.textContent : null
 }
 
-/* Bolt: only the episodes that will render pay for description work.
-   stripHtml spins up a full document parse per description, and the old
-   code paid it for every item in the feed — 27 for District Daily Dose,
-   28 for Diamond Hands, growing daily — even though EpisodeList renders
-   at most 10 and the home page's "Latest:" line renders none of them.
-   Sorting needs only the cheap fields, so descriptions are stripped
-   after the sort, for the slice that survives. Home page: 63 parses
-   → 0. Show page: up to 28 → 10. Rendered output is identical. */
-function fetchEpisodes(
-  feedUrl: string,
-  limit: number,
-  withDescriptions: boolean,
-): Promise<Episode[]> {
-  // The cache key carries the options: a 1-item, description-free fetch
-  // (home page) must not poison a 10-item fetch (show page), or the
-  // other way round.
-  const cacheKey = `${feedUrl}|${limit}|${withDescriptions ? 'desc' : 'nodesc'}`
+/* Fetch options for fetchEpisodes. `limit` keeps only the newest N
+   episodes; `withDescriptions` strips the HTML descriptions. The home
+   page's "Latest:" line shows no descriptions, so it passes
+   withDescriptions: false and skips that work entirely. */
+type FetchOptions = {
+  limit?: number
+  withDescriptions?: boolean
+}
+
+function fetchEpisodes(feedUrl: string, { limit, withDescriptions = true }: FetchOptions = {}): Promise<Episode[]> {
+  /* The cache key carries the options: a 1-item, description-less fetch
+     for the home page must never satisfy a 10-item fetch for a show page. */
+  const cacheKey = `${feedUrl}|limit=${limit ?? 'all'}|desc=${withDescriptions}`
   const cached = feedCache.get(cacheKey)
   if (cached) return cached
   const pending = (async () => {
@@ -262,24 +229,28 @@ function fetchEpisodes(
         ts: Number.isNaN(date.getTime()) ? 0 : date.getTime(),
         dateLabel: formatDate(pubDate),
         durationSecs: parseDuration(childText(item, 'itunes:duration')),
-        // Raw HTML for now — stripped below, only for the slice that renders.
+        /* Descriptions stay raw HTML here. Stripping one is a full
+           document parse, so it runs only on the episodes that survive
+           the sort + slice below — never on episodes nobody renders. */
         description: childText(item, 'description') || '',
         art: image ? image.getAttribute('href') : null,
         audio: enclosure ? enclosure.getAttribute('url') : null,
       }
     })
     episodes.sort((a, b) => b.ts - a.ts)
-    const top = episodes.slice(0, limit)
-    for (const ep of top) {
-      ep.description = withDescriptions ? stripHtml(ep.description) : ''
+    const kept = limit == null ? episodes : episodes.slice(0, limit)
+    if (!withDescriptions) {
+      for (const ep of kept) ep.description = ''
+      return kept
     }
-    return top
+    for (const ep of kept) ep.description = stripHtml(ep.description)
+    return kept
   })()
   feedCache.set(cacheKey, pending)
   return pending
 }
 
-function useEpisodes(feed: string | null, limit = 10, withDescriptions = true) {
+function useEpisodes(feed: string | null, limit?: number, withDescriptions = true) {
   const [state, setState] = useState<{ eps: Episode[] | null; failed: boolean }>({
     eps: null,
     failed: false,
@@ -287,7 +258,7 @@ function useEpisodes(feed: string | null, limit = 10, withDescriptions = true) {
   useEffect(() => {
     if (!feed) return
     let alive = true
-    fetchEpisodes(feed, limit, withDescriptions).then(
+    fetchEpisodes(feed, { limit, withDescriptions }).then(
       (eps) => {
         if (alive) setState({ eps, failed: false })
       },
@@ -303,8 +274,8 @@ function useEpisodes(feed: string | null, limit = 10, withDescriptions = true) {
 }
 
 function LatestLine({ feed }: { feed: string }) {
-  // Only the newest episode's title and date render here — no
-  // descriptions, so skip the stripping work entirely (see fetchEpisodes).
+  /* Only the newest title + date renders here, and no description — so
+     fetch one episode and skip description parsing entirely. */
   const { eps } = useEpisodes(feed, 1, false)
   if (!eps || eps.length === 0) return null
   const latest = eps[0]
@@ -316,6 +287,8 @@ function LatestLine({ feed }: { feed: string }) {
 }
 
 function EpisodeList({ show }: { show: Show }) {
+  /* The list renders 10 episodes, so only the newest 10 get their
+     descriptions parsed. The .slice(0, 10) below stays as a guard. */
   const { eps, failed } = useEpisodes(show.feed, 10)
   if (!show.feed) return null
   return (
@@ -323,8 +296,8 @@ function EpisodeList({ show }: { show: Show }) {
       <h2>Latest episodes</h2>
       {failed ? (
         <p>
-          The episode list could not be loaded from the feed just now.{' '}
-          <a href={show.page}>Listen on the show’s listen page →</a>
+          The episode list could not be loaded from the feed just now. You can still listen on{' '}
+          <a href={show.apple}>Apple Podcasts →</a>
         </p>
       ) : !eps ? (
         <p>Loading episodes…</p>
@@ -427,6 +400,18 @@ const SOCIALS: { name: string; href: string | null; glyph: ReactNode }[] = [
   },
 ]
 
+/* One shared 24×24 frame for every social glyph: the viewBox, size,
+   fill, and hidden-from-assistive-tech attributes are identical wherever
+   a brand glyph renders, so they live here instead of being copied into
+   each link. */
+function SocialGlyph({ glyph }: { glyph: ReactNode }) {
+  return (
+    <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true" focusable="false">
+      {glyph}
+    </svg>
+  )
+}
+
 function SocialLinks() {
   return (
     <div className="social-row" aria-label="N E O N on social media">
@@ -439,9 +424,7 @@ function SocialLinks() {
             aria-label={`N E O N on ${social.name}`}
             title={`N E O N on ${social.name}`}
           >
-            <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true" focusable="false">
-              {social.glyph}
-            </svg>
+            <SocialGlyph glyph={social.glyph} />
           </a>
         ) : (
           <span
@@ -451,9 +434,7 @@ function SocialLinks() {
             aria-label={`${social.name} — coming soon`}
             title={`${social.name} — coming soon`}
           >
-            <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true" focusable="false">
-              {social.glyph}
-            </svg>
+            <SocialGlyph glyph={social.glyph} />
           </span>
         ),
       )}
@@ -610,7 +591,6 @@ function About() {
         <div className="subscribe-row">
           <a href="mailto:jimmy@needlesslyengineeredonlinenetwork.com" className="button button--primary button--small">Email the network</a>
         </div>
-        <SocialLinks />
         <p>The launched shows are grouped together on our <a href={APPLE_CHANNEL_URL}>N.E.O.Network channel on Apple Podcasts</a>, and each is also on Spotify and YouTube — the listening links live on each show’s page, and new episodes appear there as they publish. The Going Rate joins them at its launch.</p>
       </article>
     </main>
@@ -879,9 +859,7 @@ function Footer() {
               {icon.img ? (
                 <img src={icon.img} alt="" width="26" height="26" className="social-icon-img" aria-hidden="true" />
               ) : (
-                <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true" focusable="false">
-                  {icon.glyph}
-                </svg>
+                <SocialGlyph glyph={icon.glyph} />
               )}
             </a>
           ))}
