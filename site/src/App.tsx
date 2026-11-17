@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import logo from './assets/neon-logo.png'
-import { SHOW_STATS, APPLE_CHANNEL_URL, STATS_UPDATED, APPLE_STATS_THROUGH } from './data/stats'
+import { SHOW_STATS, APPLE_CHANNEL_URL, YOUTUBE_PODCASTS_URL, STATS_UPDATED, APPLE_STATS_THROUGH } from './data/stats'
 import { formatDate, formatDuration, parseDuration } from './lib/format'
 import { recordEvent } from './telemetry'
 
@@ -80,7 +80,7 @@ const SHOWS = [
     page: 'https://www.needlesslyengineeredonlinenetwork.com/shows/district-daily-dose/',
     apple: 'https://podcasts.apple.com/us/podcast/id6827358088',
     spotify: 'https://open.spotify.com/show/3c8Q8kUbdZFuAFkB1UBix7',
-    youtube: 'https://www.youtube.com/@N.E.O.Network/podcasts',
+    youtube: YOUTUBE_PODCASTS_URL,
     tunein: 'https://tunein.com/podcasts/District-Daily-Dose-p4868255/',
     tuneinId: 'p4868255',
   },
@@ -99,7 +99,7 @@ const SHOWS = [
     page: 'https://www.needlesslyengineeredonlinenetwork.com/shows/501-diamond-hands/',
     apple: 'https://podcasts.apple.com/us/podcast/id6827358038',
     spotify: 'https://open.spotify.com/show/0MugbNv6sHYt2n7ju9MCqa',
-    youtube: 'https://www.youtube.com/@N.E.O.Network/podcasts',
+    youtube: YOUTUBE_PODCASTS_URL,
     tunein: 'https://tunein.com/podcasts/501-Diamond-Hands-p4868256/',
     tuneinId: 'p4868256',
   },
