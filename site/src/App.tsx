@@ -76,7 +76,6 @@ const SHOWS = [
     ],
     art: 'https://www.needlesslyengineeredonlinenetwork.com/district-daily-dose/cover.jpg',
     feed: 'https://www.needlesslyengineeredonlinenetwork.com/district-daily-dose/feed.xml',
-    page: 'https://www.needlesslyengineeredonlinenetwork.com/shows/district-daily-dose/',
     apple: 'https://podcasts.apple.com/us/podcast/id6827358088',
     spotify: 'https://open.spotify.com/show/3c8Q8kUbdZFuAFkB1UBix7',
     youtube: 'https://www.youtube.com/@N.E.O.Network/podcasts',
@@ -95,7 +94,6 @@ const SHOWS = [
     ],
     art: 'https://www.needlesslyengineeredonlinenetwork.com/501-diamond-hands/show-cover-ape.jpg',
     feed: 'https://www.needlesslyengineeredonlinenetwork.com/501-diamond-hands/feed.xml',
-    page: 'https://www.needlesslyengineeredonlinenetwork.com/shows/501-diamond-hands/',
     apple: 'https://podcasts.apple.com/us/podcast/id6827358038',
     spotify: 'https://open.spotify.com/show/0MugbNv6sHYt2n7ju9MCqa',
     youtube: 'https://www.youtube.com/@N.E.O.Network/podcasts',
@@ -114,7 +112,6 @@ const SHOWS = [
     ],
     art: 'https://www.needlesslyengineeredonlinenetwork.com/unsuspected-killers/show-cover-uk.jpg',
     feed: 'https://www.needlesslyengineeredonlinenetwork.com/unsuspected-killers/feed.xml',
-    page: 'https://www.needlesslyengineeredonlinenetwork.com/shows/unsuspected-killers/',
     apple: 'https://podcasts.apple.com/us/podcast/unsuspected-killers/id6833153199',
     spotify: 'https://open.spotify.com/show/3Ip2SHWNetCsYmkmjhGKqx',
     youtube: 'https://www.youtube.com/playlist?list=PLDrhTIa2lLuI',
@@ -135,7 +132,6 @@ const SHOWS = [
     // Feed went live 2026-11-10 (Episode 1, Cleopatra VII) — EpisodeList
     // reads it automatically now that feed is set.
     feed: 'https://www.needlesslyengineeredonlinenetwork.com/rarely-make-history/feed.xml',
-    page: 'https://www.needlesslyengineeredonlinenetwork.com/shows/rarely-make-history/',
     apple: 'https://podcasts.apple.com/us/podcast/rarely-make-history/id6833573897',
     spotify: 'https://open.spotify.com/show/0fxjAdUBADH1LRcFdNBZEh',
     youtube: 'https://www.youtube.com/playlist?list=PLWpMsB68g88s',
@@ -154,7 +150,6 @@ const SHOWS = [
     ],
     art: 'https://www.needlesslyengineeredonlinenetwork.com/the-going-rate/cover.jpg',
     feed: 'https://www.needlesslyengineeredonlinenetwork.com/the-going-rate/feed.xml',
-    page: 'https://www.needlesslyengineeredonlinenetwork.com/shows/the-going-rate/',
     apple: 'https://podcasts.apple.com/us/podcast/id6834241104',
     spotify: 'https://open.spotify.com/show/1H6g9osyrcxHQga5DUQTy5',
     youtube: 'https://www.youtube.com/playlist?list=PLIzAycd0nZoU',
@@ -494,7 +489,6 @@ function Home() {
                   {show.feed && <LatestLine feed={show.feed} />}
                   <SubscribeRow show={show} />
                   <a href={`/shows/${show.slug}/`} className="button button--small button--text">About the show →</a>
-                  {show.page && <a href={show.page} className="button button--small button--text">Listen →</a>}
                 </div>
               </article>
             ))}
