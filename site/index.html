@@ -87,6 +87,12 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
+    <!-- Bolt: first paint's images are discovered late — the page is an
+         empty #root until the JS bundle runs. Preload the 1.7 MB logo and
+         1.7 MB hero background here so they download with the bundle.
+         Vite rewrites these to the hashed assets. -->
+    <link rel="preload" as="image" href="/src/assets/neon-logo.png" />
+    <link rel="preload" as="image" href="/src/assets/neon-site-background.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&family=Playfair+Display:ital,wght@0,700..900;1,700..900&display=swap" rel="stylesheet" />
