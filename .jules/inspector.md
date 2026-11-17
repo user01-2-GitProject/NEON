@@ -20,3 +20,22 @@ they cover, run them with `npm test` (`node --test <file>`), and put the
 `/// <reference types="node" />` line at the top of every test file.
 Extract helpers into `src/lib/` before testing them; never add a test
 framework without asking first.
+
+## 2026-11-17 - Hand-maintained data tables drift silently; test them against each other
+
+**Learning:** The show table (SHOWS) and the dashboard snapshot (SHOW_STATS)
+are edited by hand in two files and must agree on slug, name, and every
+listening/feed URL — but nothing checked that, and they had already drifted
+in two places: Rarely Make History's YouTube link (dashboard pointed at the
+generic channel page, the show page at its playlist) and The Going Rate's
+Apple URL (cosmetic slug difference, same podcast ID). A cross-table test
+fails loudly on exactly this drift, and paired-null invariants
+(applePlays/appleHours, tuneinSessions/tuneinHours, latestTitle/latestDate)
+guard the dashboard's "not yet reported" rendering — a half-filled pair
+would print a dangling number.
+
+**Action:** When two hand-edited tables describe the same entities, add a
+test asserting they agree field-for-field, and assert paired nullable fields
+are set together or both null. Keep the test next to the data
+(`src/data/*.test.ts`) and run it from `npm test`. SHOWS now lives in
+`src/data/shows.ts` so the test can import it without pulling in App.tsx.
