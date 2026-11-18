@@ -4,7 +4,7 @@
 /// <reference types="node" />
 import { describe, it } from 'node:test'
 import { strict as assert } from 'node:assert'
-import { formatDate, formatDuration, parseDuration, truncateText } from './format.ts'
+import { formatDate, formatDuration, isNetworkMediaUrl, parseDuration, truncateText } from './format.ts'
 
 describe('parseDuration', () => {
   it('parses H:MM:SS feed durations', () => {
@@ -57,6 +57,30 @@ describe('formatDate', () => {
 
   it('passes an unparseable date through unchanged', () => {
     assert.equal(formatDate('not a date'), 'not a date')
+  })
+})
+
+describe('isNetworkMediaUrl', () => {
+  it('accepts https media on the network hosts', () => {
+    const mp3 =
+      'https://www.needlesslyengineeredonlinenetwork.com/district-daily-dose/episodes/2026-10-21-x.mp3'
+    assert.equal(isNetworkMediaUrl(mp3), true)
+    assert.equal(isNetworkMediaUrl('https://neon.pawating.com/district-daily-dose/feed.xml'), true)
+  })
+
+  it('rejects anything that is not https on a network host', () => {
+    for (const bad of [
+      null,
+      '/district-daily-dose/episodes/x.mp3',
+      'http://www.needlesslyengineeredonlinenetwork.com/x.mp3',
+      'https://evil.example/x.mp3',
+      'https://www.needlesslyengineeredonlinenetwork.com.evil.example/x.mp3',
+      'javascript:alert(1)',
+      'data:image/svg+xml,<svg/>',
+      'not a url',
+    ]) {
+      assert.equal(isNetworkMediaUrl(bad), false, bad ?? 'null')
+    }
   })
 })
 

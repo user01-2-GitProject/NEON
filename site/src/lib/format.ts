@@ -1,6 +1,6 @@
 /* Pure episode-formatting helpers, extracted from App.tsx so they can be
-   tested without a browser. No DOM or React here — only strings, numbers
-   and dates, which is what keeps these safe to run under node:test. */
+   tested without a browser. No DOM or React here — only strings, numbers,
+   dates and URLs, which is what keeps these safe to run under node:test. */
 
 export function parseDuration(raw: string | null): number | null {
   if (!raw) return null
@@ -30,6 +30,29 @@ export function formatDate(raw: string): string {
     day: 'numeric',
     year: 'numeric',
   })
+}
+
+/* Feed media URLs: episode art and audio come from the shows' own RSS
+   feeds, but the page renders them straight into <img>/<audio> src
+   attributes — so a bad or compromised feed entry could point a
+   visitor's browser at an arbitrary third-party host (tracking pixel,
+   unwanted request). Only the network's own hosts may supply media;
+   anything else renders as absent, never as a remote load. */
+const MEDIA_HOSTS = new Set([
+  'www.needlesslyengineeredonlinenetwork.com',
+  'needlesslyengineeredonlinenetwork.com',
+  'neon.pawating.com',
+])
+
+export function isNetworkMediaUrl(value: string | null): boolean {
+  if (!value) return false
+  let url: URL
+  try {
+    url = new URL(value)
+  } catch {
+    return false
+  }
+  return url.protocol === 'https:' && MEDIA_HOSTS.has(url.hostname)
 }
 
 /* Episode descriptions are cut to 280 characters on show pages, with an
