@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import logo from './assets/neon-logo.png'
 import { SHOW_STATS, APPLE_CHANNEL_URL, YOUTUBE_PODCASTS_URL, STATS_UPDATED, APPLE_STATS_THROUGH } from './data/stats'
 import { formatDate, formatDuration, isNetworkMediaUrl, parseDuration } from './lib/format'
@@ -499,6 +499,38 @@ function Navbar({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => v
   )
 }
 
+/* Plates (home): the observatory backdrop is a 225 KB image on two
+   decorative strips below the fold. A CSS background-image loads the
+   moment its element renders — during first paint — so the image is
+   gated behind .plate--loaded: an IntersectionObserver adds the class
+   when a plate comes within 400px of the viewport, and the CSS only
+   paints the backdrop then. Without IntersectionObserver the class is
+   added at once, so the plates can never stay blank. */
+function Plate({ variant }: { variant: 'plate--sky' | 'plate--works' }) {
+  // No IntersectionObserver (very old browser): load at once, so the
+  // plates can never stay blank. Derived during render, not in the
+  // effect below — the effect only synchronizes with the observer.
+  const [loaded, setLoaded] = useState(() => !('IntersectionObserver' in window))
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (loaded) return
+    const el = ref.current
+    if (!el) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setLoaded(true)
+          observer.disconnect()
+        }
+      },
+      { rootMargin: '400px' },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [loaded])
+  return <div ref={ref} className={`plate ${variant}${loaded ? ' plate--loaded' : ''}`} aria-hidden="true" />
+}
+
 function Home() {
   return (
     <main id="main-content" tabIndex={-1}>
@@ -552,7 +584,7 @@ function Home() {
         </div>
       </section>
 
-      <div className="plate plate--sky" aria-hidden="true" />
+      <Plate variant="plate--sky" />
 
       <section className="section about">
         <div className="container about-inner">
@@ -563,7 +595,7 @@ function Home() {
         </div>
       </section>
 
-      <div className="plate plate--works" aria-hidden="true" />
+      <Plate variant="plate--works" />
     </main>
   )
 }
