@@ -287,7 +287,15 @@ function EpisodeList({ show }: { show: Show }) {
                   {ep.durationSecs != null && <> · {formatDuration(ep.durationSecs)}</>}
                 </p>
                 {ep.description && <p className="episode-desc">{ep.description}</p>}
-                {ep.audio && <audio controls preload="none" src={ep.audio} className="episode-player" />}
+                {ep.audio && (
+                  <audio
+                    controls
+                    preload="none"
+                    src={ep.audio}
+                    className="episode-player"
+                    aria-label={`Play episode: ${ep.title}`}
+                  />
+                )}
               </div>
             </article>
           ))}
@@ -730,7 +738,13 @@ function ArchivePage() {
                   {ep.dateLabel} · {ep.durationLabel} · <a href={ep.showHref}>{ep.show}</a>
                 </p>
                 <p className="episode-desc">{ep.note}</p>
-                <audio controls preload="none" src={ep.audio} className="episode-player" />
+                <audio
+                  controls
+                  preload="none"
+                  src={ep.audio}
+                  className="episode-player"
+                  aria-label={`Play episode: ${ep.title}`}
+                />
               </div>
             </article>
           ))}
