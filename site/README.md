@@ -34,7 +34,6 @@ the same file.)
 | `--text-dark` | `#183341` | Headings and dark ink |
 | `--slate` | `#3d5a7e` | Primary (dish line work) |
 | `--slate-deep` | `#2a3d57` | Dark accents |
-| `--teal` | `#425d63` | Teal-gray accents |
 | `--gold` | `#a8895e` | Golden-tan sunburst accents |
 | `--gold-bg` | `rgba(168, 137, 94, 0.10)` | Subtle gold fills |
 
