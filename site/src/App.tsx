@@ -193,15 +193,28 @@ function childText(item: Element, tag: string): string | null {
   return el ? el.textContent : null
 }
 
+/* Feed failures carry a machine-readable reason ('network', 'parse',
+   or 'http_<status>') so the failure event can say why a show's
+   episodes went missing — the page falls back to a working link, so
+   without the event a broken feed looks like a working page. */
+class FeedLoadError extends Error {
+  reason: string
+  constructor(reason: string, message: string) {
+    super(message)
+    this.reason = reason
+  }
+}
+
 function fetchEpisodes(feedUrl: string): Promise<Episode[]> {
   const cached = feedCache.get(feedUrl)
   if (cached) return cached
   const pending = (async () => {
-    const res = await fetch(feedUrl)
-    if (!res.ok) throw new Error(`Feed request failed: ${res.status}`)
+    const res = await fetch(feedUrl).catch(() => null)
+    if (!res) throw new FeedLoadError('network', 'Feed fetch failed')
+    if (!res.ok) throw new FeedLoadError(`http_${res.status}`, `Feed request failed: ${res.status}`)
     const xml = await res.text()
     const doc = new DOMParser().parseFromString(xml, 'text/xml')
-    if (doc.querySelector('parsererror')) throw new Error('Feed parse failed')
+    if (doc.querySelector('parsererror')) throw new FeedLoadError('parse', 'Feed parse failed')
     const episodes = Array.from(doc.querySelectorAll('item')).map((item) => {
       const pubDate = childText(item, 'pubDate') || ''
       const date = new Date(pubDate)
@@ -228,7 +241,7 @@ function fetchEpisodes(feedUrl: string): Promise<Episode[]> {
   return pending
 }
 
-function useEpisodes(feed: string | null) {
+function useEpisodes(feed: string | null, show: string) {
   const [state, setState] = useState<{ eps: Episode[] | null; failed: boolean }>({
     eps: null,
     failed: false,
@@ -240,19 +253,27 @@ function useEpisodes(feed: string | null) {
       (eps) => {
         if (alive) setState({ eps, failed: false })
       },
-      () => {
-        if (alive) setState({ eps: null, failed: true })
+      (err: unknown) => {
+        if (!alive) return
+        setState({ eps: null, failed: true })
+        /* The failure is otherwise silent: the page renders a fallback
+           link, so without this event the team would never know a feed
+           broke in a visitor's browser. */
+        recordEvent('feed_load_failed', {
+          show,
+          reason: err instanceof FeedLoadError ? err.reason : 'unknown',
+        })
       },
     )
     return () => {
       alive = false
     }
-  }, [feed])
+  }, [feed, show])
   return state
 }
 
-function LatestLine({ feed }: { feed: string }) {
-  const { eps } = useEpisodes(feed)
+function LatestLine({ feed, show }: { feed: string; show: string }) {
+  const { eps } = useEpisodes(feed, show)
   if (!eps || eps.length === 0) return null
   const latest = eps[0]
   return (
@@ -263,7 +284,7 @@ function LatestLine({ feed }: { feed: string }) {
 }
 
 function EpisodeList({ show }: { show: Show }) {
-  const { eps, failed } = useEpisodes(show.feed)
+  const { eps, failed } = useEpisodes(show.feed, show.slug)
   if (!show.feed) return null
   return (
     <>
@@ -597,7 +618,7 @@ function Home() {
                   <h3>{show.name}</h3>
                   {show.hosts && <p className="show-hosts">{show.hosts}</p>}
                   <p>{show.description}</p>
-                  {show.feed && <LatestLine feed={show.feed} />}
+                  {show.feed && <LatestLine feed={show.feed} show={show.slug} />}
                   <SubscribeRow show={show} />
                   <a href={`/shows/${show.slug}/`} className="button button--small button--text">About the show →</a>
                   {show.page && <a href={show.page} className="button button--small button--text">Listen →</a>}
