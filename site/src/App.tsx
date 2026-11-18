@@ -446,9 +446,12 @@ function SocialIconLink({
   )
 }
 
+/* The social rows are groups, not plain divs: a plain <div> ignores
+   aria-label, so role="group" is what exposes each row's label to
+   assistive tech. */
 function SocialLinks() {
   return (
-    <div className="social-row" aria-label="N E O N on social media">
+    <div className="social-row" role="group" aria-label="N E O N on social media">
       {SOCIALS.map((social) =>
         social.href ? (
           <SocialIconLink
@@ -944,6 +947,8 @@ const FOOTER_ICONS: { name: string; href: string; label: string; glyph?: ReactNo
   },
 ]
 
+/* The "Email and listening" row is a group for the same reason as
+   SocialLinks above: role="group" exposes its aria-label. */
 function Footer() {
   return (
     <footer className="footer">
@@ -956,7 +961,7 @@ function Footer() {
           <span>{SITE_NAME}</span>
         </a>
         <SocialLinks />
-        <div className="social-row" aria-label="Email and listening">
+        <div className="social-row" role="group" aria-label="Email and listening">
           {FOOTER_ICONS.map((icon) => (
             <SocialIconLink key={icon.name} href={icon.href} label={icon.label} trackingName={icon.name}>
               {icon.img ? (

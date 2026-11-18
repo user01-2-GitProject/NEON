@@ -21,3 +21,7 @@ Format:
 ## 2026-11-17 - Native media elements were the unlabeled controls
 **Learning:** Every button and link on the site already had aria-labels, yet the native `<audio>` players on show and archive pages had no accessible name — a screen reader announced up to ten identical "audio" elements with no way to tell which episode each one plays. Native browser controls do not inherit the surrounding heading as their name, so they need an explicit `aria-label` just like any custom button.
 **Action:** When auditing this app, check native media elements (`<audio>`, `<video>`, `<iframe>`) for accessible names alongside custom controls — and name each player with the episode it plays.
+
+## 2026-11-18 - aria-label on a role-less div is silently ignored
+**Learning:** Both social-icon rows carried an `aria-label` on a plain `<div>` — "N E O N on social media" and "Email and listening" — and neither label ever reached a screen reader, because a generic `<div>` has no accessible-name computation. The labels looked correct in the source and passed a grep for "aria-label coverage", while assistive tech announced two unlabeled groups of icon links. The same trap as the 2026-11-17 audio finding: the label is present, the element just cannot carry it.
+**Action:** When auditing this app, grep for `aria-label` on `div`/`span` elements with no `role` and no implicit landmark — a label without a role is a dead attribute. The fix is one word (`role="group"`), not a rewrite, and it applies wherever a row of icon-only links is grouped under a label.
