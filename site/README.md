@@ -63,6 +63,36 @@ Pages are separate documents, not one SPA: `index.html` plus `about/`,
 `src/App.tsx` holds the current show information, routes, and RSS links. Keep
 public branding as `N E O N`, spelled one letter at a time.
 
+## Adding a show
+
+A new show touches six places — miss one and something silently
+breaks. 4 Season Parenting is the live example: it has a dashboard
+row but no show page yet, and its feed URL 404s without the
+`vercel.json` rewrite (open PR #59 is adding the missing pieces).
+
+1. `src/App.tsx` — add an entry to `SHOWS` (slug, name, schedule,
+   hosts, description, `details`, art, feed, page, and the Apple /
+   Spotify / YouTube / TuneIn links). The home page lists it and
+   `/shows/<slug>/` routes to it automatically.
+2. `shows/<slug>/index.html` — copy an existing show page and update
+   its title, description, canonical, Open Graph, and JSON-LD (both
+   blocks). Keep the inline theme script in `<head>` — every page
+   carries its own copy so dark visitors never see a light flash.
+3. `vite.config.ts` — add the page to the `input` map, or the build
+   never emits it.
+4. `vercel.json` — add a rewrite for `/<slug>/:path*` when the feed
+   is served from `neon.pawating.com`; without it the feed URL on
+   the site domain 404s.
+5. `src/data/stats.ts` — add a `SHOW_STATS` row, or the show never
+   appears on `/dashboard`. Use `null` for figures that have not
+   been reported yet; never invent them.
+6. `public/sitemap.xml` — add the show page URL, or search engines
+   never learn about it.
+
+Unknown paths render the home page (the `App()` fallback in
+`App.tsx`), so a mistyped slug fails silently — check the URL after
+adding a show.
+
 ## Scripts
 
 ```bash
