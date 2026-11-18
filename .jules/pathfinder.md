@@ -28,3 +28,21 @@ source goes stale the next time the source changes.
 **Action:** Never duplicate hex values in docs. Point at `src/index.css`
 as the single source of truth for design tokens, and treat a README
 palette table as a mirror to re-check whenever `index.css` changes.
+
+---
+
+## 2026-11-18 - A hand-listed test command diverges across branches and drops tests at merge time
+
+**Learning:** `npm test` listed each test file by hand. When
+`stats.test.ts` landed on main (2026-11-18), seven open branches still
+carried older lists, and PR #79's branch had edited the same line to add
+`video.test.ts` while dropping `stats.test.ts` — whichever side wins
+that merge drops the other's tests while `npm test` still exits green.
+A file list every test-adding branch must edit is a merge-conflict
+point, not a config.
+
+**Action:** Prefer test-runner discovery (`node --test "src/**/*.test.ts"`)
+over hand-maintained file lists. A new `*.test.ts` under `src/` runs with
+no script edit, and the line stops being something branches fight over.
+If `npm test` ever skips a file, the glob is wrong — never add a file to
+the script by hand again.
