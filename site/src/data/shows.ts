@@ -3,6 +3,8 @@
    checked against it: ./stats.test.ts asserts the two tables agree on
    slug, name, and listening/feed URLs. */
 
+import { YOUTUBE_PODCASTS_URL } from './stats.ts'
+
 export const SHOWS = [
   {
     slug: 'district-daily-dose',
@@ -19,7 +21,7 @@ export const SHOWS = [
     page: 'https://www.needlesslyengineeredonlinenetwork.com/shows/district-daily-dose/',
     apple: 'https://podcasts.apple.com/us/podcast/id6827358088',
     spotify: 'https://open.spotify.com/show/3c8Q8kUbdZFuAFkB1UBix7',
-    youtube: 'https://www.youtube.com/@N.E.O.Network/podcasts',
+    youtube: YOUTUBE_PODCASTS_URL,
     tunein: 'https://tunein.com/podcasts/District-Daily-Dose-p4868255/',
     tuneinId: 'p4868255',
   },
@@ -38,7 +40,7 @@ export const SHOWS = [
     page: 'https://www.needlesslyengineeredonlinenetwork.com/shows/501-diamond-hands/',
     apple: 'https://podcasts.apple.com/us/podcast/id6827358038',
     spotify: 'https://open.spotify.com/show/0MugbNv6sHYt2n7ju9MCqa',
-    youtube: 'https://www.youtube.com/@N.E.O.Network/podcasts',
+    youtube: YOUTUBE_PODCASTS_URL,
     tunein: 'https://tunein.com/podcasts/501-Diamond-Hands-p4868256/',
     tuneinId: 'p4868256',
   },

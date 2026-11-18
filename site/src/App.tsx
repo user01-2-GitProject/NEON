@@ -2,7 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react'
 import logo from './assets/neon-logo.png'
 import { SHOW_STATS, APPLE_CHANNEL_URL, STATS_UPDATED, APPLE_STATS_THROUGH } from './data/stats'
 import { SHOWS, type Show } from './data/shows'
-import { formatDate, formatDuration, parseDuration } from './lib/format'
+import { formatDate, formatDuration, isNetworkMediaUrl, parseDuration } from './lib/format'
+import { recordEvent } from './telemetry'
 
 const SITE_NAME = 'N E O N'
 const SITE_LONG_NAME = 'Needlessly Engineered Online Network'
@@ -105,14 +106,18 @@ function fetchEpisodes(feedUrl: string): Promise<Episode[]> {
       const date = new Date(pubDate)
       const image = item.getElementsByTagName('itunes:image')[0]
       const enclosure = item.getElementsByTagName('enclosure')[0]
+      /* Feed media URLs are allowlisted (format.ts): a bad feed entry
+         renders as no art / no player, never a third-party load. */
+      const art = image?.getAttribute('href') ?? null
+      const audio = enclosure?.getAttribute('url') ?? null
       return {
         title: (childText(item, 'title') || 'Untitled episode').trim(),
         ts: Number.isNaN(date.getTime()) ? 0 : date.getTime(),
         dateLabel: formatDate(pubDate),
         durationSecs: parseDuration(childText(item, 'itunes:duration')),
         description: stripHtml(childText(item, 'description') || ''),
-        art: image ? image.getAttribute('href') : null,
-        audio: enclosure ? enclosure.getAttribute('url') : null,
+        art: isNetworkMediaUrl(art) ? art : null,
+        audio: isNetworkMediaUrl(audio) ? audio : null,
       }
     })
     episodes.sort((a, b) => b.ts - a.ts)
@@ -191,6 +196,17 @@ function EpisodeList({ show }: { show: Show }) {
   )
 }
 
+/* Outbound clicks are the conversion funnel: every listen action leaves
+   the site, and nothing measured which destination a visitor chose, from
+   which show. The handler runs before the browser follows the link. */
+function trackOutbound(destination: string, show?: string): void {
+  recordEvent('outbound_click', { destination, ...(show ? { show } : {}) })
+}
+
+function slugify(label: string): string {
+  return label.toLowerCase().split(' ').join('-')
+}
+
 function SubscribeRow({ show }: { show: Show }) {
   const links: { label: string; href: string }[] = []
   if (show.apple) links.push({ label: 'Apple Podcasts', href: show.apple })
@@ -202,7 +218,12 @@ function SubscribeRow({ show }: { show: Show }) {
   return (
     <div className="subscribe-row">
       {links.map((link) => (
-        <a key={link.label} href={link.href} className="button button--ghost button--small">
+        <a
+          key={link.label}
+          href={link.href}
+          className="button button--ghost button--small"
+          onClick={() => trackOutbound(slugify(link.label), show.slug)}
+        >
           {link.label}
         </a>
       ))}
@@ -291,6 +312,7 @@ function SocialLinks() {
             className="social-icon"
             aria-label={`N E O N on ${social.name}`}
             title={`N E O N on ${social.name}`}
+            onClick={() => trackOutbound(slugify(social.name))}
           >
             <SocialGlyph glyph={social.glyph} />
           </a>
@@ -350,7 +372,7 @@ function Navbar({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => v
 
 function Home() {
   return (
-    <main id="top">
+    <main id="main-content" tabIndex={-1}>
       <section className="hero">
         <div className="container">
           <img src={logo} alt="" className="hero-logo" />
@@ -419,7 +441,7 @@ function Home() {
 
 function About() {
   return (
-    <main className="section page">
+    <main id="main-content" tabIndex={-1} className="section page">
       <article className="container article">
         <p className="eyebrow">About the network</p>
         <h1>Who is N E O N?</h1>
@@ -467,7 +489,7 @@ function About() {
 
 function ShowPage({ show }: { show: Show }) {
   return (
-    <main className="section page">
+    <main id="main-content" tabIndex={-1} className="section page">
       <article className="container article">
         <p className="eyebrow">{show.schedule}</p>
         <h1>{show.name}</h1>
@@ -490,6 +512,13 @@ function ShowPage({ show }: { show: Show }) {
               title={`${show.name} on TuneIn`}
               src={`https://tunein.com/embed/player/${show.tuneinId}/`}
               loading="lazy"
+              /* Sandboxed third-party embed: the player needs scripts and
+                 its own origin (session/cookies) to play, but it must not
+                 navigate the top page, open popups, or submit forms —
+                 no allow-top-navigation, allow-popups, or allow-forms.
+                 The CSP admits tunein.com frames only (frame-src). */
+              sandbox="allow-scripts allow-same-origin"
+              allow="autoplay; encrypted-media"
             />
           </div>
         )}
@@ -521,7 +550,7 @@ const FORGOTTEN = [
 
 function ArchivePage() {
   return (
-    <main className="section page">
+    <main id="main-content" tabIndex={-1} className="section page">
       <article className="container article">
         <p className="eyebrow">The archive</p>
         <h1>Forgotten Shows</h1>
@@ -546,6 +575,22 @@ function ArchivePage() {
   )
 }
 
+/* One dashboard table row: the <tr>/<th scope="row"> shell is identical
+   for every row, so it lives here instead of being copied six times per
+   card — each row then reads as a label plus its value. */
+function DashRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <tr>
+      <th scope="row">{label}</th>
+      <td>{children}</td>
+    </tr>
+  )
+}
+
+/* A venue that has not reported yet says so — one shared string, so the
+   wording cannot drift between rows. */
+const NOT_YET_REPORTED = 'Not yet reported'
+
 /* The network dashboard (Jimmy's page — the text "/stats" view is the
    studio-line version of the same board). Numbers come from the dated
    snapshot in src/data/stats.ts: episode counts and latest episodes are
@@ -554,7 +599,7 @@ function ArchivePage() {
    instead of showing an invented figure. */
 function Dashboard() {
   return (
-    <main className="section page">
+    <main id="main-content" tabIndex={-1} className="section page">
       <div className="container">
         <p className="eyebrow">Network dashboard</p>
         <h1>The board</h1>
@@ -579,54 +624,36 @@ function Dashboard() {
               </p>
               <table className="dash-table">
                 <tbody>
-                  <tr>
-                    <th scope="row">Episodes</th>
-                    <td>{stat.episodes != null ? stat.episodes : 'TBA'}</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Apple Podcasts</th>
-                    <td>
-                      {stat.applePlays != null ? (
-                        <>
-                          {stat.applePlays} plays · {stat.appleHours} hrs listened{' '}
-                        </>
-                      ) : (
-                        <>Not yet reported </>
-                      )}
-                      {stat.appleUrl && <a href={stat.appleUrl}>Listen →</a>}
-                    </td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Spotify</th>
-                    <td>
-                      {stat.spotifyUrl ? <a href={stat.spotifyUrl}>Open in Spotify →</a> : 'Not yet reported'}
-                    </td>
-                  </tr>
-                  <tr>
-                    <th scope="row">YouTube</th>
-                    <td>
-                      {stat.youtubeUrl ? <a href={stat.youtubeUrl}>Watch on YouTube →</a> : 'Not yet reported'}
-                    </td>
-                  </tr>
-                  <tr>
-                    <th scope="row">TuneIn</th>
-                    <td>
-                      {stat.tuneinSessions != null ? (
-                        <>
-                          {stat.tuneinSessions} session starts · {stat.tuneinHours} hrs listened
-                        </>
-                      ) : (
-                        'Not yet reported'
-                      )}
-                    </td>
-                  </tr>
+                  <DashRow label="Episodes">{stat.episodes != null ? stat.episodes : 'TBA'}</DashRow>
+                  <DashRow label="Apple Podcasts">
+                    {stat.applePlays != null ? (
+                      <>
+                        {stat.applePlays} plays · {stat.appleHours} hrs listened{' '}
+                      </>
+                    ) : (
+                      <>{NOT_YET_REPORTED} </>
+                    )}
+                    {stat.appleUrl && <a href={stat.appleUrl}>Listen →</a>}
+                  </DashRow>
+                  <DashRow label="Spotify">
+                    {stat.spotifyUrl ? <a href={stat.spotifyUrl}>Open in Spotify →</a> : NOT_YET_REPORTED}
+                  </DashRow>
+                  <DashRow label="YouTube">
+                    {stat.youtubeUrl ? <a href={stat.youtubeUrl}>Watch on YouTube →</a> : NOT_YET_REPORTED}
+                  </DashRow>
+                  <DashRow label="TuneIn">
+                    {stat.tuneinSessions != null ? (
+                      <>
+                        {stat.tuneinSessions} session starts · {stat.tuneinHours} hrs listened
+                      </>
+                    ) : (
+                      NOT_YET_REPORTED
+                    )}
+                  </DashRow>
                   {stat.feedUrl && (
-                    <tr>
-                      <th scope="row">RSS</th>
-                      <td>
-                        <a href={stat.feedUrl}>Feed →</a>
-                      </td>
-                    </tr>
+                    <DashRow label="RSS">
+                      <a href={stat.feedUrl}>Feed →</a>
+                    </DashRow>
                   )}
                 </tbody>
               </table>
@@ -723,6 +750,7 @@ function Footer() {
               className="social-icon"
               aria-label={icon.label}
               title={icon.label}
+              onClick={() => trackOutbound(slugify(icon.name))}
             >
               {icon.img ? (
                 <img src={icon.img} alt="" width="26" height="26" className="social-icon-img" aria-hidden="true" />
@@ -748,6 +776,11 @@ function App() {
 
   return (
     <>
+      {/* Skip link: first tab stop on every page — keyboard users jump
+          straight past the brand, nav, and theme toggle to the content. */}
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
       <Navbar theme={theme} onToggleTheme={toggleTheme} />
       {path === '/' ? (
         <Home />
