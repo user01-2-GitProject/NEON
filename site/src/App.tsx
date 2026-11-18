@@ -2,6 +2,9 @@ import { useEffect, useState, type ReactNode } from 'react'
 import logo from './assets/neon-logo.png'
 import { SHOW_STATS, APPLE_CHANNEL_URL, YOUTUBE_PODCASTS_URL, STATS_UPDATED, APPLE_STATS_THROUGH } from './data/stats'
 import { formatDate, formatDuration, parseDuration } from './lib/format'
+import { playlistIdFromUrl } from './lib/video'
+import { NowPlayingBar, PlaybackProvider, TrackedAudio } from './lib/playback'
+import { VideoPlayer } from './components/VideoPlayer'
 import { recordEvent } from './telemetry'
 
 const SITE_NAME = 'N E O N'
@@ -283,7 +286,7 @@ function EpisodeList({ show }: { show: Show }) {
                   {ep.durationSecs != null && <> · {formatDuration(ep.durationSecs)}</>}
                 </p>
                 {ep.description && <p className="episode-desc">{ep.description}</p>}
-                {ep.audio && <audio controls preload="none" src={ep.audio} className="episode-player" />}
+                {ep.audio && <TrackedAudio src={ep.audio} title={ep.title} show={show.name} className="episode-player" />}
               </div>
             </article>
           ))}
@@ -584,6 +587,34 @@ function About() {
   )
 }
 
+/* Watch (item 65): the show's YouTube playlist, played in-site on a
+   privacy-enhanced embed. Only shows with a verified playlist URL get
+   a player — District Daily Dose and 5:01 Diamond Hands point at the
+   channel podcasts page, which is not a playlist, so they get no embed
+   until their playlist ids are verified (see the PR body). The player
+   reports into the shared playback coordination, so starting it pauses
+   any audio episode and the bottom bar carries it. */
+function WatchSection({ show }: { show: Show }) {
+  const playlistId = playlistIdFromUrl(show.youtube)
+  if (!playlistId) return null
+  return (
+    <section className="watch" aria-label={`Watch ${show.name}`}>
+      <h2>Watch {show.name}</h2>
+      <p>
+        {show.name} is on YouTube as well as in your podcast app — the playlist below plays here, on the
+        network's own page.
+      </p>
+      <VideoPlayer
+        playlistId={playlistId}
+        playlistUrl={show.youtube}
+        title={`${show.name} on YouTube`}
+        showName={show.name}
+        poster={show.art}
+      />
+    </section>
+  )
+}
+
 function ShowPage({ show }: { show: Show }) {
   return (
     <main id="main-content" tabIndex={-1} className="section page">
@@ -602,6 +633,7 @@ function ShowPage({ show }: { show: Show }) {
         <p className="lede">{show.description}</p>
         {show.details.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
         <SubscribeRow show={show} />
+        <WatchSection show={show} />
         {show.tuneinId && (
           <div className="tunein-player">
             <h2>Listen on TuneIn</h2>
@@ -662,7 +694,7 @@ function ArchivePage() {
                   {ep.dateLabel} · {ep.durationLabel} · <a href={ep.showHref}>{ep.show}</a>
                 </p>
                 <p className="episode-desc">{ep.note}</p>
-                <audio controls preload="none" src={ep.audio} className="episode-player" />
+                <TrackedAudio src={ep.audio} title={ep.title} show={ep.show} className="episode-player" />
               </div>
             </article>
           ))}
@@ -872,7 +904,7 @@ function App() {
   const show = SHOWS.find(({ slug }) => path === `/shows/${slug}`)
 
   return (
-    <>
+    <PlaybackProvider>
       {/* Skip link: first tab stop on every page — keyboard users jump
           straight past the brand, nav, and theme toggle to the content. */}
       <a href="#main-content" className="skip-link">
@@ -893,7 +925,8 @@ function App() {
         <Home />
       )}
       <Footer />
-    </>
+      <NowPlayingBar />
+    </PlaybackProvider>
   )
 }
 

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Video sitemap (item 65): the show pages with a verified YouTube
+     playlist, each with its privacy-enhanced embed as the player. Only
+     the three shows whose playlist ids are verified in the site's own
+     code are listed — District Daily Dose and 5:01 Diamond Hands point
+     at the channel podcasts page, which is not a playlist, so they
+     join this sitemap once their playlist ids are verified. No
+     publication dates: a playlist has no single publish date. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
+  <url>
+    <loc>https://www.needlesslyengineeredonlinenetwork.com/shows/unsuspected-killers/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://www.needlesslyengineeredonlinenetwork.com/unsuspected-killers/show-cover-uk.jpg</video:thumbnail_loc>
+      <video:title>Unsuspected Killers on YouTube</video:title>
+      <video:description>NEON's weekly true-crime show. Each episode tells one case from the record: the victim's life first, then the crime and the investigation in order, then the turn nobody saw coming.</video:description>
+      <video:player_loc>https://www.youtube-nocookie.com/embed/videoseries?list=PLDrhTIa2lLuI&amp;enablejsapi=1&amp;rel=0</video:player_loc>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://www.needlesslyengineeredonlinenetwork.com/shows/rarely-make-history/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://www.needlesslyengineeredonlinenetwork.com/rarely-make-history/show-cover.jpg</video:thumbnail_loc>
+      <video:title>Rarely Make History on YouTube</video:title>
+      <video:description>A weekend history show about the women whose choices, work, and resistance changed the world.</video:description>
+      <video:player_loc>https://www.youtube-nocookie.com/embed/videoseries?list=PLWpMsB68g88s&amp;enablejsapi=1&amp;rel=0</video:player_loc>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://www.needlesslyengineeredonlinenetwork.com/shows/the-going-rate/</loc>
+    <video:video>
+      <video:thumbnail_loc>https://www.needlesslyengineeredonlinenetwork.com/the-going-rate/cover.jpg</video:thumbnail_loc>
+      <video:title>The Going Rate on YouTube</video:title>
+      <video:description>Comparing everyday prices coast to coast — what the basket of ordinary life actually costs where you live.</video:description>
+      <video:player_loc>https://www.youtube-nocookie.com/embed/videoseries?list=PLIzAycd0nZoU&amp;enablejsapi=1&amp;rel=0</video:player_loc>
+    </video:video>
+  </url>
+</urlset>

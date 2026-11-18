@@ -1007,3 +1007,189 @@ button {
 .dash-table td {
   color: var(--text);
 }
+
+/* Watch (item 65): the in-site video player. The frame is 16:9 on the
+   ink plate with a gold hairline; the facade is the show's own cover
+   art with a play button, so no YouTube request happens until the
+   visitor presses play. The play circle and caption pill use the
+   fixed canon pair (ink #183341 / gold-soft #d9c79a, 7.92:1; paper
+   #f9f2e2 on ink, ~13:1) — the same fixed-color pattern the dark-mode
+   block uses for the primary button, so both themes pass AA. */
+.watch {
+  margin: 28px 0;
+}
+
+.video-player {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #183341;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+}
+
+.video-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+.video-facade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: block;
+}
+
+.video-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.video-poster--blank {
+  background: #183341;
+}
+
+.video-play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: var(--gold-soft);
+  color: #183341;
+  border: 2px solid var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  line-height: 1;
+  padding-left: 0.2rem;
+}
+
+.video-facade:hover .video-play {
+  background: #f9f2e2;
+}
+
+.video-facade-caption {
+  position: absolute;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  background: #183341;
+  color: #f9f2e2;
+  border: 1px solid var(--gold-border);
+  border-radius: var(--radius);
+  padding: 0.3rem 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.video-source {
+  font-size: 0.9rem;
+  margin-top: 0.5rem;
+}
+
+/* Shared now-playing bar (item 65): one fixed bar for both media
+   kinds — audio episodes and the video player. Fixed canon colors
+   (ink bar, paper text, gold-soft secondary, gold top rule) in both
+   themes, so the pairings never depend on the theme tokens: paper on
+   ink ~13:1, gold-soft on ink 7.92:1. The spacer in the page flow
+   keeps the bar from covering the footer. */
+.now-playing-spacer {
+  height: 64px;
+}
+
+.now-playing-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  background: #183341;
+  color: #f9f2e2;
+  border-top: 2px solid var(--gold);
+  box-shadow: 0 -6px 18px rgba(12, 26, 33, 0.25);
+}
+
+.now-playing-inner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 64px;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+
+.now-playing-toggle {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  background: var(--gold-soft);
+  color: #183341;
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.now-playing-toggle:hover {
+  background: #f9f2e2;
+}
+
+.now-playing-track {
+  flex: 1;
+  min-width: 0;
+}
+
+.now-playing-title {
+  margin: 0;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.now-playing-show {
+  margin: 0;
+  color: var(--gold-soft);
+  font-size: 0.88rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.now-playing-close {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: transparent;
+  color: #f9f2e2;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.now-playing-close:hover {
+  color: var(--gold-soft);
+}
