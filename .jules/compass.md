@@ -30,3 +30,16 @@ every exit on every page fires it.
 **Action:** When adding an exit event, grep every `<a href` in the app
 for external, mailto, and sms targets and wire them all in the same
 pass; re-grep after any page is added or reworked.
+
+## 2026-11-18 - The graceful feed fallback hid the outage
+
+**Learning:** Every episode list reads its show's RSS feed, and when
+the fetch fails the page renders a working Apple Podcasts link instead
+— so a broken feed looked like a working page and the team had no
+signal at all: no event, no reason, and nothing in any log a parse
+failure or a visitor-side network failure would reach. The fallback
+click was tracked, but the failure behind it was not.
+**Action:** A graceful degradation that swallows its own error needs a
+failure event with a machine-readable reason (`network`, `parse`,
+`http_<status>`) shipped with the fallback — otherwise the fallback's
+success hides the breakage it exists for.
