@@ -402,21 +402,49 @@ function SocialGlyph({ glyph }: { glyph: ReactNode }) {
   )
 }
 
+/* One shared anchor for every icon-only link in the social rows: the
+   class, the label/title pairing, and the outbound-click tracking are
+   identical wherever a brand glyph renders, so they live here instead
+   of being copied into each row. The label is what assistive tech
+   announces; the tracking name is the short name that gets slugified
+   for the event (e.g. "YouTube" → "youtube"). */
+function SocialIconLink({
+  href,
+  label,
+  trackingName,
+  children,
+}: {
+  href: string
+  label: string
+  trackingName: string
+  children: ReactNode
+}) {
+  return (
+    <a
+      href={href}
+      className="social-icon"
+      aria-label={label}
+      title={label}
+      onClick={() => trackOutbound(slugify(trackingName))}
+    >
+      {children}
+    </a>
+  )
+}
+
 function SocialLinks() {
   return (
     <div className="social-row" aria-label="N E O N on social media">
       {SOCIALS.map((social) =>
         social.href ? (
-          <a
+          <SocialIconLink
             key={social.name}
             href={social.href}
-            className="social-icon"
-            aria-label={`N E O N on ${social.name}`}
-            title={`N E O N on ${social.name}`}
-            onClick={() => trackOutbound(slugify(social.name))}
+            label={`N E O N on ${social.name}`}
+            trackingName={social.name}
           >
             <SocialGlyph glyph={social.glyph} />
-          </a>
+          </SocialIconLink>
         ) : (
           <span
             key={social.name}
@@ -845,20 +873,13 @@ function Footer() {
         <SocialLinks />
         <div className="social-row" aria-label="Email and listening">
           {FOOTER_ICONS.map((icon) => (
-            <a
-              key={icon.name}
-              href={icon.href}
-              className="social-icon"
-              aria-label={icon.label}
-              title={icon.label}
-              onClick={() => trackOutbound(slugify(icon.name))}
-            >
+            <SocialIconLink key={icon.name} href={icon.href} label={icon.label} trackingName={icon.name}>
               {icon.img ? (
                 <img src={icon.img} alt="" width="26" height="26" className="social-icon-img" aria-hidden="true" />
               ) : (
                 <SocialGlyph glyph={icon.glyph} />
               )}
-            </a>
+            </SocialIconLink>
           ))}
         </div>
         <div className="footer-links">
