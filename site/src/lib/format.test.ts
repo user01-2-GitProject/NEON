@@ -4,7 +4,7 @@
 /// <reference types="node" />
 import { describe, it } from 'node:test'
 import { strict as assert } from 'node:assert'
-import { formatDate, formatDuration, isNetworkMediaUrl, parseDuration } from './format.ts'
+import { formatDate, formatDuration, isNetworkMediaUrl, parseDuration, slugify } from './format.ts'
 
 describe('parseDuration', () => {
   it('parses H:MM:SS feed durations', () => {
@@ -57,6 +57,35 @@ describe('formatDate', () => {
 
   it('passes an unparseable date through unchanged', () => {
     assert.equal(formatDate('not a date'), 'not a date')
+  })
+})
+
+describe('slugify', () => {
+  /* The outbound-click destinations: SubscribeRow and the social icon
+     links slugify the visible label, while the Dashboard and About page
+     hardcode the same strings ('apple-podcasts', 'spotify', 'youtube',
+     'rss-feed', 'email'). If either side drifts, one exit counts under
+     two names and the funnel splits — so the mapping is pinned here. */
+  it('maps every tracked label to its funnel destination', () => {
+    const cases: [string, string][] = [
+      ['Apple Podcasts', 'apple-podcasts'],
+      ['Spotify', 'spotify'],
+      ['YouTube', 'youtube'],
+      ['TuneIn', 'tunein'],
+      ['RSS feed', 'rss-feed'],
+      ['TikTok', 'tiktok'],
+      ['X', 'x'],
+      ['Email', 'email'],
+      ['Pawating', 'pawating'],
+    ]
+    for (const [label, destination] of cases) {
+      assert.equal(slugify(label), destination, label)
+    }
+  })
+
+  it('leaves an already-slugified destination unchanged', () => {
+    assert.equal(slugify('apple-podcasts'), 'apple-podcasts')
+    assert.equal(slugify('rss-feed'), 'rss-feed')
   })
 })
 

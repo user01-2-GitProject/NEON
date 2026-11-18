@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import logo from './assets/neon-logo.png'
 import { SHOW_STATS, APPLE_CHANNEL_URL, YOUTUBE_PODCASTS_URL, STATS_UPDATED, APPLE_STATS_THROUGH } from './data/stats'
-import { formatDate, formatDuration, isNetworkMediaUrl, parseDuration } from './lib/format'
+import { formatDate, formatDuration, isNetworkMediaUrl, parseDuration, slugify } from './lib/format'
 import { recordEvent } from './telemetry'
 
 const SITE_NAME = 'N E O N'
@@ -316,10 +316,6 @@ function EpisodeList({ show }: { show: Show }) {
    the funnel, and the dashboard is the page that lists the most links. */
 function trackOutbound(destination: string, show?: string): void {
   recordEvent('outbound_click', { destination, ...(show ? { show } : {}) })
-}
-
-function slugify(label: string): string {
-  return label.toLowerCase().split(' ').join('-')
 }
 
 function SubscribeRow({ show }: { show: Show }) {

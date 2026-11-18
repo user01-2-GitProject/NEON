@@ -1,6 +1,6 @@
-/* Pure episode-formatting helpers, extracted from App.tsx so they can be
-   tested without a browser. No DOM or React here — only strings, numbers,
-   dates and URLs, which is what keeps these safe to run under node:test. */
+/* Pure helpers, extracted from App.tsx so they can be tested without a
+   browser. No DOM or React here — only strings, numbers, dates and URLs,
+   which is what keeps these safe to run under node:test. */
 
 export function parseDuration(raw: string | null): number | null {
   if (!raw) return null
@@ -53,4 +53,14 @@ export function isNetworkMediaUrl(value: string | null): boolean {
     return false
   }
   return url.protocol === 'https:' && MEDIA_HOSTS.has(url.hostname)
+}
+
+/* Outbound-click destinations (Compass funnel): SubscribeRow and the
+   social icon links derive the destination from the visible label, so
+   the label IS the taxonomy — rename a label and the funnel splits.
+   The Dashboard and About page hardcode the same strings
+   ('apple-podcasts', 'spotify', 'youtube', 'rss-feed', 'email'); keep
+   both spellings in sync or the same exit counts under two names. */
+export function slugify(label: string): string {
+  return label.toLowerCase().split(' ').join('-')
 }
