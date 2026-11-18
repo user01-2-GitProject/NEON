@@ -46,6 +46,7 @@ src/
   index.css      # design tokens + component styles
   data/
     stats.ts     # per-show episode counts + Apple links
+    stats.test.ts # node:test dashboard-stats invariants — run with `npm test`
   lib/
     format.ts      # pure episode-formatting helpers (no DOM/React)
     format.test.ts # node:test behavior tests — run with `npm test`
@@ -99,7 +100,7 @@ adding a show.
 npm install
 npm run dev      # start the development server
 npm run build    # type-check + production build to dist/
-npm test         # node:test episode-formatting helpers (src/lib/format.test.ts)
+npm test         # node:test — runs every src/**/*.test.ts; a new test file runs with no script edit
 npm run lint     # oxlint
 npm run preview  # serve the production build locally
 ```
