@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import logo from './assets/neon-logo.png'
 import { SHOW_STATS, APPLE_CHANNEL_URL, YOUTUBE_PODCASTS_URL, STATS_UPDATED, APPLE_STATS_THROUGH } from './data/stats'
-import { formatDate, formatDuration, parseDuration } from './lib/format'
+import { formatDate, formatDuration, isNetworkMediaUrl, parseDuration } from './lib/format'
 import { recordEvent } from './telemetry'
 
 const SITE_NAME = 'N E O N'
@@ -207,14 +207,18 @@ function fetchEpisodes(feedUrl: string): Promise<Episode[]> {
       const date = new Date(pubDate)
       const image = item.getElementsByTagName('itunes:image')[0]
       const enclosure = item.getElementsByTagName('enclosure')[0]
+      /* Feed media URLs are allowlisted (format.ts): a bad feed entry
+         renders as no art / no player, never a third-party load. */
+      const art = image?.getAttribute('href') ?? null
+      const audio = enclosure?.getAttribute('url') ?? null
       return {
         title: (childText(item, 'title') || 'Untitled episode').trim(),
         ts: Number.isNaN(date.getTime()) ? 0 : date.getTime(),
         dateLabel: formatDate(pubDate),
         durationSecs: parseDuration(childText(item, 'itunes:duration')),
         description: stripHtml(childText(item, 'description') || ''),
-        art: image ? image.getAttribute('href') : null,
-        audio: enclosure ? enclosure.getAttribute('url') : null,
+        art: isNetworkMediaUrl(art) ? art : null,
+        audio: isNetworkMediaUrl(audio) ? audio : null,
       }
     })
     episodes.sort((a, b) => b.ts - a.ts)
