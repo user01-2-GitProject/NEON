@@ -95,13 +95,15 @@
     url('./assets/neon-site-background.png') center / cover no-repeat;
 }
 
-[data-theme='dark'] .plate--sky {
+/* Plates: same .plate--loaded gate as the light rules below — the
+   backdrop stays unpainted until the plate nears the viewport. */
+[data-theme='dark'] .plate--sky.plate--loaded {
   background-image:
     linear-gradient(rgba(24, 51, 65, 0.45), rgba(24, 51, 65, 0.60)),
     url('./assets/observatory-views.jpg');
 }
 
-[data-theme='dark'] .plate--works {
+[data-theme='dark'] .plate--works.plate--loaded {
   background-image:
     linear-gradient(rgba(24, 51, 65, 0.60), rgba(24, 51, 65, 0.45)),
     url('./assets/observatory-views.jpg');
@@ -697,14 +699,17 @@ button {
   border-bottom: 1px solid var(--gold-border);
 }
 
-.plate--sky {
+/* The backdrop only paints once .plate--loaded lands (Bolt: the 225 KB
+   observatory image is below the fold — see Plate in App.tsx). Until
+   then the strip is an empty bordered band, never a broken image. */
+.plate--sky.plate--loaded {
   background-image:
     linear-gradient(rgba(249, 242, 226, 0.10), rgba(249, 242, 226, 0.22)),
     url('./assets/observatory-views.jpg');
   background-position: center 12%;
 }
 
-.plate--works {
+.plate--works.plate--loaded {
   height: 200px;
   background-image:
     linear-gradient(rgba(249, 242, 226, 0.22), rgba(249, 242, 226, 0.10)),
