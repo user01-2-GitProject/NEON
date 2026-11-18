@@ -480,7 +480,11 @@ function ThemeToggle({ theme, onToggle }: { theme: Theme; onToggle: () => void }
   )
 }
 
-function Navbar({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => void }) {
+/* The nav marks the page you are on (aria-current="page") so screen
+   reader users can tell where they are without guessing from the URL.
+   No visual change — there is no designed current-page style, and the
+   footer-brand ruling keeps gold as a hover/focus cue only. */
+function Navbar({ theme, onToggleTheme, page }: { theme: Theme; onToggleTheme: () => void; page: string }) {
   return (
     <header className="navbar">
       <div className="container navbar-inner">
@@ -489,9 +493,9 @@ function Navbar({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => v
           <span>{SITE_NAME}</span>
         </a>
         <nav className="nav-menu" aria-label="Main navigation">
-          <a href="/#shows" className="nav-link">Shows</a>
-          <a href="/about/" className="nav-link">About</a>
-          <a href="/archive/" className="nav-link">Forgotten Shows</a>
+          <a href="/#shows" className="nav-link" aria-current={page === '/' ? 'page' : undefined}>Shows</a>
+          <a href="/about/" className="nav-link" aria-current={page === '/about' ? 'page' : undefined}>About</a>
+          <a href="/archive/" className="nav-link" aria-current={page === '/archive' ? 'page' : undefined}>Forgotten Shows</a>
           <ThemeToggle theme={theme} onToggle={onToggleTheme} />
         </nav>
       </div>
@@ -935,7 +939,7 @@ function App() {
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>
-      <Navbar theme={theme} onToggleTheme={toggleTheme} />
+      <Navbar theme={theme} onToggleTheme={toggleTheme} page={path} />
       {path === '/' ? (
         <Home />
       ) : path === '/about' ? (
