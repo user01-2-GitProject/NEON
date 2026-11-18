@@ -9,16 +9,19 @@
   --bg: #f9f2e2;
   --surface: #ffffff;
   --text: #33475e;
-  --text-dim: #6b7a8e;
+  --text-dim: #5a6b7c;  /* item 79 / C-1: 4.92:1 on paper, 5.48:1 on white (was #6b7a8e: 3.92:1 / 4.38:1) */
   --text-dark: #183341;
 
   --slate: #3d5a7e;      /* primary dish line work */
   --slate-deep: #2a3d57; /* darker navy-slate accents */
-  --slate-soft: #6e84a3; /* muted slate */
 
-  --teal: #425d63;       /* teal-gray */
   --gold: #a8895e;       /* golden-tan sunburst */
   --gold-soft: #d9c79a;
+  /* Text-safe gold (item 79 / C-1, 2026-11-17): plain gold on paper is
+     2.94:1 and fails AA at every size, so hover *text* uses this
+     darkened gold — 5.54:1 on paper, 6.18:1 on white. Plain gold stays
+     for everything that is not text (borders, rules, focus ring). */
+  --gold-text: #7a5c2e;
   --gold-bg: rgba(168, 137, 94, 0.10);
   --gold-border: rgba(168, 137, 94, 0.35);
 
@@ -33,7 +36,6 @@
      text, both in the blue ink palette -- an old newspaper's two voices. */
   --sans: 'Newsreader', 'Georgia', 'Times New Roman', Times, serif;
   --serif: 'Playfair Display', 'Georgia', 'Times New Roman', Times, serif;
-  --mono: ui-monospace, Consolas, 'Liberation Mono', monospace;
 
   --radius: 6px;
   --radius-xl: 14px;
@@ -65,7 +67,6 @@
 
   --slate: #d9c79a;      /* gold-soft — links and accents on ink */
   --slate-deep: #d9c79a; /* gold-soft */
-  --slate-soft: #b9beb6; /* dim, kept in step with --text-dim */
 
   --gold-bg: rgba(168, 137, 94, 0.22);
   --gold-border: rgba(168, 137, 94, 0.55);
@@ -185,6 +186,34 @@ body {
   margin: 0;
 }
 
+/* Skip link: off-screen until focused, then a solid button top-left.
+   Text is the ink/paper pair (11.85:1 both modes); the ring is --slate
+   (6.36:1 light, 7.92:1 dark) with page background on both sides via
+   the offset gap. tabIndex={-1} on each <main> moves focus with the
+   jump; no outline on the target, so the page is never boxed. */
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -100%;
+  z-index: 100;
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius);
+  background: var(--text-dark);
+  color: var(--bg);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.skip-link:focus-visible {
+  top: 1rem;
+  outline: 3px solid var(--slate);
+  outline-offset: 2px;
+}
+
+#main-content:focus {
+  outline: none;
+}
+
 a {
   color: var(--slate);
   text-decoration: none;
@@ -192,7 +221,23 @@ a {
 }
 
 a:hover {
-  color: var(--gold);
+  color: var(--gold-text);
+}
+
+/* Running-text links are always underlined (item 79 / C-1, WCAG 1.4.1):
+   slate links differ from body text by only 1.34:1, so color alone
+   cannot distinguish them. Paragraph and list links inside articles,
+   plus the channel-line and dashboard-note paragraph links, get the
+   underline; nav, footer, and button links stay unadorned, identified
+   by position as they are now. The footer brand is untouched — its
+   "hover/focus gold is the only cue" ruling (Jimmy, 2026-11-12) stands
+   until he confirms the underline scope. */
+.article p a,
+.article li a,
+.channel-line a,
+.dash-note a,
+.episode-desc a {
+  text-decoration: underline;
 }
 
 h1,
@@ -240,16 +285,17 @@ button {
   font-family: inherit;
 }
 
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
+/* Visible keyboard focus, everywhere (Palette): one consistent ring on
+   every focusable element. Until now the footer brand link was the only
+   control with a designed focus style — everything else fell back to
+   the browser default. The ring uses --slate, not the --border-focus
+   gold token: slate is 6.36:1 on paper in light mode and gold-soft
+   7.92:1 on ink in dark mode (WCAG 2.4.11 needs 3:1), while gold on
+   paper is 2.94:1. Mouse users see nothing change — :focus-visible
+   only fires for keyboard focus. */
+:focus-visible {
+  outline: 2px solid var(--slate);
+  outline-offset: 2px;
 }
 
 /* Layout */
@@ -355,7 +401,7 @@ button {
 }
 
 .nav-link:hover {
-  color: var(--gold);
+  color: var(--gold-text);
 }
 
 /* Theme toggle (item 26): sits in the navbar on every page. */
@@ -375,7 +421,7 @@ button {
 }
 
 .theme-toggle:hover {
-  color: var(--gold);
+  color: var(--gold-text);
   border-color: var(--gold-border);
   background: var(--gold-bg);
 }
@@ -492,7 +538,7 @@ button {
 }
 
 .button--text:hover {
-  color: var(--gold);
+  color: var(--gold-text);
   background: transparent;
   box-shadow: none;
 }
@@ -564,34 +610,6 @@ button {
   line-height: 1.5;
 }
 
-.card--episode .episode-meta {
-  display: flex;
-  gap: 0.75rem;
-  align-items: baseline;
-  margin-bottom: 0.75rem;
-  flex-wrap: wrap;
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.15rem 0.6rem;
-  border-radius: 999px;
-  background: var(--gold-bg);
-  color: var(--slate-deep);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.duration {
-  margin-left: auto;
-  color: var(--text-dim);
-  font-size: 0.85rem;
-}
-
 .footer {
   margin-top: auto;
   padding: 3rem 0 2rem;
@@ -623,7 +641,7 @@ button {
 }
 
 .footer-brand--link:hover {
-  color: var(--gold);
+  color: var(--gold-text);
   transform: translateY(-1px);
 }
 
@@ -870,7 +888,7 @@ button {
 }
 
 .footer-links a:hover {
-  color: var(--gold);
+  color: var(--gold-text);
 }
 
 /* Social brand glyphs (2026-11-10, darts batch): logo icons instead of
