@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f9f2e2" />
+    <script>
+      /* NEON theme (item 26): light is the default. A stored choice wins;
+         otherwise the visitor's OS preference. Runs before first paint so
+         dark visitors never see a light flash. */
+      (function () {
+        var stored = null;
+        try { stored = localStorage.getItem('neon-theme'); } catch (e) {}
+        var theme = stored === 'dark' || stored === 'light'
+          ? stored
+          : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        if (theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#183341' : '#f9f2e2');
+      })();
+    </script>
+    <title>4 Season Parenting | Field Trips Planned Twice | N E O N</title>
+    <meta name="description" content="4 Season Parenting is NEON's field-trip show for families with kids six to eight. Every trip is planned twice: the dad's version and the mom's version with Ellen." />
+    <link rel="canonical" href="https://www.needlesslyengineeredonlinenetwork.com/shows/four-season-parenting/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="4 Season Parenting" />
+    <meta property="og:description" content="Every trip planned twice — the dad's version and the mom's version with Ellen." />
+    <meta property="og:url" content="https://www.needlesslyengineeredonlinenetwork.com/shows/four-season-parenting/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:image" content="https://www.needlesslyengineeredonlinenetwork.com/four-season-parenting/cover.jpg" />
+    <meta name="twitter:image" content="https://www.needlesslyengineeredonlinenetwork.com/four-season-parenting/cover.jpg" />
+      <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <!-- Bolt: the 1.7 MB logo is discovered late — the page is an empty
+         #root until the JS bundle runs. Preload it here so it downloads
+         with the bundle. Vite rewrites this to the hashed asset. -->
+    <link rel="preload" as="image" href="/src/assets/neon-logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&family=Playfair+Display:ital,wght@0,700..900;1,700..900&display=swap" rel="stylesheet" />
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "PodcastSeries",
+      "name": "4 Season Parenting",
+      "url": "https://www.needlesslyengineeredonlinenetwork.com/shows/four-season-parenting/",
+      "webFeed": "https://neon.pawating.com/four-season-parenting/feed.xml",
+      "description": "4 Season Parenting is NEON's field-trip show for families with kids six to eight. Every trip is planned twice: the dad's version — frank and fast, safety first, every cost, bathroom and backup plan nailed down — and the mom's version with Ellen, the same plan with every worry named and answered before you leave the house. Start, finish, cost, rain plan and emergency backup, all in one listen, every time. A NEON show, on the Needlessly Engineered Online Network.",
+      "inLanguage": "en",
+      "author": { "@type": "Organization", "name": "Needlessly Engineered Online Network", "url": "https://www.needlesslyengineeredonlinenetwork.com/" }
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "PodcastEpisode",
+      "name": "Please Touch Museum — The Mom's Show",
+      "url": "https://www.needlesslyengineeredonlinenetwork.com/shows/four-season-parenting/",
+      "description": "Ellen's version of the Please Touch Museum trip: a children's museum day that actually feels easy. Every worry — the cold walk in, the crowds, the climbing, the bathrooms — named and answered with the fix already in the plan. Tickets in advance, PAW Patrol first, carousel finish, home hours before dark. Trip day: Saturday, November 21. Companion to the dad's version of the same trip.",
+      "datePublished": "2026-11-17",
+      "duration": "PT11M51S",
+      "episodeNumber": 4,
+      "inLanguage": "en",
+      "isFamilyFriendly": true,
+      "partOfSeries": {
+        "@type": "PodcastSeries",
+        "name": "4 Season Parenting",
+        "url": "https://www.needlesslyengineeredonlinenetwork.com/shows/four-season-parenting/"
+      },
+      "associatedMedia": {
+        "@type": "AudioObject",
+        "contentUrl": "https://www.needlesslyengineeredonlinenetwork.com/four-season-parenting/episodes/ep4-please-touch-museum-mom-v3.mp3",
+        "encodingFormat": "audio/mpeg"
+      },
+      "author": {
+        "@type": "Organization",
+        "name": "Needlessly Engineered Online Network",
+        "url": "https://www.needlesslyengineeredonlinenetwork.com/"
+      }
+    }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
