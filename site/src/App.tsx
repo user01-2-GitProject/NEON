@@ -193,8 +193,22 @@ function childText(item: Element, tag: string): string | null {
   return el ? el.textContent : null
 }
 
-function fetchEpisodes(feedUrl: string): Promise<Episode[]> {
-  const cached = feedCache.get(feedUrl)
+/* Bolt: stripHtml is a full DOMParser document parse per episode, but
+   only the newest 10 ever render (EpisodeList) and the home page's
+   "Latest:" line renders no description at all. So the parse is
+   deferred until after the sort + slice, and skipped entirely when the
+   caller does not need descriptions: the cheap fields (title, date,
+   duration, media) are read first, the list is sorted newest-first,
+   and only the survivors pay for a parse. The cache key carries the
+   limit/descriptions options, or a 1-item, no-description fetch would
+   poison a 10-item one. */
+type FetchOptions = { limit?: number; descriptions?: boolean }
+
+function fetchEpisodes(feedUrl: string, options: FetchOptions = {}): Promise<Episode[]> {
+  const limit = options.limit ?? 10
+  const descriptions = options.descriptions ?? true
+  const key = `${feedUrl}|limit=${limit}|descriptions=${descriptions}`
+  const cached = feedCache.get(key)
   if (cached) return cached
   const pending = (async () => {
     const res = await fetch(feedUrl)
@@ -216,19 +230,23 @@ function fetchEpisodes(feedUrl: string): Promise<Episode[]> {
         ts: Number.isNaN(date.getTime()) ? 0 : date.getTime(),
         dateLabel: formatDate(pubDate),
         durationSecs: parseDuration(childText(item, 'itunes:duration')),
-        description: stripHtml(childText(item, 'description') || ''),
+        /* Raw here — stripped only for the survivors below. */
+        description: childText(item, 'description') || '',
         art: isNetworkMediaUrl(art) ? art : null,
         audio: isNetworkMediaUrl(audio) ? audio : null,
       }
     })
     episodes.sort((a, b) => b.ts - a.ts)
-    return episodes
+    return episodes.slice(0, limit).map((ep) => ({
+      ...ep,
+      description: descriptions ? stripHtml(ep.description) : '',
+    }))
   })()
-  feedCache.set(feedUrl, pending)
+  feedCache.set(key, pending)
   return pending
 }
 
-function useEpisodes(feed: string | null) {
+function useEpisodes(feed: string | null, limit = 10, descriptions = true) {
   const [state, setState] = useState<{ eps: Episode[] | null; failed: boolean }>({
     eps: null,
     failed: false,
@@ -236,7 +254,7 @@ function useEpisodes(feed: string | null) {
   useEffect(() => {
     if (!feed) return
     let alive = true
-    fetchEpisodes(feed).then(
+    fetchEpisodes(feed, { limit, descriptions }).then(
       (eps) => {
         if (alive) setState({ eps, failed: false })
       },
@@ -247,12 +265,14 @@ function useEpisodes(feed: string | null) {
     return () => {
       alive = false
     }
-  }, [feed])
+  }, [feed, limit, descriptions])
   return state
 }
 
 function LatestLine({ feed }: { feed: string }) {
-  const { eps } = useEpisodes(feed)
+  /* Only the newest title + date render here, so no description is
+     ever parsed: limit 1, descriptions off. */
+  const { eps } = useEpisodes(feed, 1, false)
   if (!eps || eps.length === 0) return null
   const latest = eps[0]
   return (
@@ -263,7 +283,9 @@ function LatestLine({ feed }: { feed: string }) {
 }
 
 function EpisodeList({ show }: { show: Show }) {
-  const { eps, failed } = useEpisodes(show.feed)
+  /* fetchEpisodes already caps at the 10 newest with descriptions
+     stripped, so the render maps the list as returned. */
+  const { eps, failed } = useEpisodes(show.feed, 10, true)
   if (!show.feed) return null
   return (
     <>
@@ -279,7 +301,7 @@ function EpisodeList({ show }: { show: Show }) {
         <p>Loading episodes…</p>
       ) : (
         <div className="episodes">
-          {eps.slice(0, 10).map((ep) => (
+          {eps.map((ep) => (
             <article key={`${ep.ts}-${ep.title}`} className="episode">
               {ep.art && <img src={ep.art} alt="" className="episode-art" loading="lazy" />}
               <div className="episode-body">
