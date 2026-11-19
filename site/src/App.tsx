@@ -289,15 +289,21 @@ function EpisodeList({ show }: { show: Show }) {
   return (
     <>
       <h2>Latest episodes</h2>
+      {/* The loading and failure text is a live status (role="status"):
+          the episode list arrives from the feed after the page renders,
+          and without a live region a screen reader never announces the
+          failure — the loading text just disappears when the list
+          arrives. The list itself stays out of the live region so ten
+          episodes don't all get read aloud on arrival. */}
       {failed ? (
-        <p>
+        <p role="status">
           The episode list could not be loaded from the feed just now. You can still listen on{' '}
           <a href={show.apple} onClick={() => trackOutbound('apple-podcasts', show.slug)}>
             Apple Podcasts →
           </a>
         </p>
       ) : !eps ? (
-        <p>Loading episodes…</p>
+        <p role="status">Loading episodes…</p>
       ) : (
         <div className="episodes">
           {eps.slice(0, 10).map((ep) => (
