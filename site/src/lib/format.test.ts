@@ -4,7 +4,7 @@
 /// <reference types="node" />
 import { describe, it } from 'node:test'
 import { strict as assert } from 'node:assert'
-import { formatDate, formatDuration, isNetworkMediaUrl, parseDuration, slugify } from './format.ts'
+import { formatDate, formatDuration, isNetworkMediaUrl, OUTBOUND_DESTINATION, parseDuration, slugify } from './format.ts'
 
 describe('parseDuration', () => {
   it('parses H:MM:SS feed durations', () => {
@@ -86,6 +86,23 @@ describe('slugify', () => {
   it('leaves an already-slugified destination unchanged', () => {
     assert.equal(slugify('apple-podcasts'), 'apple-podcasts')
     assert.equal(slugify('rss-feed'), 'rss-feed')
+  })
+})
+
+describe('OUTBOUND_DESTINATION', () => {
+  /* The hardcoded destinations in App.tsx use these constants, so a typo
+     fails the build — but each value must still match its slugified label. */
+  it('matches the slugified label for every label-derived destination', () => {
+    const cases: [string, string][] = [
+      ['Apple Podcasts', OUTBOUND_DESTINATION.applePodcasts],
+      ['Spotify', OUTBOUND_DESTINATION.spotify],
+      ['YouTube', OUTBOUND_DESTINATION.youtube],
+      ['RSS feed', OUTBOUND_DESTINATION.rssFeed],
+      ['Email', OUTBOUND_DESTINATION.email],
+    ]
+    for (const [label, destination] of cases) {
+      assert.equal(slugify(label), destination, label)
+    }
   })
 })
 

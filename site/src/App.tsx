@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import logo from './assets/neon-logo.png'
 import { SHOW_STATS, APPLE_CHANNEL_URL, YOUTUBE_PODCASTS_URL, STATS_UPDATED, APPLE_STATS_THROUGH } from './data/stats'
-import { formatDate, formatDuration, isNetworkMediaUrl, parseDuration, slugify } from './lib/format'
+import { formatDate, formatDuration, isNetworkMediaUrl, OUTBOUND_DESTINATION, parseDuration, slugify } from './lib/format'
 import { recordEvent } from './telemetry'
 
 const SITE_NAME = 'N E O N'
@@ -292,7 +292,7 @@ function EpisodeList({ show }: { show: Show }) {
       {failed ? (
         <p>
           The episode list could not be loaded from the feed just now. You can still listen on{' '}
-          <a href={show.apple} onClick={() => trackOutbound('apple-podcasts', show.slug)}>
+          <a href={show.apple} onClick={() => trackOutbound(OUTBOUND_DESTINATION.applePodcasts, show.slug)}>
             Apple Podcasts →
           </a>
         </p>
@@ -594,7 +594,7 @@ function Home() {
             <p>Fresh shows from the robots at {SITE_NAME}.</p>
             <p className="channel-line">
               Every show lives together on our{' '}
-              <a href={APPLE_CHANNEL_URL} onClick={() => trackOutbound('apple-channel')}>
+              <a href={APPLE_CHANNEL_URL} onClick={() => trackOutbound(OUTBOUND_DESTINATION.appleChannel)}>
                 N.E.O.Network channel on Apple Podcasts
               </a>{' '}
               — hear one, find the rest.
@@ -668,7 +668,7 @@ function About() {
         <h2>Why “needlessly engineered”?</h2>
         <p>Because a broadcast can be punctual, researched, and useful while still showing its machinery. N E O N builds each show with more care than strictly necessary—and considers that a feature.</p>
         <h2>The network, by text</h2>
-        <p>N E O N also keeps a dashboard that answers by text message. Text a command to the studio line, <a href="sms:+16282649335" onClick={() => trackOutbound('sms')}>+1 (628) 264-9335</a>, and the machinery fetches the numbers and texts them back—no app, no login, no dashboard to open.</p>
+        <p>N E O N also keeps a dashboard that answers by text message. Text a command to the studio line, <a href="sms:+16282649335" onClick={() => trackOutbound(OUTBOUND_DESTINATION.sms)}>+1 (628) 264-9335</a>, and the machinery fetches the numbers and texts them back—no app, no login, no dashboard to open.</p>
         <ul>
           <li><strong>/stats</strong> — the whole board: episode counts, the latest episodes, and the listening numbers for every show.</li>
           <li><strong>/stats ddd</strong> — District Daily Dose only, with its listening links.</li>
@@ -679,17 +679,17 @@ function About() {
         </ul>
         <p>Episode numbers are fetched live when a command arrives. Platform statistics carry the date they were pulled, and the dashboard says so rather than guess. It currently answers the network’s registered studio lines.</p>
         <h2>Contact us</h2>
-        <p>Business inquiries, press, and listener mail: the network’s official address is <a href="mailto:jimmy@needlesslyengineeredonlinenetwork.com" onClick={() => trackOutbound('email')}>jimmy@needlesslyengineeredonlinenetwork.com</a>.</p>
+        <p>Business inquiries, press, and listener mail: the network’s official address is <a href="mailto:jimmy@needlesslyengineeredonlinenetwork.com" onClick={() => trackOutbound(OUTBOUND_DESTINATION.email)}>jimmy@needlesslyengineeredonlinenetwork.com</a>.</p>
         <div className="subscribe-row">
           <a
             href="mailto:jimmy@needlesslyengineeredonlinenetwork.com"
             className="button button--primary button--small"
-            onClick={() => trackOutbound('email')}
+            onClick={() => trackOutbound(OUTBOUND_DESTINATION.email)}
           >
             Email the network
           </a>
         </div>
-        <p>The launched shows are grouped together on our <a href={APPLE_CHANNEL_URL} onClick={() => trackOutbound('apple-channel')}>N.E.O.Network channel on Apple Podcasts</a>, and each is also on Spotify and YouTube — the listening links live on each show’s page, and new episodes appear there as they publish. The Going Rate joins them at its launch.</p>
+        <p>The launched shows are grouped together on our <a href={APPLE_CHANNEL_URL} onClick={() => trackOutbound(OUTBOUND_DESTINATION.appleChannel)}>N.E.O.Network channel on Apple Podcasts</a>, and each is also on Spotify and YouTube — the listening links live on each show’s page, and new episodes appear there as they publish. The Going Rate joins them at its launch.</p>
       </article>
     </main>
   )
@@ -848,14 +848,14 @@ function Dashboard() {
                       <>{NOT_YET_REPORTED} </>
                     )}
                     {stat.appleUrl && (
-                      <a href={stat.appleUrl} onClick={() => trackOutbound('apple-podcasts', stat.slug)}>
+                      <a href={stat.appleUrl} onClick={() => trackOutbound(OUTBOUND_DESTINATION.applePodcasts, stat.slug)}>
                         Listen →
                       </a>
                     )}
                   </DashRow>
                   <DashRow label="Spotify">
                     {stat.spotifyUrl ? (
-                      <a href={stat.spotifyUrl} onClick={() => trackOutbound('spotify', stat.slug)}>
+                      <a href={stat.spotifyUrl} onClick={() => trackOutbound(OUTBOUND_DESTINATION.spotify, stat.slug)}>
                         Open in Spotify →
                       </a>
                     ) : (
@@ -864,7 +864,7 @@ function Dashboard() {
                   </DashRow>
                   <DashRow label="YouTube">
                     {stat.youtubeUrl ? (
-                      <a href={stat.youtubeUrl} onClick={() => trackOutbound('youtube', stat.slug)}>
+                      <a href={stat.youtubeUrl} onClick={() => trackOutbound(OUTBOUND_DESTINATION.youtube, stat.slug)}>
                         Watch on YouTube →
                       </a>
                     ) : (
@@ -882,7 +882,7 @@ function Dashboard() {
                   </DashRow>
                   {stat.feedUrl && (
                     <DashRow label="RSS">
-                      <a href={stat.feedUrl} onClick={() => trackOutbound('rss-feed', stat.slug)}>
+                      <a href={stat.feedUrl} onClick={() => trackOutbound(OUTBOUND_DESTINATION.rssFeed, stat.slug)}>
                         Feed →
                       </a>
                     </DashRow>
@@ -894,7 +894,7 @@ function Dashboard() {
         </div>
         <p className="dash-note">
           The launched shows are grouped together on the{' '}
-          <a href={APPLE_CHANNEL_URL} onClick={() => trackOutbound('apple-channel')}>
+          <a href={APPLE_CHANNEL_URL} onClick={() => trackOutbound(OUTBOUND_DESTINATION.appleChannel)}>
             N.E.O.Network channel on Apple Podcasts
           </a>{' '}
           — if you like one show, the others are one tap away.
