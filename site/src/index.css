@@ -184,10 +184,6 @@ body,
   min-height: 100vh;
 }
 
-body {
-  margin: 0;
-}
-
 /* Skip link: off-screen until focused, then a solid button top-left.
    Text is the ink/paper pair (11.85:1 both modes); the ring is --slate
    (6.36:1 light, 7.92:1 dark) with page background on both sides via
@@ -813,9 +809,6 @@ button {
     width: 64px;
     height: 64px;
   }
-  .episode-player {
-    width: 100%;
-  }
 }
 
 /* Show art + company art (2026-11-10): every show page carries its own
@@ -906,11 +899,6 @@ button {
   justify-content: center;
   align-items: center;
   margin: 0.4rem 0;
-}
-
-.article .social-row {
-  justify-content: flex-start;
-  margin: 0.9rem 0 1.1rem;
 }
 
 .social-icon {
