@@ -44,6 +44,7 @@ src/
   App.tsx        # page data, routes, and components
   main.tsx       # React entry point
   index.css      # design tokens + component styles
+  telemetry.ts   # on-device telemetry (Compass) — see Debugging below
   data/
     stats.ts     # per-show episode counts + Apple links
     stats.test.ts # node:test dashboard-stats invariants — run with `npm test`
@@ -104,6 +105,17 @@ npm test         # node:test — runs every src/**/*.test.ts; a new test file ru
 npm run lint     # oxlint
 npm run preview  # serve the production build locally
 ```
+
+## Debugging
+
+The site's only telemetry is on-device (Compass, `src/telemetry.ts`):
+every event is a `[neon] {...}` line in the browser console, and the
+last 50 sit in `sessionStorage` under `neon:telemetry` — paste
+`JSON.parse(sessionStorage.getItem('neon:telemetry'))` into a bug
+report. Nothing leaves the browser; only the page path is recorded,
+never the query string. The events themselves are the `recordEvent(...)`
+calls in `src/App.tsx` (a failed feed load is one — the page renders a
+fallback link, so without the event a broken feed is silent).
 
 ## Deploy
 
