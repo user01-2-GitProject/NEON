@@ -830,7 +830,7 @@ button {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   margin-bottom: 1.1rem;
-  background: #f9f0df;
+  background: var(--bg);
 }
 
 .card-art--logo {
@@ -853,7 +853,7 @@ button {
   border: 1px solid var(--text-dark);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  background: #f9f0df;
+  background: var(--bg);
 }
 
 .show-art-frame figcaption,

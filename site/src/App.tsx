@@ -133,8 +133,6 @@ const SHOWS = [
       'Inspired by the idea that well-behaved women seldom make history, each weekend noon edition centers a woman, a moment, and the wider world that made her actions matter. Cleo tells each story; Sabrina asks the questions the audience is asking.',
     ],
     art: 'https://www.needlesslyengineeredonlinenetwork.com/rarely-make-history/show-cover.jpg',
-    // Feed went live 2026-11-10 (Episode 1, Cleopatra VII) — EpisodeList
-    // reads it automatically now that feed is set.
     feed: 'https://www.needlesslyengineeredonlinenetwork.com/rarely-make-history/feed.xml',
     page: 'https://www.needlesslyengineeredonlinenetwork.com/shows/rarely-make-history/',
     apple: 'https://podcasts.apple.com/us/podcast/rarely-make-history/id6833573897',
