@@ -20,3 +20,12 @@ export function recordEvent(event: string, fields: TelemetryFields = {}): void {
   }
   console.info(`[neon] ${JSON.stringify(entry)}`)
 }
+
+/* Page-load timing: feed timing is measured, page timing is not — the
+   team has no number for how slow the site feels to a real visitor.
+   Called on the window load event, when performance.now() covers the
+   whole load from navigation start; one event per page load, page path
+   already on the entry. */
+export function recordPageLoad(): void {
+  recordEvent('page_load', { durationMs: Math.round(performance.now()) })
+}
