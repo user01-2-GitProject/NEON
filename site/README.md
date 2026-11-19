@@ -47,6 +47,7 @@ src/
   data/
     stats.ts     # per-show episode counts + Apple links
     stats.test.ts # node:test dashboard-stats invariants — run with `npm test`
+    show-pages.test.ts # node:test show-page wiring (page metadata, Vite entry, Vercel rewrite, sitemap) — run with `npm test`
   lib/
     format.ts      # pure episode-formatting helpers (no DOM/React)
     format.test.ts # node:test behavior tests — run with `npm test`
@@ -67,7 +68,10 @@ public branding as `N E O N`, spelled one letter at a time.
 ## Adding a show
 
 A new show touches six places — miss one and something silently
-breaks. 4 Season Parenting is the live example: it has a dashboard
+breaks. `npm test` pins steps 2, 3, 4 and 6 (`src/data/show-pages.test.ts`):
+a copied page that still names the old show, or a page with no Vite
+entry, Vercel rewrite, or sitemap entry, fails the suite instead of
+breaking silently. 4 Season Parenting is the live example: it has a dashboard
 row but no show page yet, and its feed URL 404s without the
 `vercel.json` rewrite (open PR #59 is adding the missing pieces).
 
