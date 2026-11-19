@@ -75,7 +75,7 @@ const SHOWS = [
       'District Daily Dose gives Washington sports fans a verified morning briefing across the city’s football, basketball, hockey, and baseball teams. Sonny and Coach cover the day’s slate, the numbers behind each story, and the arguments fans will be having next.',
       'New editions arrive daily at 8:00 AM ET. The show stays focused on D.C. sports, avoids private-life speculation, and treats betting lines as information rather than advice.',
     ],
-    art: 'https://www.needlesslyengineeredonlinenetwork.com/district-daily-dose/cover.jpg',
+    art: 'https://www.needlesslyengineeredonlinenetwork.com/district-daily-dose/show-cover-great-falls.jpg',
     feed: 'https://www.needlesslyengineeredonlinenetwork.com/district-daily-dose/feed.xml',
     page: 'https://www.needlesslyengineeredonlinenetwork.com/shows/district-daily-dose/',
     apple: 'https://podcasts.apple.com/us/podcast/id6827358088',
