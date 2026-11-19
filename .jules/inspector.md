@@ -20,3 +20,20 @@ they cover, run them with `npm test` (`node --test <file>`), and put the
 `/// <reference types="node" />` line at the top of every test file.
 Extract helpers into `src/lib/` before testing them; never add a test
 framework without asking first.
+
+## 2026-11-18 - Duplicated show facts: SHOWS vs SHOW_STATS, and the 4SP asymmetry
+
+**Learning:** The show table and the dashboard snapshot duplicate the
+same facts by hand (slug, name, feed, Apple, Spotify, YouTube), and the
+new cross-consistency test caught two live drifts on its first run:
+Rarely Make History's dashboard YouTube link pointed at the generic
+channel page while the show page linked its real playlist, and The
+Going Rate's Apple URL differed in form between the tables. The trap
+for the next test: 4 Season Parenting is dashboard-only (item 64) — it
+has stats but no show page — so the tables must never be asserted
+equal; pin the subset (every show page has stats) plus field agreement
+on the overlap.
+
+**Action:** When a new show lands, update both tables and let
+shows.test.ts catch the drift. Never assert slug-set equality between
+SHOWS and SHOW_STATS.

@@ -93,7 +93,7 @@ export const SHOW_STATS: ShowStats[] = [
     appleHours: null,
     appleUrl: 'https://podcasts.apple.com/us/podcast/rarely-make-history/id6833573897',
     spotifyUrl: 'https://open.spotify.com/show/0fxjAdUBADH1LRcFdNBZEh',
-    youtubeUrl: YOUTUBE_PODCASTS_URL,
+    youtubeUrl: 'https://www.youtube.com/playlist?list=PLWpMsB68g88s',
     tuneinSessions: null,
     tuneinHours: null,
     feedUrl: 'https://www.needlesslyengineeredonlinenetwork.com/rarely-make-history/feed.xml',
