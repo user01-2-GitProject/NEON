@@ -339,6 +339,11 @@ function trackOutbound(destination: string, show?: string): void {
   recordEvent('outbound_click', { destination, ...(show ? { show } : {}) })
 }
 
+/* The subscribe links repeat on every show card ("Apple Podcasts" five
+   times on the home page), so each one names its show: a screen
+   reader's link list can tell the rows apart, and the visible text
+   stays short. The label keeps the visible words first (Label in
+   Name), so voice-control users can still say the words they see. */
 function SubscribeRow({ show }: { show: Show }) {
   const links: { label: string; href: string }[] = []
   if (show.apple) links.push({ label: 'Apple Podcasts', href: show.apple })
@@ -354,6 +359,7 @@ function SubscribeRow({ show }: { show: Show }) {
           key={link.label}
           href={link.href}
           className="button button--ghost button--small"
+          aria-label={`${link.label} — ${show.name}`}
           onClick={() => trackOutbound(slugify(link.label), show.slug)}
         >
           {link.label}
@@ -616,8 +622,8 @@ function Home() {
                   <p>{show.description}</p>
                   {show.feed && <LatestLine feed={show.feed} show={show.slug} />}
                   <SubscribeRow show={show} />
-                  <a href={`/shows/${show.slug}/`} className="button button--small button--text">About the show →</a>
-                  {show.page && <a href={show.page} className="button button--small button--text">Listen →</a>}
+                  <a href={`/shows/${show.slug}/`} className="button button--small button--text" aria-label={`About the show — ${show.name}`}>About the show →</a>
+                  {show.page && <a href={show.page} className="button button--small button--text" aria-label={`Listen to ${show.name}`}>Listen →</a>}
                 </div>
               </article>
             ))}
@@ -848,14 +854,14 @@ function Dashboard() {
                       <>{NOT_YET_REPORTED} </>
                     )}
                     {stat.appleUrl && (
-                      <a href={stat.appleUrl} onClick={() => trackOutbound('apple-podcasts', stat.slug)}>
+                      <a href={stat.appleUrl} aria-label={`Listen on Apple Podcasts — ${stat.name}`} onClick={() => trackOutbound('apple-podcasts', stat.slug)}>
                         Listen →
                       </a>
                     )}
                   </DashRow>
                   <DashRow label="Spotify">
                     {stat.spotifyUrl ? (
-                      <a href={stat.spotifyUrl} onClick={() => trackOutbound('spotify', stat.slug)}>
+                      <a href={stat.spotifyUrl} aria-label={`Open in Spotify — ${stat.name}`} onClick={() => trackOutbound('spotify', stat.slug)}>
                         Open in Spotify →
                       </a>
                     ) : (
@@ -864,7 +870,7 @@ function Dashboard() {
                   </DashRow>
                   <DashRow label="YouTube">
                     {stat.youtubeUrl ? (
-                      <a href={stat.youtubeUrl} onClick={() => trackOutbound('youtube', stat.slug)}>
+                      <a href={stat.youtubeUrl} aria-label={`Watch on YouTube — ${stat.name}`} onClick={() => trackOutbound('youtube', stat.slug)}>
                         Watch on YouTube →
                       </a>
                     ) : (
@@ -882,7 +888,7 @@ function Dashboard() {
                   </DashRow>
                   {stat.feedUrl && (
                     <DashRow label="RSS">
-                      <a href={stat.feedUrl} onClick={() => trackOutbound('rss-feed', stat.slug)}>
+                      <a href={stat.feedUrl} aria-label={`RSS feed — ${stat.name}`} onClick={() => trackOutbound('rss-feed', stat.slug)}>
                         Feed →
                       </a>
                     </DashRow>
