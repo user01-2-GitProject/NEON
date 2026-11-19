@@ -20,3 +20,9 @@ they cover, run them with `npm test` (`node --test <file>`), and put the
 `/// <reference types="node" />` line at the top of every test file.
 Extract helpers into `src/lib/` before testing them; never add a test
 framework without asking first.
+
+## 2026-11-19 - Telemetry verified ad hoc, never committed
+
+**Learning:** Compass verified recordEvent with a one-off Node harness that never landed in the repo — the funnel's only writer had zero committed tests, so the next edit to the 50-event cap, the page-path-only rule, or the storage-failure swallow would have shipped with no net. Verification that lives outside the suite evaporates the moment the run ends.
+
+**Action:** When a verification harness proves a module's contract, commit it as a suite test in the same PR — an ad-hoc check is not coverage.
