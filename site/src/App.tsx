@@ -500,13 +500,17 @@ function SocialLinks() {
    is on every page; the choice persists in localStorage. */
 function ThemeToggle({ theme, onToggle }: { theme: Theme; onToggle: () => void }) {
   const dark = theme === 'dark'
+  /* One label for both props, as in SocialIconLink below: the accessible
+     name and the tooltip must say the same thing, so they share one
+     string instead of two copies of the same ternary. */
+  const label = dark ? 'Switch to light mode' : 'Switch to dark mode'
   return (
     <button
       type="button"
       className="theme-toggle"
       onClick={onToggle}
-      aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-      title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+      aria-label={label}
+      title={label}
     >
       <span aria-hidden="true">{dark ? '☀' : '☾'}</span>
       {dark ? 'Light' : 'Dark'}
