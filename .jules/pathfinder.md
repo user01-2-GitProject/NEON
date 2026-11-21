@@ -46,3 +46,21 @@ over hand-maintained file lists. A new `*.test.ts` under `src/` runs with
 no script edit, and the line stops being something branches fight over.
 If `npm test` ever skips a file, the glob is wrong — never add a file to
 the script by hand again.
+
+---
+
+## 2026-11-18 - A checklist in prose is not a check
+
+**Learning:** The README's six-place "Adding a show" checklist (PR #77)
+existed before 4 Season Parenting was added — and 4SP still arrived
+partial: a dashboard row, no show page, no Vite entry, no Vercel
+rewrite, a 404ing feed URL. It took a follow-up PR (#59) to finish
+what the checklist had listed. Prose tells the next developer what to
+do; it cannot prove they did it, and the failure mode is silence — the
+page builds, the site deploys, the show just isn't there.
+
+**Action:** Pin multi-file checklists with a test, not just a README
+section. `src/data/show-pages.test.ts` now fails `npm test` when a
+show page's wiring is incomplete. When a new checklist lands in the
+README, ask in the same PR: what test would fail if a step were
+skipped? If the answer is "none", the checklist is a wish.
