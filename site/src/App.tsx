@@ -871,7 +871,10 @@ function Dashboard() {
                   'First episode on the way.'
                 )}
               </p>
-              <table className="dash-table">
+              {/* Five identical tables share this page — one per show — so
+                  each carries its show's name: a screen reader's table
+                  list can tell them apart without a visible caption. */}
+              <table className="dash-table" aria-label={`Episodes and listening figures for ${stat.name}`}>
                 <tbody>
                   <DashRow label="Episodes">{stat.episodes != null ? stat.episodes : 'TBA'}</DashRow>
                   <DashRow label="Apple Podcasts">
