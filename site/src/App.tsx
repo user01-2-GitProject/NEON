@@ -744,7 +744,7 @@ function About() {
           <li><strong>/stats ddd</strong> — District Daily Dose only, with its listening links.</li>
           <li><strong>/stats dh</strong> — 5:01 Diamond Hands only, with its listening links.</li>
           <li><strong>/latest</strong> — the newest episode of each show.</li>
-          <li><strong>/shows</strong> — the lineup and each show’s status, including Rarely Make History.</li>
+          <li><strong>/shows</strong> — the lineup and each show’s status.</li>
           <li><strong>/help</strong> — this list, delivered by text.</li>
         </ul>
         <p>Episode numbers are fetched live when a command arrives. Platform statistics carry the date they were pulled, and the dashboard says so rather than guess. It currently answers the network’s registered studio lines.</p>
