@@ -69,7 +69,6 @@ export const OUTBOUND_DESTINATION = {
   email: 'email',
   sms: 'sms',
 } as const
-
 export function slugify(label: string): string {
   return label.toLowerCase().split(' ').join('-')
 }
