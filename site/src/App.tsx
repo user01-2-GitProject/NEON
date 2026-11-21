@@ -601,6 +601,31 @@ function Navbar({ theme, onToggleTheme, page }: { theme: Theme; onToggleTheme: (
    when a plate comes within 400px of the viewport, and the CSS only
    paints the backdrop then. Without IntersectionObserver the class is
    added at once, so the plates can never stay blank. */
+/* One shared "near the viewport" gate for the below-the-fold pieces
+   (the Plate backdrops, the footer medallion): fires onVisible once
+   the element comes within 400px of the viewport, then disconnects;
+   without IntersectionObserver it fires at once, so the piece can
+   never stay blank. Returns the observer cleanup for the effect,
+   or undefined when there is nothing to clean up. */
+function observeOnce(el: Element | null, onVisible: () => void): (() => void) | undefined {
+  if (!el) return undefined
+  if (!('IntersectionObserver' in window)) {
+    onVisible()
+    return undefined
+  }
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        observer.disconnect()
+        onVisible()
+      }
+    },
+    { rootMargin: '400px' },
+  )
+  observer.observe(el)
+  return () => observer.disconnect()
+}
+
 function Plate({ variant }: { variant: 'plate--sky' | 'plate--works' }) {
   // No IntersectionObserver (very old browser): load at once, so the
   // plates can never stay blank. Derived during render, not in the
@@ -609,19 +634,7 @@ function Plate({ variant }: { variant: 'plate--sky' | 'plate--works' }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (loaded) return
-    const el = ref.current
-    if (!el) return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setLoaded(true)
-          observer.disconnect()
-        }
-      },
-      { rootMargin: '400px' },
-    )
-    observer.observe(el)
-    return () => observer.disconnect()
+    return observeOnce(ref.current, () => setLoaded(true))
   }, [loaded])
   return <div ref={ref} className={`plate ${variant}${loaded ? ' plate--loaded' : ''}`} aria-hidden="true" />
 }
@@ -1030,8 +1043,6 @@ function FooterMedallion() {
   const ref = useRef<HTMLSpanElement>(null)
   useEffect(() => {
     if (src) return
-    const el = ref.current
-    if (!el) return
     const load = () => {
       import('./lib/alEllumIcon').then(
         (mod) => setSrc(mod.AL_ELLUM_ICON),
@@ -1040,21 +1051,7 @@ function FooterMedallion() {
         },
       )
     }
-    if (!('IntersectionObserver' in window)) {
-      load()
-      return
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          observer.disconnect()
-          load()
-        }
-      },
-      { rootMargin: '400px' },
-    )
-    observer.observe(el)
-    return () => observer.disconnect()
+    return observeOnce(ref.current, load)
   }, [src])
   return (
     <span ref={ref} aria-hidden="true">
