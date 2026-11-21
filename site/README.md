@@ -69,10 +69,12 @@ public branding as `N E O N`, spelled one letter at a time.
 ## Adding a show
 
 A new show touches six places — miss one and something silently
-breaks. `npm test` pins steps 2, 3, 4 and 6 (`src/data/show-pages.test.ts`):
-a copied page that still names the old show, or a page with no Vite
-entry, Vercel rewrite, or sitemap entry, fails the suite instead of
-breaking silently. 4 Season Parenting is the live example: it has a dashboard
+breaks. `npm test` pins steps 2, 3, 4 and 6 (`src/data/show-pages.test.ts`
+for the page metadata, Vite entry, Vercel rewrite, and sitemap;
+`src/data/theme-script.test.ts` for the inline theme script): a copied
+page that still names the old show, a page with no Vite entry, Vercel
+rewrite, or sitemap entry, or a theme script that drifted from the other
+pages, fails the suite instead of breaking silently. 4 Season Parenting is the live example: it has a dashboard
 row but no show page yet, and its feed URL 404s without the
 `vercel.json` rewrite (open PR #59 is adding the missing pieces).
 
