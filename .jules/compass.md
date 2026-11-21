@@ -43,3 +43,18 @@ click was tracked, but the failure behind it was not.
 failure event with a machine-readable reason (`network`, `parse`,
 `http_<status>`) shipped with the fallback — otherwise the fallback's
 success hides the breakage it exists for.
+
+## 2026-11-18 - The funnel measured exits; on-site listening was invisible
+
+**Learning:** Every listen action that leaves the site fires
+`outbound_click`, but the site's own `<audio>` players — the only
+listening that happens on the page — fired nothing at all, neither
+plays nor media failures. A visitor could press play on a show page
+or the archive and leave no signal, and a dead audio file failed
+silently inside the player. A funnel that only measures exits
+undercounts listening exactly where the site hosts it itself.
+**Action:** When a page hosts its own media, instrument the player
+alongside the exits: one play event per player per page load
+(pause/resume must not re-fire) and one failure event carrying the
+media error code, so on-site listening and broken files are visible
+without flooding the session buffer.

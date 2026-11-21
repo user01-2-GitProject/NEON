@@ -283,6 +283,33 @@ function LatestLine({ feed, show }: { feed: string; show: string }) {
   )
 }
 
+/* On-site listening is the one conversion the funnel cannot see: the
+   episode players keep the visitor on the page, so no outbound_click
+   fires when someone presses play — and a broken audio file fails
+   silently inside the player. The play event fires once per player
+   per page load (pause/resume replays do not re-fire, so one listener
+   cannot flood the 50-event session buffer); the failure event fires
+   on the media error, with the MediaError code (2 network, 3 decode,
+   4 source not supported) so a dead file is diagnosable. */
+function EpisodeAudio({ src, show, label }: { src: string; show: string; label: string }) {
+  const played = useRef(false)
+  return (
+    <audio
+      controls
+      preload="none"
+      src={src}
+      className="episode-player"
+      aria-label={label}
+      onPlay={() => {
+        if (played.current) return
+        played.current = true
+        recordEvent('episode_play', { show })
+      }}
+      onError={(e) => recordEvent('episode_play_failed', { show, code: e.currentTarget.error?.code ?? 0 })}
+    />
+  )
+}
+
 function EpisodeList({ show }: { show: Show }) {
   const { eps, failed } = useEpisodes(show.feed, show.slug)
   if (!show.feed) return null
@@ -317,13 +344,7 @@ function EpisodeList({ show }: { show: Show }) {
                 </p>
                 {ep.description && <p className="episode-desc">{ep.description}</p>}
                 {ep.audio && (
-                  <audio
-                    controls
-                    preload="none"
-                    src={ep.audio}
-                    className="episode-player"
-                    aria-label={`Play episode: ${ep.title}`}
-                  />
+                  <EpisodeAudio src={ep.audio} show={show.slug} label={`Play episode: ${ep.title}`} />
                 )}
               </div>
             </article>
@@ -795,13 +816,7 @@ function ArchivePage() {
                   {ep.dateLabel} · {ep.durationLabel} · <a href={ep.showHref}>{ep.show}</a>
                 </p>
                 <p className="episode-desc">{ep.note}</p>
-                <audio
-                  controls
-                  preload="none"
-                  src={ep.audio}
-                  className="episode-player"
-                  aria-label={`Play episode: ${ep.title}`}
-                />
+                <EpisodeAudio src={ep.audio} show={slugify(ep.show)} label={`Play episode: ${ep.title}`} />
               </div>
             </article>
           ))}
