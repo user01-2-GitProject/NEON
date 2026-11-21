@@ -518,6 +518,18 @@ function ThemeToggle({ theme, onToggle }: { theme: Theme; onToggle: () => void }
   )
 }
 
+/* One nav link: the href, its page, and the current-page marking are the
+   same shape for every item, so they live here instead of being copied
+   per link — adding a page is one line, and the marking cannot drift
+   between links. */
+function NavLink({ href, current, page, children }: { href: string; current: string; page: string; children: ReactNode }) {
+  return (
+    <a href={href} className="nav-link" aria-current={current === page ? 'page' : undefined}>
+      {children}
+    </a>
+  )
+}
+
 /* The nav marks the page you are on (aria-current="page") so screen
    reader users can tell where they are without guessing from the URL.
    No visual change — there is no designed current-page style, and the
@@ -531,9 +543,9 @@ function Navbar({ theme, onToggleTheme, page }: { theme: Theme; onToggleTheme: (
           <span>{SITE_NAME}</span>
         </a>
         <nav className="nav-menu" aria-label="Main navigation">
-          <a href="/#shows" className="nav-link" aria-current={page === '/' ? 'page' : undefined}>Shows</a>
-          <a href="/about/" className="nav-link" aria-current={page === '/about' ? 'page' : undefined}>About</a>
-          <a href="/archive/" className="nav-link" aria-current={page === '/archive' ? 'page' : undefined}>Forgotten Shows</a>
+          <NavLink href="/#shows" current={page} page="/">Shows</NavLink>
+          <NavLink href="/about/" current={page} page="/about">About</NavLink>
+          <NavLink href="/archive/" current={page} page="/archive">Forgotten Shows</NavLink>
           <ThemeToggle theme={theme} onToggle={onToggleTheme} />
         </nav>
       </div>
@@ -1038,6 +1050,18 @@ function Footer() {
   )
 }
 
+/* The page for a path, as early returns instead of a nested ternary in
+   App's JSX: adding a page is one branch, and the unknown-path fallback
+   to Home reads as the last line, not the deepest nesting level. */
+function PageForPath({ path, show }: { path: string; show: Show | undefined }) {
+  if (path === '/') return <Home />
+  if (path === '/about') return <About />
+  if (path === '/dashboard') return <Dashboard />
+  if (path === '/archive') return <ArchivePage />
+  if (show) return <ShowPage show={show} />
+  return <Home />
+}
+
 function App() {
   const { theme, toggleTheme } = useTheme()
   const path = window.location.pathname.replace(/\/$/, '') || '/'
@@ -1051,19 +1075,7 @@ function App() {
         Skip to main content
       </a>
       <Navbar theme={theme} onToggleTheme={toggleTheme} page={path} />
-      {path === '/' ? (
-        <Home />
-      ) : path === '/about' ? (
-        <About />
-      ) : path === '/dashboard' ? (
-        <Dashboard />
-      ) : path === '/archive' ? (
-        <ArchivePage />
-      ) : show ? (
-        <ShowPage show={show} />
-      ) : (
-        <Home />
-      )}
+      <PageForPath path={path} show={show} />
       <Footer />
     </>
   )
