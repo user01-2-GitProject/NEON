@@ -191,10 +191,10 @@ function childText(item: Element, tag: string): string | null {
   return el ? el.textContent : null
 }
 
-/* Feed failures carry a machine-readable reason ('network', 'parse',
-   or 'http_<status>') so the failure event can say why a show's
-   episodes went missing — the page falls back to a working link, so
-   without the event a broken feed looks like a working page. */
+/* Feed failures carry a machine-readable reason ('network', 'timeout',
+   'parse', or 'http_<status>') so the failure event can say why a
+   show's episodes went missing — the page falls back to a working link,
+   so without the event a broken feed looks like a working page. */
 class FeedLoadError extends Error {
   reason: string
   constructor(reason: string, message: string) {
@@ -203,12 +203,28 @@ class FeedLoadError extends Error {
   }
 }
 
+/* A stalled feed must fail, not hang: fetch() has no timeout of its
+   own, so without this a slow feed leaves the episode list on
+   "Loading episodes…" forever — the cached promise never settles, so
+   the fallback link and the feed_load_failed event never fire. Ten
+   seconds is generous for a same-origin feed file; a stall past that
+   is a failure, reported as 'timeout' so it reads apart from a refused
+   connection ('network'). */
+const FEED_TIMEOUT_MS = 10_000
+
 function fetchEpisodes(feedUrl: string): Promise<Episode[]> {
   const cached = feedCache.get(feedUrl)
   if (cached) return cached
   const pending = (async () => {
-    const res = await fetch(feedUrl).catch(() => null)
-    if (!res) throw new FeedLoadError('network', 'Feed fetch failed')
+    let res: Response
+    try {
+      res = await fetch(feedUrl, { signal: AbortSignal.timeout(FEED_TIMEOUT_MS) })
+    } catch (err: unknown) {
+      if (err instanceof DOMException && err.name === 'TimeoutError') {
+        throw new FeedLoadError('timeout', 'Feed fetch timed out')
+      }
+      throw new FeedLoadError('network', 'Feed fetch failed')
+    }
     if (!res.ok) throw new FeedLoadError(`http_${res.status}`, `Feed request failed: ${res.status}`)
     const xml = await res.text()
     const doc = new DOMParser().parseFromString(xml, 'text/xml')
