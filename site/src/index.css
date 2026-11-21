@@ -772,8 +772,13 @@ button {
   min-width: 0;
 }
 
+/* The episode title is an h2 in the Archive (no h2 sits above it there)
+   and an h3 on show pages (under "Latest episodes") — one rule keeps
+   both at the same size and weight, so the level change is silent. */
+.episode-body h2,
 .episode-body h3 {
   font-size: 1.05rem;
+  font-weight: 700;
   margin-bottom: 0.25rem;
 }
 
@@ -977,7 +982,11 @@ button {
   margin: 2rem 0;
 }
 
-.dash-card h3 {
+/* The card title is an h2 (first heading under the page h1) but keeps
+   the h3 look — the level is for the outline, not the size. */
+.dash-card h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
   margin-bottom: 0.4rem;
 }
 

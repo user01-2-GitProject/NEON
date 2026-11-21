@@ -809,7 +809,10 @@ function ArchivePage() {
             <article key={ep.title} className="episode">
               {ep.art && <img src={ep.art} alt="" className="episode-art" loading="lazy" />}
               <div className="episode-body">
-                <h3>{ep.title}</h3>
+                {/* h2, not h3: this page has no h2 between its h1 and the
+                    episode titles. The same .episode markup is an h3 on
+                    show pages, where it sits under "Latest episodes". */}
+                <h2>{ep.title}</h2>
                 <p className="episode-meta">
                   {ep.dateLabel} · {ep.durationLabel} · <a href={ep.showHref}>{ep.show}</a>
                 </p>
@@ -861,7 +864,9 @@ function Dashboard() {
         <div className="dash-grid">
           {SHOW_STATS.map((stat) => (
             <article key={stat.slug} className="card dash-card">
-              <h3>{stat.name}</h3>
+              {/* h2, not h3: the card title is the first heading under the
+                  page h1 — there is no h2 on this page to sit under. */}
+              <h2>{stat.name}</h2>
               <p className="dash-latest">
                 {stat.latestTitle ? (
                   <>
