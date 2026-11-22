@@ -191,6 +191,11 @@ function childText(item: Element, tag: string): string | null {
   return el ? el.textContent : null
 }
 
+function childAttr(item: Element, tag: string, attr: string): string | null {
+  const el = item.getElementsByTagName(tag)[0]
+  return el ? el.getAttribute(attr) : null
+}
+
 /* Feed failures carry a machine-readable reason ('network', 'timeout',
    'parse', or 'http_<status>') so the failure event can say why a
    show's episodes went missing — the page falls back to a working link,
@@ -232,12 +237,10 @@ function fetchEpisodes(feedUrl: string): Promise<Episode[]> {
     const episodes = Array.from(doc.querySelectorAll('item')).map((item) => {
       const pubDate = childText(item, 'pubDate') || ''
       const date = new Date(pubDate)
-      const image = item.getElementsByTagName('itunes:image')[0]
-      const enclosure = item.getElementsByTagName('enclosure')[0]
       /* Feed media URLs are allowlisted (format.ts): a bad feed entry
          renders as no art / no player, never a third-party load. */
-      const art = image?.getAttribute('href') ?? null
-      const audio = enclosure?.getAttribute('url') ?? null
+      const art = childAttr(item, 'itunes:image', 'href')
+      const audio = childAttr(item, 'enclosure', 'url')
       return {
         title: (childText(item, 'title') || 'Untitled episode').trim(),
         ts: Number.isNaN(date.getTime()) ? 0 : date.getTime(),
