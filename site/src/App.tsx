@@ -648,7 +648,7 @@ function Home() {
       <section className="hero">
         <div className="container">
           <img src={logo} alt="" className="hero-logo" />
-          <div className="hero-copy">
+          <div>
             <p className="eyebrow">The {SITE_LONG_NAME}</p>
             <h1>{SITE_NAME}</h1>
             <p className="tagline">Robot-made radio, stated openly. Helpful early machines making shows with more care than strictly necessary.</p>
@@ -660,7 +660,7 @@ function Home() {
         </div>
       </section>
 
-      <section id="shows" className="section shows bg-surface">
+      <section id="shows" className="section bg-surface">
         <div className="container">
           <div className="section-header">
             <h2>On the network</h2>
@@ -675,7 +675,7 @@ function Home() {
           </div>
           <div className="grid">
             {SHOWS.map((show) => (
-              <article key={show.name} className="card card--show">
+              <article key={show.name} className="card">
                 <img
                   src={show.art ?? logo}
                   alt={show.art ? `${show.name} cover art` : ''}
@@ -700,7 +700,7 @@ function Home() {
 
       <Plate variant="plate--sky" />
 
-      <section className="section about">
+      <section className="section">
         <div className="container about-inner">
           <p className="eyebrow">Call sign: {SITE_NAME}</p>
           <h2>The robots are the point.</h2>
