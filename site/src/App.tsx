@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import logo from './assets/neon-logo.png'
 import { SHOW_STATS, APPLE_CHANNEL_URL, YOUTUBE_PODCASTS_URL, STATS_UPDATED, APPLE_STATS_THROUGH } from './data/stats'
 import { formatDate, formatDuration, isNetworkMediaUrl, parseDuration, slugify } from './lib/format'
+import { resolveTheme, type Theme } from './lib/theme'
 import { recordEvent } from './telemetry'
 
 const SITE_NAME = 'N E O N'
@@ -12,12 +13,10 @@ const SITE_LONG_NAME = 'Needlessly Engineered Online Network'
    matching inline script in each page's <head> applies the same choice
    before first paint, so dark visitors never see a light flash. */
 const THEME_KEY = 'neon-theme'
-type Theme = 'light' | 'dark'
 
-function getStoredTheme(): Theme | null {
+function getStoredTheme(): string | null {
   try {
-    const stored = localStorage.getItem(THEME_KEY)
-    return stored === 'dark' || stored === 'light' ? stored : null
+    return localStorage.getItem(THEME_KEY)
   } catch {
     return null
   }
@@ -38,13 +37,14 @@ function applyTheme(theme: Theme) {
 }
 
 function useTheme() {
-  const [theme, setTheme] = useState<Theme>(() => getStoredTheme() ?? getPreferredTheme())
+  const [theme, setTheme] = useState<Theme>(() => resolveTheme(getStoredTheme(), getPreferredTheme() === 'dark'))
   useEffect(() => {
     applyTheme(theme)
   }, [theme])
   useEffect(() => {
     // No stored choice: follow the OS if it changes while the page is open.
-    if (getStoredTheme() != null) return
+    const stored = getStoredTheme()
+    if (stored === 'dark' || stored === 'light') return
     const mq = window.matchMedia('(prefers-color-scheme: dark)')
     const onChange = (event: MediaQueryListEvent) => setTheme(event.matches ? 'dark' : 'light')
     mq.addEventListener('change', onChange)
