@@ -178,7 +178,16 @@ type Episode = {
   audio: string | null
 }
 
-const feedCache = new Map<string, Promise<Episode[]>>()
+/* A loaded feed carries its own load time: only failures were
+   recorded, so a feed that loaded in 9.5s — just under the 10s
+   timeout — looked identical to one that loaded in 200ms, and a feed
+   that parsed to zero episodes was indistinguishable from a healthy
+   one. The duration rides with the result (a cached feed reports its
+   original fetch time), so the success event can say how slow the
+   feed was and how many episodes it held. */
+type FeedResult = { episodes: Episode[]; durationMs: number }
+
+const feedCache = new Map<string, Promise<FeedResult>>()
 
 function stripHtml(html: string): string {
   const doc = new DOMParser().parseFromString(html, 'text/html')
@@ -217,10 +226,11 @@ class FeedLoadError extends Error {
    connection ('network'). */
 const FEED_TIMEOUT_MS = 10_000
 
-function fetchEpisodes(feedUrl: string): Promise<Episode[]> {
+function fetchEpisodes(feedUrl: string): Promise<FeedResult> {
   const cached = feedCache.get(feedUrl)
   if (cached) return cached
   const pending = (async () => {
+    const startedAt = performance.now()
     let res: Response
     try {
       res = await fetch(feedUrl, { signal: AbortSignal.timeout(FEED_TIMEOUT_MS) })
@@ -252,7 +262,7 @@ function fetchEpisodes(feedUrl: string): Promise<Episode[]> {
       }
     })
     episodes.sort((a, b) => b.ts - a.ts)
-    return episodes
+    return { episodes, durationMs: Math.round(performance.now() - startedAt) }
   })()
   feedCache.set(feedUrl, pending)
   return pending
@@ -267,8 +277,15 @@ function useEpisodes(feed: string | null, show: string) {
     if (!feed) return
     let alive = true
     fetchEpisodes(feed).then(
-      (eps) => {
-        if (alive) setState({ eps, failed: false })
+      ({ episodes, durationMs }) => {
+        if (alive) {
+          setState({ eps: episodes, failed: false })
+          /* The success case was unmeasured: the failure event says
+             when a feed breaks, this one says how slow a working feed
+             is and how many episodes it held — a feed that parses to
+             zero episodes is a publishing problem, not a healthy one. */
+          recordEvent('feed_load', { show, durationMs, episodes: episodes.length })
+        }
       },
       (err: unknown) => {
         if (!alive) return
