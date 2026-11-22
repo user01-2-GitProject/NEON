@@ -169,6 +169,18 @@
   }
 }
 
+/* Anchor jumps land under the sticky navbar: the bar is ~4.4rem tall
+   (0.9rem padding each side of a 40px brand mark), so a fragment jump
+   puts the target's top edge behind it — "Meet the shows" tucks the
+   "On the network" heading under the bar, and the skip link does the
+   same to the top of the hero. scroll-padding-top on the page's scroll
+   container leaves a gap above every jump target, so each one clears
+   the bar with room to spare. One rule covers both jumps, and any
+   future in-page anchor, with no per-target offset to maintain. */
+html {
+  scroll-padding-top: 5rem;
+}
+
 html,
 body,
 #root {
