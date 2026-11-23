@@ -689,6 +689,16 @@ button {
   .brand span {
     display: none;
   }
+
+  /* Theme toggle: icon-only on mobile to save navbar space.
+     The aria-label and title (set in JSX) preserve the accessible name. */
+  .theme-toggle {
+    padding: 0.45rem;
+    gap: 0;
+  }
+  .theme-toggle > span:last-child {
+    display: none;
+  }
 }
 
 /* Dark mode: the mobile hero overlay darkens with the rest of the hero. */

@@ -173,7 +173,7 @@ type Episode = {
   ts: number
   dateLabel: string
   durationSecs: number | null
-  description: string
+  descriptionHtml: string
   art: string | null
   audio: string | null
 }
@@ -189,9 +189,13 @@ type FeedResult = { episodes: Episode[]; durationMs: number }
 
 const feedCache = new Map<string, Promise<FeedResult>>()
 
-/* Bolt: reuse a single DOMParser instead of creating one per episode.
-   Feed parsing calls stripHtml for each episode (up to 10 per show);
-   reusing the parser avoids 60+ needless allocations per refresh cycle. */
+/* Bolt: reuse a single DOMParser (htmlParser) and defer stripHtml until
+   render. Feed parsing used to call stripHtml for every episode in the
+   feed, but only the newest 10 ever render (show pages) and the home
+   page's "Latest:" line renders no descriptions at all. Storing raw
+   HTML in the cache and parsing only the 10 rendered episodes avoids
+   O(feed size) DOMParser work per fetch — for a daily show the savings
+   grow by one parse every day. */
 const htmlParser = new DOMParser()
 
 function stripHtml(html: string): string {
@@ -261,7 +265,7 @@ function fetchEpisodes(feedUrl: string): Promise<FeedResult> {
         ts: Number.isNaN(date.getTime()) ? 0 : date.getTime(),
         dateLabel: formatDate(pubDate),
         durationSecs: parseDuration(childText(item, 'itunes:duration')),
-        description: stripHtml(childText(item, 'description') || ''),
+        descriptionHtml: childText(item, 'description') || '',
         art: isNetworkMediaUrl(art) ? art : null,
         audio: isNetworkMediaUrl(audio) ? audio : null,
       }
@@ -381,7 +385,7 @@ function EpisodeList({ show }: { show: Show }) {
                   {ep.dateLabel}
                   {ep.durationSecs != null && <> · {formatDuration(ep.durationSecs)}</>}
                 </p>
-                {ep.description && <p className="episode-desc">{ep.description}</p>}
+                {ep.descriptionHtml && <p className="episode-desc">{stripHtml(ep.descriptionHtml)}</p>}
                 {ep.audio && (
                   <EpisodeAudio src={ep.audio} show={show.slug} label={`Play episode: ${ep.title}`} />
                 )}
@@ -562,8 +566,8 @@ function SocialLinks() {
 }
 
 /* Theme toggle (item 26): dark mode is a visitor's option — light stays
-   the default and canonical look. The toggle lives in the navbar, so it
-   is on every page; the choice persists in localStorage. */
+  the default and canonical look. The toggle lives in the navbar, so it
+  is on every page; the choice persists in localStorage. */
 function ThemeToggle({ theme, onToggle }: { theme: Theme; onToggle: () => void }) {
   const dark = theme === 'dark'
   /* One label for both props, as in SocialIconLink below: the accessible
@@ -579,7 +583,7 @@ function ThemeToggle({ theme, onToggle }: { theme: Theme; onToggle: () => void }
       title={label}
     >
       <span aria-hidden="true">{dark ? '☀' : '☾'}</span>
-      {dark ? 'Light' : 'Dark'}
+      <span>{dark ? 'Light' : 'Dark'}</span>
     </button>
   )
 }
