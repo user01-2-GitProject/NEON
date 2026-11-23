@@ -58,6 +58,15 @@ describe('formatDate', () => {
   it('passes an unparseable date through unchanged', () => {
     assert.equal(formatDate('not a date'), 'not a date')
   })
+
+  it('formats successive dates from one shared formatter', () => {
+    /* Bolt: formatDate reuses a module-level Intl.DateTimeFormat — a
+       formatter holds no per-call state, so successive dates must each
+       format on their own merits, not the previous call's. */
+    assert.equal(formatDate('Sat, Nov 14, 2026'), 'Sat, Nov 14, 2026')
+    assert.equal(formatDate('Sun, Nov 15, 2026'), 'Sun, Nov 15, 2026')
+    assert.equal(formatDate('Mon, Nov 23, 2026'), 'Mon, Nov 23, 2026')
+  })
 })
 
 describe('slugify', () => {
