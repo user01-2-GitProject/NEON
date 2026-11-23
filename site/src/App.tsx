@@ -189,8 +189,13 @@ type FeedResult = { episodes: Episode[]; durationMs: number }
 
 const feedCache = new Map<string, Promise<FeedResult>>()
 
+/* Bolt: reuse a single DOMParser instead of creating one per episode.
+   Feed parsing calls stripHtml for each episode (up to 10 per show);
+   reusing the parser avoids 60+ needless allocations per refresh cycle. */
+const htmlParser = new DOMParser()
+
 function stripHtml(html: string): string {
-  const doc = new DOMParser().parseFromString(html, 'text/html')
+  const doc = htmlParser.parseFromString(html, 'text/html')
   const text = (doc.body.textContent || '').replace(/\s+/g, ' ').trim()
   return text.length > 280 ? `${text.slice(0, 280).trimEnd()}…` : text
 }
