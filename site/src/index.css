@@ -414,6 +414,21 @@ button {
   font-size: 0.95rem;
 }
 
+/* The current page is marked for assistive tech (aria-current="page"
+   in NavLink, App.tsx) but nothing shows it — a sighted visitor gets
+   no "you are here" cue from the nav. The ink color + underline mark
+   the current link the way the article h1's rule marks the page
+   title: no new token, and no weight change (a bolder link would
+   widen and reflow the navbar). The underline is a state marker, not
+   a link identifier — running-text links keep their own underline
+   rule — and it sits before :hover so the hover color still wins. */
+.nav-link[aria-current='page'] {
+  color: var(--text-dark);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+}
+
 .nav-link:hover {
   color: var(--gold-text);
 }
