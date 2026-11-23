@@ -189,17 +189,18 @@ type FeedResult = { episodes: Episode[]; durationMs: number }
 
 const feedCache = new Map<string, Promise<FeedResult>>()
 
-/* Bolt: reuse a single DOMParser (htmlParser) and defer stripHtml until
+/* Bolt: reuse a single DOMParser (domParser) and defer stripHtml until
    render. Feed parsing used to call stripHtml for every episode in the
    feed, but only the newest 10 ever render (show pages) and the home
    page's "Latest:" line renders no descriptions at all. Storing raw
    HTML in the cache and parsing only the 10 rendered episodes avoids
    O(feed size) DOMParser work per fetch — for a daily show the savings
-   grow by one parse every day. */
-const htmlParser = new DOMParser()
+   grow by one parse every day. The same instance parses the feed XML
+   too: a DOMParser is not tied to one MIME type. */
+const domParser = new DOMParser()
 
 function stripHtml(html: string): string {
-  const doc = htmlParser.parseFromString(html, 'text/html')
+  const doc = domParser.parseFromString(html, 'text/html')
   const text = (doc.body.textContent || '').replace(/\s+/g, ' ').trim()
   return text.length > 280 ? `${text.slice(0, 280).trimEnd()}…` : text
 }
@@ -251,7 +252,7 @@ function fetchEpisodes(feedUrl: string): Promise<FeedResult> {
     }
     if (!res.ok) throw new FeedLoadError(`http_${res.status}`, `Feed request failed: ${res.status}`)
     const xml = await res.text()
-    const doc = new DOMParser().parseFromString(xml, 'text/xml')
+    const doc = domParser.parseFromString(xml, 'text/xml')
     if (doc.querySelector('parsererror')) throw new FeedLoadError('parse', 'Feed parse failed')
     const episodes = Array.from(doc.querySelectorAll('item')).map((item) => {
       const pubDate = childText(item, 'pubDate') || ''
