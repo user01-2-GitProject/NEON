@@ -64,3 +64,22 @@ section. `src/data/show-pages.test.ts` now fails `npm test` when a
 show page's wiring is incomplete. When a new checklist lands in the
 README, ask in the same PR: what test would fail if a step were
 skipped? If the answer is "none", the checklist is a wish.
+
+---
+
+## 2026-11-23 - The SHOWS table is still not importable — pin it by reading App.tsx as text
+
+**Learning:** PR #96 (extract SHOWS to `src/data/shows.ts` plus
+`shows.test.ts`) closed unmerged with conflicts, so "Adding a show"
+steps 1 and 5 stayed unpinned — and the two drifts it had caught
+(Rarely Make History's dashboard YouTube, The Going Rate's Apple URL)
+stayed live on main. The show-pages.test.ts header still pointed at
+#96 as the future. The pin doesn't need the extraction:
+`show-table.test.ts` reads the SHOWS table out of App.tsx as text,
+the same pattern show-pages.test.ts already uses for vite.config.ts.
+
+**Action:** When a checklist pin is blocked on an extraction or
+refactor that died, pin it by reading the source file as text instead
+of waiting for the refactor. And when a PR a comment points at closes
+unmerged, update the comment in the same round — a pointer at a dead
+PR sends the next developer down a closed road.
