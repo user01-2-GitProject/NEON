@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import logo from './assets/neon-logo.png'
 import { SHOW_STATS, APPLE_CHANNEL_URL, YOUTUBE_PODCASTS_URL, STATS_UPDATED, APPLE_STATS_THROUGH } from './data/stats'
-import { formatDate, formatDuration, isNetworkMediaUrl, parseDuration, slugify } from './lib/format'
+import { formatDate, formatDuration, isNetworkMediaUrl, parseDuration, slugify, truncatePlainText } from './lib/format'
 import { resolveTheme, type Theme } from './lib/theme'
 import { recordEvent } from './telemetry'
 
@@ -200,8 +200,7 @@ const htmlParser = new DOMParser()
 
 function stripHtml(html: string): string {
   const doc = htmlParser.parseFromString(html, 'text/html')
-  const text = (doc.body.textContent || '').replace(/\s+/g, ' ').trim()
-  return text.length > 280 ? `${text.slice(0, 280).trimEnd()}…` : text
+  return truncatePlainText(doc.body.textContent || '')
 }
 
 function childText(item: Element, tag: string): string | null {
