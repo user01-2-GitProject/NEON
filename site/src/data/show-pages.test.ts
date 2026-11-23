@@ -1,6 +1,6 @@
 /* Wiring tests for the show pages in site/shows — the half of the
    "Adding a show" checklist (site/README.md) that no other test pins.
-   Inspector's shows.test.ts pins the SHOWS table against the dashboard
+   show-table.test.ts pins the SHOWS table against the dashboard
    snapshot; these tests pin each show page against the files that make
    it reachable: its own metadata, the Vite entry that builds it, the
    Vercel rewrite that serves its feed, and the sitemap entry that tells
@@ -9,10 +9,10 @@
    otherwise fail silently — a stale canonical, a missing build entry, a
    404ing feed URL, an unlisted page.
    Slugs come from the directories under site/shows, not from the SHOWS
-   table: a page with no wiring is the failure this file catches; a
-   SHOWS entry with no page is Inspector's test's job once SHOWS is
-   importable (PR #96 extracts it). Run with `npm test` — Node's
-   built-in runner, no new dependencies. */
+   table: a page with no wiring is the failure this file catches. (A
+   SHOWS entry with no page is still unpinned — SHOWS lives in App.tsx
+   and the PR #96 extraction closed unmerged.) Run with `npm test` —
+   Node's built-in runner, no new dependencies. */
 
 /// <reference types="node" />
 import { describe, it } from 'node:test'
