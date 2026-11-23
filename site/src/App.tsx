@@ -566,8 +566,8 @@ function SocialLinks() {
 }
 
 /* Theme toggle (item 26): dark mode is a visitor's option — light stays
-   the default and canonical look. The toggle lives in the navbar, so it
-   is on every page; the choice persists in localStorage. */
+  the default and canonical look. The toggle lives in the navbar, so it
+  is on every page; the choice persists in localStorage. */
 function ThemeToggle({ theme, onToggle }: { theme: Theme; onToggle: () => void }) {
   const dark = theme === 'dark'
   /* One label for both props, as in SocialIconLink below: the accessible
@@ -583,7 +583,7 @@ function ThemeToggle({ theme, onToggle }: { theme: Theme; onToggle: () => void }
       title={label}
     >
       <span aria-hidden="true">{dark ? '☀' : '☾'}</span>
-      {dark ? 'Light' : 'Dark'}
+      <span>{dark ? 'Light' : 'Dark'}</span>
     </button>
   )
 }
