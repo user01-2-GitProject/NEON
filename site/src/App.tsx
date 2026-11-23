@@ -374,6 +374,14 @@ function EpisodeList({ show }: { show: Show }) {
         </p>
       ) : !eps ? (
         <p role="status">Loading episodes…</p>
+      ) : eps.length === 0 ? (
+        <p role="status">
+          No episodes yet — the first episode is on its way. Follow the show on{' '}
+          <a href={show.apple} onClick={() => trackOutbound('apple-podcasts', show.slug)}>
+            Apple Podcasts →
+          </a>{' '}
+          to catch it when it lands.
+        </p>
       ) : (
         <div className="episodes">
           {eps.slice(0, 10).map((ep) => (
