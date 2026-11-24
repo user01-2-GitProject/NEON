@@ -175,7 +175,7 @@ const SHOWS = [
     youtube: null,
     tunein: null,
     tuneinId: null,
-  },,
+  },
 ] as const
 
 type Show = (typeof SHOWS)[number]
@@ -369,8 +369,7 @@ function EpisodeAudio({ src, show, label }: { src: string; show: string; label: 
   )
 }
 
-function EpisodeList(props: { show: Show }): React.ReactElement | null {
-  const show = props.show!;
+function EpisodeList({ show }: { show: Show }): React.ReactElement | null {
   const { eps, failed } = useEpisodes(show.feed, show.slug)
   if (!show.feed) return null
   return (
@@ -446,8 +445,7 @@ function trackOutbound(destination: string, show?: string): void {
   recordEvent('outbound_click', { destination, ...(show ? { show } : {}) })
 }
 
-function SubscribeRow(props: { show: Show }): React.ReactElement | null {
-  const show = props.show!;
+function SubscribeRow({ show }: { show: Show }): React.ReactElement | null {
   const links: { label: string; href: string }[] = []
   if (show.apple) links.push({ label: 'Apple Podcasts', href: show.apple })
   if (show.spotify) links.push({ label: 'Spotify', href: show.spotify })
@@ -739,8 +737,7 @@ function Home() {
             </p>
           </div>
           <div className="grid">
-            {SHOWS.map((show) => {
-              const s = show!;
+            {SHOWS.map((s) => {
               return (
                 <article key={s.name} className="card">
                   <img
@@ -835,8 +832,7 @@ function About() {
   )
 }
 
-function ShowPage(props: { show: Show }) {
-  const show = props.show!;
+function ShowPage({ show }: { show: Show }) {
   return (
     <main id="main-content" tabIndex={-1} className="section page">
       <article className="container article">
@@ -1223,12 +1219,12 @@ function UploadPage() {
             <select
               id="show-select"
               value={selectedShow?.slug || ''}
-              onChange={(e) => setSelectedShow(SHOWS.find((s: Show) => s!.slug === e.target.value) || null)}
+              onChange={(e) => setSelectedShow(SHOWS.find((s) => s.slug === e.target.value) || null)}
               required
             >
               <option value="">Choose a show…</option>
-              {SHOWS.map((show: Show) => (
-                <option key={show!.slug} value={show!.slug}>{show!.name}</option>
+              {SHOWS.map((show) => (
+                <option key={show.slug} value={show.slug}>{show.name}</option>
               ))}
             </select>
           </div>
@@ -1286,7 +1282,7 @@ function PageForPath({ path, show }: { path: string; show: Show | undefined }) {
 function App() {
   const { theme, toggleTheme } = useTheme()
   const path = window.location.pathname.replace(/\/$/, '') || '/'
-  const show = SHOWS.find((s: Show) => path === `/shows/${s!.slug}`)
+  const show = SHOWS.find((s) => path === `/shows/${s.slug}`)
 
   return (
     <>
