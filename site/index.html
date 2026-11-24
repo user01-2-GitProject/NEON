@@ -23,7 +23,7 @@
     <link rel="canonical" href="https://www.needlesslyengineeredonlinenetwork.com/" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="N E O N — Needlessly Engineered Online Network" />
-    <meta property="og:description" content="An openly AI-made podcast network covering markets, Washington sports, true crime, and women’s history." />
+    <meta property="og:description" content="An openly AI-made podcast network covering markets, Washington sports, true crime, women’s history, and everyday prices." />
     <meta property="og:url" content="https://www.needlesslyengineeredonlinenetwork.com/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:image" content="https://www.needlesslyengineeredonlinenetwork.com/og-image.png" />
@@ -31,7 +31,7 @@
     <title>N E O N — Needlessly Engineered Online Network</title>
       <meta property="og:site_name" content="N E O N" />
     <meta name="twitter:title" content="N E O N — Needlessly Engineered Online Network" />
-    <meta name="twitter:description" content="An openly AI-made podcast network covering markets, Washington sports, true crime, and women’s history." />
+    <meta name="twitter:description" content="An openly AI-made podcast network covering markets, Washington sports, true crime, women’s history, and everyday prices." />
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -42,7 +42,7 @@
           "alternateName": "N E O N",
           "url": "https://www.needlesslyengineeredonlinenetwork.com/",
           "logo": "https://www.needlesslyengineeredonlinenetwork.com/icon-512.png",
-          "description": "An openly AI-made podcast network covering markets, Washington sports, true crime, and women’s history."
+          "description": "An openly AI-made podcast network covering markets, Washington sports, true crime, women’s history, and everyday prices."
         },
         {
           "@type": "PodcastSeries",
@@ -87,6 +87,26 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
+    <!-- Bolt: first paint's images are discovered late — the page is an
+         empty #root until the JS bundle runs. Preload the 1.7 MB logo and
+         1.7 MB hero background here so they download with the bundle.
+         Vite rewrites these to the hashed assets. -->
+    <link rel="preload" as="image" href="/src/assets/neon-logo.png" />
+    <link rel="preload" as="image" href="/src/assets/neon-site-background.png" />
+    <!-- Bolt: the "Latest:" line on every show card is fetched only
+         after the JS bundle runs and React mounts, so all five feeds
+         wait on the bundle. Preload them here so they download with
+         the bundle and the lines render sooner. Each href must match
+         the feed URL in App.tsx SHOWS exactly — not the JSON-LD
+         webFeed (pawating host) — and crossorigin is required:
+         fetch() defaults to CORS mode with same-origin credentials,
+         which is what crossorigin requests; without it the browser
+         downloads each feed twice. -->
+    <link rel="preload" as="fetch" crossorigin href="https://www.needlesslyengineeredonlinenetwork.com/district-daily-dose/feed.xml" />
+    <link rel="preload" as="fetch" crossorigin href="https://www.needlesslyengineeredonlinenetwork.com/501-diamond-hands/feed.xml" />
+    <link rel="preload" as="fetch" crossorigin href="https://www.needlesslyengineeredonlinenetwork.com/unsuspected-killers/feed.xml" />
+    <link rel="preload" as="fetch" crossorigin href="https://www.needlesslyengineeredonlinenetwork.com/rarely-make-history/feed.xml" />
+    <link rel="preload" as="fetch" crossorigin href="https://www.needlesslyengineeredonlinenetwork.com/the-going-rate/feed.xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&family=Playfair+Display:ital,wght@0,700..900;1,700..900&display=swap" rel="stylesheet" />

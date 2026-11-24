@@ -34,7 +34,6 @@ the same file.)
 | `--text-dark` | `#183341` | Headings and dark ink |
 | `--slate` | `#3d5a7e` | Primary (dish line work) |
 | `--slate-deep` | `#2a3d57` | Dark accents |
-| `--teal` | `#425d63` | Teal-gray accents |
 | `--gold` | `#a8895e` | Golden-tan sunburst accents |
 | `--gold-bg` | `rgba(168, 137, 94, 0.10)` | Subtle gold fills |
 
@@ -45,10 +44,18 @@ src/
   App.tsx        # page data, routes, and components
   main.tsx       # React entry point
   index.css      # design tokens + component styles
+  telemetry.ts   # on-device telemetry (Compass) — see Debugging below
   data/
     stats.ts     # per-show episode counts + Apple links
+    stats.test.ts # node:test dashboard-stats invariants — run with `npm test`
+    show-pages.test.ts # node:test show-page wiring (page metadata, Vite entry, Vercel rewrite, sitemap) — run with `npm test`
+  lib/
+    format.ts      # pure episode-formatting helpers (no DOM/React)
+    format.test.ts # node:test behavior tests — run with `npm test`
   assets/
-    neon-logo.png  # network logo
+    neon-logo.png            # network logo
+    neon-site-background.png # hero background art
+    observatory-views.jpg    # plate section backdrops
 ```
 
 Pages are separate documents, not one SPA: `index.html` plus `about/`,
@@ -59,15 +66,65 @@ Pages are separate documents, not one SPA: `index.html` plus `about/`,
 `src/App.tsx` holds the current show information, routes, and RSS links. Keep
 public branding as `N E O N`, spelled one letter at a time.
 
+## Adding a show
+
+A new show touches six places — miss one and something silently
+breaks. `npm test` pins steps 2, 3, 4, 5 and 6 (`src/data/show-pages.test.ts`
+for the page metadata, Vite entry, Vercel rewrite, and sitemap;
+`src/data/theme-script.test.ts` for the inline theme script;
+`src/data/show-table.test.ts` for the dashboard row matching the show
+table): a copied page that still names the old show, a page with no Vite entry, Vercel
+rewrite, or sitemap entry, or a theme script that drifted from the other
+pages, fails the suite instead of breaking silently. 4 Season Parenting is the live example: it has a dashboard
+row but no show page yet, and its feed URL 404s without the
+`vercel.json` rewrite (open PR #59 is adding the missing pieces).
+
+1. `src/App.tsx` — add an entry to `SHOWS` (slug, name, schedule,
+   hosts, description, `details`, art, feed, page, and the Apple /
+   Spotify / YouTube / TuneIn links). The home page lists it and
+   `/shows/<slug>/` routes to it automatically.
+2. `shows/<slug>/index.html` — copy an existing show page and update
+   its title, description, canonical, Open Graph, and JSON-LD (both
+   blocks). Keep the inline theme script in `<head>` — every page
+   carries its own copy so dark visitors never see a light flash.
+3. `vite.config.ts` — add the page to the `input` map, or the build
+   never emits it.
+4. `vercel.json` — add a rewrite for `/<slug>/:path*` when the feed
+   is served from `neon.pawating.com`; without it the feed URL on
+   the site domain 404s.
+5. `src/data/stats.ts` — add a `SHOW_STATS` row, or the show never
+   appears on `/dashboard`. Use `null` for figures that have not
+   been reported yet; never invent them. `src/data/show-table.test.ts`
+   fails if the row is missing or disagrees with the show table on
+   name, feed, or any of the links.
+6. `public/sitemap.xml` — add the show page URL, or search engines
+   never learn about it.
+
+Unknown paths render the home page (the `App()` fallback in
+`App.tsx`), so a mistyped slug fails silently — check the URL after
+adding a show.
+
 ## Scripts
 
 ```bash
 npm install
 npm run dev      # start the development server
 npm run build    # type-check + production build to dist/
+npm test         # node:test — runs every src/**/*.test.ts; a new test file runs with no script edit
 npm run lint     # oxlint
 npm run preview  # serve the production build locally
 ```
+
+## Debugging
+
+The site's only telemetry is on-device (Compass, `src/telemetry.ts`):
+every event is a `[neon] {...}` line in the browser console, and the
+last 50 sit in `sessionStorage` under `neon:telemetry` — paste
+`JSON.parse(sessionStorage.getItem('neon:telemetry'))` into a bug
+report. Nothing leaves the browser; only the page path is recorded,
+never the query string. The events themselves are the `recordEvent(...)`
+calls in `src/App.tsx` (a failed feed load is one — the page renders a
+fallback link, so without the event a broken feed is silent).
 
 ## Deploy
 

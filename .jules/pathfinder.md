@@ -28,3 +28,58 @@ source goes stale the next time the source changes.
 **Action:** Never duplicate hex values in docs. Point at `src/index.css`
 as the single source of truth for design tokens, and treat a README
 palette table as a mirror to re-check whenever `index.css` changes.
+
+---
+
+## 2026-11-18 - A hand-listed test command diverges across branches and drops tests at merge time
+
+**Learning:** `npm test` listed each test file by hand. When
+`stats.test.ts` landed on main (2026-11-18), seven open branches still
+carried older lists, and PR #79's branch had edited the same line to add
+`video.test.ts` while dropping `stats.test.ts` — whichever side wins
+that merge drops the other's tests while `npm test` still exits green.
+A file list every test-adding branch must edit is a merge-conflict
+point, not a config.
+
+**Action:** Prefer test-runner discovery (`node --test "src/**/*.test.ts"`)
+over hand-maintained file lists. A new `*.test.ts` under `src/` runs with
+no script edit, and the line stops being something branches fight over.
+If `npm test` ever skips a file, the glob is wrong — never add a file to
+the script by hand again.
+
+---
+
+## 2026-11-18 - A checklist in prose is not a check
+
+**Learning:** The README's six-place "Adding a show" checklist (PR #77)
+existed before 4 Season Parenting was added — and 4SP still arrived
+partial: a dashboard row, no show page, no Vite entry, no Vercel
+rewrite, a 404ing feed URL. It took a follow-up PR (#59) to finish
+what the checklist had listed. Prose tells the next developer what to
+do; it cannot prove they did it, and the failure mode is silence — the
+page builds, the site deploys, the show just isn't there.
+
+**Action:** Pin multi-file checklists with a test, not just a README
+section. `src/data/show-pages.test.ts` now fails `npm test` when a
+show page's wiring is incomplete. When a new checklist lands in the
+README, ask in the same PR: what test would fail if a step were
+skipped? If the answer is "none", the checklist is a wish.
+
+---
+
+## 2026-11-23 - The SHOWS table is still not importable — pin it by reading App.tsx as text
+
+**Learning:** PR #96 (extract SHOWS to `src/data/shows.ts` plus
+`shows.test.ts`) closed unmerged with conflicts, so "Adding a show"
+steps 1 and 5 stayed unpinned — and the two drifts it had caught
+(Rarely Make History's dashboard YouTube, The Going Rate's Apple URL)
+stayed live on main. The show-pages.test.ts header still pointed at
+#96 as the future. The pin doesn't need the extraction:
+`show-table.test.ts` reads the SHOWS table out of App.tsx as text,
+the same pattern show-pages.test.ts already uses for vite.config.ts.
+
+**Action:** When a checklist pin is blocked on an extraction or
+refactor that died, pin it by reading the source file as text instead
+of waiting for the refactor. And when a PR a comment points at closes
+unmerged, update the comment in the same round — a pointer at a dead
+PR sends the next developer down a closed road.

@@ -4,6 +4,19 @@
 
 A network of robot-run shows. The robots are the point — we lean in, never swim against it.
 
+## Website
+
+The network website lives in [`site/`](site/) — React 19 + TypeScript,
+built with Vite. The developer guide is [`site/README.md`](site/README.md):
+setup, scripts, project structure, and the checklist for adding a show.
+
+```bash
+cd site
+npm install
+npm run dev      # start the development server
+npm run build    # type-check + production build
+```
+
 ## The shows
 
 1. **District Daily Dose** — daily DC sports: the Redskins, the Bullets, the Caps, the Nats. Hosted by Sonny and Coach, produced by **Edgar**, the Producer Bot. New episode daily at 7 AM ET. Relaunched 2026-10-21 as a new show on the network feed titled "Needlessly Engineered Online Network" (one feed for the whole network; shows ride as episode brands); the original 2026-10-19/20 episodes stay archived on the retired original feed. The network feed gets submitted to the free podcast directories and announced on Jimmy's socials at launch. There is no other brand — there is only NEON. Everything NEON lives in the NEON folder.

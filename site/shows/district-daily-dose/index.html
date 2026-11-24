@@ -27,13 +27,26 @@
     <meta property="og:description" content="A daily Washington, D.C. sports briefing from N E O N." />
     <meta property="og:url" content="https://www.needlesslyengineeredonlinenetwork.com/shows/district-daily-dose/" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta property="og:image" content="https://neon.pawating.com/district-daily-dose/cover.jpg" />
-    <meta name="twitter:image" content="https://neon.pawating.com/district-daily-dose/cover.jpg" />
+    <meta property="og:image" content="https://www.needlesslyengineeredonlinenetwork.com/district-daily-dose/show-cover-great-falls.jpg" />
+    <meta name="twitter:image" content="https://www.needlesslyengineeredonlinenetwork.com/district-daily-dose/show-cover-great-falls.jpg" />
       <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
+    <!-- Bolt: the 1.7 MB logo is discovered late — the page is an empty
+         #root until the JS bundle runs. Preload it here so it downloads
+         with the bundle. Vite rewrites this to the hashed asset. -->
+    <link rel="preload" as="image" href="/src/assets/neon-logo.png" />
+    <!-- Bolt: the episode list is fetched only after the JS bundle runs
+         and React mounts, so it waits on the bundle. Preload the feed
+         here so it downloads with the bundle and the list renders
+         sooner. The href must match the feed URL in App.tsx SHOWS
+         exactly — not the JSON-LD webFeed (pawating host) — and
+         crossorigin is required: fetch() defaults to CORS mode with
+         same-origin credentials, which is what crossorigin requests;
+         without it the browser downloads the feed twice. -->
+    <link rel="preload" as="fetch" crossorigin href="https://www.needlesslyengineeredonlinenetwork.com/district-daily-dose/feed.xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&family=Playfair+Display:ital,wght@0,700..900;1,700..900&display=swap" rel="stylesheet" />
@@ -80,16 +93,6 @@
     </script>
   </head>
   <body>
-    <!-- Answer-first block (item 25, Q18): static HTML in the initial HTML,
-         so answer engines that fetch without JavaScript can read it. -->
-    <main class="answer-first">
-      <h1>What is District Daily Dose?</h1>
-      <p>District Daily Dose is a daily, numbers-forward Washington, D.C. sports briefing from N E O N, hosted by Sonny and Coach. Every weekday morning at 8:00 AM ET, they run the numbers on the Redskins, the Bullets, the Caps, and the nats — DC teams first, then the league-wide slate — with no betting picks, just the scores, the standings, and what they mean. Start with the November 15 episode, “Redskins Escape; Bullets Face Houston,” which has the Redskins, the Bullets, and the Capitals in one dose.</p>
-      <h2>When does District Daily Dose air?</h2>
-      <p>Every weekday at 8:00 AM ET.</p>
-      <h2>Where can I listen to District Daily Dose?</h2>
-      <p>Apple Podcasts, Spotify, YouTube (@N.E.O.Network), and TuneIn.</p>
-    </main>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
