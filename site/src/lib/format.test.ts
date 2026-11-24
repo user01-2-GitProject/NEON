@@ -82,12 +82,12 @@ describe('truncatePlainText', () => {
   })
 
   it('collapses whitespace runs and trims the ends', () => {
-    assert.equal(truncatePlainText('  A note\\n\\nwith\\ttabs  and  spaces.  '), 'A note with tabs and spaces.')
+    assert.equal(truncatePlainText('  A note\n\nwith\ttabs  and  spaces.  '), 'A note with tabs and spaces.')
   })
 
   it('returns empty for blank input', () => {
     assert.equal(truncatePlainText(''), '')
-    assert.equal(truncatePlainText('   \\n\\t  '), '')
+    assert.equal(truncatePlainText('   \n\t  '), '')
   })
 
   it('leaves exactly 280 characters unchanged', () => {
