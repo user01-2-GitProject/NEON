@@ -1173,15 +1173,26 @@ function UploadPage() {
   const [preview, setPreview] = useState<string | null>(null)
   const [message, setMessage] = useState<string>('')
 
+  /* A rejected file leaves nothing behind: without clearing the input
+     and the state, the picker would still show the rejected file's name
+     while the form held the previous (or no) file — so the error message
+     would describe a file the form no longer has. */
+  const rejectFile = (e: React.ChangeEvent<HTMLInputElement>, reason: string) => {
+    e.target.value = ''
+    setFile(null)
+    setPreview(null)
+    setMessage(reason)
+  }
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]
     if (!f) return
     if (!['image/gif', 'image/png', 'image/jpeg', 'image/webp'].includes(f.type)) {
-      setMessage('Invalid file type. Please use GIF, PNG, JPEG, or WebP.')
+      rejectFile(e, 'Invalid file type. Please use GIF, PNG, JPEG, or WebP.')
       return
     }
     if (f.size > 5 * 1024 * 1024) {
-      setMessage('File too large. Maximum 5 MB.')
+      rejectFile(e, 'File too large. Maximum 5 MB.')
       return
     }
     setFile(f)
@@ -1242,10 +1253,10 @@ function UploadPage() {
               required
               disabled={!selectedShow}
             />
-            {preview && (
+            {preview && file && (
               <div className="preview">
-                <img src={preview} alt="Preview" />
-                <p>Preview — {file?.name} ({file?.type}, {(file?.size! / 1024).toFixed(1)} KB)</p>
+                <img src={preview} alt={`Preview of ${file.name}`} />
+                <p>Preview — {file.name} ({file.type}, {(file.size / 1024).toFixed(1)} KB)</p>
               </div>
             )}
           </div>
@@ -1253,7 +1264,11 @@ function UploadPage() {
             Record Upload
           </button>
         </form>
-        {message && <p className="upload-message">{message}</p>}
+        {/* The result message is a live status (role="status"): the form
+            reports success and validation errors by swapping this text,
+            and without a live region a screen reader never announces
+            either — the same gap the episode list's loading text had. */}
+        {message && <p role="status" className="upload-message">{message}</p>}
         <details className="dev-note">
           <summary>Developer notes</summary>
           <ul>
