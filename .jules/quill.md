@@ -13,7 +13,6 @@ Critical communication learnings only. Not a log.
 **Learning:** The 2026-11-16 entry recorded a show's status as stated three times (schedule chip, details paragraph, About show list) — but the About page states The Going Rate's launch a fourth time, in the channel paragraph ("The Going Rate joins them at its launch"), and the list-only fix left that sentence stale. A fix that clears one stale sentence while certifying the page fixed is worse than the stale sentence alone: it tells the next reader the page was checked.
 
 **Action:** When a show's status changes, grep the whole About component — the show list and the paragraphs around it — not just the list entry. The count in the 2026-11-16 entry is now four.
-
 ## 2026-11-20 - Two labels, one destination: the second label lies
 
 **Learning:** Every home show card carried two text links — "About the show →" and "Listen →" — that both landed on the same show page. The card already says what the show is, and the subscribe row already links out to the real listening platforms, so "Listen →" promised an action the destination did not deliver: the show page opens on about copy, with the players further down. A visitor who clicks "Listen" expecting a player has to guess why they landed on an about page — the same failure as the 2026-11-16 fallback link, one step earlier in the journey.

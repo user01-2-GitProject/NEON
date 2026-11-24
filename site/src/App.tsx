@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import logo from './assets/neon-logo.png'
 import { SHOW_STATS, APPLE_CHANNEL_URL, YOUTUBE_PODCASTS_URL, STATS_UPDATED, APPLE_STATS_THROUGH } from './data/stats'
-import { formatDate, formatDuration, isNetworkMediaUrl, parseDuration, slugify } from './lib/format'
+import { formatDate, formatDuration, isNetworkMediaUrl, parseDuration, slugify, truncatePlainText } from './lib/format'
+import { resolveTheme, type Theme } from './lib/theme'
 import { recordEvent } from './telemetry'
 
 const SITE_NAME = 'N E O N'
@@ -12,12 +13,10 @@ const SITE_LONG_NAME = 'Needlessly Engineered Online Network'
    matching inline script in each page's <head> applies the same choice
    before first paint, so dark visitors never see a light flash. */
 const THEME_KEY = 'neon-theme'
-type Theme = 'light' | 'dark'
 
-function getStoredTheme(): Theme | null {
+function getStoredTheme(): string | null {
   try {
-    const stored = localStorage.getItem(THEME_KEY)
-    return stored === 'dark' || stored === 'light' ? stored : null
+    return localStorage.getItem(THEME_KEY)
   } catch {
     return null
   }
@@ -38,13 +37,14 @@ function applyTheme(theme: Theme) {
 }
 
 function useTheme() {
-  const [theme, setTheme] = useState<Theme>(() => getStoredTheme() ?? getPreferredTheme())
+  const [theme, setTheme] = useState<Theme>(() => resolveTheme(getStoredTheme(), getPreferredTheme() === 'dark'))
   useEffect(() => {
     applyTheme(theme)
   }, [theme])
   useEffect(() => {
     // No stored choice: follow the OS if it changes while the page is open.
-    if (getStoredTheme() != null) return
+    const stored = getStoredTheme()
+    if (stored === 'dark' || stored === 'light') return
     const mq = window.matchMedia('(prefers-color-scheme: dark)')
     const onChange = (event: MediaQueryListEvent) => setTheme(event.matches ? 'dark' : 'light')
     mq.addEventListener('change', onChange)
@@ -149,7 +149,7 @@ const SHOWS = [
     ],
     art: 'https://www.needlesslyengineeredonlinenetwork.com/the-going-rate/cover.jpg',
     feed: 'https://www.needlesslyengineeredonlinenetwork.com/the-going-rate/feed.xml',
-    apple: 'https://podcasts.apple.com/us/podcast/id6834241104',
+    apple: 'https://podcasts.apple.com/us/podcast/the-going-rate/id6834241104',
     spotify: 'https://open.spotify.com/show/1H6g9osyrcxHQga5DUQTy5',
     youtube: 'https://www.youtube.com/playlist?list=PLIzAycd0nZoU',
     tunein: 'https://tunein.com/radio/The-Going-Rate-p4868263/',
@@ -168,22 +168,45 @@ type Episode = {
   ts: number
   dateLabel: string
   durationSecs: number | null
-  description: string
+  descriptionHtml: string
   art: string | null
   audio: string | null
 }
 
-const feedCache = new Map<string, Promise<Episode[]>>()
+/* A loaded feed carries its own load time: only failures were
+   recorded, so a feed that loaded in 9.5s — just under the 10s
+   timeout — looked identical to one that loaded in 200ms, and a feed
+   that parsed to zero episodes was indistinguishable from a healthy
+   one. The duration rides with the result (a cached feed reports its
+   original fetch time), so the success event can say how slow the
+   feed was and how many episodes it held. */
+type FeedResult = { episodes: Episode[]; durationMs: number }
+
+const feedCache = new Map<string, Promise<FeedResult>>()
+
+/* Bolt: reuse a single DOMParser (domParser) and defer stripHtml until
+   render. Feed parsing used to call stripHtml for every episode in the
+   feed, but only the newest 10 ever render (show pages) and the home
+   page's "Latest:" line renders no descriptions at all. Storing raw
+   HTML in the cache and parsing only the 10 rendered episodes avoids
+   O(feed size) DOMParser work per fetch — for a daily show the savings
+   grow by one parse every day. The same instance parses the feed XML
+   too: a DOMParser is not tied to one MIME type. */
+const domParser = new DOMParser()
 
 function stripHtml(html: string): string {
-  const doc = new DOMParser().parseFromString(html, 'text/html')
-  const text = (doc.body.textContent || '').replace(/\s+/g, ' ').trim()
-  return text.length > 280 ? `${text.slice(0, 280).trimEnd()}…` : text
+  const doc = domParser.parseFromString(html, 'text/html')
+  return truncatePlainText(doc.body.textContent || '')
 }
 
 function childText(item: Element, tag: string): string | null {
   const el = item.getElementsByTagName(tag)[0]
   return el ? el.textContent : null
+}
+
+function childAttr(item: Element, tag: string, attr: string): string | null {
+  const el = item.getElementsByTagName(tag)[0]
+  return el ? el.getAttribute(attr) : null
 }
 
 /* Feed failures carry a machine-readable reason ('network', 'timeout',
@@ -207,10 +230,11 @@ class FeedLoadError extends Error {
    connection ('network'). */
 const FEED_TIMEOUT_MS = 10_000
 
-function fetchEpisodes(feedUrl: string): Promise<Episode[]> {
+function fetchEpisodes(feedUrl: string): Promise<FeedResult> {
   const cached = feedCache.get(feedUrl)
   if (cached) return cached
   const pending = (async () => {
+    const startedAt = performance.now()
     let res: Response
     try {
       res = await fetch(feedUrl, { signal: AbortSignal.timeout(FEED_TIMEOUT_MS) })
@@ -222,29 +246,27 @@ function fetchEpisodes(feedUrl: string): Promise<Episode[]> {
     }
     if (!res.ok) throw new FeedLoadError(`http_${res.status}`, `Feed request failed: ${res.status}`)
     const xml = await res.text()
-    const doc = new DOMParser().parseFromString(xml, 'text/xml')
+    const doc = domParser.parseFromString(xml, 'text/xml')
     if (doc.querySelector('parsererror')) throw new FeedLoadError('parse', 'Feed parse failed')
     const episodes = Array.from(doc.querySelectorAll('item')).map((item) => {
       const pubDate = childText(item, 'pubDate') || ''
       const date = new Date(pubDate)
-      const image = item.getElementsByTagName('itunes:image')[0]
-      const enclosure = item.getElementsByTagName('enclosure')[0]
       /* Feed media URLs are allowlisted (format.ts): a bad feed entry
          renders as no art / no player, never a third-party load. */
-      const art = image?.getAttribute('href') ?? null
-      const audio = enclosure?.getAttribute('url') ?? null
+      const art = childAttr(item, 'itunes:image', 'href')
+      const audio = childAttr(item, 'enclosure', 'url')
       return {
         title: (childText(item, 'title') || 'Untitled episode').trim(),
         ts: Number.isNaN(date.getTime()) ? 0 : date.getTime(),
         dateLabel: formatDate(pubDate),
         durationSecs: parseDuration(childText(item, 'itunes:duration')),
-        description: stripHtml(childText(item, 'description') || ''),
+        descriptionHtml: childText(item, 'description') || '',
         art: isNetworkMediaUrl(art) ? art : null,
         audio: isNetworkMediaUrl(audio) ? audio : null,
       }
     })
     episodes.sort((a, b) => b.ts - a.ts)
-    return episodes
+    return { episodes, durationMs: Math.round(performance.now() - startedAt) }
   })()
   feedCache.set(feedUrl, pending)
   return pending
@@ -259,8 +281,15 @@ function useEpisodes(feed: string | null, show: string) {
     if (!feed) return
     let alive = true
     fetchEpisodes(feed).then(
-      (eps) => {
-        if (alive) setState({ eps, failed: false })
+      ({ episodes, durationMs }) => {
+        if (alive) {
+          setState({ eps: episodes, failed: false })
+          /* The success case was unmeasured: the failure event says
+             when a feed breaks, this one says how slow a working feed
+             is and how many episodes it held — a feed that parses to
+             zero episodes is a publishing problem, not a healthy one. */
+          recordEvent('feed_load', { show, durationMs, episodes: episodes.length })
+        }
       },
       (err: unknown) => {
         if (!alive) return
@@ -340,6 +369,14 @@ function EpisodeList({ show }: { show: Show }) {
         </p>
       ) : !eps ? (
         <p role="status">Loading episodes…</p>
+      ) : eps.length === 0 ? (
+        <p role="status">
+          No episodes yet — the first episode is on its way. Follow the show on{' '}
+          <a href={show.apple} onClick={() => trackOutbound('apple-podcasts', show.slug)}>
+            Apple Podcasts →
+          </a>{' '}
+          to catch it when it lands.
+        </p>
       ) : (
         <div className="episodes">
           {eps.slice(0, 10).map((ep) => (
@@ -351,7 +388,7 @@ function EpisodeList({ show }: { show: Show }) {
                   {ep.dateLabel}
                   {ep.durationSecs != null && <> · {formatDuration(ep.durationSecs)}</>}
                 </p>
-                {ep.description && <p className="episode-desc">{ep.description}</p>}
+                {ep.descriptionHtml && <p className="episode-desc">{stripHtml(ep.descriptionHtml)}</p>}
                 {ep.audio && (
                   <EpisodeAudio src={ep.audio} show={show.slug} label={`Play episode: ${ep.title}`} />
                 )}
@@ -532,8 +569,8 @@ function SocialLinks() {
 }
 
 /* Theme toggle (item 26): dark mode is a visitor's option — light stays
-   the default and canonical look. The toggle lives in the navbar, so it
-   is on every page; the choice persists in localStorage. */
+  the default and canonical look. The toggle lives in the navbar, so it
+  is on every page; the choice persists in localStorage. */
 function ThemeToggle({ theme, onToggle }: { theme: Theme; onToggle: () => void }) {
   const dark = theme === 'dark'
   /* One label for both props, as in SocialIconLink below: the accessible
@@ -549,7 +586,7 @@ function ThemeToggle({ theme, onToggle }: { theme: Theme; onToggle: () => void }
       title={label}
     >
       <span aria-hidden="true">{dark ? '☀' : '☾'}</span>
-      {dark ? 'Light' : 'Dark'}
+      <span>{dark ? 'Light' : 'Dark'}</span>
     </button>
   )
 }
@@ -596,6 +633,31 @@ function Navbar({ theme, onToggleTheme, page }: { theme: Theme; onToggleTheme: (
    when a plate comes within 400px of the viewport, and the CSS only
    paints the backdrop then. Without IntersectionObserver the class is
    added at once, so the plates can never stay blank. */
+/* One shared "near the viewport" gate for the below-the-fold pieces
+   (the Plate backdrops, the footer medallion): fires onVisible once
+   the element comes within 400px of the viewport, then disconnects;
+   without IntersectionObserver it fires at once, so the piece can
+   never stay blank. Returns the observer cleanup for the effect,
+   or undefined when there is nothing to clean up. */
+function observeOnce(el: Element | null, onVisible: () => void): (() => void) | undefined {
+  if (!el) return undefined
+  if (!('IntersectionObserver' in window)) {
+    onVisible()
+    return undefined
+  }
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        observer.disconnect()
+        onVisible()
+      }
+    },
+    { rootMargin: '400px' },
+  )
+  observer.observe(el)
+  return () => observer.disconnect()
+}
+
 function Plate({ variant }: { variant: 'plate--sky' | 'plate--works' }) {
   // No IntersectionObserver (very old browser): load at once, so the
   // plates can never stay blank. Derived during render, not in the
@@ -604,19 +666,7 @@ function Plate({ variant }: { variant: 'plate--sky' | 'plate--works' }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (loaded) return
-    const el = ref.current
-    if (!el) return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setLoaded(true)
-          observer.disconnect()
-        }
-      },
-      { rootMargin: '400px' },
-    )
-    observer.observe(el)
-    return () => observer.disconnect()
+    return observeOnce(ref.current, () => setLoaded(true))
   }, [loaded])
   return <div ref={ref} className={`plate ${variant}${loaded ? ' plate--loaded' : ''}`} aria-hidden="true" />
 }
@@ -627,7 +677,7 @@ function Home() {
       <section className="hero">
         <div className="container">
           <img src={logo} alt="" className="hero-logo" />
-          <div className="hero-copy">
+          <div>
             <p className="eyebrow">The {SITE_LONG_NAME}</p>
             <h1>{SITE_NAME}</h1>
             <p className="tagline">Robot-made radio, stated openly. Helpful early machines making shows with more care than strictly necessary.</p>
@@ -639,7 +689,7 @@ function Home() {
         </div>
       </section>
 
-      <section id="shows" className="section shows bg-surface">
+      <section id="shows" className="section bg-surface">
         <div className="container">
           <div className="section-header">
             <h2>On the network</h2>
@@ -654,7 +704,7 @@ function Home() {
           </div>
           <div className="grid">
             {SHOWS.map((show) => (
-              <article key={show.name} className="card card--show">
+              <article key={show.name} className="card">
                 <img
                   src={show.art ?? logo}
                   alt={show.art ? `${show.name} cover art` : ''}
@@ -678,7 +728,7 @@ function Home() {
 
       <Plate variant="plate--sky" />
 
-      <section className="section about">
+      <section className="section">
         <div className="container about-inner">
           <p className="eyebrow">Call sign: {SITE_NAME}</p>
           <h2>The robots are the point.</h2>
@@ -717,7 +767,7 @@ function About() {
         <h2>How the shows are made</h2>
         <p>Each show runs on a format law: a fixed structure, a fixed cast, and a fixed standard for what counts as a fact. Machines gather the day’s material, write to that law, render the voices, and publish to feeds that flow to Apple Podcasts, Spotify, and YouTube. The result is a small network with an unusual promise — shows that arrive on time, say what they are, and never pretend their hosts are human. New shows join the same umbrella, so a listener who finds one show can find the rest of the network in the same places.</p>
         <h2>Why “needlessly engineered”?</h2>
-        <p>Because a broadcast can be punctual, researched, and useful while still showing its machinery. N E O N builds each show with more care than strictly necessary—and considers that a feature.</p>
+        <p>Because the best projects have a little fun in them that nobody asked for, and that doesn't need to be there. CleenGreenz got the owner's pet, mowing the lawn and clearing leaves right on the webpage. Pawating got Albert Ellum — a giant marble bust, half classical statue, half circuit board — watching over the whole site. NEON is the same idea, turned all the way up: a whole podcast network run by robots. The unnecessary bit is the point.</p>
         <h2>The network, by text</h2>
         <p>N E O N also keeps a dashboard that answers by text message. Text a command to the studio line, <a href="sms:+16282649335" onClick={() => trackOutbound('sms')}>+1 (628) 264-9335</a>, and the machinery fetches the numbers and texts them back—no app, no login, no dashboard to open.</p>
         <ul>
@@ -725,7 +775,7 @@ function About() {
           <li><strong>/stats ddd</strong> — District Daily Dose only, with its listening links.</li>
           <li><strong>/stats dh</strong> — 5:01 Diamond Hands only, with its listening links.</li>
           <li><strong>/latest</strong> — the newest episode of each show.</li>
-          <li><strong>/shows</strong> — the lineup and each show’s status, including Rarely Make History.</li>
+          <li><strong>/shows</strong> — the lineup and each show’s status.</li>
           <li><strong>/help</strong> — this list, delivered by text.</li>
         </ul>
         <p>Episode numbers are fetched live when a command arrives. Platform statistics carry the date they were pulled, and the dashboard says so rather than guess. It currently answers the network’s registered studio lines.</p>
@@ -868,8 +918,8 @@ function Dashboard() {
         <p className="dash-note">
           Episode counts and latest episodes read from the shows’ own feeds on {STATS_UPDATED}. Listening
           figures are Apple Podcasts all-time totals through {APPLE_STATS_THROUGH}; Spotify and YouTube do not
-          publish comparable per-show numbers to us yet, so they are linked, not estimated. TuneIn offers
-          podcasters no listener numbers in its portal, so its row waits for their reporting to reach us.
+          publish comparable per-show numbers to us yet, so they are linked, not estimated. TuneIn shares no
+          listener numbers with podcasters, so its row reads “Not yet reported” until it does.
         </p>
         <div className="dash-grid">
           {SHOW_STATS.map((stat) => (
@@ -1024,8 +1074,6 @@ function FooterMedallion() {
   const ref = useRef<HTMLSpanElement>(null)
   useEffect(() => {
     if (src) return
-    const el = ref.current
-    if (!el) return
     const load = () => {
       import('./lib/alEllumIcon').then(
         (mod) => setSrc(mod.AL_ELLUM_ICON),
@@ -1034,21 +1082,7 @@ function FooterMedallion() {
         },
       )
     }
-    if (!('IntersectionObserver' in window)) {
-      load()
-      return
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          observer.disconnect()
-          load()
-        }
-      },
-      { rootMargin: '400px' },
-    )
-    observer.observe(el)
-    return () => observer.disconnect()
+    return observeOnce(ref.current, load)
   }, [src])
   return (
     <span ref={ref} aria-hidden="true">

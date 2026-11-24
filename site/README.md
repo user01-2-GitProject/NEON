@@ -48,6 +48,7 @@ src/
   data/
     stats.ts     # per-show episode counts + Apple links
     stats.test.ts # node:test dashboard-stats invariants — run with `npm test`
+    show-pages.test.ts # node:test show-page wiring (page metadata, Vite entry, Vercel rewrite, sitemap) — run with `npm test`
   lib/
     format.ts      # pure episode-formatting helpers (no DOM/React)
     format.test.ts # node:test behavior tests — run with `npm test`
@@ -68,7 +69,13 @@ public branding as `N E O N`, spelled one letter at a time.
 ## Adding a show
 
 A new show touches six places — miss one and something silently
-breaks. 4 Season Parenting is the live example: it has a dashboard
+breaks. `npm test` pins steps 2, 3, 4, 5 and 6 (`src/data/show-pages.test.ts`
+for the page metadata, Vite entry, Vercel rewrite, and sitemap;
+`src/data/theme-script.test.ts` for the inline theme script;
+`src/data/show-table.test.ts` for the dashboard row matching the show
+table): a copied page that still names the old show, a page with no Vite entry, Vercel
+rewrite, or sitemap entry, or a theme script that drifted from the other
+pages, fails the suite instead of breaking silently. 4 Season Parenting is the live example: it has a dashboard
 row but no show page yet, and its feed URL 404s without the
 `vercel.json` rewrite (open PR #59 is adding the missing pieces).
 
@@ -87,7 +94,9 @@ row but no show page yet, and its feed URL 404s without the
    the site domain 404s.
 5. `src/data/stats.ts` — add a `SHOW_STATS` row, or the show never
    appears on `/dashboard`. Use `null` for figures that have not
-   been reported yet; never invent them.
+   been reported yet; never invent them. `src/data/show-table.test.ts`
+   fails if the row is missing or disagrees with the show table on
+   name, feed, or any of the links.
 6. `public/sitemap.xml` — add the show page URL, or search engines
    never learn about it.
 
