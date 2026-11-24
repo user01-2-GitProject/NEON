@@ -1,18 +1,62 @@
-/* Behavior tests for the telemetry writer in ./telemetry.
-   recordEvent is the funnel's only writer — every outbound click and
-   feed failure flows through it — but it had no committed tests: the
-   verification Compass ran was an ad-hoc harness that never landed in
-   the repo. These tests pin its contract: the stored entry shape, the
-   page-path-only rule, the 50-event ring buffer, and the swallow when
-   storage is unavailable. The module reads window/sessionStorage at
-   call time, so the test stubs those two browser globals — no DOM
-   library, no new dependency.
-   Run with `npm test` — Node's built-in runner. */
+/* Behavior tests for the telemetry helpers in ./telemetry.
+   Run with `npm test` — Node's built-in runner, no new dependencies.
+   The module reads browser globals at call time, so the tests stub
+   window, sessionStorage, performance, and console.info. */
 
 /// <reference types="node" />
 import { afterEach, describe, it } from 'node:test'
 import { strict as assert } from 'node:assert'
-import { recordEvent } from './telemetry.ts'
+import { recordEvent, recordPageLoad } from './telemetry.ts'
+
+/* Stub the browser globals telemetry reads: the page path, the
+   sessionStorage ring buffer, and the clock. Returns the captured
+   console lines and the last stored entry, plus a console.info restore. */
+function stubBrowser(pathname: string, nowMs: number) {
+  const store = new Map<string, string>()
+  const lines: string[] = []
+  const g = globalThis as unknown as Record<string, unknown>
+  g.window = { location: { pathname } }
+  g.sessionStorage = {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      store.set(key, value)
+    },
+  }
+  g.performance = { now: () => nowMs }
+  const origInfo = console.info
+  console.info = (...args: unknown[]) => {
+    lines.push(String(args[0]))
+  }
+  return {
+    lines,
+    restore: () => {
+      console.info = origInfo
+    },
+    lastEntry: () => {
+      const raw = store.get('neon:telemetry')
+      assert.ok(raw, 'telemetry was stored')
+      const entries = JSON.parse(raw) as { event: string; page: string; durationMs: number }[]
+      return entries[entries.length - 1]
+    },
+  }
+}
+
+describe('recordPageLoad', () => {
+  it('records page_load with the rounded load time and the page path', () => {
+    const browser = stubBrowser('/dashboard', 1234.6)
+    try {
+      recordPageLoad()
+      const entry = browser.lastEntry()
+      assert.equal(entry.event, 'page_load')
+      assert.equal(entry.durationMs, 1235)
+      assert.equal(entry.page, '/dashboard')
+      assert.ok(browser.lines.some((line) => line.includes('"event":"page_load"')))
+    } finally {
+      browser.restore()
+    }
+  })
+})
+
 
 type StoredEntry = {
   event: string
