@@ -19,10 +19,6 @@
     {
       "source": "/rarely-make-history/:path*",
       "destination": "https://neon.pawating.com/rarely-make-history/:path*"
-    },
-    {
-      "source": "/four-season-parenting/:path*",
-      "destination": "https://neon.pawating.com/four-season-parenting/:path*"
     }
   ],
   "headers": [
