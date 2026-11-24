@@ -169,6 +169,18 @@
   }
 }
 
+/* Anchor jumps land under the sticky navbar: the bar is ~4.4rem tall
+   (0.9rem padding each side of a 40px brand mark), so a fragment jump
+   puts the target's top edge behind it — "Meet the shows" tucks the
+   "On the network" heading under the bar, and the skip link does the
+   same to the top of the hero. scroll-padding-top on the page's scroll
+   container leaves a gap above every jump target, so each one clears
+   the bar with room to spare. One rule covers both jumps, and any
+   future in-page anchor, with no per-target offset to maintain. */
+html {
+  scroll-padding-top: 5rem;
+}
+
 html,
 body,
 #root {
@@ -182,10 +194,6 @@ body,
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-}
-
-body {
-  margin: 0;
 }
 
 /* Skip link: off-screen until focused, then a solid button top-left.
@@ -402,6 +410,21 @@ button {
   font-size: 0.95rem;
 }
 
+/* The current page is marked for assistive tech (aria-current="page"
+   in NavLink, App.tsx) but nothing shows it — a sighted visitor gets
+   no "you are here" cue from the nav. The ink color + underline mark
+   the current link the way the article h1's rule marks the page
+   title: no new token, and no weight change (a bolder link would
+   widen and reflow the navbar). The underline is a state marker, not
+   a link identifier — running-text links keep their own underline
+   rule — and it sits before :hover so the hover color still wins. */
+.nav-link[aria-current='page'] {
+  color: var(--text-dark);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+}
+
 .nav-link:hover {
   color: var(--gold-text);
 }
@@ -541,8 +564,6 @@ button {
 
 .button--text:hover {
   color: var(--gold-text);
-  background: transparent;
-  box-shadow: none;
 }
 
 .bg-surface {
@@ -677,6 +698,16 @@ button {
   .brand span {
     display: none;
   }
+
+  /* Theme toggle: icon-only on mobile to save navbar space.
+     The aria-label and title (set in JSX) preserve the accessible name. */
+  .theme-toggle {
+    padding: 0.45rem;
+    gap: 0;
+  }
+  .theme-toggle > span:last-child {
+    display: none;
+  }
 }
 
 /* Dark mode: the mobile hero overlay darkens with the rest of the hero. */
@@ -772,8 +803,13 @@ button {
   min-width: 0;
 }
 
+/* The episode title is an h2 in the Archive (no h2 sits above it there)
+   and an h3 on show pages (under "Latest episodes") — one rule keeps
+   both at the same size and weight, so the level change is silent. */
+.episode-body h2,
 .episode-body h3 {
   font-size: 1.05rem;
+  font-weight: 700;
   margin-bottom: 0.25rem;
 }
 
@@ -813,9 +849,6 @@ button {
     width: 64px;
     height: 64px;
   }
-  .episode-player {
-    width: 100%;
-  }
 }
 
 /* Show art + company art (2026-11-10): every show page carries its own
@@ -830,7 +863,7 @@ button {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   margin-bottom: 1.1rem;
-  background: #f9f0df;
+  background: var(--bg);
 }
 
 .card-art--logo {
@@ -853,7 +886,7 @@ button {
   border: 1px solid var(--text-dark);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  background: #f9f0df;
+  background: var(--bg);
 }
 
 .show-art-frame figcaption,
@@ -977,7 +1010,11 @@ button {
   margin: 2rem 0;
 }
 
-.dash-card h3 {
+/* The card title is an h2 (first heading under the page h1) but keeps
+   the h3 look — the level is for the outline, not the size. */
+.dash-card h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
   margin-bottom: 0.4rem;
 }
 

@@ -4,7 +4,7 @@
 /// <reference types="node" />
 import { describe, it } from 'node:test'
 import { strict as assert } from 'node:assert'
-import { formatDate, formatDuration, isNetworkMediaUrl, parseDuration, slugify } from './format.ts'
+import { formatDate, formatDuration, isNetworkMediaUrl, parseDuration, slugify, truncatePlainText } from './format.ts'
 
 describe('parseDuration', () => {
   it('parses H:MM:SS feed durations', () => {
@@ -57,6 +57,53 @@ describe('formatDate', () => {
 
   it('passes an unparseable date through unchanged', () => {
     assert.equal(formatDate('not a date'), 'not a date')
+  })
+
+  it('formats successive dates from one shared formatter', () => {
+    /* Bolt: formatDate reuses a module-level Intl.DateTimeFormat — a
+       formatter holds no per-call state, so successive dates must each
+       format on their own merits, not the previous call's. */
+    assert.equal(formatDate('Sat, Nov 14, 2026'), 'Sat, Nov 14, 2026')
+    assert.equal(formatDate('Sun, Nov 15, 2026'), 'Sun, Nov 15, 2026')
+    assert.equal(formatDate('Mon, Nov 23, 2026'), 'Mon, Nov 23, 2026')
+  })
+})
+
+describe('truncatePlainText', () => {
+  /* The episode-description teaser on show pages: App.tsx's stripHtml
+     strips the tags (DOMParser, untestable in plain Node) and this
+     helper does the rest — so a feed description that is short stays
+     whole, and a long one is cut at 280 characters with an ellipsis
+     and no trailing space before it. Bolt's deferred parsing (Nov 2026)
+     moved the strip to render time; the cap is what keeps a long feed
+     description from rendering as a wall of text. */
+  it('leaves short text unchanged', () => {
+    assert.equal(truncatePlainText('A short episode note.'), 'A short episode note.')
+  })
+
+  it('collapses whitespace runs and trims the ends', () => {
+    assert.equal(truncatePlainText('  A note\n\nwith\ttabs  and  spaces.  '), 'A note with tabs and spaces.')
+  })
+
+  it('returns empty for blank input', () => {
+    assert.equal(truncatePlainText(''), '')
+    assert.equal(truncatePlainText('   \n\t  '), '')
+  })
+
+  it('leaves exactly 280 characters unchanged', () => {
+    const text = 'a'.repeat(280)
+    assert.equal(truncatePlainText(text), text)
+  })
+
+  it('caps longer text at 280 characters with an ellipsis', () => {
+    const text = 'a'.repeat(300)
+    assert.equal(truncatePlainText(text), `${'a'.repeat(280)}…`)
+    assert.equal(truncatePlainText(text).length, 281)
+  })
+
+  it('trims the trailing space before the ellipsis', () => {
+    const text = `${'a'.repeat(279)} ${'b'.repeat(50)}`
+    assert.equal(truncatePlainText(text), `${'a'.repeat(279)}…`)
   })
 })
 

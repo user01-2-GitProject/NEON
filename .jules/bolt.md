@@ -5,6 +5,19 @@ codebase, optimizations that surprisingly didn't work, rejected changes
 with a valuable lesson, codebase-specific patterns or anti-patterns,
 surprising edge cases. Not a log of routine work.
 
+## 2026-11-22 - Defer feed description parsing until render
+**Learning:** `fetchEpisodes` in `site/src/App.tsx` called `stripHtml` (a
+full `DOMParser` document parse) for every `<item>` in a feed, but only
+the newest 10 ever render (show pages) and the home page's "Latest:"
+line renders none of the descriptions. The cost grows with feed size:
+District Daily Dose is daily, so the wasted parses grow by one a day.
+Fix: store raw description HTML in the feed cache, parse with
+`stripHtml` only when rendering the 10 displayed episodes. The cache
+key stays the same (per feed URL), so no cache invalidation complexity.
+**Action:** When a list is fetched and only a prefix renders, defer any
+per-item expensive work until after the sort + slice. Check every new
+feed-driven render path for the same pattern.
+
 ## 2026-11-16 - Feed parsing pays per episode, not per rendered episode
 **Learning:** `fetchEpisodes` in `site/src/App.tsx` ran `stripHtml` — a full
 `DOMParser` document parse — for every `<item>` in a feed, but only the
@@ -33,6 +46,14 @@ feed-driven render path for the same pattern.
 ## 2026-11-20 - A feed preload must carry crossorigin, and the href is the App.tsx URL
 **Learning:** Preloading an RSS feed with `<link rel="preload" as="fetch">` only reuses the download if the preload matches the `fetch()` call: `fetch()` defaults to CORS mode with same-origin credentials, which is exactly what the bare `crossorigin` attribute requests — without it the browser downloads the feed twice. And like the cover-art trap, the feed has two URLs: App.tsx fetches the site-domain URL (same-origin, via the Vercel rewrite), while the page's JSON-LD webFeed points at the pawating host — preloading the JSON-LD URL would download twice too.
 **Action:** Any future fetch preload takes its href from the code that calls fetch(), never from meta/JSON-LD, and always carries crossorigin.
+
+## 2026-11-22 - Vercel serves hashed Vite assets with max-age=0 — set immutable yourself
+**Learning:** Every file Vite emits under `dist/assets/` carries a content hash in its name, but Vercel's default `Cache-Control` for them is `public, max-age=0, must-revalidate` — verified live 2026-11-22 on the JS bundle (259 KB), the CSS, the 1.7 MB logo, the 1.7 MB hero background, and the medallion chunk. The site is multi-page with full page loads, so every navigation revalidated all of those before rendering, even though the bytes never change for a given hash. Fix: one `headers` entry in `site/vercel.json`, source `/assets/(.*)`, `Cache-Control: public, max-age=31536000, immutable`. Safe only because the scope is `/assets/`: everything Vite emits there is content-hashed, so a changed file gets a new URL and the HTML (still `max-age=0`) always points at the current one.
+**Action:** Any future hashed-asset directory gets the same treatment; never extend the immutable scope to unhashed paths — `public/` files (favicon, og-image, sitemap) are served by fixed name and must keep revalidating. Re-check the live header after deploy: a new build hash must still return 200 with the immutable header, and the HTML must reference the new hash.
+
+## 2026-11-23 - toLocaleDateString builds a fresh Intl formatter per call
+**Learning:** `formatDate` in `site/src/lib/format.ts` called `toLocaleDateString` with options, which constructs a fresh `Intl.DateTimeFormat` on every call — and `fetchEpisodes` calls it once per feed item, ~150 times for the home page's five feeds. Measured in Node: 150 calls cost 59.40 ms fresh vs 0.34 ms through one shared `Intl.DateTimeFormat` (identical output). The per-item cost hid inside the feed path, not the render path, so the earlier stripHtml deferral never touched it.
+**Action:** Never construct an `Intl` formatter (or any locale object) inside a per-item helper — hoist one module-level instance. When auditing a feed-driven path, check every per-item call for hidden construction cost, not just DOM work.
 
 ## 2026-11-19 - A show cover has two URLs: preload the rendered one, not the og:image
 **Learning:** Every show page preloaded the navbar logo but not its own cover art — the page's largest first-paint image (340px frame, 343 KB–1.6 MB files), which the browser only discovered after the JS bundle ran and React mounted. The trap: each cover has TWO URLs. The `<img>` renders the `art` URL from App.tsx SHOWS (site domain); the static page's og:image is a different URL for DH and UK (pawating host). A preload must match the rendered src exactly or the browser downloads the image twice — preloading the og:image URL would have been wrong for two of the five shows. All five App.tsx art URLs verified HTTP 200 before preloading.
