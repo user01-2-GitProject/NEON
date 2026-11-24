@@ -17,11 +17,23 @@ describe("live sessions route", () => {
     expect(await response.json()).toEqual({ error: "topic is required" });
     expect(sqlMock).not.toHaveBeenCalled();
   });
-  it("creates an active session", async () => {
-    sqlMock.mockResolvedValue([{ id: "s1", topic: "Markets", status: "active" }]);
+  it("creates an active session with the active agent seats", async () => {
+    sqlMock
+      .mockResolvedValueOnce([{ id: "s1", topic: "Markets", status: "active" }])
+      .mockResolvedValueOnce([
+        { id: "a1", name: "Host", seat: "host", role: "host", sort_order: 0 },
+        { id: "a2", name: "Analyst", seat: "analyst", role: "analyst", sort_order: 1 },
+      ]);
     const response = await POST(request({ topic: " Markets " }));
     expect(response.status).toBe(201);
-    expect(await response.json()).toEqual({ session: { id: "s1", topic: "Markets", status: "active" } });
+    expect(await response.json()).toEqual({
+      session: { id: "s1", topic: "Markets", status: "active" },
+      agents: [
+        { id: "a1", name: "Host", seat: "host", role: "host", sort_order: 0 },
+        { id: "a2", name: "Analyst", seat: "analyst", role: "analyst", sort_order: 1 },
+      ],
+      turns: [],
+    });
   });
   it("returns 404 for an unknown session", async () => {
     sqlMock.mockResolvedValue([]);

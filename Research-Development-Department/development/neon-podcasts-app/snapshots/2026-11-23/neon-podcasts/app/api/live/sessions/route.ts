@@ -21,7 +21,11 @@ export async function POST(request: Request) {
     insert into live_sessions (topic, status) values (${topic}, 'active')
     returning id, topic, status
   `) as SessionRow[];
-  return NextResponse.json({ session: rows[0] }, { status: 201 });
+  const agents = await sql`
+    select id, name, seat, role, sort_order
+    from live_agents where is_active = true order by sort_order asc
+  `;
+  return NextResponse.json({ session: rows[0], agents, turns: [] }, { status: 201 });
 }
 
 export async function GET(request: Request) {
