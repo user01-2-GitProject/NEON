@@ -8,7 +8,7 @@
 /// <reference types="node" />
 import { describe, it } from 'node:test'
 import { strict as assert } from 'node:assert'
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
@@ -16,7 +16,14 @@ const SITE_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 function pagePaths(): [string, string][] {
   const pages: [string, string][] = [['home', 'index.html']]
-  for (const dir of ['about', 'archive', 'dashboard']) pages.push([dir, `${dir}/index.html`])
+  /* Top-level pages are discovered, not listed — same gap as the CSP
+     hash test: upload/ arrived 2026-11-24 and this list never looked
+     at it, so a theme-script edit on that page would pass silently. */
+  for (const entry of readdirSync(SITE_ROOT, { withFileTypes: true })) {
+    if (entry.isDirectory() && existsSync(join(SITE_ROOT, entry.name, 'index.html'))) {
+      pages.push([entry.name, `${entry.name}/index.html`])
+    }
+  }
   for (const entry of readdirSync(join(SITE_ROOT, 'shows'), { withFileTypes: true })) {
     if (entry.isDirectory()) pages.push([`shows/${entry.name}`, `shows/${entry.name}/index.html`])
   }

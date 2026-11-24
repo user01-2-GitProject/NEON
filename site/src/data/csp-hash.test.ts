@@ -8,15 +8,23 @@
 import { describe, it } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { createHash } from 'node:crypto'
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
 const SITE_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 function pagePaths(): string[] {
-  const pages = ['index.html', 'about/index.html', 'archive/index.html', 'dashboard/index.html']
+  /* Top-level pages are discovered, not listed: upload/ arrived
+     2026-11-24 with its theme script indented two spaces deeper, so
+     its bytes — and its hash — differed from the CSP hash, and the
+     hardcoded list never looked at it. The suite stayed green while
+     the CSP blocked the theme script on /upload/. A page added by
+     copying another one must land in this check automatically. */
+  const topLevel = readdirSync(SITE_ROOT, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && existsSync(join(SITE_ROOT, e.name, 'index.html')))
+    .map((e) => `${e.name}/index.html`)
   const shows = readdirSync(join(SITE_ROOT, 'shows'), { withFileTypes: true }).filter((e) => e.isDirectory())
-  return [...pages, ...shows.map((e) => `shows/${e.name}/index.html`)]
+  return ['index.html', ...topLevel, ...shows.map((e) => `shows/${e.name}/index.html`)]
 }
 
 /* The inline <script> body — the exact bytes the browser hashes. */
