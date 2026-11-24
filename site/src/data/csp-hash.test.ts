@@ -14,7 +14,7 @@ import { dirname, join } from 'node:path'
 
 const SITE_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 function pagePaths(): string[] {
-  const pages = ['index.html', 'about/index.html', 'archive/index.html', 'dashboard/index.html']
+  const pages = ['index.html', 'about/index.html', 'archive/index.html', 'dashboard/index.html', 'upload/index.html']
   const shows = readdirSync(join(SITE_ROOT, 'shows'), { withFileTypes: true }).filter((e) => e.isDirectory())
   return [...pages, ...shows.map((e) => `shows/${e.name}/index.html`)]
 }

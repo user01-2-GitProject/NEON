@@ -16,7 +16,7 @@ const SITE_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 function pagePaths(): [string, string][] {
   const pages: [string, string][] = [['home', 'index.html']]
-  for (const dir of ['about', 'archive', 'dashboard']) pages.push([dir, `${dir}/index.html`])
+  for (const dir of ['about', 'archive', 'dashboard', 'upload']) pages.push([dir, `${dir}/index.html`])
   for (const entry of readdirSync(join(SITE_ROOT, 'shows'), { withFileTypes: true })) {
     if (entry.isDirectory()) pages.push([`shows/${entry.name}`, `shows/${entry.name}/index.html`])
   }
