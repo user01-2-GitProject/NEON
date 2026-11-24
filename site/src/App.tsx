@@ -155,6 +155,27 @@ const SHOWS = [
     tunein: 'https://tunein.com/radio/The-Going-Rate-p4868263/',
     tuneinId: 'p4868263',
   },
+  {
+    slug: 'four-season-parenting',
+    name: '4 Season Parenting',
+    schedule: 'New trips as planned',
+    hosts: 'The dad and Ellen',
+    description: '4 Season Parenting is NEON’s field-trip show for families with kids six to eight. Every trip is planned twice: the dad’s version — frank and fast, safety first, every cost, bathroom and backup plan nailed down — and the mom’s version with Ellen, the same plan with every worry named and answered before you leave the house. Start, finish, cost, rain plan and emergency backup, all in one listen, every time. A NEON show, on the Needlessly Engineered Online Network.',
+    details: [
+      '4 Season Parenting is the network’s field-trip show for families with kids six to eight. Every trip is planned twice: the dad’s version — frank and fast, safety first, every cost, bathroom and backup plan nailed down — and the mom’s version with Ellen, the same plan with every worry named and answered before the family leaves the house.',
+      'The launch slate was six episodes across three trips — Elmwood Park Zoo, Please Touch Museum, and Adventure Aquarium — dad then mom for each trip, published November 16, 2026. Episodes continue as new trips are planned; the current series follows a Cooper River Park trip. Every episode delivers the start, the finish, the cost, the rain plan, and the emergency backup in one listen.',
+    ],
+    art: 'https://www.needlesslyengineeredonlinenetwork.com/four-season-parenting/cover.jpg',
+    feed: 'https://www.needlesslyengineeredonlinenetwork.com/four-season-parenting/feed.xml',
+    page: 'https://www.needlesslyengineeredonlinenetwork.com/shows/four-season-parenting/',
+    // No directory listings yet (Apple submission in progress) — the
+    // SubscribeRow guards skip nulls, so only the RSS feed link renders.
+    apple: null,
+    spotify: null,
+    youtube: null,
+    tunein: null,
+    tuneinId: null,
+  },,
 ] as const
 
 type Show = (typeof SHOWS)[number]
@@ -363,18 +384,30 @@ function EpisodeList({ show }: { show: Show }) {
       {failed ? (
         <p role="status">
           The episode list could not be loaded from the feed just now. You can still listen on{' '}
-          <a href={show.apple} onClick={() => trackOutbound(OUTBOUND_DESTINATION.applePodcasts, show.slug)}>
-            Apple Podcasts →
-          </a>
+          {show.apple ? (
+            <a href={show.apple} onClick={() => trackOutbound(OUTBOUND_DESTINATION.applePodcasts, show.slug)}>
+              Apple Podcasts →
+            </a>
+          ) : (
+            <a href={show.feed} onClick={() => trackOutbound(OUTBOUND_DESTINATION.rssFeed, show.slug)}>
+              the RSS feed →
+            </a>
+          )}
         </p>
       ) : !eps ? (
         <p role="status">Loading episodes…</p>
       ) : eps.length === 0 ? (
         <p role="status">
           No episodes yet — the first episode is on its way. Follow the show on{' '}
-          <a href={show.apple} onClick={() => trackOutbound(OUTBOUND_DESTINATION.applePodcasts, show.slug)}>
-            Apple Podcasts →
-          </a>{' '}
+          {show.apple ? (
+            <a href={show.apple} onClick={() => trackOutbound(OUTBOUND_DESTINATION.applePodcasts, show.slug)}>
+              Apple Podcasts →
+            </a>
+          ) : (
+            <a href={show.feed} onClick={() => trackOutbound(OUTBOUND_DESTINATION.rssFeed, show.slug)}>
+              the RSS feed →
+            </a>
+          )}{' '}
           to catch it when it lands.
         </p>
       ) : (
