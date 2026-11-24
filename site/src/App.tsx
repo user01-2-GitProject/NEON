@@ -168,11 +168,11 @@ const SHOWS = [
     art: 'https://www.needlesslyengineeredonlinenetwork.com/four-season-parenting/cover.jpg',
     feed: 'https://www.needlesslyengineeredonlinenetwork.com/four-season-parenting/feed.xml',
     page: 'https://www.needlesslyengineeredonlinenetwork.com/shows/four-season-parenting/',
-    // No directory listings yet (Apple submission in progress) — the
-    // SubscribeRow guards skip nulls, so only the RSS feed link renders.
-    apple: null,
+    // No Spotify listing verified yet — the SubscribeRow guards skip
+    // nulls, so only the listed links render.
+    apple: 'https://podcasts.apple.com/us/podcast/id6835707473',
     spotify: null,
-    youtube: null,
+    youtube: YOUTUBE_PODCASTS_URL,
     tunein: null,
     tuneinId: null,
   },,
@@ -371,6 +371,10 @@ function EpisodeAudio({ src, show, label }: { src: string; show: string; label: 
 
 function EpisodeList(props: { show: Show }): React.ReactElement | null {
   const show = props.show!;
+  /* feed/slug are read up front: once every show has an Apple link,
+     `show.apple` is never null per the types, so a bare `show.apple ?`
+     ternary would narrow `show` to `never` in the RSS fallback below. */
+  const { feed, slug } = show
   const { eps, failed } = useEpisodes(show.feed, show.slug)
   if (!show.feed) return null
   return (
@@ -390,7 +394,7 @@ function EpisodeList(props: { show: Show }): React.ReactElement | null {
               Apple Podcasts →
             </a>
           ) : (
-            <a href={show.feed} onClick={() => trackOutbound(OUTBOUND_DESTINATION.rssFeed, show.slug)}>
+            <a href={feed} onClick={() => trackOutbound(OUTBOUND_DESTINATION.rssFeed, slug)}>
               the RSS feed →
             </a>
           )}
@@ -405,7 +409,7 @@ function EpisodeList(props: { show: Show }): React.ReactElement | null {
               Apple Podcasts →
             </a>
           ) : (
-            <a href={show.feed} onClick={() => trackOutbound(OUTBOUND_DESTINATION.rssFeed, show.slug)}>
+            <a href={feed} onClick={() => trackOutbound(OUTBOUND_DESTINATION.rssFeed, slug)}>
               the RSS feed →
             </a>
           )}{' '}

@@ -75,9 +75,7 @@ for the page metadata, Vite entry, Vercel rewrite, and sitemap;
 `src/data/show-table.test.ts` for the dashboard row matching the show
 table): a copied page that still names the old show, a page with no Vite entry, Vercel
 rewrite, or sitemap entry, or a theme script that drifted from the other
-pages, fails the suite instead of breaking silently. 4 Season Parenting is the live example: it has a dashboard
-row but no show page yet, and its feed URL 404s without the
-`vercel.json` rewrite (open PR #59 is adding the missing pieces).
+pages, fails the suite instead of breaking silently. 4 Season Parenting is the live example: its show page, dashboard row, and feed rewrite all landed together in PR #59, and the suite pins them to each other.
 
 1. `src/App.tsx` — add an entry to `SHOWS` (slug, name, schedule,
    hosts, description, `details`, art, feed, page, and the Apple /
@@ -95,8 +93,10 @@ row but no show page yet, and its feed URL 404s without the
 5. `src/data/stats.ts` — add a `SHOW_STATS` row, or the show never
    appears on `/dashboard`. Use `null` for figures that have not
    been reported yet; never invent them. `src/data/show-table.test.ts`
-   fails if the row is missing or disagrees with the show table on
-   name, feed, or any of the links.
+   fails if the row is missing, if a dashboard row has no show in the
+   show table, or if the row disagrees with the show table on name,
+   feed, or any of the links. A link the show does not have yet stays
+   `null` in both tables.
 6. `public/sitemap.xml` — add the show page URL, or search engines
    never learn about it.
 

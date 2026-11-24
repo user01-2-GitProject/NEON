@@ -83,3 +83,24 @@ refactor that died, pin it by reading the source file as text instead
 of waiting for the refactor. And when a PR a comment points at closes
 unmerged, update the comment in the same round — a pointer at a dead
 PR sends the next developer down a closed road.
+
+---
+
+## 2026-11-24 - Filling in the last null of a SHOWS link breaks the build
+
+**Learning:** `SHOWS` in `src/App.tsx` is `as const`, so each link
+field's type is the union of its literal values. While 4 Season
+Parenting had `apple: null`, the `show.apple ? … : …` ternaries in
+`EpisodeList` type-checked; the day the Apple URL was wired in, every
+member's `apple` became a non-empty string literal and the ternary's
+else branch narrowed `show` to `never` — `tsc` failed on `show.feed`
+/ `show.slug` there. A truthiness guard on a link field is only as
+alive as the last null in the table, and the failure lands in a
+component far from the one-line data edit that caused it.
+
+**Action:** When filling in the last `null` of any SHOWS link field,
+expect the guards on that field to narrow to `never` and fix them in
+the same PR — read the value up front (`const { feed, slug } = show`)
+before the guard, as `EpisodeList` now does. Never "fix" it by
+putting the null back: a null next to a real listing is the drift
+`show-table.test.ts` exists to catch.
