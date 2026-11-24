@@ -79,6 +79,21 @@ export function isNetworkMediaUrl(value: string | null): boolean {
    The Dashboard and About page hardcode the same strings
    ('apple-podcasts', 'spotify', 'youtube', 'rss-feed', 'email'); keep
    both spellings in sync or the same exit counts under two names. */
+/* Outbound-click destinations (Compass funnel): one named spelling for
+   each exit. The Dashboard and About page hardcode the same strings the
+   SubscribeRow and social links derive via slugify — a typo in a
+   hardcoded literal silently splits the funnel, so those sites use
+   these constants instead (a misspelled name fails the build). */
+export const OUTBOUND_DESTINATION = {
+  applePodcasts: 'apple-podcasts',
+  appleChannel: 'apple-channel',
+  spotify: 'spotify',
+  youtube: 'youtube',
+  rssFeed: 'rss-feed',
+  email: 'email',
+  sms: 'sms',
+} as const
+
 export function slugify(label: string): string {
   return label.toLowerCase().split(' ').join('-')
 }
