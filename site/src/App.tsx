@@ -64,7 +64,30 @@ function useTheme() {
   return { theme, toggleTheme }
 }
 
-const SHOWS = [
+/* A show's directory links are nullable on purpose: a show launches
+   before every listing is verified (4 Season Parenting's Apple page
+   went live after its show page), and the SubscribeRow guards skip
+   nulls. Show used to be the literal union (typeof SHOWS)[number] —
+   that narrowed EpisodeList's show to never in the RSS fallback once
+   every show had an Apple link, failing the build. */
+type Show = {
+  slug: string
+  name: string
+  schedule: string
+  hosts: string
+  description: string
+  details: readonly string[]
+  art: string
+  feed: string
+  page?: string
+  apple: string | null
+  spotify: string | null
+  youtube: string | null
+  tunein: string | null
+  tuneinId: string | null
+}
+
+const SHOWS: readonly Show[] = [
   {
     slug: 'district-daily-dose',
     name: 'District Daily Dose',
@@ -166,19 +189,18 @@ const SHOWS = [
       'The launch slate was six episodes across three trips — Elmwood Park Zoo, Please Touch Museum, and Adventure Aquarium — dad then mom for each trip, published November 16, 2026. Episodes continue as new trips are planned; the current series follows a Cooper River Park trip. Every episode delivers the start, the finish, the cost, the rain plan, and the emergency backup in one listen.',
     ],
     art: 'https://www.needlesslyengineeredonlinenetwork.com/four-season-parenting/cover.jpg',
-    feed: 'https://www.needlesslyengineeredonlinenetwork.com/four-season-parenting/feed.xml',
+    feed: 'https://neon.pawating.com/four-season-parenting/feed.xml',
     page: 'https://www.needlesslyengineeredonlinenetwork.com/shows/four-season-parenting/',
-    // No directory listings yet (Apple submission in progress) — the
-    // SubscribeRow guards skip nulls, so only the RSS feed link renders.
-    apple: null,
+    // Apple listing is live (verified 2026-11-24); Spotify and TuneIn
+    // have no verified links yet, so they stay null — the SubscribeRow
+    // guards skip nulls, so only the verified links render.
+    apple: 'https://podcasts.apple.com/us/podcast/id6835707473',
     spotify: null,
-    youtube: null,
+    youtube: YOUTUBE_PODCASTS_URL,
     tunein: null,
     tuneinId: null,
-  },,
-] as const
-
-type Show = (typeof SHOWS)[number]
+  },
+]
 
 /* Feed-driven episodes: the publishing pipeline. Each show's RSS feed is
    the source of truth — publish an episode to the feed and it appears
@@ -1245,7 +1267,7 @@ function UploadPage() {
             {preview && (
               <div className="preview">
                 <img src={preview} alt="Preview" />
-                <p>Preview — {file?.name} ({file?.type}, {(file?.size! / 1024).toFixed(1)} KB)</p>
+                <p>Preview — {file?.name} ({file?.type}, {((file?.size ?? 0) / 1024).toFixed(1)} KB)</p>
               </div>
             )}
           </div>

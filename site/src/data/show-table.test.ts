@@ -9,11 +9,10 @@
    differed in form between the tables. SHOWS is not importable — it
    lives in App.tsx, and the PR #96 extraction closed unmerged — so
    this test reads App.tsx as text, the pattern show-pages.test.ts
-   uses for vite.config.ts. The reverse is deliberately not asserted:
-   4 Season Parenting is dashboard-only until PR #59 merges its show
-   page, so slug-set equality would fail today — tighten to equality
-   once #59 lands. Run with `npm test` — Node's built-in runner, no
-   new dependencies. */
+   uses for vite.config.ts. The reverse is asserted too since PR #59
+   landed the 4 Season Parenting show page: a dashboard row with no
+   SHOWS entry is a show page that was never built. Run with `npm test`
+   — Node's built-in runner, no new dependencies. */
 
 /// <reference types="node" />
 import { describe, it } from 'node:test'
@@ -28,35 +27,47 @@ const SITE_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 type ShowTableEntry = {
   slug: string
   name: string
-  feed: string
-  apple: string
-  spotify: string
-  youtube: string
+  feed: string | null
+  apple: string | null
+  spotify: string | null
+  youtube: string | null
 }
 
 /* The SHOWS table in App.tsx, read as text. One chunk per show, cut
    at the next `slug:` — every field a show carries sits between its
    own slug and the next show's. A bare identifier is only ever
-   YOUTUBE_PODCASTS_URL (imported from ./stats); anything else fails
-   loudly instead of comparing an identifier against a URL. */
+   YOUTUBE_PODCASTS_URL (imported from ./stats) or the literal null —
+   a show whose directory listings are not verified yet keeps nulls
+   there (4 Season Parenting landed its page with Apple still in
+   submission); anything else fails loudly instead of comparing an
+   identifier against a URL. A null parses as null, so the agreement
+   test still catches one side listing a link the other lacks. */
 function showTable(): ShowTableEntry[] {
   const app = readFileSync(join(SITE_ROOT, 'src', 'App.tsx'), 'utf8')
-  const table = app.slice(app.indexOf('const SHOWS = ['), app.indexOf('] as const'))
+  /* The slice anchors on the declaration and on the comment that
+     follows the table — if either moves, the start assert fails
+     loudly instead of parsing the wrong text. */
+  const start = app.indexOf('const SHOWS: readonly Show[] = [')
+  assert.ok(start >= 0, 'SHOWS table not found in App.tsx')
+  const table = app.slice(start, app.indexOf('/* Feed-driven episodes', start))
   const slugs = [...table.matchAll(/slug: '([^']+)'/g)]
   assert.ok(slugs.length > 0, 'no shows found in the SHOWS table in App.tsx')
   return slugs.map((match, i) => {
     const slug = match[1]
     const chunk = table.slice(match.index, slugs[i + 1]?.index)
-    const field = (name: string): string => {
+    const field = (name: string): string | null => {
       const found = chunk.match(new RegExp(`\\b${name}: ('([^']+)'|([A-Za-z_][A-Za-z0-9_]*))`))
       assert.ok(found, `${slug}: SHOWS entry has no ${name}`)
       if (found[2] !== undefined) return found[2]
+      if (found[3] === 'null') return null
       assert.equal(found[3], 'YOUTUBE_PODCASTS_URL', `${slug}: ${name} uses an unknown identifier: ${found[3]}`)
       return YOUTUBE_PODCASTS_URL
     }
+    const name = field('name')
+    assert.ok(name, `${slug}: SHOWS entry has a null name`)
     return {
       slug,
-      name: field('name'),
+      name,
       feed: field('feed'),
       apple: field('apple'),
       spotify: field('spotify'),
@@ -72,6 +83,16 @@ describe('SHOWS and SHOW_STATS', () => {
       assert.ok(
         statsBySlug.has(show.slug),
         `${show.slug}: no SHOW_STATS row — the show never appears on /dashboard`,
+      )
+    }
+  })
+
+  it('cover every dashboard row with a show on the home page', () => {
+    const showSlugs = new Set(showTable().map((show) => show.slug))
+    for (const stat of SHOW_STATS) {
+      assert.ok(
+        showSlugs.has(stat.slug),
+        `${stat.slug}: SHOW_STATS row with no SHOWS entry — the dashboard lists a show with no page`,
       )
     }
   })
