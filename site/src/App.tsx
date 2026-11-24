@@ -175,7 +175,7 @@ const SHOWS = [
     youtube: null,
     tunein: null,
     tuneinId: null,
-  },,
+  },
 ] as const
 
 type Show = (typeof SHOWS)[number]
@@ -740,7 +740,7 @@ function Home() {
           </div>
           <div className="grid">
             {SHOWS.map((show) => {
-              const s = show!;
+              const s = show;
               return (
                 <article key={s.name} className="card">
                   <img
@@ -1194,10 +1194,6 @@ function UploadPage() {
     if (!selectedShow || !file) return
 
     // In production: POST to /api/upload with FormData
-    // const formData = new FormData()
-    // formData.append('showSlug', selectedShow.slug)
-    // formData.append('file', file)
-    // await fetch('/api/upload', { method: 'POST', body: formData })
 
     // Demo: store reference in localStorage
     const key = `neon-show-art-${selectedShow.slug}`
@@ -1223,12 +1219,12 @@ function UploadPage() {
             <select
               id="show-select"
               value={selectedShow?.slug || ''}
-              onChange={(e) => setSelectedShow(SHOWS.find((s: Show) => s!.slug === e.target.value) || null)}
+              onChange={(e) => setSelectedShow(SHOWS.find((s: Show) => s.slug === e.target.value) || null)}
               required
             >
               <option value="">Choose a show…</option>
               {SHOWS.map((show: Show) => (
-                <option key={show!.slug} value={show!.slug}>{show!.name}</option>
+                <option key={show.slug} value={show.slug}>{show.name}</option>
               ))}
             </select>
           </div>
@@ -1286,7 +1282,7 @@ function PageForPath({ path, show }: { path: string; show: Show | undefined }) {
 function App() {
   const { theme, toggleTheme } = useTheme()
   const path = window.location.pathname.replace(/\/$/, '') || '/'
-  const show = SHOWS.find((s: Show) => path === `/shows/${s!.slug}`)
+  const show = SHOWS.find((s: Show) => path === `/shows/${s.slug}`)
 
   return (
     <>
