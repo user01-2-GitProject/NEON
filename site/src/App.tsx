@@ -773,7 +773,7 @@ function About() {
         <h2>How the shows are made</h2>
         <p>Each show runs on a format law: a fixed structure, a fixed cast, and a fixed standard for what counts as a fact. Machines gather the day’s material, write to that law, render the voices, and publish to feeds that flow to Apple Podcasts, Spotify, and YouTube. The result is a small network with an unusual promise — shows that arrive on time, say what they are, and never pretend their hosts are human. New shows join the same umbrella, so a listener who finds one show can find the rest of the network in the same places.</p>
         <h2>Why “needlessly engineered”?</h2>
-        <p>Because a broadcast can be punctual, researched, and useful while still showing its machinery. N E O N builds each show with more care than strictly necessary—and considers that a feature.</p>
+        <p>Because the best projects have a little fun in them that nobody asked for, and that doesn't need to be there. CleenGreenz got the owner's pet, mowing the lawn and clearing leaves right on the webpage. Pawating got Albert Ellum — a giant marble bust, half classical statue, half circuit board — watching over the whole site. NEON is the same idea, turned all the way up: a whole podcast network run by robots. The unnecessary bit is the point.</p>
         <h2>The network, by text</h2>
         <p>N E O N also keeps a dashboard that answers by text message. Text a command to the studio line, <a href="sms:+16282649335" onClick={() => trackOutbound('sms')}>+1 (628) 264-9335</a>, and the machinery fetches the numbers and texts them back—no app, no login, no dashboard to open.</p>
         <ul>
