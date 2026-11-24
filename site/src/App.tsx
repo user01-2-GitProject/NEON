@@ -75,7 +75,7 @@ const SHOWS = [
       'District Daily Dose gives Washington sports fans a verified morning briefing across the city’s football, basketball, hockey, and baseball teams. Sonny and Coach cover the day’s slate, the numbers behind each story, and the arguments fans will be having next.',
       'New editions arrive daily at 8:00 AM ET. The show stays focused on D.C. sports, avoids private-life speculation, and treats betting lines as information rather than advice.',
     ],
-    art: 'https://www.needlesslyengineeredonlinenetwork.com/district-daily-dose/show-cover-great-falls.jpg',
+    art: '/show-art/district-daily-dose/cover.gif',
     feed: 'https://www.needlesslyengineeredonlinenetwork.com/district-daily-dose/feed.xml',
     apple: 'https://podcasts.apple.com/us/podcast/id6827358088',
     spotify: 'https://open.spotify.com/show/3c8Q8kUbdZFuAFkB1UBix7',
@@ -93,7 +93,7 @@ const SHOWS = [
       '5:01 Diamond Hands follows the markets before the opening bell and after the closing bell. Sterling and Dee cover the numbers, the day’s defining story, market mechanics, business, winners and losers, and the culture moving alongside the tape.',
       'Every weekday includes a 5:01 AM and 5:01 PM ET edition under one shared episode count. Meme Stock Watch remains a recurring part of the show, and GameStop is one of the meme stocks it covers. The program explains markets and does not provide financial advice.',
     ],
-    art: 'https://www.needlesslyengineeredonlinenetwork.com/501-diamond-hands/show-cover-ape.jpg',
+    art: '/show-art/501-diamond-hands/cover.png',
     feed: 'https://www.needlesslyengineeredonlinenetwork.com/501-diamond-hands/feed.xml',
     apple: 'https://podcasts.apple.com/us/podcast/id6827358038',
     spotify: 'https://open.spotify.com/show/0MugbNv6sHYt2n7ju9MCqa',
@@ -111,7 +111,7 @@ const SHOWS = [
       'Unsuspected Killers is NEON’s weekly true-crime show. Each episode tells one case from the record: the victim’s life first, then the crime and the investigation in time order, then the turn nobody saw coming — the killer was someone no one suspected.',
       'New episodes arrive Saturdays at 8:00 PM ET, narrated by Nicole. The show is told from the record — the victim’s life, the investigation as it unfolded, and where the case ended — with no invented scenes or dialogue.',
     ],
-    art: 'https://www.needlesslyengineeredonlinenetwork.com/unsuspected-killers/show-cover-uk.jpg',
+    art: '/show-art/unsuspected-killers/cover.jpg',
     feed: 'https://www.needlesslyengineeredonlinenetwork.com/unsuspected-killers/feed.xml',
     apple: 'https://podcasts.apple.com/us/podcast/unsuspected-killers/id6833153199',
     spotify: 'https://open.spotify.com/show/3Ip2SHWNetCsYmkmjhGKqx',
@@ -369,7 +369,8 @@ function EpisodeAudio({ src, show, label }: { src: string; show: string; label: 
   )
 }
 
-function EpisodeList({ show }: { show: Show }) {
+function EpisodeList(props: { show: Show }): React.ReactElement | null {
+  const show = props.show!;
   const { eps, failed } = useEpisodes(show.feed, show.slug)
   if (!show.feed) return null
   return (
@@ -445,7 +446,8 @@ function trackOutbound(destination: string, show?: string): void {
   recordEvent('outbound_click', { destination, ...(show ? { show } : {}) })
 }
 
-function SubscribeRow({ show }: { show: Show }) {
+function SubscribeRow(props: { show: Show }): React.ReactElement | null {
+  const show = props.show!;
   const links: { label: string; href: string }[] = []
   if (show.apple) links.push({ label: 'Apple Podcasts', href: show.apple })
   if (show.spotify) links.push({ label: 'Spotify', href: show.spotify })
@@ -737,25 +739,28 @@ function Home() {
             </p>
           </div>
           <div className="grid">
-            {SHOWS.map((show) => (
-              <article key={show.name} className="card">
-                <img
-                  src={show.art ?? logo}
-                  alt={show.art ? `${show.name} cover art` : ''}
-                  className={`card-art${show.art ? '' : ' card-art--logo'}`}
-                  loading="lazy"
-                />
-                <div className="card-body">
-                  <p className="show-schedule">{show.schedule}</p>
-                  <h3>{show.name}</h3>
-                  {show.hosts && <p className="show-hosts">{show.hosts}</p>}
-                  <p>{show.description}</p>
-                  {show.feed && <LatestLine feed={show.feed} show={show.slug} />}
-                  <SubscribeRow show={show} />
-                  <a href={`/shows/${show.slug}/`} className="button button--small button--text" aria-label={`About the show — ${show.name}`}>About the show →</a>
-                </div>
-              </article>
-            ))}
+            {SHOWS.map((show) => {
+              const s = show!;
+              return (
+                <article key={s.name} className="card">
+                  <img
+                    src={s.art ?? logo}
+                    alt={s.art ? `${s.name} cover art` : ''}
+                    className={`card-art${s.art ? '' : ' card-art--logo'}`}
+                    loading="lazy"
+                  />
+                  <div className="card-body">
+                    <p className="show-schedule">{s.schedule}</p>
+                    <h3>{s.name}</h3>
+                    {s.hosts && <p className="show-hosts">{s.hosts}</p>}
+                    <p>{s.description}</p>
+                    {s.feed && <LatestLine feed={s.feed} show={s.slug} />}
+                    <SubscribeRow show={s} />
+                    <a href={`/shows/${s.slug}/`} className="button button--small button--text" aria-label={`About the show — ${s.name}`}>About the show →</a>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -830,7 +835,8 @@ function About() {
   )
 }
 
-function ShowPage({ show }: { show: Show }) {
+function ShowPage(props: { show: Show }) {
+  const show = props.show!;
   return (
     <main id="main-content" tabIndex={-1} className="section page">
       <article className="container article">
@@ -1155,6 +1161,115 @@ function Footer() {
   )
 }
 
+
+/* Upload page for show art — animated GIFs welcome. No auth (separate plan).
+   In production this would POST to a serverless function that writes to
+   persistent storage (Vercel Blob, S3, etc.). Here it stores the file
+   reference in localStorage for demo purposes and shows the manual
+   copy-to-public workflow. */
+function UploadPage() {
+  const [selectedShow, setSelectedShow] = useState<Show | null>(null)
+  const [file, setFile] = useState<File | null>(null)
+  const [preview, setPreview] = useState<string | null>(null)
+  const [message, setMessage] = useState<string>('')
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]
+    if (!f) return
+    if (!['image/gif', 'image/png', 'image/jpeg', 'image/webp'].includes(f.type)) {
+      setMessage('Invalid file type. Please use GIF, PNG, JPEG, or WebP.')
+      return
+    }
+    if (f.size > 5 * 1024 * 1024) {
+      setMessage('File too large. Maximum 5 MB.')
+      return
+    }
+    setFile(f)
+    setPreview(URL.createObjectURL(f))
+    setMessage('')
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!selectedShow || !file) return
+
+    // In production: POST to /api/upload with FormData
+    // const formData = new FormData()
+    // formData.append('showSlug', selectedShow.slug)
+    // formData.append('file', file)
+    // await fetch('/api/upload', { method: 'POST', body: formData })
+
+    // Demo: store reference in localStorage
+    const key = `neon-show-art-${selectedShow.slug}`
+    localStorage.setItem(key, JSON.stringify({
+      name: file.name,
+      type: file.type,
+      size: file.size,
+      preview: preview,
+      note: 'For production, copy file to public/show-art/' + selectedShow.slug + '/cover' + file.name.slice(file.name.lastIndexOf('.'))
+    }))
+    setMessage(`Upload recorded for ${selectedShow.name}. In production, this would save to persistent storage. For local development, copy ${file.name} to public/show-art/${selectedShow.slug}/cover${file.name.slice(file.name.lastIndexOf('.'))} and rebuild.`)
+  }
+
+  return (
+    <main id="main-content" tabIndex={-1} className="section page">
+      <article className="container article">
+        <p className="eyebrow">Show Art Upload</p>
+        <h1>Upload Cover Art</h1>
+        <p className="lede">Select a show and upload its cover art. Animated GIFs are supported and will not be flattened.</p>
+        <form onSubmit={handleSubmit} className="upload-form">
+          <div className="form-group">
+            <label htmlFor="show-select">Show</label>
+            <select
+              id="show-select"
+              value={selectedShow?.slug || ''}
+              onChange={(e) => setSelectedShow(SHOWS.find((s: Show) => s!.slug === e.target.value) || null)}
+              required
+            >
+              <option value="">Choose a show…</option>
+              {SHOWS.map((show: Show) => (
+                <option key={show!.slug} value={show!.slug}>{show!.name}</option>
+              ))}
+            </select>
+          </div>
+          <div className="form-group">
+            <label htmlFor="art-file">Cover Art (GIF, PNG, JPEG, WebP — max 5 MB)</label>
+            <input
+              id="art-file"
+              type="file"
+              accept="image/gif,image/png,image/jpeg,image/webp"
+              onChange={handleFileChange}
+              required
+              disabled={!selectedShow}
+            />
+            {preview && (
+              <div className="preview">
+                <img src={preview} alt="Preview" />
+                <p>Preview — {file?.name} ({file?.type}, {(file?.size! / 1024).toFixed(1)} KB)</p>
+              </div>
+            )}
+          </div>
+          <button type="submit" className="button button--primary" disabled={!selectedShow || !file}>
+            Record Upload
+          </button>
+        </form>
+        {message && <p className="upload-message">{message}</p>}
+        <details className="dev-note">
+          <summary>Developer notes</summary>
+          <ul>
+            <li>No auth — a separate plan covers bringing auth to the site.</li>
+            <li>Animated GIFs are accepted alongside PNG, JPEG, WebP under the same size limit.</li>
+            <li>The animation must survive the whole pipeline: storage, any resizing/optimization, and serving must NOT flatten a GIF to its first frame.</li>
+            <li>In production, the upload would POST to a serverless function (e.g. <code>/api/upload</code>) that writes to persistent storage (Vercel Blob, S3, etc.).</li>
+            <li>For local development, copy the uploaded file to <code>public/show-art/&lbrace;show-slug&rbrace;/cover.&lbrace;ext&rbrace;</code> and rebuild.</li>
+            <li>Vite serves <code>public/</code> assets as-is — no image optimization that would flatten GIFs.</li>
+          </ul>
+        </details>
+      </article>
+    </main>
+  )
+}
+
 /* The page for a path, as early returns instead of a nested ternary in
    App's JSX: adding a page is one branch, and the unknown-path fallback
    to Home reads as the last line, not the deepest nesting level. */
@@ -1163,6 +1278,7 @@ function PageForPath({ path, show }: { path: string; show: Show | undefined }) {
   if (path === '/about') return <About />
   if (path === '/dashboard') return <Dashboard />
   if (path === '/archive') return <ArchivePage />
+  if (path === '/upload') return <UploadPage />
   if (show) return <ShowPage show={show} />
   return <Home />
 }
@@ -1170,7 +1286,7 @@ function PageForPath({ path, show }: { path: string; show: Show | undefined }) {
 function App() {
   const { theme, toggleTheme } = useTheme()
   const path = window.location.pathname.replace(/\/$/, '') || '/'
-  const show = SHOWS.find(({ slug }) => path === `/shows/${slug}`)
+  const show = SHOWS.find((s: Show) => path === `/shows/${s!.slug}`)
 
   return (
     <>
