@@ -137,7 +137,7 @@ function LiveStation() {
     nextRecognition.lang = 'en-US'
     nextRecognition.onresult = (event) => submitTurn(event.results[0][0].transcript)
     nextRecognition.onerror = () => setStatus('error')
-    nextRecognition.onend = () => { if (status === 'listening') setStatus('idle') }
+    nextRecognition.onend = () => setStatus((currentStatus) => currentStatus === 'listening' ? 'idle' : currentStatus)
     recognition.current = nextRecognition
     setStatus('listening')
     nextRecognition.start()
