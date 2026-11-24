@@ -43,3 +43,38 @@ click was tracked, but the failure behind it was not.
 failure event with a machine-readable reason (`network`, `parse`,
 `http_<status>`) shipped with the fallback — otherwise the fallback's
 success hides the breakage it exists for.
+
+## 2026-11-18 - The funnel measured exits; on-site listening was invisible
+
+**Learning:** Every listen action that leaves the site fires
+`outbound_click`, but the site's own `<audio>` players — the only
+listening that happens on the page — fired nothing at all, neither
+plays nor media failures. A visitor could press play on a show page
+or the archive and leave no signal, and a dead audio file failed
+silently inside the player. A funnel that only measures exits
+undercounts listening exactly where the site hosts it itself.
+**Action:** When a page hosts its own media, instrument the player
+alongside the exits: one play event per player per page load
+(pause/resume must not re-fire) and one failure event carrying the
+media error code, so on-site listening and broken files are visible
+without flooding the session buffer.
+
+## 2026-11-22 - The comment said feed timing was measured; it wasn't
+
+**Learning:** telemetry.ts's recordPageLoad comment asserts "feed timing
+is measured" — but no feed-load timing event existed anywhere in the
+app. Only failures were recorded (`feed_load_failed` with a reason). A
+feed that loaded in 9.5s every time, just under the 10s timeout, looked
+identical to one that loaded in 200ms, and a feed that parsed to zero
+episodes was indistinguishable from a healthy one. The team could have
+concluded feeds were timed and healthy from a comment, not from data.
+**Action:** When a comment claims a signal exists, grep for the event
+name before trusting it — and record the success case (duration +
+episode count) next to every failure event, so degradation and empty
+results are visible before they become outages. Measure the fetch
+where it happens (`fetchEpisodes`), not in the hook: any extra
+statement in the `useEpisodes` effect body trips oxlint's
+react(immutability) rule on the `alive` cleanup flag, while the
+fetcher can time itself and hand the duration back with the result.
+The failure event stays as it is — its reason code already separates
+a timeout (~10s) from a fast refusal.
