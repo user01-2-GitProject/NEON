@@ -460,6 +460,7 @@ function SubscribeRow({ show }: { show: Show }) {
           key={link.label}
           href={link.href}
           className="button button--ghost button--small"
+          aria-label={`${link.label} — ${show.name}`}
           onClick={() => trackOutbound(slugify(link.label), show.slug)}
         >
           {link.label}
@@ -751,7 +752,7 @@ function Home() {
                   <p>{show.description}</p>
                   {show.feed && <LatestLine feed={show.feed} show={show.slug} />}
                   <SubscribeRow show={show} />
-                  <a href={`/shows/${show.slug}/`} className="button button--small button--text">About the show →</a>
+                  <a href={`/shows/${show.slug}/`} className="button button--small button--text" aria-label={`About the show — ${show.name}`}>About the show →</a>
                 </div>
               </article>
             ))}
@@ -984,14 +985,14 @@ function Dashboard() {
                       <>{NOT_YET_REPORTED} </>
                     )}
                     {stat.appleUrl && (
-                      <a href={stat.appleUrl} onClick={() => trackOutbound(OUTBOUND_DESTINATION.applePodcasts, stat.slug)}>
+                      <a href={stat.appleUrl} aria-label={`Listen on Apple Podcasts — ${stat.name}`} onClick={() => trackOutbound(OUTBOUND_DESTINATION.applePodcasts, stat.slug)}>
                         Listen →
                       </a>
                     )}
                   </DashRow>
                   <DashRow label="Spotify">
                     {stat.spotifyUrl ? (
-                      <a href={stat.spotifyUrl} onClick={() => trackOutbound(OUTBOUND_DESTINATION.spotify, stat.slug)}>
+                      <a href={stat.spotifyUrl} aria-label={`Open in Spotify — ${stat.name}`} onClick={() => trackOutbound(OUTBOUND_DESTINATION.spotify, stat.slug)}>
                         Open in Spotify →
                       </a>
                     ) : (
@@ -1000,7 +1001,7 @@ function Dashboard() {
                   </DashRow>
                   <DashRow label="YouTube">
                     {stat.youtubeUrl ? (
-                      <a href={stat.youtubeUrl} onClick={() => trackOutbound(OUTBOUND_DESTINATION.youtube, stat.slug)}>
+                      <a href={stat.youtubeUrl} aria-label={`Watch on YouTube — ${stat.name}`} onClick={() => trackOutbound(OUTBOUND_DESTINATION.youtube, stat.slug)}>
                         Watch on YouTube →
                       </a>
                     ) : (
@@ -1018,7 +1019,7 @@ function Dashboard() {
                   </DashRow>
                   {stat.feedUrl && (
                     <DashRow label="RSS">
-                      <a href={stat.feedUrl} onClick={() => trackOutbound(OUTBOUND_DESTINATION.rssFeed, stat.slug)}>
+                      <a href={stat.feedUrl} aria-label={`RSS feed — ${stat.name}`} onClick={() => trackOutbound(OUTBOUND_DESTINATION.rssFeed, stat.slug)}>
                         Feed →
                       </a>
                     </DashRow>
