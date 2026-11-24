@@ -154,7 +154,7 @@ const SHOWS = [
     art: 'https://www.needlesslyengineeredonlinenetwork.com/the-going-rate/cover.jpg',
     feed: 'https://www.needlesslyengineeredonlinenetwork.com/the-going-rate/feed.xml',
     page: 'https://www.needlesslyengineeredonlinenetwork.com/shows/the-going-rate/',
-    apple: 'https://podcasts.apple.com/us/podcast/id6834241104',
+    apple: 'https://podcasts.apple.com/us/podcast/the-going-rate/id6834241104',
     spotify: 'https://open.spotify.com/show/1H6g9osyrcxHQga5DUQTy5',
     youtube: 'https://www.youtube.com/playlist?list=PLIzAycd0nZoU',
     tunein: 'https://tunein.com/radio/The-Going-Rate-p4868263/',
@@ -189,17 +189,18 @@ type FeedResult = { episodes: Episode[]; durationMs: number }
 
 const feedCache = new Map<string, Promise<FeedResult>>()
 
-/* Bolt: reuse a single DOMParser (htmlParser) and defer stripHtml until
+/* Bolt: reuse a single DOMParser (domParser) and defer stripHtml until
    render. Feed parsing used to call stripHtml for every episode in the
    feed, but only the newest 10 ever render (show pages) and the home
    page's "Latest:" line renders no descriptions at all. Storing raw
    HTML in the cache and parsing only the 10 rendered episodes avoids
    O(feed size) DOMParser work per fetch — for a daily show the savings
-   grow by one parse every day. */
-const htmlParser = new DOMParser()
+   grow by one parse every day. The same instance parses the feed XML
+   too: a DOMParser is not tied to one MIME type. */
+const domParser = new DOMParser()
 
 function stripHtml(html: string): string {
-  const doc = htmlParser.parseFromString(html, 'text/html')
+  const doc = domParser.parseFromString(html, 'text/html')
   return truncatePlainText(doc.body.textContent || '')
 }
 
@@ -250,7 +251,7 @@ function fetchEpisodes(feedUrl: string): Promise<FeedResult> {
     }
     if (!res.ok) throw new FeedLoadError(`http_${res.status}`, `Feed request failed: ${res.status}`)
     const xml = await res.text()
-    const doc = new DOMParser().parseFromString(xml, 'text/xml')
+    const doc = domParser.parseFromString(xml, 'text/xml')
     if (doc.querySelector('parsererror')) throw new FeedLoadError('parse', 'Feed parse failed')
     const episodes = Array.from(doc.querySelectorAll('item')).map((item) => {
       const pubDate = childText(item, 'pubDate') || ''
@@ -373,6 +374,14 @@ function EpisodeList({ show }: { show: Show }) {
         </p>
       ) : !eps ? (
         <p role="status">Loading episodes…</p>
+      ) : eps.length === 0 ? (
+        <p role="status">
+          No episodes yet — the first episode is on its way. Follow the show on{' '}
+          <a href={show.apple} onClick={() => trackOutbound('apple-podcasts', show.slug)}>
+            Apple Podcasts →
+          </a>{' '}
+          to catch it when it lands.
+        </p>
       ) : (
         <div className="episodes">
           {eps.slice(0, 10).map((ep) => (
