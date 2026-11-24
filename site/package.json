@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "test": "node --test src/lib/format.test.ts",
+    "test": "node --test \"src/**/*.test.ts\"",
     "lint": "oxlint",
     "preview": "vite preview"
   },
@@ -21,6 +21,6 @@
     "@vitejs/plugin-react": "^6.1.2",
     "oxlint": "^1.90.0",
     "typescript": "~7.0.2",
-    "vite": "^8.3.6"
+    "vite": "^8.3.8"
   }
 }

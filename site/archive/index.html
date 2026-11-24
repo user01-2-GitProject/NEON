@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f7f3ea" />
+    <meta name="theme-color" content="#f9f2e2" />
     <script>
       /* NEON theme (item 26): light is the default. A stored choice wins;
          otherwise the visitor's OS preference. Runs before first paint so
@@ -34,6 +34,10 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
+    <!-- Bolt: the 1.7 MB logo is discovered late — the page is an empty
+         #root until the JS bundle runs. Preload it here so it downloads
+         with the bundle. Vite rewrites this to the hashed asset. -->
+    <link rel="preload" as="image" href="/src/assets/neon-logo.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&family=Playfair+Display:ital,wght@0,700..900;1,700..900&display=swap" rel="stylesheet" />
