@@ -41,6 +41,15 @@ export function formatDate(raw: string): string {
   return DATE_FORMAT.format(d)
 }
 
+/* Episode descriptions on show pages are teasers, not walls of text:
+   collapse the feed's whitespace, then cap at 280 characters with an
+   ellipsis. The cut never leaves a trailing space before the ellipsis,
+   and a description already within the cap renders untouched. */
+export function truncatePlainText(text: string): string {
+  const collapsed = text.replace(/\s+/g, ' ').trim()
+  return collapsed.length > 280 ? `${collapsed.slice(0, 280).trimEnd()}…` : collapsed
+}
+
 /* Feed media URLs: episode art and audio come from the shows' own RSS
    feeds, but the page renders them straight into <img>/<audio> src
    attributes — so a bad or compromised feed entry could point a
