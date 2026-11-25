@@ -437,7 +437,7 @@ function EpisodeList(props: { show: Show }): React.ReactElement | null {
         <div className="episodes">
           {eps.slice(0, 10).map((ep) => (
             <article key={`${ep.ts}-${ep.title}`} className="episode">
-              {ep.art && <img src={ep.art} alt="" className="episode-art" loading="lazy" />}
+              {ep.art && <img src={ep.art} alt="" className="episode-art" loading="lazy" onError={() => trackImageError('episode-art', show.slug)} />}
               <div className="episode-body">
                 <h3>{ep.title}</h3>
                 <p className="episode-meta">
@@ -466,6 +466,15 @@ function EpisodeList(props: { show: Show }): React.ReactElement | null {
    the funnel, and the dashboard is the page that lists the most links. */
 function trackOutbound(destination: string, show?: string): void {
   recordEvent('outbound_click', { destination, ...(show ? { show } : {}) })
+}
+
+/* Cover art that fails to load renders as a broken image on the card —
+   episode art comes from the shows' own feeds and show art from the
+   show table, so a dead file is invisible to the team until a visitor
+   reports it. The kind says which art broke ('episode-art' or
+   'show-art'); the URL itself is never recorded, only the show. */
+function trackImageError(kind: string, show: string): void {
+  recordEvent('image_error', { kind, show })
 }
 
 function SubscribeRow(props: { show: Show }): React.ReactElement | null {
@@ -770,6 +779,7 @@ function Home() {
                     alt={s.art ? `${s.name} cover art` : ''}
                     className={`card-art${s.art ? '' : ' card-art--logo'}`}
                     loading="lazy"
+                    onError={() => trackImageError('show-art', s.slug)}
                   />
                   <div className="card-body">
                     <p className="show-schedule">{s.schedule}</p>
@@ -870,6 +880,7 @@ function ShowPage(props: { show: Show }) {
             src={show.art ?? logo}
             alt={show.art ? `${show.name} cover art` : 'The N E O N network mark'}
             className="show-art"
+            onError={() => trackImageError('show-art', show.slug)}
           />
           {!show.art && <figcaption>Cover art to come — the network mark stands in.</figcaption>}
         </figure>
@@ -929,7 +940,7 @@ function ArchivePage() {
         <div className="episodes">
           {FORGOTTEN.map((ep) => (
             <article key={ep.title} className="episode">
-              {ep.art && <img src={ep.art} alt="" className="episode-art" loading="lazy" />}
+              {ep.art && <img src={ep.art} alt="" className="episode-art" loading="lazy" onError={() => trackImageError('episode-art', slugify(ep.show))} />}
               <div className="episode-body">
                 {/* h2, not h3: this page has no h2 between its h1 and the
                     episode titles. The same .episode markup is an h3 on
@@ -1325,3 +1336,4 @@ function App() {
 }
 
 export default App
+
