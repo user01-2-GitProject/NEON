@@ -26,3 +26,9 @@ framework without asking first.
 **Learning:** Compass verified recordEvent with a one-off Node harness that never landed in the repo — the funnel's only writer had zero committed tests, so the next edit to the 50-event cap, the page-path-only rule, or the storage-failure swallow would have shipped with no net. Verification that lives outside the suite evaporates the moment the run ends.
 
 **Action:** When a verification harness proves a module's contract, commit it as a suite test in the same PR — an ad-hoc check is not coverage.
+
+## 2026-11-24 - A consistency test that cannot parse null hides the drift it exists to catch
+
+**Learning:** The show-table test parsed App.tsx as text and assumed every link field is a URL string or the one known identifier — so when PR #59 landed 4 Season Parenting with legitimately null listings (Apple submission in progress), the parser threw instead of reporting the drift, and the suite went red on main with the real disagreement (stale nulls, a feed URL that 404'd when filed, a live Apple listing the page hid) invisible behind the parse error. The same fix exposed the second half: Show was the literal union (typeof SHOWS)[number], which narrowed EpisodeList's show to never in the RSS fallback once every show had an Apple link, so a data correction broke the build. Both failures share a cause: code that assumes a shape the data has already outgrown.
+
+**Action:** When a test parses source as text, model every legitimate value shape (null included) and fail loudly on unknown shapes, never throw on a known one — a null must parse as null so agreement (including null-vs-null) is still enforced. And never derive a component's prop type as a literal union over data that gains values over time; use an explicit type with nullable fields, the shape the dashboard's ShowStats already uses.
