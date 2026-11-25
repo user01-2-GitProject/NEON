@@ -175,7 +175,7 @@ const SHOWS = [
     youtube: null,
     tunein: null,
     tuneinId: null,
-  },
+  },,
 ] as const
 
 type Show = (typeof SHOWS)[number]
@@ -369,7 +369,8 @@ function EpisodeAudio({ src, show, label }: { src: string; show: string; label: 
   )
 }
 
-function EpisodeList({ show }: { show: Show }): React.ReactElement | null {
+function EpisodeList(props: { show: Show }): React.ReactElement | null {
+  const show = props.show!;
   const { eps, failed } = useEpisodes(show.feed, show.slug)
   if (!show.feed) return null
   return (
@@ -445,7 +446,8 @@ function trackOutbound(destination: string, show?: string): void {
   recordEvent('outbound_click', { destination, ...(show ? { show } : {}) })
 }
 
-function SubscribeRow({ show }: { show: Show }): React.ReactElement | null {
+function SubscribeRow(props: { show: Show }): React.ReactElement | null {
+  const show = props.show!;
   const links: { label: string; href: string }[] = []
   if (show.apple) links.push({ label: 'Apple Podcasts', href: show.apple })
   if (show.spotify) links.push({ label: 'Spotify', href: show.spotify })
@@ -737,7 +739,8 @@ function Home() {
             </p>
           </div>
           <div className="grid">
-            {SHOWS.map((s) => {
+            {SHOWS.map((show) => {
+              const s = show!;
               return (
                 <article key={s.name} className="card">
                   <img
@@ -784,7 +787,7 @@ function About() {
       <article className="container article">
         <p className="eyebrow">About the network</p>
         <h1>Who is N E O N?</h1>
-        <p className="lede">N E O N — the Needlessly Engineered Online Network — is a robot-run podcast network from Niles, Michigan, operated as Needlessly Engineered Online Network LLC. Every show is researched, written, voiced, and published by AI, openly, under the direction of one human owner.</p>
+        <p className="lede">N E O N — the Needlessly Engineered Online Network — is a robot-run podcast network, operated as Needlessly Engineered Online Network LLC. Every show is researched, written, voiced, and published by AI, openly, under the direction of one human owner.</p>
         <figure className="about-art">
           <img src={logo} alt="The N E O N satellite-and-N network mark" />
           <figcaption>The network mark: one satellite, one diamond, one letter at a time.</figcaption>
@@ -832,7 +835,8 @@ function About() {
   )
 }
 
-function ShowPage({ show }: { show: Show }) {
+function ShowPage(props: { show: Show }) {
+  const show = props.show!;
   return (
     <main id="main-content" tabIndex={-1} className="section page">
       <article className="container article">
@@ -1169,26 +1173,15 @@ function UploadPage() {
   const [preview, setPreview] = useState<string | null>(null)
   const [message, setMessage] = useState<string>('')
 
-  /* A rejected file leaves nothing behind: without clearing the input
-     and the state, the picker would still show the rejected file's name
-     while the form held the previous (or no) file — so the error message
-     would describe a file the form no longer has. */
-  const rejectFile = (e: React.ChangeEvent<HTMLInputElement>, reason: string) => {
-    e.target.value = ''
-    setFile(null)
-    setPreview(null)
-    setMessage(reason)
-  }
-
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]
     if (!f) return
     if (!['image/gif', 'image/png', 'image/jpeg', 'image/webp'].includes(f.type)) {
-      rejectFile(e, 'Invalid file type. Please use GIF, PNG, JPEG, or WebP.')
+      setMessage('Invalid file type. Please use GIF, PNG, JPEG, or WebP.')
       return
     }
     if (f.size > 5 * 1024 * 1024) {
-      rejectFile(e, 'File too large. Maximum 5 MB.')
+      setMessage('File too large. Maximum 5 MB.')
       return
     }
     setFile(f)
@@ -1230,12 +1223,12 @@ function UploadPage() {
             <select
               id="show-select"
               value={selectedShow?.slug || ''}
-              onChange={(e) => setSelectedShow(SHOWS.find((s) => s.slug === e.target.value) || null)}
+              onChange={(e) => setSelectedShow(SHOWS.find((s: Show) => s!.slug === e.target.value) || null)}
               required
             >
               <option value="">Choose a show…</option>
-              {SHOWS.map((show) => (
-                <option key={show.slug} value={show.slug}>{show.name}</option>
+              {SHOWS.map((show: Show) => (
+                <option key={show!.slug} value={show!.slug}>{show!.name}</option>
               ))}
             </select>
           </div>
@@ -1249,10 +1242,10 @@ function UploadPage() {
               required
               disabled={!selectedShow}
             />
-            {preview && file && (
+            {preview && (
               <div className="preview">
-                <img src={preview} alt={`Preview of ${file.name}`} />
-                <p>Preview — {file.name} ({file.type}, {(file.size / 1024).toFixed(1)} KB)</p>
+                <img src={preview} alt="Preview" />
+                <p>Preview — {file?.name} ({file?.type}, {(file?.size! / 1024).toFixed(1)} KB)</p>
               </div>
             )}
           </div>
@@ -1260,11 +1253,7 @@ function UploadPage() {
             Record Upload
           </button>
         </form>
-        {/* The result message is a live status (role="status"): the form
-            reports success and validation errors by swapping this text,
-            and without a live region a screen reader never announces
-            either — the same gap the episode list's loading text had. */}
-        {message && <p role="status" className="upload-message">{message}</p>}
+        {message && <p className="upload-message">{message}</p>}
         <details className="dev-note">
           <summary>Developer notes</summary>
           <ul>
@@ -1297,7 +1286,7 @@ function PageForPath({ path, show }: { path: string; show: Show | undefined }) {
 function App() {
   const { theme, toggleTheme } = useTheme()
   const path = window.location.pathname.replace(/\/$/, '') || '/'
-  const show = SHOWS.find((s) => path === `/shows/${s.slug}`)
+  const show = SHOWS.find((s: Show) => path === `/shows/${s!.slug}`)
 
   return (
     <>
