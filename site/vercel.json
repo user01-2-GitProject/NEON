@@ -13,8 +13,8 @@
       "destination": "https://neon.pawating.com/501-diamond-hands/:path*"
     },
     {
-      "source": "/unsuspected-killers/:path*",
-      "destination": "https://neon.pawating.com/unsuspected-killers/:path*"
+      "source": "/never-hurt-a-fly/:path*",
+      "destination": "https://neon.pawating.com/never-hurt-a-fly/:path*"
     },
     {
       "source": "/rarely-make-history/:path*",
