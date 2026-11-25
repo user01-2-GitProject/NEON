@@ -67,8 +67,11 @@ function useTheme() {
 /* A show's directory links are nullable on purpose: a show launches
    before every listing is verified (4 Season Parenting's Apple page
    went live after its show page), and the SubscribeRow guards skip
-   nulls. Show used to be the literal union (typeof SHOWS)[number] —
-   that narrowed EpisodeList's show to never in the RSS fallback once
+   nulls. The feed is nullable too: a show with no feed yet (Never
+   Hurt A Fly at launch) renders no episode list and no RSS link —
+   EpisodeList, SubscribeRow, and the home card all guard on it.
+   Show used to be the literal union (typeof SHOWS)[number] — that
+   narrowed EpisodeList's show to never in the RSS fallback once
    every show had an Apple link, failing the build. */
 type Show = {
   slug: string
@@ -78,7 +81,7 @@ type Show = {
   description: string
   details: readonly string[]
   art: string
-  feed: string
+  feed: string | null
   page?: string
   apple: string | null
   spotify: string | null
@@ -125,22 +128,27 @@ const SHOWS: readonly Show[] = [
     tuneinId: 'p4868256',
   },
   {
-    slug: 'unsuspected-killers',
-    name: 'Unsuspected Killers',
+    slug: 'never-hurt-a-fly',
+    name: 'Never Hurt A Fly',
     schedule: 'Saturdays at 8:00 PM ET',
-    hosts: 'Nicole',
-    description: 'NEON’s weekly true-crime show. Each episode tells one case from the record: the victim’s life first, then the crime and the investigation in order, then the turn nobody saw coming.',
+    hosts: 'Charles',
+    description: 'NEON’s true-crime show, hosted by Charles. Each episode tells one case from the record: the victim’s life first, then the crime and the investigation in order, then the turn nobody saw coming — the killer was someone who wouldn’t hurt a fly.',
     details: [
-      'Unsuspected Killers is NEON’s weekly true-crime show. Each episode tells one case from the record: the victim’s life first, then the crime and the investigation in time order, then the turn nobody saw coming — the killer was someone no one suspected.',
-      'New episodes arrive Saturdays at 8:00 PM ET, narrated by Nicole. The show is told from the record — the victim’s life, the investigation as it unfolded, and where the case ended — with no invented scenes or dialogue.',
+      'Never Hurt A Fly is NEON’s true-crime show, hosted by Charles. Each episode tells one case from the record: the victim’s life first, then the crime and the investigation in time order, then the turn nobody saw coming — the killer was someone everyone trusted, someone who wouldn’t hurt a fly.',
+      'New episodes arrive Saturdays at 8:00 PM ET, narrated by Charles. The show is told from the record — the victim’s life, the investigation as it unfolded, and where the case ended — with no invented scenes or dialogue.',
     ],
-    art: '/show-art/unsuspected-killers/cover.jpg',
-    feed: 'https://www.needlesslyengineeredonlinenetwork.com/unsuspected-killers/feed.xml',
-    apple: 'https://podcasts.apple.com/us/podcast/unsuspected-killers/id6833153199',
-    spotify: 'https://open.spotify.com/show/3Ip2SHWNetCsYmkmjhGKqx',
-    youtube: 'https://www.youtube.com/playlist?list=PLDrhTIa2lLuI',
-    tunein: 'https://tunein.com/podcasts/True-Crime/Unsuspected-Killers-p4868257/',
-    tuneinId: 'p4868257',
+    art: '/show-art/never-hurt-a-fly/cover.png',
+    // No feed or listings yet — the show launches with no episodes.
+    // The feed, Apple, Spotify, YouTube, and TuneIn links land here
+    // when they exist; until then the page renders no episode list
+    // and no subscribe row, and the dashboard reads "TBA" /
+    // "First episode on the way."
+    feed: null,
+    apple: null,
+    spotify: null,
+    youtube: null,
+    tunein: null,
+    tuneinId: null,
   },
   {
     slug: 'rarely-make-history',
@@ -831,7 +839,7 @@ function About() {
         <ul>
           <li><a href="/shows/district-daily-dose/"><strong>District Daily Dose</strong></a> — a DC sports podcast: a daily, numbers-forward briefing on Washington football, basketball, hockey, and baseball, hosted by Sonny and Coach. New editions arrive every morning at 8:00 AM ET.</li>
           <li><a href="/shows/501-diamond-hands/"><strong>5:01 Diamond Hands</strong></a> — a markets podcast that airs twice every weekday, at 5:01 AM and 5:01 PM ET. Sterling hosts, Dee runs the culture scan, and Meme Stock Watch tracks the meme-stock circus — market information and mechanics, never financial advice.</li>
-          <li><a href="/shows/unsuspected-killers/"><strong>Unsuspected Killers</strong></a> — a true crime podcast telling one case from the record every Saturday at 8:00 PM ET: the victim’s life first, then the crime and the investigation in order, then the turn nobody saw coming. Narrated by Nicole.</li>
+          <li><a href="/shows/never-hurt-a-fly/"><strong>Never Hurt A Fly</strong></a> — a true crime podcast telling one case from the record every Saturday at 8:00 PM ET: the victim’s life first, then the crime and the investigation in order, then the turn nobody saw coming. Hosted by Charles.</li>
           <li><a href="/shows/rarely-make-history/"><strong>Rarely Make History</strong></a> — a history podcast about the women whose choices, work, and resistance changed the world, Saturdays and Sundays at noon ET. Cleo tells each story; Sabrina asks the questions the audience is asking.</li>
           <li><a href="/shows/the-going-rate/"><strong>The Going Rate</strong></a> — a prices podcast comparing what everyday things cost coast to coast: gas, cigarettes, milk, eggs, and the rest of the basket, place by place, hosted by Rusty. Episodes are in the library now.</li>
         </ul>

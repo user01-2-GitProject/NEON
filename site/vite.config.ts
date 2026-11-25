@@ -18,7 +18,7 @@ export default defineConfig({
         diamondHands: resolve(root, 'shows/501-diamond-hands/index.html'),
         districtDailyDose: resolve(root, 'shows/district-daily-dose/index.html'),
         rarelyMakeHistory: resolve(root, 'shows/rarely-make-history/index.html'),
-        unsuspectedKillers: resolve(root, 'shows/unsuspected-killers/index.html'),
+        neverHurtAFly: resolve(root, 'shows/never-hurt-a-fly/index.html'),
         goingRate: resolve(root, 'shows/the-going-rate/index.html'),
         fourSeasonParenting: resolve(root, 'shows/four-season-parenting/index.html'),
         upload: resolve(root, 'upload/index.html'),
