@@ -836,11 +836,6 @@ button {
   display: block;
 }
 
-.episode-player {
-  width: 100%;
-  margin-top: 0.5rem;
-}
-
 /* In-site player (2026-11-26): episode play buttons, "Play latest",
    and the fixed bottom bar. Colors come from the theme tokens so dark
    mode follows. */
