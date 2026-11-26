@@ -193,7 +193,7 @@ const SHOWS: readonly Show[] = [
     name: '4 Season Parenting',
     schedule: 'New trips as planned',
     hosts: 'The dad and Ellen',
-    description: '4 Season Parenting is NEON’s field-trip show for families with kids six to eight. Every trip is planned twice: the dad’s version — frank and fast, safety first, every cost, bathroom and backup plan nailed down — and the mom’s version with Ellen, the same plan with every worry named and answered before you leave the house. Start, finish, cost, rain plan and emergency backup, all in one listen, every time. A NEON show, on the Needlessly Engineered Online Network.',
+    description: 'A field-trip show for families with kids six to eight. Every trip is planned twice — the dad’s version, frank and fast, and the mom’s version with Ellen — and one listen covers the start, the finish, the cost, the rain plan, and the backup.',
     details: [
       '4 Season Parenting is the network’s field-trip show for families with kids six to eight. Every trip is planned twice: the dad’s version — frank and fast, safety first, every cost, bathroom and backup plan nailed down — and the mom’s version with Ellen, the same plan with every worry named and answered before the family leaves the house.',
       'The launch slate was six episodes across three trips — Elmwood Park Zoo, Please Touch Museum, and Adventure Aquarium — dad then mom for each trip, published November 16, 2026. Episodes continue as new trips are planned; the current series follows a Cooper River Park trip. Every episode delivers the start, the finish, the cost, the rain plan, and the emergency backup in one listen.',
