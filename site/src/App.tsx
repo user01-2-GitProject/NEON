@@ -366,7 +366,7 @@ function useEpisodes(feed: string | null, show: string) {
 function latestTrack(eps: Episode[], show: Show): Track | null {
   const ep = eps.find((e) => e.audio)
   if (!ep || !ep.audio) return null
-  return { src: ep.audio, title: ep.title, show: show!.slug, showName: show!.name, art: ep.art ?? show!.art }
+  return { src: ep.audio, title: ep.title, show: show.slug, showName: show.name, art: ep.art ?? show.art }
 }
 
 /* "Play latest" for a show: starts its newest episode in the in-site
@@ -390,7 +390,7 @@ function PlayLatestButton({ track }: { track: Track }) {
 }
 
 function LatestLine({ show }: { show: Show }) {
-  const { eps } = useEpisodes(show!.feed, show!.slug)
+  const { eps } = useEpisodes(show.feed, show.slug)
   if (!eps || eps.length === 0) return null
   const latest = eps[0]
   const track = latestTrack(eps, show)
@@ -404,8 +404,7 @@ function LatestLine({ show }: { show: Show }) {
   )
 }
 
-function EpisodeList(props: { show: Show }): React.ReactElement | null {
-  const show = props.show!;
+function EpisodeList({ show }: { show: Show }): React.ReactElement | null {
   const { eps, failed } = useEpisodes(show.feed, show.slug)
   if (!show.feed) return null
   return (
@@ -497,8 +496,7 @@ function trackImageError(kind: string, show: string): void {
   recordEvent('image_error', { kind, show })
 }
 
-function SubscribeRow(props: { show: Show }): React.ReactElement | null {
-  const show = props.show!;
+function SubscribeRow({ show }: { show: Show }): React.ReactElement | null {
   const links: { label: string; href: string }[] = []
   if (show.apple) links.push({ label: 'Apple Podcasts', href: show.apple })
   if (show.spotify) links.push({ label: 'Spotify', href: show.spotify })
@@ -764,8 +762,7 @@ function Home() {
             </p>
           </div>
           <div className="grid">
-            {SHOWS.map((show) => {
-              const s = show!;
+            {SHOWS.map((s) => {
               return (
                 <article key={s.name} className="card">
                   <img
@@ -861,8 +858,7 @@ function About() {
   )
 }
 
-function ShowPage(props: { show: Show }) {
-  const show = props.show!;
+function ShowPage({ show }: { show: Show }) {
   return (
     <main id="main-content" tabIndex={-1} className="section page">
       <article className="container article">
@@ -1265,12 +1261,12 @@ function UploadPage() {
             <select
               id="show-select"
               value={selectedShow?.slug || ''}
-              onChange={(e) => setSelectedShow(SHOWS.find((s: Show) => s!.slug === e.target.value) || null)}
+              onChange={(e) => setSelectedShow(SHOWS.find((s: Show) => s.slug === e.target.value) || null)}
               required
             >
               <option value="">Choose a show…</option>
               {SHOWS.map((show: Show) => (
-                <option key={show!.slug} value={show!.slug}>{show!.name}</option>
+                <option key={show.slug} value={show.slug}>{show.name}</option>
               ))}
             </select>
           </div>
@@ -1332,7 +1328,7 @@ function PageForPath({ path, show }: { path: string; show: Show | undefined }) {
 function App() {
   const { theme, toggleTheme } = useTheme()
   const path = window.location.pathname.replace(/\/$/, '') || '/'
-  const show = SHOWS.find((s: Show) => path === `/shows/${s!.slug}`)
+  const show = SHOWS.find((s: Show) => path === `/shows/${s.slug}`)
 
   return (
     <PlayerProvider>
