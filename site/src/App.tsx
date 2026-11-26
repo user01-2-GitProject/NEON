@@ -515,16 +515,16 @@ function SubscribeRow(props: { show: Show }): React.ReactElement | null {
    from src/lib/brandIcons.ts, in each brand's own color. Only accounts
    that exist get links: YouTube, TikTok, X (verified 2026-11-16) and
    the Facebook business Page (Page ID 1528297410358623; the brand book
-   lists profile.php?id=61596419051860 as its link). Instagram is under
-   appeal and Threads needs Instagram, so those two render muted as
-   "coming soon" with no href — never a guessed URL. */
+   lists profile.php?id=61596419051860 as its link), plus Instagram and
+   Threads, both @needlesslyengineered_ (Jimmy, 2026-11-26). An entry
+   with href null renders muted as "coming soon" — never a guessed URL. */
 const SOCIALS: { name: string; href: string | null; icon: BrandIcon }[] = [
   { name: 'YouTube', href: 'https://www.youtube.com/@N.E.O.Network', icon: BRAND_ICONS.youtube },
   { name: 'TikTok', href: 'https://www.tiktok.com/@needlesslyengineered', icon: BRAND_ICONS.tiktok },
   { name: 'X', href: 'https://x.com/N_E_O_Network', icon: BRAND_ICONS.x },
   { name: 'Facebook', href: 'https://www.facebook.com/profile.php?id=61596419051860', icon: BRAND_ICONS.facebook },
-  { name: 'Instagram', href: null, icon: BRAND_ICONS.instagram },
-  { name: 'Threads', href: null, icon: BRAND_ICONS.threads },
+  { name: 'Instagram', href: 'https://www.instagram.com/needlesslyengineered_/', icon: BRAND_ICONS.instagram },
+  { name: 'Threads', href: 'https://www.threads.com/@needlesslyengineered_', icon: BRAND_ICONS.threads },
 ]
 
 /* One shared 24×24 frame for every brand mark. Each brand's color is
