@@ -69,19 +69,23 @@ export const SHOW_STATS: ShowStats[] = [
     feedUrl: 'https://www.needlesslyengineeredonlinenetwork.com/501-diamond-hands/feed.xml',
   },
   {
-    slug: 'unsuspected-killers',
-    name: 'Unsuspected Killers',
-    episodes: 3,
-    latestTitle: 'The John List Murders',
-    latestDate: 'Sat, Nov 14, 2026',
+    // Never Hurt A Fly (new show, replaces Unsuspected Killers): no
+    // episodes yet, no listings verified — every figure is null and
+    // renders as "TBA" / "Not yet reported" / "First episode on the
+    // way." until the feed and listings exist. Never invent them.
+    slug: 'never-hurt-a-fly',
+    name: 'Never Hurt A Fly',
+    episodes: null,
+    latestTitle: null,
+    latestDate: null,
     applePlays: null,
     appleHours: null,
-    appleUrl: 'https://podcasts.apple.com/us/podcast/unsuspected-killers/id6833153199',
-    spotifyUrl: 'https://open.spotify.com/show/3Ip2SHWNetCsYmkmjhGKqx',
-    youtubeUrl: 'https://www.youtube.com/playlist?list=PLDrhTIa2lLuI',
+    appleUrl: null,
+    spotifyUrl: null,
+    youtubeUrl: null,
     tuneinSessions: null,
     tuneinHours: null,
-    feedUrl: 'https://www.needlesslyengineeredonlinenetwork.com/unsuspected-killers/feed.xml',
+    feedUrl: null,
   },
   {
     slug: 'rarely-make-history',
