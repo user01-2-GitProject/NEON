@@ -774,7 +774,23 @@ function Home() {
                   />
                   <div className="card-body">
                     <p className="show-schedule">{s.schedule}</p>
-                    <h3>{s.name}</h3>
+                    <h3>
+                      <img
+                        src="/neon-official.gif"
+                        alt="NEON official"
+                        title="NEON official show"
+                        width={28}
+                        height={28}
+                        style={{
+                          display: 'inline-block',
+                          verticalAlign: 'middle',
+                          marginRight: 8,
+                          borderRadius: '50%',
+                        }}
+                        aria-hidden="true"
+                      />
+                      {s.name}
+                    </h3>
                     {s.hosts && <p className="show-hosts">{s.hosts}</p>}
                     <p>{s.description}</p>
                     {s.feed && <LatestLine show={s} />}
@@ -863,7 +879,23 @@ function ShowPage({ show }: { show: Show }) {
     <main id="main-content" tabIndex={-1} className="section page">
       <article className="container article">
         <p className="eyebrow">{show.schedule}</p>
-        <h1>{show.name}</h1>
+        <h1>
+          <img
+            src="/neon-official.gif"
+            alt="NEON official"
+            title="NEON official show"
+            width={36}
+            height={36}
+            style={{
+              display: 'inline-block',
+              verticalAlign: 'middle',
+              marginRight: 10,
+              borderRadius: '50%',
+            }}
+            aria-hidden="true"
+          />
+          {show.name}
+        </h1>
         {show.hosts && <p className="show-hosts">Hosted by {show.hosts}</p>}
         <figure className="show-art-frame">
           <img
@@ -1012,7 +1044,23 @@ function DashCard({ stat, onCount }: { stat: (typeof SHOW_STATS)[number]; onCoun
     <article className="card dash-card">
       {/* h2, not h3: the card title is the first heading under the
           page h1 — the tiles above carry no headings. */}
-      <h2>{stat.name}</h2>
+      <h2>
+        <img
+          src="/neon-official.gif"
+          alt="NEON official"
+          title="NEON official show"
+          width={28}
+          height={28}
+          style={{
+            display: 'inline-block',
+            verticalAlign: 'middle',
+            marginRight: 8,
+            borderRadius: '50%',
+          }}
+          aria-hidden="true"
+        />
+        {stat.name}
+      </h2>
       <p className="dash-big">
         <span className="dash-big-num">{count.episodes != null ? fmt(count.episodes) : 'TBA'}</span>
         <span className="dash-big-label">
