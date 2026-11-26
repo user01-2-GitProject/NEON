@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { BRAND_ICONS, type BrandIcon } from './lib/brandIcons'
 import logo from './assets/neon-logo.png'
 import { SHOW_STATS, APPLE_CHANNEL_URL, YOUTUBE_PODCASTS_URL, STATS_UPDATED, APPLE_STATS_THROUGH } from './data/stats'
 import { formatDate, formatDuration, isNetworkMediaUrl, OUTBOUND_DESTINATION, parseDuration, slugify, truncatePlainText } from './lib/format'
@@ -67,8 +68,11 @@ function useTheme() {
 /* A show's directory links are nullable on purpose: a show launches
    before every listing is verified (4 Season Parenting's Apple page
    went live after its show page), and the SubscribeRow guards skip
-   nulls. Show used to be the literal union (typeof SHOWS)[number] —
-   that narrowed EpisodeList's show to never in the RSS fallback once
+   nulls. The feed is nullable too: a show with no feed yet (Never
+   Hurt A Fly at launch) renders no episode list and no RSS link —
+   EpisodeList, SubscribeRow, and the home card all guard on it.
+   Show used to be the literal union (typeof SHOWS)[number] — that
+   narrowed EpisodeList's show to never in the RSS fallback once
    every show had an Apple link, failing the build. */
 type Show = {
   slug: string
@@ -78,7 +82,7 @@ type Show = {
   description: string
   details: readonly string[]
   art: string
-  feed: string
+  feed: string | null
   page?: string
   apple: string | null
   spotify: string | null
@@ -88,60 +92,6 @@ type Show = {
 }
 
 const SHOWS: readonly Show[] = [
-  {
-    slug: 'district-daily-dose',
-    name: 'District Daily Dose',
-    schedule: 'Daily at 8:00 AM ET',
-    hosts: 'Sonny and Coach',
-    description: 'A daily, numbers-forward briefing on Washington, D.C. football, basketball, hockey, and baseball.',
-    details: [
-      'District Daily Dose gives Washington sports fans a verified morning briefing across the city’s football, basketball, hockey, and baseball teams. Sonny and Coach cover the day’s slate, the numbers behind each story, and the arguments fans will be having next.',
-      'New editions arrive daily at 8:00 AM ET. The show stays focused on D.C. sports, avoids private-life speculation, and treats betting lines as information rather than advice.',
-    ],
-    art: '/show-art/district-daily-dose/cover.gif',
-    feed: 'https://www.needlesslyengineeredonlinenetwork.com/district-daily-dose/feed.xml',
-    apple: 'https://podcasts.apple.com/us/podcast/id6827358088',
-    spotify: 'https://open.spotify.com/show/3c8Q8kUbdZFuAFkB1UBix7',
-    youtube: YOUTUBE_PODCASTS_URL,
-    tunein: 'https://tunein.com/podcasts/District-Daily-Dose-p4868255/',
-    tuneinId: 'p4868255',
-  },
-  {
-    slug: '501-diamond-hands',
-    name: '5:01 Diamond Hands',
-    schedule: 'Weekdays at 5:01 AM and 5:01 PM ET',
-    hosts: "Sterling, with Dee's Culture Scan",
-    description: 'A twice-daily markets show about investing, business, market mechanics, and meme culture.',
-    details: [
-      '5:01 Diamond Hands follows the markets before the opening bell and after the closing bell. Sterling and Dee cover the numbers, the day’s defining story, market mechanics, business, winners and losers, and the culture moving alongside the tape.',
-      'Every weekday includes a 5:01 AM and 5:01 PM ET edition under one shared episode count. Meme Stock Watch remains a recurring part of the show, and GameStop is one of the meme stocks it covers. The program explains markets and does not provide financial advice.',
-    ],
-    art: '/show-art/501-diamond-hands/cover.png',
-    feed: 'https://www.needlesslyengineeredonlinenetwork.com/501-diamond-hands/feed.xml',
-    apple: 'https://podcasts.apple.com/us/podcast/id6827358038',
-    spotify: 'https://open.spotify.com/show/0MugbNv6sHYt2n7ju9MCqa',
-    youtube: YOUTUBE_PODCASTS_URL,
-    tunein: 'https://tunein.com/podcasts/501-Diamond-Hands-p4868256/',
-    tuneinId: 'p4868256',
-  },
-  {
-    slug: 'unsuspected-killers',
-    name: 'Unsuspected Killers',
-    schedule: 'Saturdays at 8:00 PM ET',
-    hosts: 'Nicole',
-    description: 'NEON’s weekly true-crime show. Each episode tells one case from the record: the victim’s life first, then the crime and the investigation in order, then the turn nobody saw coming.',
-    details: [
-      'Unsuspected Killers is NEON’s weekly true-crime show. Each episode tells one case from the record: the victim’s life first, then the crime and the investigation in time order, then the turn nobody saw coming — the killer was someone no one suspected.',
-      'New episodes arrive Saturdays at 8:00 PM ET, narrated by Nicole. The show is told from the record — the victim’s life, the investigation as it unfolded, and where the case ended — with no invented scenes or dialogue.',
-    ],
-    art: '/show-art/unsuspected-killers/cover.jpg',
-    feed: 'https://www.needlesslyengineeredonlinenetwork.com/unsuspected-killers/feed.xml',
-    apple: 'https://podcasts.apple.com/us/podcast/unsuspected-killers/id6833153199',
-    spotify: 'https://open.spotify.com/show/3Ip2SHWNetCsYmkmjhGKqx',
-    youtube: 'https://www.youtube.com/playlist?list=PLDrhTIa2lLuI',
-    tunein: 'https://tunein.com/podcasts/True-Crime/Unsuspected-Killers-p4868257/',
-    tuneinId: 'p4868257',
-  },
   {
     slug: 'rarely-make-history',
     name: 'Rarely Make History',
@@ -159,6 +109,63 @@ const SHOWS: readonly Show[] = [
     youtube: 'https://www.youtube.com/playlist?list=PLWpMsB68g88s',
     tunein: 'https://tunein.com/podcasts/Arts--Culture-Podcasts/Rarely-Make-History-p4868258/',
     tuneinId: 'p4868258',
+  },
+  {
+    slug: 'never-hurt-a-fly',
+    name: 'Never Hurt a Fly',
+    schedule: 'Daily',
+    hosts: 'Charles',
+    description: 'NEON’s true-crime show, hosted by Charles. Each episode tells one case from the record: the victim’s life first, then the crime and the investigation in order, then the turn nobody saw coming — the killer was someone who wouldn’t hurt a fly.',
+    details: [
+      'Never Hurt a Fly is NEON’s true-crime show, hosted by Charles. Each episode tells one case from the record: the victim’s life first, then the crime and the investigation in time order, then the turn nobody saw coming — the killer was someone everyone trusted, someone who wouldn’t hurt a fly.',
+      'New episodes arrive daily, narrated by Charles. The show is told from the record — the victim’s life, the investigation as it unfolded, and where the case ended — with no invented scenes or dialogue.',
+    ],
+    // Air time not decided yet (Jimmy, 2026-11-25): "Daily" until it is.
+    // The feed is live (first episode: The Disappearance of Kristin
+    // Smart); the directory listings land here once they are verified.
+    art: 'https://www.needlesslyengineeredonlinenetwork.com/never-hurt-a-fly/show-cover-never-hurt-a-fly.jpg',
+    feed: 'https://www.needlesslyengineeredonlinenetwork.com/never-hurt-a-fly/feed.xml',
+    apple: null,
+    spotify: null,
+    youtube: null,
+    tunein: null,
+    tuneinId: null,
+  },
+  {
+    slug: 'district-daily-dose',
+    name: 'District Daily Dose',
+    schedule: 'Daily at 8:00 AM ET',
+    hosts: 'Sonny and Coach',
+    description: 'A daily, numbers-forward briefing on Washington, D.C. football, basketball, hockey, and baseball.',
+    details: [
+      'District Daily Dose gives Washington sports fans a verified morning briefing across the city’s football, basketball, hockey, and baseball teams. Sonny and Coach cover the day’s slate, the numbers behind each story, and the arguments fans will be having next.',
+      'New editions arrive daily at 8:00 AM ET. The show stays focused on D.C. sports, avoids private-life speculation, and treats betting lines as information rather than advice.',
+    ],
+    art: 'https://www.needlesslyengineeredonlinenetwork.com/district-daily-dose/show-cover-great-falls.jpg',
+    feed: 'https://www.needlesslyengineeredonlinenetwork.com/district-daily-dose/feed.xml',
+    apple: 'https://podcasts.apple.com/us/podcast/id6827358088',
+    spotify: 'https://open.spotify.com/show/3c8Q8kUbdZFuAFkB1UBix7',
+    youtube: YOUTUBE_PODCASTS_URL,
+    tunein: 'https://tunein.com/podcasts/District-Daily-Dose-p4868255/',
+    tuneinId: 'p4868255',
+  },
+  {
+    slug: '501-diamond-hands',
+    name: '5:01 Diamond Hands',
+    schedule: 'Weekdays at 5:01 AM and 5:01 PM ET',
+    hosts: "Sterling, with Dee's Culture Scan",
+    description: 'A twice-daily markets show about investing, business, market mechanics, and meme culture.',
+    details: [
+      '5:01 Diamond Hands follows the markets before the opening bell and after the closing bell. Sterling and Dee cover the numbers, the day’s defining story, market mechanics, business, winners and losers, and the culture moving alongside the tape.',
+      'Every weekday includes a 5:01 AM and 5:01 PM ET edition under one shared episode count. Meme Stock Watch remains a recurring part of the show, and GameStop is one of the meme stocks it covers. The program explains markets and does not provide financial advice.',
+    ],
+    art: 'https://www.needlesslyengineeredonlinenetwork.com/501-diamond-hands/show-cover-dh-final.jpg',
+    feed: 'https://www.needlesslyengineeredonlinenetwork.com/501-diamond-hands/feed.xml',
+    apple: 'https://podcasts.apple.com/us/podcast/id6827358038',
+    spotify: 'https://open.spotify.com/show/0MugbNv6sHYt2n7ju9MCqa',
+    youtube: YOUTUBE_PODCASTS_URL,
+    tunein: 'https://tunein.com/podcasts/501-Diamond-Hands-p4868256/',
+    tuneinId: 'p4868256',
   },
   {
     slug: 'the-going-rate',
@@ -199,7 +206,7 @@ const SHOWS: readonly Show[] = [
     youtube: YOUTUBE_PODCASTS_URL,
     tunein: null,
     tuneinId: null,
-  },
+  }
 ]
 
 /* Feed-driven episodes: the publishing pipeline. Each show's RSS feed is
@@ -503,68 +510,38 @@ function SubscribeRow(props: { show: Show }): React.ReactElement | null {
   )
 }
 
-/* Social links as brand glyphs, not words. Only accounts that actually
-   exist get links — YouTube, TikTok, and X (verified 2026-11-16:
-   https://x.com/N_E_O_Network). Facebook, Instagram, and Threads do
-   not exist yet (no NEON Facebook Page, no Instagram account, Threads
-   needs Instagram first), so those three render muted as "coming soon"
-   with no href — never a guessed URL. */
-const SOCIALS: { name: string; href: string | null; glyph: ReactNode }[] = [
-  {
-    name: 'YouTube',
-    href: 'https://www.youtube.com/@N.E.O.Network',
-    glyph: (
-      <path d="M23.5 6.19a3.02 3.02 0 0 0-2.12-2.14C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.38.5A3.02 3.02 0 0 0 .5 6.19C0 8.07 0 12 0 12s0 3.93.5 5.81a3.02 3.02 0 0 0 2.12 2.14c1.88.5 9.38.5 9.38.5s7.5 0 9.38-.5a3.02 3.02 0 0 0 2.12-2.14C24 15.93 24 12 24 12s0-3.93-.5-5.81zM9.55 15.57V8.43L15.82 12l-6.27 3.57z" />
-    ),
-  },
-  {
-    name: 'TikTok',
-    href: 'https://www.tiktok.com/@needlesslyengineered',
-    glyph: (
-      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
-    ),
-  },
-  {
-    name: 'X',
-    href: 'https://x.com/N_E_O_Network',
-    glyph: (
-      <path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93 6.07-6.93zm-1.29 19.5h2.04L6.49 3.24H4.3l13.31 17.41z" />
-    ),
-  },
-  {
-    name: 'Facebook',
-    href: null,
-    glyph: (
-      <path d="M14.7 22v-8h2.7l.4-3.2h-3.1V8.7c0-.93.26-1.56 1.6-1.56h1.6V4.3c-.28-.04-1.23-.12-2.34-.12-2.32 0-3.9 1.41-3.9 4v2.6H8.9V14h2.76v8h3.04z" />
-    ),
-  },
-  {
-    name: 'Instagram',
-    href: null,
-    glyph: (
-      <>
-        <rect x="2.8" y="2.8" width="18.4" height="18.4" rx="5.2" fill="none" stroke="currentColor" strokeWidth="2.1" />
-        <circle cx="12" cy="12" r="4.3" fill="none" stroke="currentColor" strokeWidth="2.1" />
-        <circle cx="17.4" cy="6.6" r="1.45" />
-      </>
-    ),
-  },
-  {
-    name: 'Threads',
-    href: null,
-    glyph: (
-      <>
-        <path d="M20.4 8.4A9.2 9.2 0 1 0 21.1 13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        <path d="M16.9 12.1c-.3-2.3-1.9-3.8-4-3.7-2.1.1-3.6 1.8-3.5 4 .1 2 1.4 3.4 3.2 3.4 1.6 0 2.9-1.2 3.1-2.8l.5-3.6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-      </>
-    ),
-  },
+/* Social links as the platforms' own official marks (Jimmy,
+   2026-11-25: "the official ones they use, not our version of them"),
+   from src/lib/brandIcons.ts, in each brand's own color. Only accounts
+   that exist get links: YouTube, TikTok, X (verified 2026-11-16) and
+   the Facebook business Page (Page ID 1528297410358623; the brand book
+   lists profile.php?id=61596419051860 as its link). Instagram is under
+   appeal and Threads needs Instagram, so those two render muted as
+   "coming soon" with no href — never a guessed URL. */
+const SOCIALS: { name: string; href: string | null; icon: BrandIcon }[] = [
+  { name: 'YouTube', href: 'https://www.youtube.com/@N.E.O.Network', icon: BRAND_ICONS.youtube },
+  { name: 'TikTok', href: 'https://www.tiktok.com/@needlesslyengineered', icon: BRAND_ICONS.tiktok },
+  { name: 'X', href: 'https://x.com/N_E_O_Network', icon: BRAND_ICONS.x },
+  { name: 'Facebook', href: 'https://www.facebook.com/profile.php?id=61596419051860', icon: BRAND_ICONS.facebook },
+  { name: 'Instagram', href: null, icon: BRAND_ICONS.instagram },
+  { name: 'Threads', href: null, icon: BRAND_ICONS.threads },
 ]
 
-/* One shared 24×24 frame for every social glyph: the viewBox, size,
-   fill, and hidden-from-assistive-tech attributes are identical wherever
-   a brand glyph renders, so they live here instead of being copied into
-   each link. */
+/* One shared 24×24 frame for every brand mark. Each brand's color is
+   set in index.css by data-brand (a CSS rule, not an inline style, so
+   the strict style-src CSP holds); black marks use the page ink so they
+   show in dark mode, and a "coming soon" mark stays muted. */
+function BrandGlyph({ icon }: { icon: BrandIcon }) {
+  return (
+    <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true" focusable="false">
+      <path d={icon.path} />
+    </svg>
+  )
+}
+
+
+/* One shared 24×24 frame for the site's own (non-brand) glyphs, such as
+   the footer's email icon. */
 function SocialGlyph({ glyph }: { glyph: ReactNode }) {
   return (
     <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true" focusable="false">
@@ -583,17 +560,20 @@ function SocialIconLink({
   href,
   label,
   trackingName,
+  brand,
   children,
 }: {
   href: string
   label: string
   trackingName: string
+  brand?: BrandIcon
   children: ReactNode
 }) {
   return (
     <a
       href={href}
-      className="social-icon"
+      className={brand ? 'social-icon social-icon--brand' : 'social-icon'}
+      data-brand={brand ? slugify(brand.title) : undefined}
       aria-label={label}
       title={label}
       onClick={() => trackOutbound(slugify(trackingName))}
@@ -616,8 +596,9 @@ function SocialLinks() {
             href={social.href}
             label={`N E O N on ${social.name}`}
             trackingName={social.name}
+            brand={social.icon}
           >
-            <SocialGlyph glyph={social.glyph} />
+            <BrandGlyph icon={social.icon} />
           </SocialIconLink>
         ) : (
           <span
@@ -627,7 +608,7 @@ function SocialLinks() {
             aria-label={`${social.name} — coming soon`}
             title={`${social.name} — coming soon`}
           >
-            <SocialGlyph glyph={social.glyph} />
+            <BrandGlyph icon={social.icon} />
           </span>
         ),
       )}
@@ -829,10 +810,10 @@ function About() {
         <h2>The shows</h2>
         <p>Five AI-produced podcasts live on the network, each on its own clock:</p>
         <ul>
+          <li><a href="/shows/rarely-make-history/"><strong>Rarely Make History</strong></a> — a history podcast about the women whose choices, work, and resistance changed the world, Saturdays and Sundays at noon ET. Cleo tells each story; Sabrina asks the questions the audience is asking.</li>
+          <li><a href="/shows/never-hurt-a-fly/"><strong>Never Hurt a Fly</strong></a> — a true crime podcast telling one case from the record, with new episodes daily: the victim’s life first, then the crime and the investigation in order, then the turn nobody saw coming. Hosted by Charles.</li>
           <li><a href="/shows/district-daily-dose/"><strong>District Daily Dose</strong></a> — a DC sports podcast: a daily, numbers-forward briefing on Washington football, basketball, hockey, and baseball, hosted by Sonny and Coach. New editions arrive every morning at 8:00 AM ET.</li>
           <li><a href="/shows/501-diamond-hands/"><strong>5:01 Diamond Hands</strong></a> — a markets podcast that airs twice every weekday, at 5:01 AM and 5:01 PM ET. Sterling hosts, Dee runs the culture scan, and Meme Stock Watch tracks the meme-stock circus — market information and mechanics, never financial advice.</li>
-          <li><a href="/shows/unsuspected-killers/"><strong>Unsuspected Killers</strong></a> — a true crime podcast telling one case from the record every Saturday at 8:00 PM ET: the victim’s life first, then the crime and the investigation in order, then the turn nobody saw coming. Narrated by Nicole.</li>
-          <li><a href="/shows/rarely-make-history/"><strong>Rarely Make History</strong></a> — a history podcast about the women whose choices, work, and resistance changed the world, Saturdays and Sundays at noon ET. Cleo tells each story; Sabrina asks the questions the audience is asking.</li>
           <li><a href="/shows/the-going-rate/"><strong>The Going Rate</strong></a> — a prices podcast comparing what everyday things cost coast to coast: gas, cigarettes, milk, eggs, and the rest of the basket, place by place, hosted by Rusty. Episodes are in the library now.</li>
         </ul>
         <h2>How the shows are made</h2>
@@ -976,118 +957,133 @@ function DashRow({ label, children }: { label: string; children: ReactNode }) {
    wording cannot drift between rows. */
 const NOT_YET_REPORTED = 'Not yet reported'
 
-/* The network dashboard (Jimmy's page — the text "/stats" view is the
-   studio-line version of the same board). Numbers come from the dated
-   snapshot in src/data/stats.ts: episode counts and latest episodes are
-   read from the shows' own feeds, platform listening figures carry the
-   date they run through, and a venue that has not reported yet says so
-   instead of showing an invented figure. */
+/* The network dashboard is a scoreboard, not a link page (Jimmy,
+   2026-11-25: "it's supposed to display views and numbers, not link to
+   the channel"). Every row is a figure; the listening links live on
+   the show pages and the footer.
+
+   Episode counts and latest episodes are read live, in the visitor's
+   browser, from each show's own feed — the same same-origin fetch the
+   show pages already make, so the site stays static with no backend.
+   While a feed loads, or if it fails, the card shows the dated snapshot
+   from src/data/stats.ts instead. Platform listening figures (Apple
+   plays and hours, TuneIn sessions) can only come from the platforms'
+   own dashboards, so they stay a dated, hand-refreshed snapshot, and a
+   venue that has not reported says so — never an invented figure. */
+type LiveCount = { episodes: number | null; latestTitle: string | null; latestDate: string | null; live: boolean }
+
+function useLiveCount(stat: (typeof SHOW_STATS)[number]): LiveCount {
+  const { eps } = useEpisodes(stat.feedUrl, stat.slug)
+  if (eps) {
+    return {
+      episodes: eps.length,
+      latestTitle: eps[0]?.title ?? null,
+      latestDate: eps[0]?.dateLabel ?? null,
+      live: true,
+    }
+  }
+  return { episodes: stat.episodes, latestTitle: stat.latestTitle, latestDate: stat.latestDate, live: false }
+}
+
+const NUMBER = new Intl.NumberFormat('en-US')
+
+function fmt(n: number | null | undefined): string {
+  return n == null ? '—' : NUMBER.format(n)
+}
+
+function DashCard({ stat, onCount }: { stat: (typeof SHOW_STATS)[number]; onCount: (slug: string, n: number | null) => void }) {
+  const count = useLiveCount(stat)
+  useEffect(() => {
+    onCount(stat.slug, count.episodes)
+  }, [stat.slug, count.episodes, onCount])
+  return (
+    <article className="card dash-card">
+      {/* h2, not h3: the card title is the first heading under the
+          page h1 — the tiles above carry no headings. */}
+      <h2>{stat.name}</h2>
+      <p className="dash-big">
+        <span className="dash-big-num">{count.episodes != null ? fmt(count.episodes) : 'TBA'}</span>
+        <span className="dash-big-label">
+          episodes{count.live ? ' · live from the feed' : count.episodes != null ? ` · as of ${STATS_UPDATED}` : ''}
+        </span>
+      </p>
+      <p className="dash-latest">
+        {count.latestTitle ? (
+          <>
+            Latest: {count.latestTitle} — {count.latestDate}
+          </>
+        ) : (
+          'First episode on the way.'
+        )}
+      </p>
+      {/* One table per show on this page, so each carries its show's
+          name: a screen reader's table list can tell them apart. */}
+      <table className="dash-table" aria-label={`Listening figures for ${stat.name}`}>
+        <tbody>
+          <DashRow label="Apple plays">{stat.applePlays != null ? fmt(stat.applePlays) : NOT_YET_REPORTED}</DashRow>
+          <DashRow label="Apple hours">{stat.appleHours != null ? fmt(stat.appleHours) : NOT_YET_REPORTED}</DashRow>
+          <DashRow label="TuneIn sessions">
+            {stat.tuneinSessions != null ? `${fmt(stat.tuneinSessions)} · ${fmt(stat.tuneinHours)} hrs` : NOT_YET_REPORTED}
+          </DashRow>
+          <DashRow label="Spotify">{NOT_YET_REPORTED}</DashRow>
+          <DashRow label="YouTube views">{NOT_YET_REPORTED}</DashRow>
+        </tbody>
+      </table>
+    </article>
+  )
+}
+
 function Dashboard() {
+  const [counts, setCounts] = useState<Record<string, number | null>>({})
+  const onCount = useCallback((slug: string, n: number | null) => {
+    setCounts((prev) => (prev[slug] === n ? prev : { ...prev, [slug]: n }))
+  }, [])
+  const totalEpisodes = Object.values(counts).reduce<number>((sum, n) => sum + (n ?? 0), 0)
+  const applePlays = SHOW_STATS.reduce((sum, s) => sum + (s.applePlays ?? 0), 0)
+  const appleHours = SHOW_STATS.reduce((sum, s) => sum + (s.appleHours ?? 0), 0)
+  const tiles: { label: string; value: string }[] = [
+    { label: 'Shows', value: fmt(SHOW_STATS.length) },
+    { label: 'Episodes published', value: fmt(totalEpisodes) },
+    { label: 'Apple plays', value: fmt(applePlays) },
+    { label: 'Hours listened (Apple)', value: fmt(appleHours) },
+  ]
   return (
     <main id="main-content" tabIndex={-1} className="section page">
       <div className="container">
         <p className="eyebrow">Network dashboard</p>
         <h1>The board</h1>
+        <dl className="dash-tiles">
+          {tiles.map((t) => (
+            <div key={t.label} className="dash-tile">
+              <dt>{t.label}</dt>
+              <dd>{t.value}</dd>
+            </div>
+          ))}
+        </dl>
         <p className="dash-note">
-          Episode counts and latest episodes read from the shows’ own feeds on {STATS_UPDATED}. Listening
-          figures are Apple Podcasts all-time totals through {APPLE_STATS_THROUGH}; Spotify and YouTube do not
-          publish comparable per-show numbers to us yet, so they are linked, not estimated. TuneIn shares no
-          listener numbers with podcasters, so its row reads “Not yet reported” until it does.
+          Episode counts are read live from each show’s own feed. Apple Podcasts figures are all-time
+          totals through {APPLE_STATS_THROUGH}. Spotify, YouTube and TuneIn don’t share per-show numbers
+          with us yet, so they read “{NOT_YET_REPORTED}” rather than a guess.
         </p>
         <div className="dash-grid">
           {SHOW_STATS.map((stat) => (
-            <article key={stat.slug} className="card dash-card">
-              {/* h2, not h3: the card title is the first heading under the
-                  page h1 — there is no h2 on this page to sit under. */}
-              <h2>{stat.name}</h2>
-              <p className="dash-latest">
-                {stat.latestTitle ? (
-                  <>
-                    Latest: {stat.latestTitle} — {stat.latestDate}
-                  </>
-                ) : (
-                  'First episode on the way.'
-                )}
-              </p>
-              {/* Five identical tables share this page — one per show — so
-                  each carries its show's name: a screen reader's table
-                  list can tell them apart without a visible caption. */}
-              <table className="dash-table" aria-label={`Episodes and listening figures for ${stat.name}`}>
-                <tbody>
-                  <DashRow label="Episodes">{stat.episodes != null ? stat.episodes : 'TBA'}</DashRow>
-                  <DashRow label="Apple Podcasts">
-                    {stat.applePlays != null ? (
-                      <>
-                        {stat.applePlays} plays · {stat.appleHours} hrs listened{' '}
-                      </>
-                    ) : (
-                      <>{NOT_YET_REPORTED} </>
-                    )}
-                    {stat.appleUrl && (
-                      <a href={stat.appleUrl} aria-label={`Listen on Apple Podcasts — ${stat.name}`} onClick={() => trackOutbound(OUTBOUND_DESTINATION.applePodcasts, stat.slug)}>
-                        Listen →
-                      </a>
-                    )}
-                  </DashRow>
-                  <DashRow label="Spotify">
-                    {stat.spotifyUrl ? (
-                      <a href={stat.spotifyUrl} aria-label={`Open in Spotify — ${stat.name}`} onClick={() => trackOutbound(OUTBOUND_DESTINATION.spotify, stat.slug)}>
-                        Open in Spotify →
-                      </a>
-                    ) : (
-                      NOT_YET_REPORTED
-                    )}
-                  </DashRow>
-                  <DashRow label="YouTube">
-                    {stat.youtubeUrl ? (
-                      <a href={stat.youtubeUrl} aria-label={`Watch on YouTube — ${stat.name}`} onClick={() => trackOutbound(OUTBOUND_DESTINATION.youtube, stat.slug)}>
-                        Watch on YouTube →
-                      </a>
-                    ) : (
-                      NOT_YET_REPORTED
-                    )}
-                  </DashRow>
-                  <DashRow label="TuneIn">
-                    {stat.tuneinSessions != null ? (
-                      <>
-                        {stat.tuneinSessions} session starts · {stat.tuneinHours} hrs listened
-                      </>
-                    ) : (
-                      NOT_YET_REPORTED
-                    )}
-                  </DashRow>
-                  {stat.feedUrl && (
-                    <DashRow label="RSS">
-                      <a href={stat.feedUrl} aria-label={`RSS feed — ${stat.name}`} onClick={() => trackOutbound(OUTBOUND_DESTINATION.rssFeed, stat.slug)}>
-                        Feed →
-                      </a>
-                    </DashRow>
-                  )}
-                </tbody>
-              </table>
-            </article>
+            <DashCard key={stat.slug} stat={stat} onCount={onCount} />
           ))}
         </div>
-        <p className="dash-note">
-          The launched shows are grouped together on the{' '}
-          <a href={APPLE_CHANNEL_URL} onClick={() => trackOutbound(OUTBOUND_DESTINATION.appleChannel)}>
-            N.E.O.Network channel on Apple Podcasts
-          </a>{' '}
-          — if you like one show, the others are one tap away.
-        </p>
       </div>
     </main>
   )
 }
 
 /* Footer contact + listening icons (Jimmy, 2026-11-12): no words for
-   these — the mail, Apple Podcasts, and Spotify glyphs carry the links.
+   these — the mail glyph and the official Apple Podcasts and Spotify
+   marks carry the links.
    Spotify has no network channel page the way Apple does, so its icon
    opens Spotify search for the network name, where every show appears. */
 const SPOTIFY_NETWORK_URL =
   'https://open.spotify.com/search/Needlessly%20Engineered%20Online%20Network'
 
-const FOOTER_ICONS: { name: string; href: string; label: string; glyph?: ReactNode; lazyImg?: boolean }[] = [
+const FOOTER_ICONS: { name: string; href: string; label: string; glyph?: ReactNode; brand?: BrandIcon; lazyImg?: boolean }[] = [
   {
     name: 'Email',
     href: 'mailto:jimmy@needlesslyengineeredonlinenetwork.com',
@@ -1103,27 +1099,13 @@ const FOOTER_ICONS: { name: string; href: string; label: string; glyph?: ReactNo
     name: 'Apple Podcasts',
     href: APPLE_CHANNEL_URL,
     label: 'All shows on our Apple Podcasts channel',
-    glyph: (
-      <>
-        <circle cx="12" cy="9.6" r="6" fill="none" stroke="currentColor" strokeWidth="1.7" />
-        <circle cx="12" cy="9.6" r="3.2" fill="none" stroke="currentColor" strokeWidth="1.7" />
-        <circle cx="12" cy="9.6" r="1.6" />
-        <rect x="10.6" y="13.4" width="2.8" height="7" rx="1.4" />
-      </>
-    ),
+    brand: BRAND_ICONS.applePodcasts,
   },
   {
     name: 'Spotify',
     href: SPOTIFY_NETWORK_URL,
     label: 'N E O N shows on Spotify',
-    glyph: (
-      <>
-        <circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" strokeWidth="1.9" />
-        <path d="M8.1 9.9c2.6-.8 5.3-.6 7.8.7" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-        <path d="M8.4 12.6c2.3-.7 4.7-.5 6.9.6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-        <path d="M8.7 15.2c2-.6 4-.4 5.9.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-      </>
-    ),
+    brand: BRAND_ICONS.spotify,
   },
   {
     name: 'Pawating',
@@ -1180,8 +1162,8 @@ function Footer() {
         <SocialLinks />
         <div className="social-row" role="group" aria-label="Email and listening">
           {FOOTER_ICONS.map((icon) => (
-            <SocialIconLink key={icon.name} href={icon.href} label={icon.label} trackingName={icon.name}>
-              {icon.lazyImg ? <FooterMedallion /> : <SocialGlyph glyph={icon.glyph} />}
+            <SocialIconLink key={icon.name} href={icon.href} label={icon.label} trackingName={icon.name} brand={icon.brand}>
+              {icon.lazyImg ? <FooterMedallion /> : icon.brand ? <BrandGlyph icon={icon.brand} /> : <SocialGlyph glyph={icon.glyph} />}
             </SocialIconLink>
           ))}
         </div>

@@ -976,6 +976,24 @@ button {
   transform: translateY(-1px);
 }
 
+.social-icon--brand {
+  color: var(--brand, var(--text-dark));
+}
+
+/* Official brand colors (src/lib/brandIcons.ts); TikTok, X, and
+   Threads are black marks and fall back to the page ink. */
+[data-brand='youtube'] { --brand: #ff0000; }
+[data-brand='facebook'] { --brand: #0866ff; }
+[data-brand='instagram'] { --brand: #ff0069; }
+[data-brand='apple-podcasts'] { --brand: #9933cc; }
+[data-brand='spotify'] { --brand: #1ed760; }
+
+/* Brand marks keep their own color on hover; only the frame reacts. */
+.social-icon--brand:hover,
+[data-theme='dark'] .social-icon--brand:hover {
+  color: var(--brand, var(--text-dark));
+}
+
 .social-icon--soon {
   color: var(--text-dim);
   border-style: dashed;
@@ -1050,6 +1068,66 @@ button {
   color: var(--text);
 }
 
+
+/* Dashboard numbers (2026-11-25): network totals as tiles, and each
+   card leads with its episode count. */
+.dash-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0 1rem;
+}
+
+.dash-tile {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--gold);
+  border-radius: var(--radius);
+  padding: 0.9rem 1rem;
+}
+
+.dash-tile dt {
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.dash-tile dd {
+  margin: 0.2rem 0 0;
+  font-family: var(--serif);
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--text-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-big {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.3rem;
+}
+
+.dash-big-num {
+  font-family: var(--serif);
+  font-size: 2.4rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-big-label {
+  color: var(--text-dim);
+  font-size: 0.9rem;
+}
+
+.dash-table td {
+  font-variant-numeric: tabular-nums;
+}
 
 /* Upload page */
 .upload-form {
