@@ -122,6 +122,9 @@ describe('slugify', () => {
       ['RSS feed', 'rss-feed'],
       ['TikTok', 'tiktok'],
       ['X', 'x'],
+      ['Facebook', 'facebook'],
+      ['Instagram', 'instagram'],
+      ['Threads', 'threads'],
       ['Email', 'email'],
       ['Pawating', 'pawating'],
     ]
