@@ -7,7 +7,7 @@
 const KEY = 'neon:telemetry'
 const MAX_EVENTS = 50
 
-export type TelemetryFields = Record<string, string | number | boolean>
+type TelemetryFields = Record<string, string | number | boolean>
 
 export function recordEvent(event: string, fields: TelemetryFields = {}): void {
   const entry = { event, at: new Date().toISOString(), page: window.location.pathname, ...fields }

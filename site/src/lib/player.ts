@@ -12,7 +12,7 @@ export type Track = {
   art: string | null
 }
 
-export const RATES = [1, 1.25, 1.5, 2] as const
+const RATES = [1, 1.25, 1.5, 2] as const
 export const SKIP_BACK_SECS = 15
 export const SKIP_FORWARD_SECS = 30
 
@@ -44,7 +44,7 @@ export function clampTime(target: number, duration: number): number {
    the episode and position in sessionStorage and the next page offers
    it back, paused, at the same spot (browsers block autoplay, so it
    never resumes on its own). */
-export type SavedPlayback = { track: Track; time: number; rate: number }
+type SavedPlayback = { track: Track; time: number; rate: number }
 
 export const SAVED_KEY = 'neon_player'
 

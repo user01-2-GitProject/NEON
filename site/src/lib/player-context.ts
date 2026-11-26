@@ -3,7 +3,7 @@
 import { createContext, useContext } from 'react'
 import type { Track } from './player'
 
-export type PlayerApi = {
+type PlayerApi = {
   track: Track | null
   playing: boolean
   loading: boolean

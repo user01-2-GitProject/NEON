@@ -20,7 +20,7 @@ export const APPLE_CHANNEL_URL =
 export const YOUTUBE_PODCASTS_URL =
   'https://www.youtube.com/@N.E.O.Network/podcasts'
 
-export type ShowStats = {
+type ShowStats = {
   slug: string
   name: string
   episodes: number | null
