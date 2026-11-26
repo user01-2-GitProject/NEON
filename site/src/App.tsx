@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { BRAND_ICONS, type BrandIcon } from './lib/brandIcons'
+import { EpisodePlayButton, PlayerProvider, PlayGlyph } from './Player'
+import { usePlayer } from './lib/player-context'
+import type { Track } from './lib/player'
 import logo from './assets/neon-logo.png'
 import { SHOW_STATS, APPLE_CHANNEL_URL, YOUTUBE_PODCASTS_URL, STATS_UPDATED, APPLE_STATS_THROUGH } from './data/stats'
 import { formatDate, formatDuration, isNetworkMediaUrl, OUTBOUND_DESTINATION, parseDuration, slugify, truncatePlainText } from './lib/format'
@@ -360,41 +363,44 @@ function useEpisodes(feed: string | null, show: string) {
   return state
 }
 
-function LatestLine({ feed, show }: { feed: string; show: string }) {
-  const { eps } = useEpisodes(feed, show)
-  if (!eps || eps.length === 0) return null
-  const latest = eps[0]
+function latestTrack(eps: Episode[], show: Show): Track | null {
+  const ep = eps.find((e) => e.audio)
+  if (!ep || !ep.audio) return null
+  return { src: ep.audio, title: ep.title, show: show!.slug, showName: show!.name, art: ep.art ?? show!.art }
+}
+
+/* "Play latest" for a show: starts its newest episode in the in-site
+   player. It reads the episode list the caller already fetched, so the
+   click plays at once (no fetch between the tap and play(), which
+   Safari would treat as autoplay). */
+function PlayLatestButton({ track }: { track: Track }) {
+  const { track: current, playing, playTrack } = usePlayer()
+  const active = current?.src === track.src && playing
   return (
-    <p className="show-latest">
-      Latest: {latest.title} — {latest.dateLabel}
-    </p>
+    <button
+      type="button"
+      className="button button--small button--primary play-latest"
+      onClick={() => playTrack(track)}
+      aria-label={`${active ? 'Pause' : 'Play'} the latest ${track.showName} episode: ${track.title}`}
+    >
+      <PlayGlyph playing={active} />
+      {active ? 'Pause' : 'Play latest'}
+    </button>
   )
 }
 
-/* On-site listening is the one conversion the funnel cannot see: the
-   episode players keep the visitor on the page, so no outbound_click
-   fires when someone presses play — and a broken audio file fails
-   silently inside the player. The play event fires once per player
-   per page load (pause/resume replays do not re-fire, so one listener
-   cannot flood the 50-event session buffer); the failure event fires
-   on the media error, with the MediaError code (2 network, 3 decode,
-   4 source not supported) so a dead file is diagnosable. */
-function EpisodeAudio({ src, show, label }: { src: string; show: string; label: string }) {
-  const played = useRef(false)
+function LatestLine({ show }: { show: Show }) {
+  const { eps } = useEpisodes(show!.feed, show!.slug)
+  if (!eps || eps.length === 0) return null
+  const latest = eps[0]
+  const track = latestTrack(eps, show)
   return (
-    <audio
-      controls
-      preload="none"
-      src={src}
-      className="episode-player"
-      aria-label={label}
-      onPlay={() => {
-        if (played.current) return
-        played.current = true
-        recordEvent('episode_play', { show })
-      }}
-      onError={(e) => recordEvent('episode_play_failed', { show, code: e.currentTarget.error?.code ?? 0 })}
-    />
+    <>
+      <p className="show-latest">
+        Latest: {latest.title} — {latest.dateLabel}
+      </p>
+      {track && <PlayLatestButton track={track} />}
+    </>
   )
 }
 
@@ -442,6 +448,10 @@ function EpisodeList(props: { show: Show }): React.ReactElement | null {
         </p>
       ) : (
         <div className="episodes">
+          {(() => {
+            const track = latestTrack(eps, show)
+            return track ? <PlayLatestButton track={track} /> : null
+          })()}
           {eps.slice(0, 10).map((ep) => (
             <article key={`${ep.ts}-${ep.title}`} className="episode">
               {ep.art && <img src={ep.art} alt="" className="episode-art" loading="lazy" onError={() => trackImageError('episode-art', show.slug)} />}
@@ -453,7 +463,10 @@ function EpisodeList(props: { show: Show }): React.ReactElement | null {
                 </p>
                 {ep.descriptionHtml && <p className="episode-desc">{stripHtml(ep.descriptionHtml)}</p>}
                 {ep.audio && (
-                  <EpisodeAudio src={ep.audio} show={show.slug} label={`Play episode: ${ep.title}`} />
+                  <EpisodePlayButton
+                    track={{ src: ep.audio, title: ep.title, show: show.slug, showName: show.name, art: ep.art ?? show.art }}
+                    label={`episode: ${ep.title}`}
+                  />
                 )}
               </div>
             </article>
@@ -767,7 +780,7 @@ function Home() {
                     <h3>{s.name}</h3>
                     {s.hosts && <p className="show-hosts">{s.hosts}</p>}
                     <p>{s.description}</p>
-                    {s.feed && <LatestLine feed={s.feed} show={s.slug} />}
+                    {s.feed && <LatestLine show={s} />}
                     <SubscribeRow show={s} />
                     <a href={`/shows/${s.slug}/`} className="button button--small button--text" aria-label={`About the show — ${s.name}`}>About the show →</a>
                   </div>
@@ -931,7 +944,10 @@ function ArchivePage() {
                   {ep.dateLabel} · {ep.durationLabel} · <a href={ep.showHref}>{ep.show}</a>
                 </p>
                 <p className="episode-desc">{ep.note}</p>
-                <EpisodeAudio src={ep.audio} show={slugify(ep.show)} label={`Play episode: ${ep.title}`} />
+                <EpisodePlayButton
+                  track={{ src: ep.audio, title: ep.title, show: slugify(ep.show), showName: ep.show, art: ep.art }}
+                  label={`episode: ${ep.title}`}
+                />
               </div>
             </article>
           ))}
@@ -1304,7 +1320,7 @@ function App() {
   const show = SHOWS.find((s: Show) => path === `/shows/${s!.slug}`)
 
   return (
-    <>
+    <PlayerProvider>
       {/* Skip link: first tab stop on every page — keyboard users jump
           straight past the brand, nav, and theme toggle to the content. */}
       <a href="#main-content" className="skip-link">
@@ -1313,7 +1329,7 @@ function App() {
       <Navbar theme={theme} onToggleTheme={toggleTheme} page={path} />
       <PageForPath path={path} show={show} />
       <Footer />
-    </>
+    </PlayerProvider>
   )
 }
 
