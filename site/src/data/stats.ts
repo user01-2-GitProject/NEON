@@ -38,6 +38,40 @@ export type ShowStats = {
 
 export const SHOW_STATS: ShowStats[] = [
   {
+    slug: 'rarely-make-history',
+    name: 'Rarely Make History',
+    episodes: 3,
+    latestTitle: 'Rarely Make History: Mata Hari (1876–1917)',
+    latestDate: 'Sun, Nov 15, 2026',
+    applePlays: null,
+    appleHours: null,
+    appleUrl: 'https://podcasts.apple.com/us/podcast/rarely-make-history/id6833573897',
+    spotifyUrl: 'https://open.spotify.com/show/0fxjAdUBADH1LRcFdNBZEh',
+    youtubeUrl: 'https://www.youtube.com/playlist?list=PLWpMsB68g88s',
+    tuneinSessions: null,
+    tuneinHours: null,
+    feedUrl: 'https://www.needlesslyengineeredonlinenetwork.com/rarely-make-history/feed.xml',
+  },
+  {
+    // Never Hurt a Fly (new show, replaces Unsuspected Killers): the
+    // feed is live; episode count and latest episode come from it on
+    // the dashboard. No listings verified yet, so those stay null —
+    // never invent them.
+    slug: 'never-hurt-a-fly',
+    name: 'Never Hurt a Fly',
+    episodes: null,
+    latestTitle: null,
+    latestDate: null,
+    applePlays: null,
+    appleHours: null,
+    appleUrl: null,
+    spotifyUrl: null,
+    youtubeUrl: null,
+    tuneinSessions: null,
+    tuneinHours: null,
+    feedUrl: 'https://www.needlesslyengineeredonlinenetwork.com/never-hurt-a-fly/feed.xml',
+  },
+  {
     slug: 'district-daily-dose',
     name: 'District Daily Dose',
     episodes: 27,
@@ -67,40 +101,6 @@ export const SHOW_STATS: ShowStats[] = [
     tuneinSessions: null,
     tuneinHours: null,
     feedUrl: 'https://www.needlesslyengineeredonlinenetwork.com/501-diamond-hands/feed.xml',
-  },
-  {
-    // Never Hurt A Fly (new show, replaces Unsuspected Killers): no
-    // episodes yet, no listings verified — every figure is null and
-    // renders as "TBA" / "Not yet reported" / "First episode on the
-    // way." until the feed and listings exist. Never invent them.
-    slug: 'never-hurt-a-fly',
-    name: 'Never Hurt A Fly',
-    episodes: null,
-    latestTitle: null,
-    latestDate: null,
-    applePlays: null,
-    appleHours: null,
-    appleUrl: null,
-    spotifyUrl: null,
-    youtubeUrl: null,
-    tuneinSessions: null,
-    tuneinHours: null,
-    feedUrl: null,
-  },
-  {
-    slug: 'rarely-make-history',
-    name: 'Rarely Make History',
-    episodes: 3,
-    latestTitle: 'Rarely Make History: Mata Hari (1876–1917)',
-    latestDate: 'Sun, Nov 15, 2026',
-    applePlays: null,
-    appleHours: null,
-    appleUrl: 'https://podcasts.apple.com/us/podcast/rarely-make-history/id6833573897',
-    spotifyUrl: 'https://open.spotify.com/show/0fxjAdUBADH1LRcFdNBZEh',
-    youtubeUrl: 'https://www.youtube.com/playlist?list=PLWpMsB68g88s',
-    tuneinSessions: null,
-    tuneinHours: null,
-    feedUrl: 'https://www.needlesslyengineeredonlinenetwork.com/rarely-make-history/feed.xml',
   },
   {
     slug: 'the-going-rate',
