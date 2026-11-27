@@ -771,9 +771,9 @@ function Home() {
               return (
                 <article key={s.name} className="card">
                   <img
-                    src={s.art ?? logo}
-                    alt={s.art ? `${s.name} cover art` : ''}
-                    className={`card-art${s.art ? '' : ' card-art--logo'}`}
+                    src={s.art}
+                    alt={`${s.name} cover art`}
+                    className="card-art"
                     loading="lazy"
                     onError={() => trackImageError('show-art', s.slug)}
                   />
@@ -872,12 +872,11 @@ function ShowPage({ show }: { show: Show }) {
         {show.hosts && <p className="show-hosts">Hosted by {show.hosts}</p>}
         <figure className="show-art-frame">
           <img
-            src={show.art ?? logo}
-            alt={show.art ? `${show.name} cover art` : 'The N E O N network mark'}
+            src={show.art}
+            alt={`${show.name} cover art`}
             className="show-art"
             onError={() => trackImageError('show-art', show.slug)}
           />
-          {!show.art && <figcaption>Cover art to come — the network mark stands in.</figcaption>}
         </figure>
         <p className="lede">{show.description}</p>
         {show.details.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
