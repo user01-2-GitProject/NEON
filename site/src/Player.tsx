@@ -262,7 +262,19 @@ function PlayerBar(props: {
           <p className="player-title">{track.title}</p>
           <p className="player-show">
             <a href={`/shows/${track.show}/`}>{track.showName}</a>
-            {loading && <span className="player-status"> · Loading…</span>}
+            {/* The buffering note is a live status (role="status"): the
+                bar is the one shared place that says the episode is
+                still loading, and without a live region a screen reader
+                hears nothing between pressing play and hearing audio —
+                the play button's label stays "Play …" until playback
+                starts. The " · " separator stays outside the span so
+                the announced text is exactly "Loading…". */}
+            {loading && (
+              <>
+                {' · '}
+                <span className="player-status" role="status">Loading…</span>
+              </>
+            )}
           </p>
         </div>
         <div className="player-controls">
