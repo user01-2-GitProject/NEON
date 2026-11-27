@@ -113,6 +113,7 @@ npm run build    # type-check + production build to dist/
 npm test         # node:test — runs every src/**/*.test.ts; a new test file runs with no script edit
 npm run lint     # oxlint
 npm run preview  # serve the production build locally
+npm run check    # lint + tests + build, in one go — run before opening a PR
 ```
 
 ## Debugging
