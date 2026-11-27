@@ -1031,8 +1031,7 @@ body.has-player {
 
 /* Show art + company art (2026-11-10): every show page carries its own
    cover as a framed plate between double rules, home cards carry the
-   covers too, and the About page carries the network mark. Shows with
-   no art of their own yet stand in with the logo. */
+   covers too, and the About page carries the network mark. */
 .card-art {
   display: block;
   width: 100%;
@@ -1042,11 +1041,6 @@ body.has-player {
   border-radius: var(--radius);
   margin-bottom: 1.1rem;
   background: var(--bg);
-}
-
-.card-art--logo {
-  object-fit: contain;
-  padding: 1.5rem;
 }
 
 .show-art-frame {
