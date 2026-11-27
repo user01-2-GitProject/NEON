@@ -11,13 +11,18 @@
    this test reads App.tsx as text, the pattern show-pages.test.ts
    uses for vite.config.ts. The reverse is asserted too since PR #59
    landed the 4 Season Parenting show page: a dashboard row with no
-   SHOWS entry is a show page that was never built. Run with `npm test`
+   SHOWS entry is a show page that was never built. The same file also
+   pins checklist steps 1 and 2 against each other: every SHOWS row
+   has its shows/<slug>/index.html, and every page directory has a
+   SHOWS row — a row with no page links the visitor back home (unknown
+   paths fall back to it), and a page with no row is built but never
+   linked. Run with `npm test`
    — Node's built-in runner, no new dependencies. */
 
 /// <reference types="node" />
 import { describe, it } from 'node:test'
 import { strict as assert } from 'node:assert'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { SHOW_STATS, YOUTUBE_PODCASTS_URL } from './stats.ts'
@@ -107,6 +112,36 @@ describe('SHOWS and SHOW_STATS', () => {
       assert.equal(stat.appleUrl, show.apple, `${show.slug}: dashboard Apple link disagrees with the show table`)
       assert.equal(stat.spotifyUrl, show.spotify, `${show.slug}: dashboard Spotify link disagrees with the show table`)
       assert.equal(stat.youtubeUrl, show.youtube, `${show.slug}: dashboard YouTube link disagrees with the show table`)
+    }
+  })
+})
+
+describe('SHOWS and show pages', () => {
+  /* Steps 1 and 2 of the "Adding a show" checklist: a SHOWS row is what
+     puts the show on the home page, and shows/<slug>/index.html is the
+     document the home card links to. Neither direction was pinned
+     before: show-pages.test.ts derives its slugs from the directories,
+     so a SHOWS entry with no page passed the suite while the link
+     silently landed back on the home page. */
+  it('gives every show on the home page its own page document', () => {
+    for (const show of showTable()) {
+      assert.ok(
+        existsSync(join(SITE_ROOT, 'shows', show.slug, 'index.html')),
+        `${show.slug}: no shows/${show.slug}/index.html — the home page links to a page that was never built`,
+      )
+    }
+  })
+
+  it('lists every show page on the home page', () => {
+    const showSlugs = new Set(showTable().map((show) => show.slug))
+    const pages = readdirSync(join(SITE_ROOT, 'shows'), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+    for (const slug of pages) {
+      assert.ok(
+        showSlugs.has(slug),
+        `${slug}: shows/${slug}/ exists but has no SHOWS entry — the page is built but never linked from the home page`,
+      )
     }
   })
 })
