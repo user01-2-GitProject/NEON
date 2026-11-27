@@ -15,7 +15,9 @@
 
    Telemetry keeps the old player's contract: episode_play fires once
    per episode per page load, episode_play_failed carries the MediaError
-   code (2 network, 3 decode, 4 not supported). */
+   code (2 network, 3 decode, 4 not supported), and episode_play_ended
+   fires once per episode per page load when playback reaches the end —
+   plays vs. ended per show is the on-site completion rate. */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { isNetworkMediaUrl } from './lib/format'
 import { clampTime, formatClock, nextRate, parseSaved, SAVED_KEY, SKIP_BACK_SECS, SKIP_FORWARD_SECS, type Track } from './lib/player'
@@ -41,6 +43,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [rate, setRate] = useState(saved?.rate ?? 1)
   const pendingSeek = useRef<number | null>(saved?.time ?? null)
   const playedThisLoad = useRef(new Set<string>())
+  const endedThisLoad = useRef(new Set<string>())
   const lastSave = useRef(0)
 
   const save = useCallback((t: Track | null, at: number, r: number) => {
@@ -194,9 +197,21 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
           if (!audioRef.current?.getAttribute('src')) return
           save(track, audioRef.current?.currentTime ?? 0, rate)
         }}
-        onEnded={() => {
+        onEnded={(e) => {
           setPlaying(false)
           save(track, 0, rate)
+          /* Completion: one ended event per episode per page load, so a
+             replay after the end cannot flood the 50-event buffer.
+             durationSeconds is the finished episode's length; no title
+             is recorded. Only episodes that recorded a play can end. */
+          if (track && playedThisLoad.current.has(track.src) && !endedThisLoad.current.has(track.src)) {
+            endedThisLoad.current.add(track.src)
+            const duration = e.currentTarget.duration
+            recordEvent('episode_play_ended', {
+              show: track.show,
+              ...(Number.isFinite(duration) ? { durationSeconds: Math.round(duration) } : {}),
+            })
+          }
         }}
         onLoadedMetadata={(e) => {
           setDuration(e.currentTarget.duration)
