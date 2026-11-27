@@ -1,4 +1,5 @@
 {
+  "installCommand": "npm install",
   "rewrites": [
     {
       "source": "/the-going-rate/:path*",
