@@ -49,3 +49,11 @@ scripts remain — dark mode and the SEO schema break silently.
 **Learning:** A guard that enumerates its subjects by hand fails the same way the code it guards does: copy-paste a page and the list is stale. The 2026-11-18 entry's "one hash covers every page" invariant held only for the pages the test knew about — the eleventh page was never checked.
 
 **Prevention:** Enumerate pages from the filesystem (top-level `*/index.html` plus `shows/*/index.html`), never a hardcoded list — a new page must land in the check automatically. Keep the theme script byte-identical across pages; an indentation-only change breaks the hash. Never "fix" a mismatch by adding a second hash or re-adding `'unsafe-inline'` — restore byte-identity instead.
+
+## 2026-11-27 - CSP connect-src 'self' silently broke the 4SP episode list; the feed URL pointed at the feed host
+
+**Vulnerability:** 4 Season Parenting's feed URL in `App.tsx` (and the dashboard snapshot in `stats.ts`) pointed at `https://neon.pawating.com/...`, while the live CSP pins `connect-src 'self'`. The browser blocked the in-page fetch, so the live show page rendered only the fallback ("The episode list could not be loaded…") with no episodes — verified live 2026-11-27, while the feed itself was current. The suite stayed green: the CSP guards pinned the script hash and img-src, but nothing read the feed URLs.
+
+**Learning:** A CSP directive is a deny for the origins it doesn't name, and a fetch to the network's own feed host is still a third-party fetch. The failure was invisible because the page falls back to a working link and the only signal is a console event nobody watches.
+
+**Prevention:** Feed URLs stay same-origin; the Vercel rewrite is what serves them from the feed host. `feed-origin.test.ts` pins all three legs — connect-src stays 'self', every feed URL is same-origin, and every feed path is covered by a rewrite. Never "fix" a blocked feed fetch by adding the feed host to connect-src — route it same-origin instead.

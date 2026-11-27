@@ -121,7 +121,11 @@ export const SHOW_STATS: ShowStats[] = [
     // 4 Season Parenting (item 64): Apple has not reported figures yet,
     // so plays/hours are null and render as "Not yet reported". No
     // per-show Spotify link verified yet, so that is null too. The
-    // feed lives at neon.pawating.com — the site-domain feed URL 404s.
+    // feed is fetched same-origin: the CSP pins connect-src to
+    // 'self', so the neon.pawating.com URL is blocked in the browser
+    // and the card falls back to the snapshot. The Vercel rewrite
+    // serves the site-domain path from the feed host (verified live
+    // 2026-11-27: 200, identical bytes to the feed-host URL).
     slug: 'four-season-parenting',
     name: '4 Season Parenting',
     episodes: 2,
@@ -134,6 +138,6 @@ export const SHOW_STATS: ShowStats[] = [
     youtubeUrl: YOUTUBE_PODCASTS_URL,
     tuneinSessions: null,
     tuneinHours: null,
-    feedUrl: 'https://neon.pawating.com/four-season-parenting/feed.xml',
+    feedUrl: 'https://www.needlesslyengineeredonlinenetwork.com/four-season-parenting/feed.xml',
   },
 ]

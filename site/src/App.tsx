@@ -199,7 +199,12 @@ const SHOWS: readonly Show[] = [
       'The launch slate was six episodes across three trips — Elmwood Park Zoo, Please Touch Museum, and Adventure Aquarium — dad then mom for each trip, published November 16, 2026. Episodes continue as new trips are planned; the current series follows a Cooper River Park trip. Every episode delivers the start, the finish, the cost, the rain plan, and the emergency backup in one listen.',
     ],
     art: 'https://www.needlesslyengineeredonlinenetwork.com/four-season-parenting/cover.jpg',
-    feed: 'https://neon.pawating.com/four-season-parenting/feed.xml',
+    /* Same-origin feed URL, not the feed host: the CSP pins
+       connect-src to 'self', so a neon.pawating.com fetch is blocked
+       in the browser and the episode list falls back to the listen
+       link with no episodes. The Vercel rewrite serves this path
+       from the feed host, so the same-origin URL returns the feed. */
+    feed: 'https://www.needlesslyengineeredonlinenetwork.com/four-season-parenting/feed.xml',
     page: 'https://www.needlesslyengineeredonlinenetwork.com/shows/four-season-parenting/',
     // Apple listing is live (verified 2026-11-24); Spotify and TuneIn
     // have no verified links yet, so they stay null — the SubscribeRow
