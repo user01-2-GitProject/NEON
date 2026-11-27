@@ -121,7 +121,12 @@ export const SHOW_STATS: ShowStats[] = [
     // 4 Season Parenting (item 64): Apple has not reported figures yet,
     // so plays/hours are null and render as "Not yet reported". No
     // per-show Spotify link verified yet, so that is null too. The
-    // feed lives at neon.pawating.com — the site-domain feed URL 404s.
+    // feed is the site-domain URL (Vercel rewrite proxies the same
+    // pawating bytes — same ETag, verified live 2026-11-27): the
+    // pawating URL must not be used here, the live CSP is
+    // connect-src 'self', so a cross-origin fetch is blocked and the
+    // episode list never loads. Keep in step with App.tsx SHOWS —
+    // show-table.test.ts fails if the two disagree.
     slug: 'four-season-parenting',
     name: '4 Season Parenting',
     episodes: 2,
@@ -134,6 +139,6 @@ export const SHOW_STATS: ShowStats[] = [
     youtubeUrl: YOUTUBE_PODCASTS_URL,
     tuneinSessions: null,
     tuneinHours: null,
-    feedUrl: 'https://neon.pawating.com/four-season-parenting/feed.xml',
+    feedUrl: 'https://www.needlesslyengineeredonlinenetwork.com/four-season-parenting/feed.xml',
   },
 ]

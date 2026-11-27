@@ -109,4 +109,30 @@ describe('SHOWS and SHOW_STATS', () => {
       assert.equal(stat.youtubeUrl, show.youtube, `${show.slug}: dashboard YouTube link disagrees with the show table`)
     }
   })
+
+  /* Bolt: a show feed must be the site-domain URL, and the home page
+     plus the show's own page must preload exactly that URL. 4 Season
+     Parenting carried the pawating host in SHOWS while both preloads
+     carried the site domain: the live CSP is connect-src 'self', so the
+     cross-origin fetch was blocked and the episode list never loaded —
+     and even without the CSP the preload could never match a fetch to a
+     different URL, so the feed downloaded twice (once preloaded, once
+     fetched) and the real fetch waited on the JS bundle. The Vercel
+     rewrite serves the identical feed bytes from the site domain, so
+     the site-domain URL is the only one the app may fetch. A null feed
+     (a show with no feed yet) has nothing to preload and is skipped. */
+  it('fetch every feed from the site domain, preloaded on the home page and its show page', () => {
+    const home = readFileSync(join(SITE_ROOT, 'index.html'), 'utf8')
+    for (const show of showTable()) {
+      if (!show.feed) continue
+      assert.ok(
+        show.feed.startsWith('https://www.needlesslyengineeredonlinenetwork.com/'),
+        `${show.slug}: feed is not the site-domain URL: ${show.feed}`,
+      )
+      const preload = `<link rel="preload" as="fetch" crossorigin href="${show.feed}" />`
+      assert.ok(home.includes(preload), `${show.slug}: home page does not preload its feed URL`)
+      const page = readFileSync(join(SITE_ROOT, 'shows', show.slug, 'index.html'), 'utf8')
+      assert.ok(page.includes(preload), `${show.slug}: show page does not preload its feed URL`)
+    }
+  })
 })
