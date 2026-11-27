@@ -1,6 +1,8 @@
 /* Pure helpers for the in-site player (src/Player.tsx), kept free of
    React and the DOM so node --test can pin them. */
 
+import { formatDuration } from './format.ts'
+
 export type Track = {
   /* Allowlisted network media URL (isNetworkMediaUrl): never a
      third-party load. */
@@ -22,14 +24,13 @@ export function nextRate(rate: number): number {
   return RATES[(i + 1) % RATES.length]
 }
 
-/* 0:07, 4:05, 1:02:09. Unknown or negative time reads 0:00. */
+/* 0:07, 4:05, 1:02:09. Unknown or negative time reads 0:00. The
+   rendering lives in formatDuration (lib/format.ts) — the player only
+   clamps its input to a whole, non-negative second — so the episode
+   clock and the episode-list duration can never drift apart. */
 export function formatClock(secs: number): string {
   const total = Number.isFinite(secs) && secs > 0 ? Math.floor(secs) : 0
-  const h = Math.floor(total / 3600)
-  const m = Math.floor((total % 3600) / 60)
-  const s = total % 60
-  const ss = String(s).padStart(2, '0')
-  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`
+  return formatDuration(total) ?? '0:00'
 }
 
 /* A seek target inside the episode. With an unknown duration (metadata
