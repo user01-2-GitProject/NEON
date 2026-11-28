@@ -6,7 +6,7 @@
 /// <reference types="node" />
 import { afterEach, describe, it } from 'node:test'
 import { strict as assert } from 'node:assert'
-import { recordEvent, recordPageLoad } from './telemetry.ts'
+import { recordEvent, recordJsError, recordPageLoad } from './telemetry.ts'
 
 /* Stub the browser globals telemetry reads: the page path, the
    sessionStorage ring buffer, and the clock. Returns the captured
@@ -173,5 +173,26 @@ describe('recordEvent', () => {
     assert.doesNotThrow(() => recordEvent('js_error', { message: 'boom' }))
     assert.equal(lines.length, 1)
     assert.ok(lines[0].includes('js_error'))
+  })
+})
+
+describe('recordJsError', () => {
+  it('records js_error with kind and a truncated message', () => {
+    const { storage, lines } = setup()
+    recordJsError('error', 'x'.repeat(200))
+    const entries = readEntries(storage)
+    assert.equal(entries.length, 1)
+    assert.equal(entries[0].event, 'js_error')
+    assert.equal(entries[0].kind, 'error')
+    assert.equal((entries[0].message as string).length, 120)
+    assert.ok(lines[0].includes('js_error'))
+  })
+
+  it('drops repeats of the same message', () => {
+    const { storage } = setup()
+    recordJsError('rejection', 'same failure')
+    recordJsError('rejection', 'same failure')
+    recordJsError('error', 'same failure')
+    assert.equal(readEntries(storage).length, 1)
   })
 })
