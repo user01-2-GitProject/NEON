@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
+import { after } from "next/server";
 import { sql } from "@/lib/db";
 import { checkTurn, getSession, listTurns, postTurn } from "@/lib/live";
 import { liveRoute } from "@/lib/live-http";
+import { speakTurn } from "@/lib/live-voice";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,6 +25,8 @@ export async function POST(req: Request, { params }: Params) {
   const { id } = await params;
   return liveRoute(req, { sessionId: id }, async (caller) => {
     const turn = checkTurn(await req.json().catch(() => null));
-    return NextResponse.json(await postTurn(sql, caller, id, turn), { status: 201 });
+    const posted = await postTurn(sql, caller, id, turn);
+    if (turn.kind === "speech") after(() => speakTurn(posted.id));
+    return NextResponse.json({ seq: posted.seq }, { status: 201 });
   });
 }

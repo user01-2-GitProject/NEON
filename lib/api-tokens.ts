@@ -22,7 +22,7 @@ export function scopeAllows(scope: ApiTokenScope, method: string): boolean {
 // Live-session participation a member (or a member's agent token) performs for
 // itself. Exact match on purpose: session creation, status changes and
 // participant moderation under /api/live stay owner-only.
-const LIVE_SELF_SERVICE = /^\/api\/live\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(join|leave|heartbeat|turns)$/i;
+const LIVE_SELF_SERVICE = /^\/api\/live\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(join|leave|heartbeat|turns|speak)$/i;
 
 // Paths any signed-in user (member or owner) may mutate without being an owner:
 // the community subscriptions, a user's own device/token management, and

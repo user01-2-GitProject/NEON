@@ -31,6 +31,9 @@ export type LiveTurn = {
   kind: TurnKind;
   text: string;
   created_at: string;
+  audio_status: "none" | "pending" | "ready" | "failed";
+  audio_url: string | null;
+  voice: string | null;
   participant: {
     id: string;
     display_name: string;

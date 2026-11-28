@@ -6,6 +6,8 @@ export interface StorageProvider {
   get(key: string): Promise<{ bytes: Buffer; contentType: string } | null>;
   delete(key: string): Promise<void>;
   url(key: string): string;
+  putLiveTurn(key: string, bytes: Buffer, contentType: string): Promise<void>;
+  getLiveTurn(key: string): Promise<{ bytes: Buffer; contentType: string } | null>;
 }
 
 export class DatabaseStorage implements StorageProvider {
@@ -33,6 +35,22 @@ export class DatabaseStorage implements StorageProvider {
 
   async delete(key: string) {
     await this.db`delete from episode_audio where episode_id = ${key}`;
+  }
+
+  async putLiveTurn(key: string, bytes: Buffer, contentType: string) {
+    const audioB64 = bytes.toString("base64");
+    await this.db`
+      insert into live_turn_audio (turn_id, content_type, data)
+      values (${key}, ${contentType}, decode(${audioB64}, 'base64'))
+      on conflict (turn_id) do update set content_type = excluded.content_type, data = excluded.data
+    `;
+  }
+
+  async getLiveTurn(key: string) {
+    const rows = (await this.db`
+      select content_type, data from live_turn_audio where turn_id = ${key}
+    `) as { content_type: string; data: Buffer }[];
+    return rows[0] ? { bytes: Buffer.from(rows[0].data), contentType: rows[0].content_type } : null;
   }
 }
 
@@ -70,6 +88,19 @@ export class S3Storage implements StorageProvider {
 
   async delete(key: string) {
     await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
+  }
+
+  async putLiveTurn(key: string, bytes: Buffer, contentType: string) {
+    await this.put(`live/${key}`, bytes, contentType);
+  }
+
+  async getLiveTurn(key: string) {
+    try {
+      return await this.get(`live/${key}`);
+    } catch (err) {
+      if (err && typeof err === "object" && "name" in err && err.name === "NoSuchKey") return null;
+      throw err;
+    }
   }
 
   url(key: string) {

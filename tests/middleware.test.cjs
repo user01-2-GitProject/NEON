@@ -55,7 +55,7 @@ const LIVE = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
 test("live sessions: members participate, only owners create and moderate", async () => {
   const member = { email: "member@example.com", role: "member" };
-  for (const action of ["join", "leave", "heartbeat", "turns"]) {
+  for (const action of ["join", "leave", "heartbeat", "turns", "speak"]) {
     const res = await request(`/api/live/${LIVE}/${action}`, { ...member, method: "POST" });
     assert.equal(res.headers.get("x-middleware-next"), "1", action);
   }

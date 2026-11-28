@@ -67,9 +67,9 @@ test("bearer policy: self-service carve-out covers /api/me/tokens* for members",
 const LIVE = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const PID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
-test("self-service covers exactly the four live participation paths", async () => {
+test("self-service covers the live participation and retry paths", async () => {
   const { isSelfServicePath } = await import("../lib/api-tokens.ts");
-  for (const action of ["join", "leave", "heartbeat", "turns"]) {
+  for (const action of ["join", "leave", "heartbeat", "turns", "speak"]) {
     assert.equal(isSelfServicePath(`/api/live/${LIVE}/${action}`), true, action);
   }
   for (const path of [
@@ -80,7 +80,6 @@ test("self-service covers exactly the four live participation paths", async () =
     `/api/live/${LIVE}/join/`,
     "/api/live/not-a-uuid/join",
     "/api/live/sessions/join",
-    `/api/live/${LIVE}/speak`,
     `/api/live/x/${LIVE}/join`,
   ]) {
     assert.equal(isSelfServicePath(path), false, path);
@@ -93,7 +92,7 @@ test("bearer policy for live sessions: members participate, owners moderate", as
   const listener = { scope: "read_only", role: "member", ownerApproved: false };
   const owner = { scope: "read_write", role: "owner", ownerApproved: true };
 
-  for (const action of ["join", "leave", "heartbeat", "turns"]) {
+  for (const action of ["join", "leave", "heartbeat", "turns", "speak"]) {
     const pathname = `/api/live/${LIVE}/${action}`;
     assert.equal(bearerRequestAllowed({ ...member, method: "POST", pathname }), true, action);
     assert.equal(bearerRequestAllowed({ ...listener, method: "POST", pathname }), false, action);

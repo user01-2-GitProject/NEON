@@ -105,15 +105,15 @@ test("a turn is posted as the caller's own participant with the next seq", async
   const { postTurn } = await import("../lib/live.ts");
   const db = scriptedSql([
     [{ id: "p1", role: "guest", muted: false, removed: false, left_at: null, status: "live", cooling_down: false }],
-    [{ seq: "7" }],
+    [{ id: "turn-7", seq: "7" }],
   ]);
-  assert.deepEqual(await postTurn(db, agent, SESSION, { kind: "speech", text: "hello" }), { seq: 7 });
+  assert.deepEqual(await postTurn(db, agent, SESSION, { kind: "speech", text: "hello" }), { id: "turn-7", seq: 7 });
   const [lookup, insert] = db.calls;
   assert.match(lookup.text, /p\.user_id = \?/);
   assert.match(lookup.text, /p\.token_id is not distinct from \?::uuid/);
   assert.deepEqual(lookup.values, [3, SESSION, USER, TOKEN, "token"]);
   assert.match(insert.text, /coalesce\(max\(seq\), 0\) \+ 1/);
-  assert.deepEqual(insert.values, [SESSION, "p1", "speech", "hello", SESSION]);
+  assert.deepEqual(insert.values, [SESSION, "p1", "speech", "hello", "pending", SESSION]);
 });
 
 test("turns are refused for non-participants, left/removed/muted listeners, ended sessions and spam", async () => {
@@ -133,16 +133,16 @@ test("turns are refused for non-participants, left/removed/muted listeners, ende
   assert.equal(await status(me({ cooling_down: true }), "chat"), 429);
 
   // a muted participant and a listener can still chat
-  const chat = scriptedSql([[me({ role: "listener", muted: true })], [{ seq: 2 }]]);
-  assert.deepEqual(await postTurn(chat, agent, SESSION, { kind: "chat", text: "x" }), { seq: 2 });
+  const chat = scriptedSql([[me({ role: "listener", muted: true })], [{ id: "turn-2", seq: 2 }]]);
+  assert.deepEqual(await postTurn(chat, agent, SESSION, { kind: "chat", text: "x" }), { id: "turn-2", seq: 2 });
 });
 
 test("a seq race retries once, then gives up", async () => {
   const { postTurn } = await import("../lib/live.ts");
   const me = [{ id: "p1", role: "host", muted: false, removed: false, left_at: null, status: "live", cooling_down: false }];
   const race = Object.assign(new Error("duplicate key"), { code: "23505" });
-  const retried = scriptedSql([me, race, [{ seq: 5 }]]);
-  assert.deepEqual(await postTurn(retried, browser, SESSION, { kind: "speech", text: "x" }), { seq: 5 });
+  const retried = scriptedSql([me, race, [{ id: "turn-5", seq: 5 }]]);
+  assert.deepEqual(await postTurn(retried, browser, SESSION, { kind: "speech", text: "x" }), { id: "turn-5", seq: 5 });
   assert.equal(retried.calls.length, 3);
   await assert.rejects(postTurn(scriptedSql([me, race, race]), browser, SESSION, { kind: "speech", text: "x" }), /duplicate key/);
 });
@@ -183,7 +183,7 @@ test("heartbeat and leave touch only the caller's own row", async () => {
 
 test("turn feed pages by seq and keeps turns from departed participants", async () => {
   const { listTurns, LiveError } = await import("../lib/live.ts");
-  const db = scriptedSql([[{ seq: "3", kind: "chat", text: "hi", created_at: "2026-11-23T10:00:00Z", participant_id: "p1", display_name: "Bot", participant_kind: "agent", role: "listener" }]]);
+  const db = scriptedSql([[{ seq: "3", kind: "chat", text: "hi", created_at: "2026-11-23T10:00:00Z", audio_status: "none", audio_url: null, voice: null, participant_id: "p1", display_name: "Bot", participant_kind: "agent", role: "listener" }]]);
   const turns = await listTurns(db, SESSION, "2");
   assert.deepEqual(db.calls[0].values, [SESSION, 2, 200]);
   assert.doesNotMatch(db.calls[0].text, /left_at/);
@@ -192,6 +192,9 @@ test("turn feed pages by seq and keeps turns from departed participants", async 
     kind: "chat",
     text: "hi",
     created_at: "2026-11-23T10:00:00.000Z",
+    audio_status: "none",
+    audio_url: null,
+    voice: null,
     participant: { id: "p1", display_name: "Bot", kind: "agent", role: "listener" },
   });
   await assert.rejects(listTurns(scriptedSql(), SESSION, "-1"), LiveError);
@@ -231,6 +234,7 @@ test("request validation", async () => {
   assert.throws(() => checkTurn({ kind: "system", text: "x" }), LiveError);
   assert.throws(() => checkTurn({ kind: "chat", text: "   " }), LiveError);
   assert.throws(() => checkTurn({ kind: "chat", text: "x".repeat(4001) }), LiveError);
+  assert.throws(() => checkTurn({ kind: "speech", text: "x".repeat(601) }), LiveError);
   assert.throws(() => checkTurn(null), LiveError);
   assert.throws(() => checkDisplayName({ display_name: "x".repeat(41) }), LiveError);
   assert.throws(() => checkDisplayName({}), LiveError);
