@@ -38,6 +38,21 @@
          #root until the JS bundle runs. Preload it here so it downloads
          with the bundle. Vite rewrites this to the hashed asset. -->
     <link rel="preload" as="image" href="/src/assets/neon-logo.png" />
+    <!-- Bolt: every dashboard card reads its live count and latest
+         episode from its show's feed (useLiveCount in App.tsx), but
+         this page preloaded none of them — all six fetches waited on
+         the JS bundle and React mount. Preload them here so they
+         download with the bundle and the board fills in sooner. Each
+         href must match the feedUrl in src/data/stats.ts exactly, and
+         crossorigin is required: fetch() defaults to CORS mode with
+         same-origin credentials, which is what crossorigin requests;
+         without it the browser downloads each feed twice. -->
+    <link rel="preload" as="fetch" crossorigin href="https://www.needlesslyengineeredonlinenetwork.com/district-daily-dose/feed.xml" />
+    <link rel="preload" as="fetch" crossorigin href="https://www.needlesslyengineeredonlinenetwork.com/501-diamond-hands/feed.xml" />
+    <link rel="preload" as="fetch" crossorigin href="https://www.needlesslyengineeredonlinenetwork.com/rarely-make-history/feed.xml" />
+    <link rel="preload" as="fetch" crossorigin href="https://www.needlesslyengineeredonlinenetwork.com/the-going-rate/feed.xml" />
+    <link rel="preload" as="fetch" crossorigin href="https://www.needlesslyengineeredonlinenetwork.com/four-season-parenting/feed.xml" />
+    <link rel="preload" as="fetch" crossorigin href="https://www.needlesslyengineeredonlinenetwork.com/never-hurt-a-fly/feed.xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&family=Playfair+Display:ital,wght@0,700..900;1,700..900&display=swap" rel="stylesheet" />
