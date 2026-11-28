@@ -1243,10 +1243,6 @@ function UploadPage() {
     if (!selectedShow || !file) return
 
     // In production: POST to /api/upload with FormData
-    // const formData = new FormData()
-    // formData.append('showSlug', selectedShow.slug)
-    // formData.append('file', file)
-    // await fetch('/api/upload', { method: 'POST', body: formData })
 
     // Demo: store reference in localStorage
     const key = `neon-show-art-${selectedShow.slug}`
