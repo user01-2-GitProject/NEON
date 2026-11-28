@@ -57,3 +57,11 @@ scripts remain — dark mode and the SEO schema break silently.
 **Learning:** A CSP directive is a deny for the origins it doesn't name, and a fetch to the network's own feed host is still a third-party fetch. The failure was invisible because the page falls back to a working link and the only signal is a console event nobody watches.
 
 **Prevention:** Feed URLs stay same-origin; the Vercel rewrite is what serves them from the feed host. `feed-origin.test.ts` pins all three legs — connect-src stays 'self', every feed URL is same-origin, and every feed path is covered by a rewrite. Never "fix" a blocked feed fetch by adding the feed host to connect-src — route it same-origin instead.
+
+## 2026-11-28 - npm audit is blind to the Vite dev-server RCE; pin the floor in a test
+
+**Vulnerability:** GHSA-p4f5-76q4-ffq7 (Critical, CVSS 9.1, Nov 2026) — a dev-server RCE in Vite 4.0.0–8.3.6, fixed in 8.3.7 (which needs rolldown 1.2.17+). This repo already runs vite 8.3.8 / rolldown 1.2.19, so nothing was exploitable — but nothing was pinning that either: `npm audit` returns 0 vulnerabilities for affected vite (the advisory never reached the audit feed), and the audit endpoint is blocked outright in this sandbox. A lockfile regen or a widened `^` range could have reintroduced the vulnerable dev server with a green audit.
+
+**Learning:** The team's standard dependency check cannot see this CVE class. The repo already pins security invariants in tests (CSP hash, feed origin) — the dependency floor belongs in the same suite, as `dependency-versions.test.ts`: vite ≥ 8.3.7 and rolldown ≥ 1.2.17 in the lockfile, plus the `package.json` range floor.
+
+**Prevention:** When a Critical toolchain CVE lands, don't just bump the version — pin the patched floor in `dependency-versions.test.ts` and prove the guard fails on the vulnerable version before merging. Never treat a clean `npm audit` as proof a Vite/React advisory is covered.
