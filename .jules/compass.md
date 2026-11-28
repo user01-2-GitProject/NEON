@@ -78,3 +78,21 @@ react(immutability) rule on the `alive` cleanup flag, while the
 fetcher can time itself and hand the duration back with the result.
 The failure event stays as it is — its reason code already separates
 a timeout (~10s) from a fast refusal.
+
+## 2026-11-28 - The test suite named an event the app never fired
+
+**Learning:** `telemetry.test.ts` called `recordEvent('js_error', ...)`
+as a throwaway example, so the event name existed in the repo and a
+grep for it returned a hit — but no production code ever recorded a
+`js_error`: no error boundary, no window error handler, no
+`unhandledrejection` handler. A render throw or a rejected promise
+broke the page in total silence while the codebase looked instrumented
+for it. The fix wires the source next to the sink: `window` error +
+`unhandledrejection` listeners in `main.tsx` feeding a new
+`recordJsError` that truncates the message to 120 chars and drops
+repeats of the same message, so one broken page cannot flood the
+50-event buffer.
+**Action:** When an event name appears only in a test's example payload,
+treat it as uninstrumented until a production call site exists — grep
+the event name outside `*.test.ts` before trusting it.
+

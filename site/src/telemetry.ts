@@ -29,3 +29,19 @@ export function recordEvent(event: string, fields: TelemetryFields = {}): void {
 export function recordPageLoad(): void {
   recordEvent('page_load', { durationMs: Math.round(performance.now()) })
 }
+
+/* Uncaught JS errors are otherwise invisible: the app has no error
+   boundary and no window error handler, so a render throw or a
+   rejected promise leaves no signal — the page just breaks. The
+   message is truncated (a long message is usually a URL or a stack
+   trace, not a diagnosis) and repeats of the same message are
+   dropped, so one broken page cannot flood the 50-event buffer. */
+const MAX_JS_ERROR_MESSAGE = 120
+const seenJsErrors = new Set<string>()
+
+export function recordJsError(kind: 'error' | 'rejection', message: string): void {
+  const short = message.slice(0, MAX_JS_ERROR_MESSAGE)
+  if (seenJsErrors.has(short)) return
+  seenJsErrors.add(short)
+  recordEvent('js_error', { kind, message: short })
+}
