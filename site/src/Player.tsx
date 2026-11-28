@@ -296,11 +296,15 @@ function PlayerBar(props: {
           <button type="button" className="player-btn player-skip" onClick={() => props.onSkip(-SKIP_BACK_SECS)} aria-label={`Back ${SKIP_BACK_SECS} seconds`}>
             −{SKIP_BACK_SECS}
           </button>
+          {/* Toggle button: aria-pressed exposes the playing state, as
+              on the episode-row buttons — the label alone flips
+              Play/Pause, which announces the action but not the state. */}
           <button
             type="button"
             className="player-btn player-main"
             onClick={props.onToggle}
             aria-label={playing ? `Pause ${track.title}` : `Play ${track.title}`}
+            aria-pressed={playing}
           >
             <PlayGlyph playing={playing} />
           </button>
