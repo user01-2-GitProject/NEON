@@ -83,3 +83,22 @@ refactor that died, pin it by reading the source file as text instead
 of waiting for the refactor. And when a PR a comment points at closes
 unmerged, update the comment in the same round — a pointer at a dead
 PR sends the next developer down a closed road.
+
+---
+
+## 2026-11-28 - A README sentence naming an open PR inverts the day it merges
+
+**Learning:** `site/README.md` said 4 Season Parenting "has a dashboard
+row but no show page yet" and "(open PR #59 is adding the missing
+pieces)" — true the day it was written, false the day #59 merged
+(2026-11-24), and it stayed false on main for four days. A doc that
+describes in-flight PR state as the current state is guaranteed to go
+stale on success: the merge that fixes the code breaks the doc, and
+nobody re-reads the doc after a merge. This is the third README-drift
+instance in this journal (brand tokens, 2026-11-16; the checklist,
+2026-11-18) — same pattern, new trigger.
+
+**Action:** Never describe an open PR as the current state in a durable
+doc. Point at the landed PR as the completed model instead ("PR #59
+landed the show page…"), and re-read any README sentence that names a
+PR number the week it merges.
