@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test tests/*.test.cjs",
+    "test": "node --experimental-test-module-mocks --import tsx --test tests/*.test.cjs",
     "test:e2e": "playwright test",
     "db:migrate": "node --experimental-strip-types scripts/migrate.ts",
     "seed:examples": "node --import tsx scripts/seed-example-shows.ts"

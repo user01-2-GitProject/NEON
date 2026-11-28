@@ -13,6 +13,10 @@ export type BrowseShow = {
   is_official?: boolean;
 };
 
+export type ShowSummary = Pick<BrowseShow, "id" | "title" | "description" | "rss_token" | "image_url" | "is_official">;
+
+export type Me = { id: string; email: string; role: string };
+
 export type FeedEpisode = {
   id: string;
   title: string;
@@ -84,6 +88,8 @@ export function absoluteUrl(pathOrUrl: string): string {
 
 export const api = {
   browse: (token: string) => request<{ shows: BrowseShow[] }>(token, "/api/browse").then((r) => r.shows),
+  shows: (token: string) => request<{ shows: ShowSummary[] }>(token, "/api/shows").then((r) => r.shows),
+  me: (token: string) => request<{ user: Me }>(token, "/api/me").then((r) => r.user),
   following: (token: string) => request<{ episodes: FeedEpisode[] }>(token, "/api/following").then((r) => r.episodes),
   follow: (token: string, showId: string) =>
     request<{ ok: true }>(token, "/api/subscriptions", { method: "POST", body: JSON.stringify({ show_id: showId }) }),
