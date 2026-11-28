@@ -75,9 +75,7 @@ for the page metadata, Vite entry, Vercel rewrite, and sitemap;
 `src/data/show-table.test.ts` for the dashboard row matching the show
 table): a copied page that still names the old show, a page with no Vite entry, Vercel
 rewrite, or sitemap entry, or a theme script that drifted from the other
-pages, fails the suite instead of breaking silently. 4 Season Parenting is the live example: it has a dashboard
-row but no show page yet, and its feed URL 404s without the
-`vercel.json` rewrite (open PR #59 is adding the missing pieces).
+pages, fails the suite instead of breaking silently. 4 Season Parenting is the live example: it now has all six steps done — show page, Vite entry, and Vercel rewrite in PR #59, stats row in PR #67 — so copy it when adding the next show.
 
 1. `src/App.tsx` — add an entry to `SHOWS` (slug, name, schedule,
    hosts, description, `details`, art, feed, page, and the Apple /
