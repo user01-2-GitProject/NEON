@@ -409,6 +409,26 @@ function LatestLine({ show }: { show: Show }) {
   )
 }
 
+/* The "listen elsewhere" link shared by the feed-failure and
+   no-episodes-yet states: Apple Podcasts when the show has a listing,
+   otherwise the RSS feed. One copy, so the two states cannot drift
+   apart when a listing goes live. */
+function FeedFallbackLink({ show }: { show: Show }) {
+  if (show.apple) {
+    return (
+      <a href={show.apple} onClick={() => trackOutbound(OUTBOUND_DESTINATION.applePodcasts, show.slug)}>
+        Apple Podcasts →
+      </a>
+    )
+  }
+  if (!show.feed) return null
+  return (
+    <a href={show.feed} onClick={() => trackOutbound(OUTBOUND_DESTINATION.rssFeed, show.slug)}>
+      the RSS feed →
+    </a>
+  )
+}
+
 function EpisodeList({ show }: { show: Show }): React.ReactElement | null {
   const { eps, failed } = useEpisodes(show.feed, show.slug)
   if (!show.feed) return null
@@ -424,31 +444,14 @@ function EpisodeList({ show }: { show: Show }): React.ReactElement | null {
       {failed ? (
         <p role="status">
           The episode list could not be loaded from the feed just now. You can still listen on{' '}
-          {show.apple ? (
-            <a href={show.apple} onClick={() => trackOutbound(OUTBOUND_DESTINATION.applePodcasts, show.slug)}>
-              Apple Podcasts →
-            </a>
-          ) : (
-            <a href={show.feed} onClick={() => trackOutbound(OUTBOUND_DESTINATION.rssFeed, show.slug)}>
-              the RSS feed →
-            </a>
-          )}
+          <FeedFallbackLink show={show} />
         </p>
       ) : !eps ? (
         <p role="status">Loading episodes…</p>
       ) : eps.length === 0 ? (
         <p role="status">
           No episodes yet — the first episode is on its way. Follow the show on{' '}
-          {show.apple ? (
-            <a href={show.apple} onClick={() => trackOutbound(OUTBOUND_DESTINATION.applePodcasts, show.slug)}>
-              Apple Podcasts →
-            </a>
-          ) : (
-            <a href={show.feed} onClick={() => trackOutbound(OUTBOUND_DESTINATION.rssFeed, show.slug)}>
-              the RSS feed →
-            </a>
-          )}{' '}
-          to catch it when it lands.
+          <FeedFallbackLink show={show} /> to catch it when it lands.
         </p>
       ) : (
         <div className="episodes">
