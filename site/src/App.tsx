@@ -382,11 +382,15 @@ function PlayLatestButton({ track }: { track: Track }) {
   const { track: current, playing, playTrack } = usePlayer()
   const active = current?.src === track.src && playing
   return (
+    /* Toggle button: aria-pressed exposes the playing state, as on the
+       episode-row buttons — the label alone flips Play/Pause, which
+       announces the action but not the state. */
     <button
       type="button"
       className="button button--small button--primary play-latest"
       onClick={() => playTrack(track)}
       aria-label={`${active ? 'Pause' : 'Play'} the latest ${track.showName} episode: ${track.title}`}
+      aria-pressed={active}
     >
       <PlayGlyph playing={active} />
       {active ? 'Pause' : 'Play latest'}
