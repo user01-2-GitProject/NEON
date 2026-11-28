@@ -36,3 +36,6 @@ yarn-error.log*
 /blob-report/
 /playwright/.cache/
 gcp.env.yaml
+.env*
+.env.gcp
+.deploy.log

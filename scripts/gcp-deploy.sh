@@ -11,9 +11,14 @@ gcloud config set project "$PROJECT"
 gcloud services enable run.googleapis.com cloudbuild.googleapis.com \
   artifactregistry.googleapis.com cloudscheduler.googleapis.com
 
+# Cloud Build runs as the default compute service account; it needs run.builder.
+NUM="$(gcloud projects describe "$PROJECT" --format "value(projectNumber)")"
+gcloud projects add-iam-policy-binding "$PROJECT" --condition=None --quiet \
+  --member "serviceAccount:$NUM-compute@developer.gserviceaccount.com" --role roles/run.builder >/dev/null
+
 # --no-cpu-throttling: routes use after() to keep generating once the response
 # is sent; Cloud Run would otherwise freeze the CPU. timeout 300 matches maxDuration.
-gcloud run deploy "$SERVICE" --source . --region "$REGION" \
+gcloud run deploy "$SERVICE" --source . --quiet --region "$REGION" \
   --allow-unauthenticated --no-cpu-throttling --min-instances 1 \
   --memory 1Gi --cpu 1 --timeout 300 --env-vars-file gcp.env.yaml
 
