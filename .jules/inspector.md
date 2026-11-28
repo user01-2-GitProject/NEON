@@ -38,3 +38,9 @@ framework without asking first.
 **Learning:** show-pages.test.ts derives its slugs from the directories under site/shows, so it pins every page's wiring — but a SHOWS entry with no page directory passed the suite while the home card linked to a path that falls back to the home page. The file even documented the gap as unpinned. One-sided enumeration is the blind spot: whichever side supplies the key set is the side that can never be caught missing.
 
 **Action:** When a test pins an agreement between two hand-maintained lists, enumerate from both sides — assert every key on side A has its counterpart on side B, and every key on side B has its counterpart on side A. The show-table test now does this for SHOWS vs the show-page directories, in both directions.
+
+## 2026-11-28 - One page, two feed URLs: the JSON-LD webFeed is not the fetched feed
+
+**Learning:** Every show page carries two feed URLs for the same show — the same-origin `<link rel="preload" as="fetch">` href (what the browser actually fetches) and the pawating-host JSON-LD `webFeed` (metadata only). A test that extracts feed URLs with a bare `feed.xml` grep from a show page pins the wrong host and would bless a preload pointing at the feed host, which the CSP `connect-src 'self'` blocks. The same run found the third copy of the agreement unpinned: the preload lists in `index.html`, `dashboard/index.html`, and each show page all carry "must match" comments pointing at App.tsx SHOWS / stats.ts, and none of it was enforced — a new show's missing preload fails silently, as a slow page rather than a red suite.
+
+**Action:** When extracting a URL from a page, scope the extraction to the element that performs the fetch (the `<link>` tag, the `feed:` field) — never grep the whole file for a path suffix. And treat a "must match" comment in static HTML as an unenforced contract: it is a test waiting to be written, not documentation of a guarantee.
