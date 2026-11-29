@@ -287,13 +287,13 @@ function PlayerBar(props: {
             {loading && (
               <>
                 {' · '}
-                <span className="player-status" role="status">Loading…</span>
+                <span role="status">Loading…</span>
               </>
             )}
           </p>
         </div>
         <div className="player-controls">
-          <button type="button" className="player-btn player-skip" onClick={() => props.onSkip(-SKIP_BACK_SECS)} aria-label={`Back ${SKIP_BACK_SECS} seconds`}>
+          <button type="button" className="player-btn" onClick={() => props.onSkip(-SKIP_BACK_SECS)} aria-label={`Back ${SKIP_BACK_SECS} seconds`}>
             −{SKIP_BACK_SECS}
           </button>
           {/* Toggle button: aria-pressed exposes the playing state, as
@@ -308,10 +308,10 @@ function PlayerBar(props: {
           >
             <PlayGlyph playing={playing} />
           </button>
-          <button type="button" className="player-btn player-skip" onClick={() => props.onSkip(SKIP_FORWARD_SECS)} aria-label={`Forward ${SKIP_FORWARD_SECS} seconds`}>
+          <button type="button" className="player-btn" onClick={() => props.onSkip(SKIP_FORWARD_SECS)} aria-label={`Forward ${SKIP_FORWARD_SECS} seconds`}>
             +{SKIP_FORWARD_SECS}
           </button>
-          <button type="button" className="player-btn player-rate" onClick={props.onRate} aria-label={`Playback speed ${rate}×, change speed`}>
+          <button type="button" className="player-btn" onClick={props.onRate} aria-label={`Playback speed ${rate}×, change speed`}>
             {rate}×
           </button>
         </div>
