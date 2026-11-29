@@ -17,6 +17,8 @@ export type ThemeColors = {
   hairline: string;
   softGold: string;
   danger: string;
+  /** The red of the LIVE button and badge in the mockups. */
+  live: string;
 };
 
 export const themes: Record<ThemeName, ThemeColors> = {
@@ -32,6 +34,7 @@ export const themes: Record<ThemeName, ThemeColors> = {
     hairline: "#A8895E",
     softGold: "#D9C79A",
     danger: "#A3332B",
+    live: "#E5484D",
   },
   dark: {
     bg: "#183341",
@@ -45,6 +48,7 @@ export const themes: Record<ThemeName, ThemeColors> = {
     hairline: "#A8895E",
     softGold: "#D9C79A",
     danger: "#FF9A8F",
+    live: "#E5484D",
   },
 };
 

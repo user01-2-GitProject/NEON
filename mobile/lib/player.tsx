@@ -12,6 +12,11 @@ type PlayerState = {
   playing: boolean;
   play: (episode: FeedEpisode) => void;
   toggle: () => void;
+  pause: () => void;
+  resume: () => void;
+  /** Seconds; both are 0 until the audio loads. */
+  currentTime: number;
+  duration: number;
   /** Seek relative to the current position (negative = back). Also what the lock-screen skip buttons do. */
   seekBy: (seconds: number) => void;
 };
@@ -86,6 +91,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     else player.play();
   }, [player, status.playing]);
 
+  const pause = useCallback(() => player.pause(), [player]);
+  const resume = useCallback(() => player.play(), [player]);
+
   const seekBy = useCallback(
     (seconds: number) => {
       const target = Math.max(0, (status.currentTime ?? 0) + seconds);
@@ -95,7 +103,17 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <PlayerContext.Provider value={{ current, playing: status.playing, play, toggle, seekBy }}>
+    <PlayerContext.Provider value={{
+        current,
+        playing: status.playing,
+        play,
+        toggle,
+        pause,
+        resume,
+        currentTime: status.currentTime ?? 0,
+        duration: status.duration ?? 0,
+        seekBy,
+      }}>
       {children}
     </PlayerContext.Provider>
   );
