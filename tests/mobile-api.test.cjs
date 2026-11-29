@@ -1,9 +1,8 @@
 const { test, mock } = require("node:test");
 const assert = require("node:assert/strict");
-const { pathToFileURL } = require("node:url");
 
-mock.module(pathToFileURL(require.resolve("../mobile/lib/config.ts")).href, {
-  exports: { API_URL: "https://api.example.test" },
+mock.module(require.resolve("../mobile/node_modules/expo-constants"), {
+  exports: { default: { expoConfig: { extra: { apiUrl: "https://api.example.test" } } } },
 });
 
 test("mobile API reads browse, shows, profile, following, and show details with the bearer token", async () => {
