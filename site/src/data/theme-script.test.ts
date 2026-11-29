@@ -9,10 +9,9 @@
 import { describe, it } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
+import { SITE_ROOT } from './site-root.ts'
 
-const SITE_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 function pagePaths(): [string, string][] {
   const pages: [string, string][] = [['home', 'index.html']]

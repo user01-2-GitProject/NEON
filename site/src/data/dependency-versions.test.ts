@@ -14,10 +14,9 @@
 import { describe, it } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
+import { SITE_ROOT } from './site-root.ts'
 
-const SITE_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 /* Numeric semver compare: 1 when a > b, -1 when a < b, 0 when equal.
    Pre-release suffixes are stripped — only release floors are pinned. */
