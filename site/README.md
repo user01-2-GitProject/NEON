@@ -68,14 +68,14 @@ public branding as `N E O N`, spelled one letter at a time.
 
 ## Adding a show
 
-A new show touches six places — miss one and something silently
-breaks. `npm test` pins steps 2, 3, 4, 5 and 6 (`src/data/show-pages.test.ts`
+A new show touches seven steps across eight files — miss one and something silently
+breaks. `npm test` pins steps 2, 3, 4, 5, 6 and 7 (`src/data/show-pages.test.ts`
 for the page metadata, Vite entry, Vercel rewrite, and sitemap;
 `src/data/theme-script.test.ts` for the inline theme script;
 `src/data/show-table.test.ts` for the dashboard row matching the show
-table): a copied page that still names the old show, a page with no Vite entry, Vercel
-rewrite, or sitemap entry, or a theme script that drifted from the other
-pages, fails the suite instead of breaking silently. 4 Season Parenting is the live example: it now has all six steps done — show page, Vite entry, and Vercel rewrite in PR #59, stats row in PR #67 — so copy it when adding the next show.
+table; `src/data/feed-preload.test.ts` for the feed preloads): a copied page that still names the old show, a page with no Vite entry, Vercel
+rewrite, or sitemap entry, a theme script that drifted from the other
+pages, or a fetched feed with no preload, fails the suite instead of breaking silently. 4 Season Parenting is the live example: it now has all seven steps done — show page, Vite entry, and Vercel rewrite in PR #59, stats row in PR #67 — so copy it when adding the next show.
 
 1. `src/App.tsx` — add an entry to `SHOWS` (slug, name, schedule,
    hosts, description, `details`, art, feed, page, and the Apple /
@@ -83,7 +83,8 @@ pages, fails the suite instead of breaking silently. 4 Season Parenting is the l
    `/shows/<slug>/` routes to it automatically.
 2. `shows/<slug>/index.html` — copy an existing show page and update
    its title, description, canonical, Open Graph, and JSON-LD (both
-   blocks). Keep the inline theme script in `<head>` — every page
+   blocks). Update the preload hrefs too — the feed preload and the
+   cover-art preload still point at the old show. Keep the inline theme script in `<head>` — every page
    carries its own copy so dark visitors never see a light flash.
 3. `vite.config.ts` — add the page to the `input` map, or the build
    never emits it.
@@ -97,6 +98,11 @@ pages, fails the suite instead of breaking silently. 4 Season Parenting is the l
    name, feed, or any of the links.
 6. `public/sitemap.xml` — add the show page URL, or search engines
    never learn about it.
+7. `index.html` and `dashboard/index.html` — add a
+   `<link rel="preload" as="fetch" crossorigin>` line for the new feed
+   to both lists, or the homepage and the dashboard wait on the JS
+   bundle to fetch it. `src/data/feed-preload.test.ts` fails if a
+   fetched feed is not preloaded on both pages.
 
 Unknown paths render the home page (the `App()` fallback in
 `App.tsx`), so a mistyped slug fails silently — check the URL after
