@@ -35,3 +35,7 @@ yarn-error.log*
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+gcp.env.yaml
+.env*
+.env.gcp
+.deploy.log

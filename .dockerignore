@@ -1,0 +1,10 @@
+node_modules
+.next
+.git
+.env*
+mobile
+e2e
+tests
+*.md
+!README.md
+gcp.env.yaml
