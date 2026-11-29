@@ -1,7 +1,8 @@
 const { test, mock } = require("node:test");
 const assert = require("node:assert/strict");
+const { pathToFileURL } = require("node:url");
 
-mock.module(require.resolve("../mobile/lib/config.ts"), {
+mock.module(pathToFileURL(require.resolve("../mobile/lib/config.ts")).href, {
   exports: { API_URL: "https://api.example.test" },
 });
 
