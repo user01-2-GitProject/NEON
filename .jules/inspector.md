@@ -44,3 +44,19 @@ framework without asking first.
 **Learning:** Every show page carries two feed URLs for the same show — the same-origin `<link rel="preload" as="fetch">` href (what the browser actually fetches) and the pawating-host JSON-LD `webFeed` (metadata only). A test that extracts feed URLs with a bare `feed.xml` grep from a show page pins the wrong host and would bless a preload pointing at the feed host, which the CSP `connect-src 'self'` blocks. The same run found the third copy of the agreement unpinned: the preload lists in `index.html`, `dashboard/index.html`, and each show page all carry "must match" comments pointing at App.tsx SHOWS / stats.ts, and none of it was enforced — a new show's missing preload fails silently, as a slow page rather than a red suite.
 
 **Action:** When extracting a URL from a page, scope the extraction to the element that performs the fetch (the `<link>` tag, the `feed:` field) — never grep the whole file for a path suffix. And treat a "must match" comment in static HTML as an unenforced contract: it is a test waiting to be written, not documentation of a guarantee.
+
+## 2026-11-29 - JSX tag regexes must swallow `=>` in props
+
+**Learning:** A source-parse test that extracts `<button>` tags with a
+bare `<button[^>]*>` truncates the tag at the `>` in an
+`onClick={() => ...}` arrow — the tag ends before `aria-pressed`, so
+the test reads a correct toggle as missing its pressed state (or misses
+the toggle entirely). The fix is to let the tag pattern consume `=>` as
+a unit (`<button(?:=>|[^>])*?>`) with the arrow alternative first:
+`[^>]` eats the `=` before `=>` can match if it comes second.
+
+**Action:** When a test parses JSX tags as text, use the
+`=>`-swallowing tag pattern, and verify the extraction against the real
+files with a quick node one-liner before trusting the test — a regex
+that truncates tags only fails loudly here because the count assertion
+catches the toggle it can no longer see.
