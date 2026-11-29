@@ -73,6 +73,25 @@ export function isNetworkMediaUrl(value: string | null): boolean {
   return url.protocol === 'https:' && MEDIA_HOSTS.has(url.hostname)
 }
 
+/* Cover-art uploads (/upload): the only place a visitor-supplied file
+   enters the app. The page's production path POSTs the file to a
+   serverless function that stores it and serves it back as show art —
+   so a scriptable file uploaded today becomes stored XSS in the site
+   origin the day that path goes live. The allowlist is raster images
+   only: GIF, PNG, JPEG, WebP. SVG is excluded deliberately — it is XML
+   that can carry <script> — and the check lives here, in a pure tested
+   helper, so a future edit to the page cannot widen it without the
+   suite failing. The <input accept> attribute is advisory only; this
+   is the enforcement. The 5 MB cap keeps one upload from exhausting
+   storage or the visitor's memory. */
+export const COVER_ART_MAX_BYTES = 5 * 1024 * 1024
+
+const COVER_ART_TYPES = new Set(['image/gif', 'image/png', 'image/jpeg', 'image/webp'])
+
+export function isAllowedCoverArtType(type: string): boolean {
+  return COVER_ART_TYPES.has(type)
+}
+
 /* Outbound-click destinations (Compass funnel): one named spelling for
    each exit. SubscribeRow and the social links derive theirs from the
    visible label via slugify — rename a label and the funnel splits —
