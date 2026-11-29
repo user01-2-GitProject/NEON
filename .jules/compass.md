@@ -96,3 +96,17 @@ repeats of the same message, so one broken page cannot flood the
 treat it as uninstrumented until a production call site exists — grep
 the event name outside `*.test.ts` before trusting it.
 
+## 2026-11-29 - The completion rate was binary: bounces and near-finishes looked identical
+
+**Learning:** `episode_play` vs. `episode_play_ended` gives a completion rate, but nothing
+recorded how far a listener got when playback stopped without ending — 100 plays and 5 ends
+could be 95 instant bounces or 95 near-finishes, and the team could not tell which. The fix
+records `episode_play_abandoned` once per played episode per page load, with `listenedSeconds`,
+`durationSeconds`, and the reason it stopped (`closed` / `switched` / `pagehide`). The
+`pagehide` reason needs care: a visitor who navigates to another NEON page mid-episode and
+resumes the same episode there is continuing, not quitting — read a `pagehide` stop next to the
+next page's `episode_play` for the same episode.
+**Action:** When a success/failure pair gives only a binary rate, record the position at the
+stop too — the depth distribution behind a rate is what turns it into a decision. And when one
+stop reason can mean two opposite things (left vs. continued elsewhere), name the mechanism in
+the event and document how to join it, or the metric will be misread.

@@ -45,3 +45,26 @@ export function recordJsError(kind: 'error' | 'rejection', message: string): voi
   seenJsErrors.add(short)
   recordEvent('js_error', { kind, message: short })
 }
+
+/* A play that stops without ending: play vs. ended is only a binary
+   completion rate — 100 plays and 5 ends could be 95 instant bounces
+   or 95 near-finishes. The position at the stop is the listen depth.
+   'pagehide' means leaving the page, not quitting: a visitor who
+   navigates on and resumes is continuing, so read a pagehide stop
+   next to the next page's episode_play. One event per episode per
+   page load, so a stop cannot flood the buffer. */
+const abandonedPlays = new Set<string>()
+
+export function recordPlayAbandoned(
+  src: string, show: string, listenedSeconds: number,
+  durationSeconds: number | null, reason: 'closed' | 'pagehide' | 'switched',
+): void {
+  if (abandonedPlays.has(src)) return
+  abandonedPlays.add(src)
+  recordEvent('episode_play_abandoned', {
+    show,
+    listenedSeconds,
+    ...(durationSeconds != null ? { durationSeconds } : {}),
+    reason,
+  })
+}

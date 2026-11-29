@@ -6,7 +6,7 @@
 /// <reference types="node" />
 import { afterEach, describe, it } from 'node:test'
 import { strict as assert } from 'node:assert'
-import { recordEvent, recordJsError, recordPageLoad } from './telemetry.ts'
+import { recordEvent, recordJsError, recordPageLoad, recordPlayAbandoned } from './telemetry.ts'
 
 /* Stub the browser globals telemetry reads: the page path, the
    sessionStorage ring buffer, and the clock. Returns the captured
@@ -194,5 +194,38 @@ describe('recordJsError', () => {
     recordJsError('rejection', 'same failure')
     recordJsError('error', 'same failure')
     assert.equal(readEntries(storage).length, 1)
+  })
+})
+
+describe('recordPlayAbandoned', () => {
+  it('records episode_play_abandoned with show, depth, length and reason', () => {
+    const { storage, lines } = setup()
+    recordPlayAbandoned('https://example.com/ep1.mp3', 'district-daily-dose', 137, 600, 'pagehide')
+    const entries = readEntries(storage)
+    assert.equal(entries.length, 1)
+    assert.equal(entries[0].event, 'episode_play_abandoned')
+    assert.equal(entries[0].show, 'district-daily-dose')
+    assert.equal(entries[0].listenedSeconds, 137)
+    assert.equal(entries[0].durationSeconds, 600)
+    assert.equal(entries[0].reason, 'pagehide')
+    assert.ok(lines[0].includes('episode_play_abandoned'))
+  })
+
+  it('omits durationSeconds when the episode length is unknown', () => {
+    const { storage } = setup()
+    recordPlayAbandoned('https://example.com/ep2.mp3', 'rarely-make-history', 12, null, 'closed')
+    const entries = readEntries(storage)
+    assert.equal(entries[0].event, 'episode_play_abandoned')
+    assert.equal('durationSeconds' in entries[0], false)
+  })
+
+  it('drops a second abandonment of the same episode', () => {
+    const { storage } = setup()
+    recordPlayAbandoned('https://example.com/ep3.mp3', '501-diamond-hands', 30, 660, 'switched')
+    recordPlayAbandoned('https://example.com/ep3.mp3', '501-diamond-hands', 90, 660, 'pagehide')
+    const entries = readEntries(storage)
+    assert.equal(entries.length, 1)
+    assert.equal(entries[0].listenedSeconds, 30)
+    assert.equal(entries[0].reason, 'switched')
   })
 })

@@ -17,12 +17,14 @@
    per episode per page load, episode_play_failed carries the MediaError
    code (2 network, 3 decode, 4 not supported), and episode_play_ended
    fires once per episode per page load when playback reaches the end —
-   plays vs. ended per show is the on-site completion rate. */
+   plays vs. ended per show is the on-site completion rate.
+   episode_play_abandoned fires once per played episode that stops
+   without ending, carrying how far the visitor got. */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { isNetworkMediaUrl } from './lib/format'
 import { clampTime, formatClock, nextRate, parseSaved, SAVED_KEY, SKIP_BACK_SECS, SKIP_FORWARD_SECS, type Track } from './lib/player'
 import { PlayerContext, usePlayer } from './lib/player-context'
-import { recordEvent } from './telemetry'
+import { recordEvent, recordPlayAbandoned } from './telemetry'
 
 function readSaved() {
   try {
@@ -55,6 +57,22 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  /* Only episodes that played this load can be abandoned, never an
+     ended one; the position is read before the stop clears the source. */
+  const recordAbandoned = useCallback(
+    (reason: 'closed' | 'pagehide' | 'switched') => {
+      if (!track || !playedThisLoad.current.has(track.src) || endedThisLoad.current.has(track.src)) return
+      recordPlayAbandoned(
+        track.src,
+        track.show,
+        Math.round(audioRef.current?.currentTime ?? 0),
+        Number.isFinite(duration) ? Math.round(duration) : null,
+        reason,
+      )
+    },
+    [track, duration],
+  )
+
   /* A restored track is loaded into the element (metadata only) so the
      bar can show its length and seek before the visitor presses play. */
   useEffect(() => {
@@ -74,6 +92,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         else a.pause()
         return
       }
+      /* Switching ends the old episode's listen here, not on pagehide. */
+      if (track && track.src !== next.src) recordAbandoned('switched')
       pendingSeek.current = null
       a.src = next.src
       a.playbackRate = rate
@@ -87,7 +107,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         setPlaying(false)
       })
     },
-    [track, rate, save],
+    [track, rate, save, recordAbandoned],
   )
 
   const toggle = useCallback(() => {
@@ -118,6 +138,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [rate, track, save])
 
   const close = useCallback(() => {
+    recordAbandoned('closed')
     const a = audioRef.current
     if (a) {
       a.pause()
@@ -128,7 +149,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setPlaying(false)
     setLoading(false)
     save(null, 0, rate)
-  }, [rate, save])
+  }, [rate, save, recordAbandoned])
 
   /* Lock-screen and headset controls. */
   useEffect(() => {
@@ -167,10 +188,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   /* Save the position on the way out, so the next page can offer it. */
   useEffect(() => {
-    const onHide = () => save(track, audioRef.current?.currentTime ?? 0, rate)
+    const onHide = () => {
+      recordAbandoned('pagehide')
+      save(track, audioRef.current?.currentTime ?? 0, rate)
+    }
     window.addEventListener('pagehide', onHide)
     return () => window.removeEventListener('pagehide', onHide)
-  }, [track, rate, save])
+  }, [track, rate, save, recordAbandoned])
 
   const api = useMemo(() => ({ track, playing, loading, playTrack }), [track, playing, loading, playTrack])
 
