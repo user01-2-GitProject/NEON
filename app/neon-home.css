@@ -765,3 +765,17 @@
   .grid-card { transition: none; }
   .bottom-nav-tab { transition: none; }
 }
+
+/* Share button on show pages: gold-trimmed pill, like the All chip. */
+.share-button {
+  display: block;
+  margin: 8px auto 12px;
+  padding: 8px 22px;
+  border-radius: 999px;
+  border: 1.5px solid var(--hairline);
+  background: transparent;
+  color: var(--hairline);
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
