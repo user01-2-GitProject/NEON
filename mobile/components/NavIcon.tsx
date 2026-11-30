@@ -29,10 +29,10 @@ export function NavIcon({ name, color }: { name: NavIconName; color: string }) {
         </>
       ) : null}
       {name === "create" ? (
-        <View style={[styles.ring, line]}>
+        <>
           <View style={[styles.across, fill]} />
           <View style={[styles.down, fill]} />
-        </View>
+        </>
       ) : null}
     </View>
   );
@@ -47,6 +47,6 @@ const styles = StyleSheet.create({
   spine: { position: "absolute", top: 3, width: 2, height: 17 },
   leaning: { position: "absolute", left: 13, top: 3, width: 6, height: 17, borderWidth: 2, transform: [{ rotate: "-12deg" }] },
   ring: { width: 20, height: 20, margin: 1, borderRadius: 10, borderWidth: 2 },
-  across: { position: "absolute", left: 4, top: 7, width: 8, height: 2 },
-  down: { position: "absolute", left: 7, top: 4, width: 2, height: 8 },
+  across: { position: "absolute", left: 0, top: 9.5, width: 22, height: 3, borderRadius: 1.5 },
+  down: { position: "absolute", left: 9.5, top: 0, width: 3, height: 22, borderRadius: 1.5 },
 });
