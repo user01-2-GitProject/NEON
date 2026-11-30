@@ -1,7 +1,8 @@
 // The app's chrome shared by every signed-in page: the footer (mini-player +
 // five-button nav) and the profile circle that sits top-left.
 import { usePathname, useRouter } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { displayFont } from "../lib/fonts";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MiniPlayer } from "../components";
 import { useTheme } from "../lib/theme-context";
@@ -79,19 +80,38 @@ export function ProfileCircle({ size = 36 }: { size?: number }) {
   );
 }
 
-// headerLeft for pages with a header: back chevron (when there is somewhere to
-// go back to) followed by the profile circle.
-export function HeaderLeft({ canGoBack }: { canGoBack?: boolean }) {
+// The sticky header on every page (Jimmy's sketch, 11-30): NEON on the left
+// (the brand N mark as shipped + "EON"), profile and settings circles on the
+// right. A back chevron leads when there is somewhere to go back to.
+export function AppHeader({ canGoBack }: { canGoBack?: boolean }) {
   const { colors: c } = useTheme();
   const router = useRouter();
+  const path = usePathname();
+  const insets = useSafeAreaInsets();
   return (
-    <View style={styles.headerLeft}>
+    <View style={[styles.header, { backgroundColor: c.bg, paddingTop: insets.top + 6 }]}>
       {canGoBack ? (
         <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="button" accessibilityLabel="Back">
           <Text style={[styles.backText, { color: c.text }]}>‹</Text>
         </Pressable>
       ) : null}
-      <ProfileCircle size={32} />
+      <Pressable onPress={() => router.navigate("/")} style={styles.brand} accessibilityRole="header" accessibilityLabel="NEON, home">
+        <Image source={require("../assets/brand/n-removebg-preview.png")} style={styles.mark} resizeMode="contain" />
+        <Text style={[styles.eon, { color: c.heading, fontFamily: displayFont }]}>EON</Text>
+      </Pressable>
+      <View style={{ flex: 1 }} />
+      <ProfileCircle />
+      <Pressable
+        onPress={() => {
+          if (path !== "/settings") router.push("/settings");
+        }}
+        hitSlop={6}
+        style={[styles.circle, { borderColor: c.hairline }]}
+        accessibilityRole="button"
+        accessibilityLabel="Settings"
+      >
+        <Text style={[styles.gear, { color: c.hairline }]}>⚙</Text>
+      </Pressable>
     </View>
   );
 }
@@ -104,6 +124,11 @@ const styles = StyleSheet.create({
   liveText: { color: "#FFFFFF", fontSize: 11, fontWeight: "800", letterSpacing: 0.8 },
   profile: { alignItems: "center", justifyContent: "center" },
   profileText: { color: themes.light.bg, fontWeight: "800" },
-  headerLeft: { flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 12, paddingRight: 8 },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 12, paddingBottom: 6 },
+  brand: { flexDirection: "row", alignItems: "center" },
+  mark: { width: 30, height: 34 },
+  eon: { fontSize: 28, fontWeight: "800", letterSpacing: 2, marginLeft: 1 },
+  circle: { width: 36, height: 36, borderRadius: 18, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
+  gear: { fontSize: 18, lineHeight: 20 },
   backText: { fontSize: 28, lineHeight: 30 },
 });

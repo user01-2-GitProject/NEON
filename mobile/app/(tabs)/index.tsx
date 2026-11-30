@@ -1,12 +1,9 @@
 import { useRouter } from "expo-router";
 import { useMemo, useRef, useState } from "react";
 import { Alert, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ErrorBanner, ListMessage } from "../../components";
 import { absoluteUrl, api, showByToken } from "../../lib/api";
 import { displayFont } from "../../lib/fonts";
-import { LinearGradient } from "expo-linear-gradient";
-import { ProfileCircle } from "../../components/AppChrome";
 import { buildHome, GENRES, groundFor, type GenreId, type HomeEpisode, type HomeSection, type HomeShow } from "../../lib/home";
 import { loadHome } from "../../lib/home-api";
 import { usePlayer } from "../../lib/player";
@@ -23,7 +20,6 @@ export default function Home() {
   const { data, setData, error, refreshing, refresh, token } = useApi(loadHome);
   const { play } = usePlayer();
   const { theme } = useTheme();
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const feed = useRef<ScrollViewInstance>(null);
   const [genre, setGenre] = useState<GenreId>("all");
@@ -82,10 +78,9 @@ export default function Home() {
   const feature = home?.feature ?? null;
 
   return (
-    <View style={{ flex: 1, backgroundColor: top.bg, paddingTop: insets.top }}>
-      <View style={[styles.carousel, styles.topBar, { borderBottomColor: top.border }]}>
-        <ProfileCircle />
-        <ScrollView style={{ flex: 1 }} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+    <View style={{ flex: 1, backgroundColor: top.bg }}>
+      <View style={[styles.carousel, { borderBottomColor: top.border }]}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
           {GENRES.map((g) => {
             const active = genre === g.id;
             // LIVE: a solid red square with white letters. All: the normal chip
@@ -117,11 +112,6 @@ export default function Home() {
         ref={feed}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={top.hairline} />}
       >
-        {/* Network name under the carousel; scrolls away with the feed (not sticky). */}
-        <View style={[styles.network, { backgroundColor: top.bg, borderBottomColor: top.border }]} accessibilityRole="header">
-          <Text style={[styles.networkText, { color: top.hairline }]}>needlessly engineered</Text>
-          <Text style={[styles.networkText, styles.networkIndent, { color: top.hairline }]}>online network</Text>
-        </View>
 
         {error && data ? <ErrorBanner message="Couldn't refresh. Showing the last load." onRetry={() => void refresh()} /> : null}
 
@@ -164,9 +154,18 @@ export default function Home() {
 
         {home && home.grid.length > 0 ? (
           <View style={[styles.grid, { backgroundColor: ground("grid").bg }]}>
-            {home.grid.map((show) => (
-              <ShowTile key={show.id} show={show} colors={ground("grid")} onPress={() => openShow(show.id)} />
-            ))}
+            <Pressable onPress={() => openShow(home.grid[0].id)} style={styles.tall} accessibilityRole="button" accessibilityLabel={home.grid[0].title}>
+              <Image source={art(home.grid[0].image_url)} style={styles.fill} resizeMode="cover" />
+            </Pressable>
+            {home.grid.length > 1 ? (
+              <View style={styles.squares}>
+                {home.grid.slice(1).map((show) => (
+                  <Pressable key={show.id} onPress={() => openShow(show.id)} style={styles.square} accessibilityRole="button" accessibilityLabel={show.title}>
+                    <Image source={art(show.image_url)} style={styles.fill} resizeMode="cover" />
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
           </View>
         ) : null}
 
@@ -249,38 +248,17 @@ function Feature({ image, title, subtitle, live, onPress }: {
   onPress: () => void;
 }) {
   return (
-    <Pressable onPress={onPress} style={styles.feature} accessibilityRole="button" accessibilityLabel={`${live ? "Live: " : ""}${title}`}>
+    <Pressable onPress={onPress} style={styles.feature} accessibilityRole="button" accessibilityLabel={`${live ? "Live: " : ""}${title}, ${subtitle}`}>
       {image ? <Image source={art(image)} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
       {live ? (
         <View style={[styles.badge, { backgroundColor: themes.dark.live }]}>
           <Text style={styles.badgeText}>LIVE</Text>
         </View>
       ) : null}
-      {/* As in the mockup: no box, the title sits on the art over a soft navy fade. */}
-      <LinearGradient
-        colors={["rgba(24,51,65,0)", "rgba(24,51,65,0.55)", "rgba(24,51,65,0.92)"]}
-        locations={[0, 0.45, 1]}
-        style={styles.featureFoot}
-      >
-        {image ? <Image source={art(image)} style={styles.featureIcon} /> : null}
-        <View style={{ flex: 1 }}>
-          <Text style={styles.featureTitle} numberOfLines={1}>{title}</Text>
-          <Text style={styles.featureSub} numberOfLines={1}>{subtitle}</Text>
-        </View>
-      </LinearGradient>
     </Pressable>
   );
 }
 
-function ShowTile({ show, colors: c, onPress }: { show: HomeShow; colors: ThemeColors; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} style={styles.tile} accessibilityRole="button" accessibilityLabel={show.title}>
-      <Image source={art(show.image_url)} style={styles.tileArt} />
-      <Text style={[styles.tileTitle, { color: c.text }]} numberOfLines={1}>{show.title}</Text>
-      {show.description ? <Text style={[styles.tileSub, { color: c.muted }]} numberOfLines={2}>{show.description}</Text> : null}
-    </Pressable>
-  );
-}
 
 function HeroCard({ show, colors: c, onOpen }: { show: HomeShow; colors: ThemeColors; onOpen: (id: string) => void }) {
   return (
@@ -341,23 +319,17 @@ const styles = StyleSheet.create({
   chips: { paddingHorizontal: 12, paddingVertical: 10, gap: 8 },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 34, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1 },
   chipText: { fontSize: 13, fontWeight: "700" },
-  network: { paddingHorizontal: 16, paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth },
-  networkText: { fontSize: 11, fontWeight: "700", letterSpacing: 1.5, lineHeight: 14 },
-  networkIndent: { paddingLeft: 48 },
   liveChip: { borderRadius: 0, borderWidth: 2 },
-  topBar: { flexDirection: "row", alignItems: "center", paddingLeft: 12 },
   feature: { width: "100%", aspectRatio: 16 / 9, backgroundColor: themes.dark.card, justifyContent: "flex-end" },
-  featureFoot: { flexDirection: "row", alignItems: "flex-end", gap: 10, paddingHorizontal: 12, paddingBottom: 10, paddingTop: 56 },
-  featureIcon: { width: 34, height: 34, borderRadius: 6 },
-  featureTitle: { color: "#FFFFFF", fontSize: 16, fontWeight: "800", textShadowColor: "rgba(0,0,0,0.5)", textShadowRadius: 4 },
-  featureSub: { color: "#FFFFFF", fontSize: 11 },
   badge: { position: "absolute", top: 10, left: 10, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4 },
   badgeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "800", letterSpacing: 1 },
   brand: { paddingHorizontal: 14, paddingVertical: 6 },
   wordmark: { width: "100%", height: undefined, aspectRatio: 2774 / 821, maxHeight: 76 },
-  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", paddingHorizontal: 12, paddingTop: 12, paddingBottom: 6, rowGap: 6 },
-  tile: { width: "49%" },
-  tileArt: { width: "100%", aspectRatio: 1, borderRadius: 8 },
+  grid: { flexDirection: "row", gap: 6, padding: 12 },
+  tall: { flex: 201, aspectRatio: 9 / 14, borderRadius: 8, overflow: "hidden" },
+  squares: { flex: 153, gap: 6 },
+  square: { width: "100%", aspectRatio: 1, borderRadius: 8, overflow: "hidden" },
+  fill: { width: "100%", height: "100%" },
   tileTitle: { fontSize: 13, fontWeight: "700", marginTop: 6 },
   tileSub: { fontSize: 12, marginTop: 2 },
   section: { paddingHorizontal: 14, paddingVertical: 16, gap: 10 },

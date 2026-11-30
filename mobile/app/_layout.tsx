@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "../lib/auth";
-import { Footer, HeaderLeft } from "../components/AppChrome";
+import { AppHeader, Footer } from "../components/AppChrome";
 import { DownloadsProvider } from "../lib/downloads";
 import { PlayerProvider } from "../lib/player";
 import { registerPushToken } from "../lib/push";
@@ -39,9 +39,8 @@ function AuthGate() {
           headerStyle: { backgroundColor: c.bg },
           headerTintColor: c.text,
           contentStyle: { backgroundColor: c.bg },
-          // Every page gets the profile circle top-left (after the back chevron).
-          headerBackVisible: false,
-          headerLeft: ({ canGoBack }) => <HeaderLeft canGoBack={canGoBack} />,
+          // Every page gets the same sticky header: back (if any), profile, network name.
+          header: ({ back }) => <AppHeader canGoBack={!!back} />,
         }}
       >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

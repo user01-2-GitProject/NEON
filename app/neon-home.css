@@ -56,9 +56,6 @@
 
 /* --- Genre Carousel --- */
 .genre-carousel {
-  position: sticky;
-  top: 0;
-  z-index: 90;
   background: #F9F2E2;
   border-bottom: 1px solid #A8895E;
   padding: 10px 0;
@@ -109,18 +106,28 @@
   color: #F9F2E2 !important;
 }
 
-.genre-chip-live {
-  color: #c0392b;
-  border-color: #c0392b;
-}
+/* LIVE: solid red square with white letters, selected or not. */
+.genre-chip-live,
 .genre-chip-live.genre-chip-active {
-  background: #c0392b !important;
-  border-color: #c0392b !important;
+  background: #E5484D !important;
+  border-color: #E5484D !important;
   color: #fff !important;
+  border-radius: 0;
+  font-weight: 800;
+  letter-spacing: 0.06em;
 }
+/* All: the normal chip with gold trim and gold letters (never filled). */
+.genre-chip-all,
+.genre-chip-all.genre-chip-active {
+  background: transparent !important;
+  border-color: #A8895E !important;
+  color: #A8895E !important;
+}
+.genre-chip-all.genre-chip-active { border-width: 2px; }
 
 /* --- Hero Player (16:9) --- */
 .hero-player {
+  display: block; /* a link is inline by default, which ignored the 16:9 box */
   position: relative;
   aspect-ratio: 16 / 9;
   overflow: hidden;
@@ -146,6 +153,9 @@
   padding: 16px;
 }
 .hero-player-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
   display: inline-flex;
   align-items: center;
   gap: 4px;

@@ -26,10 +26,10 @@ const rails = {
   ],
 };
 
-test("the genre carousel opens News, Sports, LIVE, Comedy, All and carries the mockup's shelves in order", async () => {
+test("the genre carousel opens All, News, LIVE, Sports, Comedy and carries the mockup's shelves in order", async () => {
   const { GENRES } = await load();
   assert.deepEqual(GENRES.map((g) => g.label), [
-    "News", "Sports", "LIVE", "Comedy", "All", "Tech", "Entertainment", "True Crime",
+    "All", "News", "LIVE", "Sports", "Comedy", "Tech", "Entertainment", "True Crime",
     "Global", "H&G", "History", "Business", "Culture", "Opinion",
   ]);
 });
@@ -37,7 +37,7 @@ test("the genre carousel opens News, Sports, LIVE, Comedy, All and carries the m
 test("All lists official shows first, once each, and never a paused show", async () => {
   const { buildHome } = await load();
   const home = buildHome(rails, "all");
-  assert.deepEqual(home.grid.map((s) => s.id), ["a", "b", "c", "d"]);
+  assert.deepEqual(home.grid.map((s) => s.id), ["a", "b", "c"]);
   assert.equal(home.hero.id, "e");
   assert.equal(home.feature.id, "1");
   assert.deepEqual(home.heroRows.map((e) => e.id), ["2", "3", "4"]);
@@ -94,9 +94,10 @@ test("the app shell matches the mockup", () => {
   assert.match(read("mobile/app/(tabs)/_layout.tsx"), /tabBar=\{\(\) => <Footer \/>\}/);
   const root = read("mobile/app/_layout.tsx");
   assert.match(root, /<Footer \/>/);
-  assert.match(root, /<HeaderLeft/);
+  assert.match(root, /<AppHeader/);
+  assert.match(read("mobile/app/(tabs)/_layout.tsx"), /header: \(\) => <AppHeader \/>/);
   assert.ok(!existsSync("mobile/app/(tabs)/settings.tsx"));
-  assert.match(read("mobile/app/profile.tsx"), /router\.push\("\/settings"\)/);
+  assert.match(tabs, /accessibilityLabel="Settings"/);
   assert.ok(existsSync("mobile/app/(tabs)/create.tsx"));
   const home = read("mobile/app/(tabs)/index.tsx");
   assert.match(home, /NEONspelledout\.png/);

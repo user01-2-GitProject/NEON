@@ -6,7 +6,6 @@ import DevicesPanel from "@/components/DevicesPanel";
 import TokenAdmin from "@/components/TokenAdmin";
 import DeleteAccountPanel from "@/components/DeleteAccountPanel";
 import AppearanceSettings from "@/components/AppearanceSettings";
-import BottomNav from "@/components/BottomNav";
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 
@@ -60,7 +59,6 @@ export default async function SettingsPage() {
         {isOwner ? <TokenAdmin /> : null}
       </main>
 
-      <BottomNav />
     </div>
   );
 }

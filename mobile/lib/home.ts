@@ -3,11 +3,11 @@
 import type { ThemeName } from "./theme";
 
 export const GENRES = [
-  { id: "news", label: "News" },
-  { id: "sports", label: "Sports" },
-  { id: "live", label: "LIVE" },
-  { id: "comedy", label: "Comedy" },
   { id: "all", label: "All" },
+  { id: "news", label: "News" },
+  { id: "live", label: "LIVE" },
+  { id: "sports", label: "Sports" },
+  { id: "comedy", label: "Comedy" },
   { id: "tech", label: "Tech" },
   { id: "entertainment", label: "Entertainment" },
   { id: "crime", label: "True Crime" },
@@ -103,7 +103,8 @@ export function buildHome(rails: HomeRails, genre: GenreId): Home {
 
   return {
     feature: episodes[0] ?? null,
-    grid: shows.slice(0, 4),
+    // One tall 9:14 tile and two squares beside it.
+    grid: shows.slice(0, 3),
     hero,
     heroRows: episodes.slice(1, 4),
     thumbs,
