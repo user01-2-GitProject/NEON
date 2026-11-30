@@ -27,6 +27,7 @@ export type LiveParticipant = {
 };
 
 export type LiveTurn = {
+  id?: string;
   seq: number;
   kind: TurnKind;
   text: string;

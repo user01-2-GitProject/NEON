@@ -41,6 +41,7 @@ export type LiveParticipant = {
 };
 
 export type LiveTurn = {
+  id: string;
   seq: number;
   kind: "speech" | "chat" | "system";
   text: string;
@@ -202,7 +203,7 @@ export async function listTurns(db: SqlFn, sessionId: string, after: unknown): P
   const afterSeq = after == null || after === "" ? 0 : Number(after);
   if (!Number.isSafeInteger(afterSeq) || afterSeq < 0) throw new LiveError("after must be a non-negative integer", 400);
   const rows = (await db`
-    select t.seq, t.kind, t.text, t.created_at, t.audio_status, t.audio_url, t.voice,
+    select t.id, t.seq, t.kind, t.text, t.created_at, t.audio_status, t.audio_url, t.voice,
            p.id as participant_id, p.display_name, p.kind as participant_kind, p.role
     from live_turns t
     join live_participants p on p.id = t.participant_id
@@ -210,6 +211,7 @@ export async function listTurns(db: SqlFn, sessionId: string, after: unknown): P
     order by t.seq asc
     limit ${TURNS_PAGE}
   `) as {
+    id: string;
     seq: string | number;
     kind: LiveTurn["kind"];
     text: string;
@@ -223,6 +225,7 @@ export async function listTurns(db: SqlFn, sessionId: string, after: unknown): P
     role: ParticipantRole;
   }[];
   return rows.map((row) => ({
+    id: row.id,
     seq: Number(row.seq),
     kind: row.kind,
     text: row.text,
