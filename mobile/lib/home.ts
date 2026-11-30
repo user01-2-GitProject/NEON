@@ -104,7 +104,7 @@ export function buildHome(rails: HomeRails, genre: GenreId): Home {
   return {
     feature: episodes[0] ?? null,
     // One tall 9:14 tile and two squares beside it.
-    grid: shows.slice(0, 3),
+    grid: shows.slice(0, 10),
     hero,
     heroRows: episodes.slice(1, 4),
     thumbs,
