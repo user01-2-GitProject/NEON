@@ -3,11 +3,11 @@
 import type { ThemeName } from "./theme";
 
 export const GENRES = [
-  { id: "news", label: "News" },
-  { id: "sports", label: "Sports" },
-  { id: "live", label: "LIVE" },
-  { id: "comedy", label: "Comedy" },
   { id: "all", label: "All" },
+  { id: "news", label: "News" },
+  { id: "live", label: "LIVE" },
+  { id: "sports", label: "Sports" },
+  { id: "comedy", label: "Comedy" },
   { id: "tech", label: "Tech" },
   { id: "entertainment", label: "Entertainment" },
   { id: "crime", label: "True Crime" },
