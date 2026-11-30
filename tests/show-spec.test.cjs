@@ -68,9 +68,10 @@ test("validation catches bad input from either door", () => {
   s.timezone = "Mars/Olympus";
   s.target_minutes = 0;
   s.image_url = "javascript:alert(1)";
+  s.video_url = "http://example.com/video";
   s.pronunciations = [{ term: "x", say_as: "", match: "regex" }];
   const errs = spec.validateShowSpec(s).join("\n");
-  for (const want of ["title is required", "cadence", "narration_mode", "schedule_time", "timezone", "target_minutes", "image_url", "needs term and say_as", "match must be word or substring"]) {
+  for (const want of ["title is required", "cadence", "narration_mode", "schedule_time", "timezone", "target_minutes", "image_url", "video_url", "needs term and say_as", "match must be word or substring"]) {
     assert.ok(errs.includes(want), `missing error about ${want}:\n${errs}`);
   }
 });

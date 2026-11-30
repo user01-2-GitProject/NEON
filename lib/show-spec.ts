@@ -25,6 +25,7 @@ export interface ShowSpec {
   language: string;
   explicit: boolean;
   image_url: string;
+  video_url: string;
   cadence: SpecCadence;
   /** ISO weekdays (1 = Mon … 7 = Sun), used when cadence is "days". */
   days: number[];
@@ -85,6 +86,7 @@ export function emptyShowSpec(): ShowSpec {
     language: "en-us",
     explicit: false,
     image_url: "",
+    video_url: "",
     cadence: "weekly",
     days: [],
     schedule_time: "09:00",
@@ -222,7 +224,7 @@ export function parseFrontmatter(src: string): { data: Record<string, Value>; er
 // ---------------------------------------------------------------------------
 
 const KNOWN_KEYS = new Set([
-  "title", "tagline", "category", "language", "explicit", "image_url", "cadence",
+  "title", "tagline", "category", "language", "explicit", "image_url", "video_url", "cadence",
   "schedule_time", "timezone", "target_minutes", "narration_mode", "hosts",
   "pronunciations", "tags", "days",
 ]);
@@ -255,6 +257,7 @@ export function parseShowMd(text: string): { spec: ShowSpec; errors: string[] } 
   if ("category" in data) spec.category = str(data.category);
   if ("language" in data) spec.language = str(data.language) || spec.language;
   if ("image_url" in data) spec.image_url = str(data.image_url);
+  if ("video_url" in data) spec.video_url = str(data.video_url);
   if ("schedule_time" in data) spec.schedule_time = str(data.schedule_time);
   if ("timezone" in data) spec.timezone = str(data.timezone);
   if ("cadence" in data) spec.cadence = normalizeCadence(str(data.cadence)) as SpecCadence;
@@ -354,6 +357,8 @@ export function validateShowSpec(spec: ShowSpec): string[] {
     errors.push("Picture links are turned off. Leave image_url blank; every show gets a free cover made from its name.");
   }
   if (spec.image_url.length > 2048) errors.push("image_url is too long");
+  if (spec.video_url && !/^https:\/\/\S+$/i.test(spec.video_url)) errors.push("video_url must be an https URL");
+  if (spec.video_url.length > 2048) errors.push("video_url is too long");
   if (spec.language && !/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(spec.language)) {
     errors.push("language must be a code like en-us");
   }
@@ -386,6 +391,7 @@ export function toShowMd(spec: ShowSpec): string {
     `language: ${q(spec.language)}`,
     `explicit: ${spec.explicit ? "true" : "false"}`,
     `image_url: ${q(spec.image_url)}`,
+    `video_url: ${q(spec.video_url)}`,
     `cadence: ${q(spec.cadence)}`,
     ...(spec.cadence === "days" ? [`days: [${specDays(spec.days).map((d) => SPEC_DAYS[d - 1]).join(", ")}]`] : []),
     `schedule_time: ${q(spec.schedule_time)}`,
@@ -432,6 +438,7 @@ export function specToShowFields(spec: ShowSpec) {
     timezone: spec.timezone,
     target_minutes: spec.target_minutes,
     image_url: spec.image_url || null,
+    video_url: spec.video_url || null,
   };
 }
 
@@ -449,6 +456,7 @@ export function coerceShowSpec(input: unknown): ShowSpec {
   spec.category = s(o.category, "");
   spec.language = s(o.language, spec.language) || spec.language;
   spec.image_url = s(o.image_url, "");
+  spec.video_url = s(o.video_url, "");
   spec.cadence = s(o.cadence, spec.cadence) as SpecCadence;
   spec.days = specDays(o.days);
   spec.schedule_time = s(o.schedule_time, spec.schedule_time);
@@ -502,6 +510,7 @@ export function showToSpec(
     timezone: string;
     target_minutes: number;
     image_url?: string | null;
+    video_url?: string | null;
     air_days?: number[] | null;
   },
   pronunciations: { term: string; say_as: string; match_mode: string }[],
@@ -518,6 +527,7 @@ export function showToSpec(
   // An uploaded cover lives at /art/<id>?u=… and isn't a link the setup can
   // edit; saving the setup keeps it (see the spec PUT route).
   spec.image_url = show.image_url && !show.image_url.startsWith("/art/") ? show.image_url : "";
+  spec.video_url = show.video_url ?? "";
   let guide = (show.style_guide ?? "").trim();
   const storedHosts = typeof show.hosts === "string"
     ? (() => { try { return JSON.parse(show.hosts) as { name: string; voice: string }[]; } catch { return []; } })()

@@ -77,6 +77,13 @@ export default function ShowHero({
           <p className="muted">Editing is safe. You won&apos;t start over, and your episodes stay put.</p>
         ) : null}
         <a className="btn secondary show-detail-listen" href={`/listen/${show.rss_token}`}>Listen to this show →</a>
+        {show.video_url ? (
+          <p style={{ marginTop: 12 }}>
+            <a className="btn secondary" href={show.video_url} target="_blank" rel="noreferrer">
+              Watch the video podcast ↗
+            </a>
+          </p>
+        ) : null}
         {children}
       </div>
     </section>

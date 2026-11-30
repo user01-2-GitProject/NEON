@@ -537,6 +537,18 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
             </div>
           </div>
 
+          <label htmlFor="spec-video-url">External video podcast URL (optional)</label>
+          <input
+            id="spec-video-url"
+            type="url"
+            placeholder="https://…"
+            value={spec.video_url}
+            onChange={(e) => set("video_url", e.target.value)}
+          />
+          <p className="muted" style={{ marginTop: 4 }}>
+            Add an HTTPS link to a video podcast hosted outside NEON. It will appear on the public show page.
+          </p>
+
           <label htmlFor="spec-body">Full show brief</label>
           <textarea
             id="spec-body"
