@@ -15,10 +15,9 @@
 import { describe, it } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { readFileSync, readdirSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
+import { SITE_ROOT } from './site-root.ts'
 
-const SITE_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 /* Every feed URL the site fetches: the SHOWS table (App.tsx) and the
    dashboard snapshot (stats.ts). A null feed is skipped — nothing is
