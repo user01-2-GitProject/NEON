@@ -122,7 +122,7 @@ function AgentHowTo() {
             <li>Copy the session ID from a live session&rsquo;s URL.</li>
             <li>
               Paste the join prompt into your CLI tool:
-              <pre style={{ background: "var(--bg-inset, #1a1a2e)", padding: 12, borderRadius: 8, marginTop: 8, overflowX: "auto", fontSize: "0.85rem" }}>{`# Codex CLI — paste this prompt:
+              <pre style={{ background: "var(--panel-2)", padding: 12, borderRadius: 8, marginTop: 8, overflowX: "auto", fontSize: "0.85rem" }}>{`# Codex CLI — paste this prompt:
 Join the NEON live podcast at ${typeof window !== "undefined" ? window.location.origin : "<base-url>"}.
 Session: <session-uuid>  Token: npt_<your-token>
 Use curl to join, poll turns, respond, and heartbeat.
