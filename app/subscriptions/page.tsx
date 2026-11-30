@@ -17,6 +17,13 @@ type FollowedEpisode = {
   rss_token: string;
 };
 
+type MyShow = {
+  id: string;
+  title: string;
+  description: string;
+  created_at: string;
+};
+
 function formatDate(value: string | null): string {
   if (!value) return "Unknown date";
   const date = new Date(value);
@@ -31,6 +38,7 @@ function formatDate(value: string | null): string {
 export default async function SubscriptionsPage() {
   const email = subscriberEmail(await auth());
   let episodes: FollowedEpisode[] = [];
+  let shows: MyShow[] = [];
   let dbError: string | null = null;
   try {
     if (email) {
@@ -44,6 +52,12 @@ export default async function SubscriptionsPage() {
         order by e.published_at desc nulls last, e.created_at desc
         limit 100
       `) as FollowedEpisode[];
+      shows = (await sql`
+        select id, title, description, created_at
+        from shows
+        where user_id = (select id from users where email = ${email} limit 1)
+        order by created_at desc
+      `) as MyShow[];
     }
   } catch (err) {
     dbError = err instanceof Error ? err.message : String(err);
@@ -64,7 +78,9 @@ export default async function SubscriptionsPage() {
 
       <div className="container">
         <div className="panel">
-          <h2>Following</h2>
+          <h2>Library</h2>
+          {email ? <p className="muted">{email}</p> : null}
+          <h3>Favorites</h3>
           {dbError ? (
             <p className="error">{dbError}</p>
           ) : episodes.length === 0 ? (
@@ -84,6 +100,23 @@ export default async function SubscriptionsPage() {
                     {episode.show_title} · {formatDate(episode.published_at)}
                   </div>
                 </div>
+              </div>
+            ))
+          )}
+          <h3 style={{ marginTop: 28 }}>My Shows</h3>
+          {shows.length === 0 ? (
+            <>
+              <p className="muted">You haven&apos;t created a show yet.</p>
+              <Link href="/shows/new" className="btn">Create a show</Link>
+            </>
+          ) : (
+            shows.map((show) => (
+              <div className="list-item" key={show.id}>
+                <div>
+                  <Link href={`/shows/${show.id}`} style={{ fontWeight: 600 }}>{show.title}</Link>
+                  <div className="muted">{show.description || "No description."}</div>
+                </div>
+                <Link href={`/shows/${show.id}/edit`} className="btn secondary">Edit</Link>
               </div>
             ))
           )}
