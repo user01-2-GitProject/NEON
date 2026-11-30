@@ -7,7 +7,7 @@ const tabs = readFileSync("mobile/app/(tabs)/_layout.tsx", "utf8");
 const show = readFileSync("mobile/app/show/[token].tsx", "utf8");
 const player = readFileSync("mobile/components/Player.tsx", "utf8");
 const context = readFileSync("mobile/lib/theme-context.tsx", "utf8");
-const settings = readFileSync("mobile/app/(tabs)/settings.tsx", "utf8");
+const settings = readFileSync("mobile/app/settings.tsx", "utf8");
 const fonts = readFileSync("mobile/lib/fonts.ts", "utf8");
 
 test("the two themes come from the brand sheet and follow the system by default", async () => {
