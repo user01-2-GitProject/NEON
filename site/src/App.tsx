@@ -5,7 +5,7 @@ import { usePlayer } from './lib/player-context'
 import type { Track } from './lib/player'
 import logo from './assets/neon-logo.png'
 import { SHOW_STATS, APPLE_CHANNEL_URL, YOUTUBE_PODCASTS_URL, STATS_UPDATED, APPLE_STATS_THROUGH } from './data/stats'
-import { formatDate, formatDuration, isNetworkMediaUrl, OUTBOUND_DESTINATION, parseDuration, slugify, truncatePlainText } from './lib/format'
+import { COVER_ART_MAX_BYTES, formatDate, formatDuration, isAllowedCoverArtType, isNetworkMediaUrl, OUTBOUND_DESTINATION, parseDuration, slugify, truncatePlainText } from './lib/format'
 import { resolveTheme, type Theme } from './lib/theme'
 import { recordEvent } from './telemetry'
 
@@ -1215,6 +1215,24 @@ function UploadPage() {
   const [preview, setPreview] = useState<string | null>(null)
   const [message, setMessage] = useState<string>('')
 
+  /* The preview is a blob: URL minted per chosen file — it holds the
+     file's bytes until revoked, so a replaced or rejected pick leaks
+     until the page closes unless the old URL is revoked first. The ref
+     mirrors the state so the unmount cleanup can reach it. */
+  const previewUrlRef = useRef<string | null>(null)
+  const revokePreview = () => {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current)
+      previewUrlRef.current = null
+    }
+  }
+  useEffect(
+    () => () => {
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
+    },
+    [],
+  )
+
   /* A rejected file leaves nothing behind: without clearing the input
      and the state, the picker would still show the rejected file's name
      while the form held the previous (or no) file — so the error message
@@ -1222,6 +1240,7 @@ function UploadPage() {
   const rejectFile = (e: React.ChangeEvent<HTMLInputElement>, reason: string) => {
     e.target.value = ''
     setFile(null)
+    revokePreview()
     setPreview(null)
     setMessage(reason)
   }
@@ -1229,16 +1248,19 @@ function UploadPage() {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]
     if (!f) return
-    if (!['image/gif', 'image/png', 'image/jpeg', 'image/webp'].includes(f.type)) {
+    if (!isAllowedCoverArtType(f.type)) {
       rejectFile(e, 'Invalid file type. Please use GIF, PNG, JPEG, or WebP.')
       return
     }
-    if (f.size > 5 * 1024 * 1024) {
+    if (f.size > COVER_ART_MAX_BYTES) {
       rejectFile(e, 'File too large. Maximum 5 MB.')
       return
     }
+    revokePreview()
+    const url = URL.createObjectURL(f)
+    previewUrlRef.current = url
     setFile(f)
-    setPreview(URL.createObjectURL(f))
+    setPreview(url)
     setMessage('')
   }
 
@@ -1248,13 +1270,14 @@ function UploadPage() {
 
     // In production: POST to /api/upload with FormData
 
-    // Demo: store reference in localStorage
+    // Demo: store reference in localStorage. The preview is a blob:
+    // URL — it dies with this document, so it is never stored: a
+    // reloaded page would hold a URL that can never load again.
     const key = `neon-show-art-${selectedShow.slug}`
     localStorage.setItem(key, JSON.stringify({
       name: file.name,
       type: file.type,
       size: file.size,
-      preview: preview,
       note: 'For production, copy file to public/show-art/' + selectedShow.slug + '/cover' + file.name.slice(file.name.lastIndexOf('.'))
     }))
     setMessage(`Upload recorded for ${selectedShow.name}. In production, this would save to persistent storage. For local development, copy ${file.name} to public/show-art/${selectedShow.slug}/cover${file.name.slice(file.name.lastIndexOf('.'))} and rebuild.`)

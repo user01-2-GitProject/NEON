@@ -4,7 +4,7 @@
 /// <reference types="node" />
 import { describe, it } from 'node:test'
 import { strict as assert } from 'node:assert'
-import { formatDate, formatDuration, isNetworkMediaUrl, OUTBOUND_DESTINATION, parseDuration, slugify, truncatePlainText } from './format.ts'
+import { COVER_ART_MAX_BYTES, formatDate, formatDuration, isAllowedCoverArtType, isNetworkMediaUrl, OUTBOUND_DESTINATION, parseDuration, slugify, truncatePlainText } from './format.ts'
 
 describe('parseDuration', () => {
   it('parses H:MM:SS feed durations', () => {
@@ -177,5 +177,29 @@ describe('isNetworkMediaUrl', () => {
     ]) {
       assert.equal(isNetworkMediaUrl(bad), false, bad ?? 'null')
     }
+  })
+})
+
+describe('isAllowedCoverArtType', () => {
+  it('admits GIF, PNG, JPEG, and WebP', () => {
+    for (const type of ['image/gif', 'image/png', 'image/jpeg', 'image/webp']) {
+      assert.equal(isAllowedCoverArtType(type), true, type)
+    }
+  })
+
+  it('rejects SVG — a scriptable image that must never become cover art', () => {
+    assert.equal(isAllowedCoverArtType('image/svg+xml'), false)
+  })
+
+  it('rejects HTML, executables, and unknown types', () => {
+    for (const type of ['text/html', 'application/x-msdownload', 'application/octet-stream', '', 'image/svg']) {
+      assert.equal(isAllowedCoverArtType(type), false, type || '(empty)')
+    }
+  })
+})
+
+describe('COVER_ART_MAX_BYTES', () => {
+  it('caps uploads at 5 MB', () => {
+    assert.equal(COVER_ART_MAX_BYTES, 5 * 1024 * 1024)
   })
 })
