@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { BRAND_ICONS, type BrandIcon } from './lib/brandIcons'
 import { EpisodePlayButton, PlayerProvider, PlayGlyph } from './Player'
+import { DecoArtwork } from './DecoArtwork'
 import { usePlayer } from './lib/player-context'
 import type { Track } from './lib/player'
 import logo from './assets/neon-logo.png'
@@ -782,11 +783,10 @@ function Home() {
             {SHOWS.map((s) => {
               return (
                 <article key={s.name} className="card">
-                  <img
+                  <DecoArtwork
                     src={s.art}
                     alt={`${s.name} cover art`}
                     className="card-art"
-                    loading="lazy"
                     onError={() => trackImageError('show-art', s.slug)}
                   />
                   <div className="card-body">
@@ -883,7 +883,7 @@ function ShowPage({ show }: { show: Show }) {
         <h1>{show.name}</h1>
         {show.hosts && <p className="show-hosts">Hosted by {show.hosts}</p>}
         <figure className="show-art-frame">
-          <img
+          <DecoArtwork
             src={show.art}
             alt={`${show.name} cover art`}
             className="show-art"
