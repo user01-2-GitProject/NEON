@@ -221,3 +221,11 @@ components/              # client components (forms, panels)
 lib/                     # db, auth, claude, tts, generation orchestrator
 db/schema.sql           # schema (run via scripts/migrate.ts)
 ```
+
+## Design rules (apply to every agent and contributor)
+
+- **Mobile first.** Design and check the phone view before anything else.
+- **Clean artwork.** Show and feature/live player artwork carries no lettering: no titles,
+  subtitles or words baked into or laid over the image. The art is mainly for Apple Podcasts
+  and Spotify, which show their own text. Put any needed text outside the image (or in
+  accessibility labels only). A small LIVE badge on the live player is the one exception.
