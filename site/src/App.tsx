@@ -436,6 +436,10 @@ function FeedFallbackLink({ show }: { show: Show }) {
 function EpisodeList({ show }: { show: Show }): React.ReactElement | null {
   const { eps, failed } = useEpisodes(show.feed, show.slug)
   if (!show.feed) return null
+  /* The "Play latest" track, derived once above the markup: JSX cannot
+     declare variables, so this used to be an IIFE inside the loaded
+     branch — the derivation hid inside the markup it fed. */
+  const track = eps ? latestTrack(eps, show) : null
   return (
     <>
       <h2>Latest episodes</h2>
@@ -459,10 +463,7 @@ function EpisodeList({ show }: { show: Show }): React.ReactElement | null {
         </p>
       ) : (
         <div className="episodes">
-          {(() => {
-            const track = latestTrack(eps, show)
-            return track ? <PlayLatestButton track={track} /> : null
-          })()}
+          {track && <PlayLatestButton track={track} />}
           {eps.slice(0, 10).map((ep) => (
             <article key={`${ep.ts}-${ep.title}`} className="episode">
               {ep.art && <img src={ep.art} alt="" className="episode-art" loading="lazy" onError={() => trackImageError('episode-art', show.slug)} />}
