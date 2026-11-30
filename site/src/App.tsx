@@ -649,11 +649,15 @@ function ThemeToggle({ theme, onToggle }: { theme: Theme; onToggle: () => void }
      string instead of two copies of the same ternary. */
   const label = dark ? 'Switch to light mode' : 'Switch to dark mode'
   return (
+    /* Toggle button: aria-pressed exposes the theme state, as on the
+       play/pause toggles — the label alone flips Light/Dark, which
+       announces the action but not the state. */
     <button
       type="button"
       className="theme-toggle"
       onClick={onToggle}
       aria-label={label}
+      aria-pressed={dark}
       title={label}
     >
       <span aria-hidden="true">{dark ? '☀' : '☾'}</span>
