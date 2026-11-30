@@ -7,6 +7,7 @@ import GeneratePanel from "@/components/GeneratePanel";
 import SteeringPanel from "@/components/SteeringPanel";
 import EpisodesPanel from "@/components/EpisodesPanel";
 import ShowHero from "@/components/ShowHero";
+import ShareButton from "@/components/ShareButton";
 import ShowSpecPanel from "@/components/ShowSpecPanel";
 import { auth } from "@/auth";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -71,6 +72,7 @@ export default async function ShowPage({
 
       <div className="container">
         <ShowHero show={show} owner={owner} justSaved={justSaved}>
+          <ShareButton rssToken={show.rss_token} title={show.title} />
           <BriefingsPanel showId={id} initialBriefings={briefings} owner={owner} />
 
           {/* Make an episode now: always visible to owners; also shown when the
