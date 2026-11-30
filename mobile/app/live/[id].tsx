@@ -326,6 +326,25 @@ export default function LiveSessionScreen() {
           </View>
 
           <View style={styles.panel}>
+            <Text style={styles.section}>Participants ({participants.length})</Text>
+            {participants.length === 0 ? (
+              <Text style={styles.meta}>No one is here yet.</Text>
+            ) : (
+              participants.map((participant) => (
+                <View key={participant.id} style={styles.participant}>
+                  <View style={styles.participantHead}>
+                    <Text style={styles.speaker}>{participant.display_name}</Text>
+                    <Text style={styles.kind}>{participant.kind}</Text>
+                  </View>
+                  <Text style={styles.meta}>
+                    {participant.role}{participant.muted ? " · muted" : ""}{participant.away ? " · away" : ""}
+                  </Text>
+                </View>
+              ))
+            )}
+          </View>
+
+          <View style={styles.panel}>
             <Text style={styles.section}>Chat</Text>
             {!joined ? <Text style={styles.meta}>Join the session to post.</Text> : null}
             <TextInput
@@ -443,6 +462,8 @@ const styles = StyleSheet.create({
   leave: { backgroundColor: "transparent", borderWidth: 1, borderColor: colors.danger },
   leaveText: { color: colors.danger },
   turn: { borderTopWidth: 1, borderTopColor: "#2c2c3a", paddingTop: 8 },
+  participant: { borderTopWidth: 1, borderTopColor: "#2c2c3a", paddingTop: 8 },
+  participantHead: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
   turnHead: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
   speaker: { color: colors.text, fontWeight: "700" },
   kind: { color: colors.accent, fontSize: 11, textTransform: "uppercase" },
