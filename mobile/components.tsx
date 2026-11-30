@@ -1,8 +1,10 @@
-import { Alert, Linking, Pressable, StyleSheet, Text, View } from "react-native";
-import type { FeedEpisode } from "./lib/api";
+import { Alert, Image, Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { absoluteUrl, type FeedEpisode } from "./lib/api";
 import { PRIVACY_URL, TERMS_URL } from "./lib/config";
 import { useDownloads } from "./lib/downloads";
+import { playedBars, waveform } from "./lib/home";
 import { usePlayer } from "./lib/player";
+import { themes } from "./lib/theme";
 import { useTheme } from "./lib/theme-context";
 import { ShowName } from "./components/OfficialBadge";
 
@@ -33,27 +35,52 @@ export function DownloadButton({ episode }: { episode: FeedEpisode }) {
   );
 }
 
-// Compact player bar above the tab navigator. The full branded card lives in
-// components/Player.tsx and appears on the show screen.
+// The mini-player above the bottom nav: artwork, separate pause and play, and a
+// waveform you can tap to seek. It wears the opposite ground to the page (cream
+// on the navy-led home, navy on the cream-led one). The full branded card lives
+// in components/Player.tsx and appears on the show screen.
+const BAR_COUNT = 40;
+
 export function MiniPlayer() {
-  const { current, playing, toggle, seekBy } = usePlayer();
-  const { colors: c } = useTheme();
+  const { current, playing, pause, resume, seekBy, currentTime, duration } = usePlayer();
+  const { theme } = useTheme();
   if (!current) return null;
+  const c = themes[theme === "dark" ? "light" : "dark"];
+  const played = playedBars(currentTime, duration, BAR_COUNT);
   return (
-    <View style={[styles.bar, { backgroundColor: c.card, borderTopColor: c.hairline }]}>
-      <View style={{ flex: 1 }}>
-        <Text style={[styles.title, { color: c.text }]} numberOfLines={1}>{current.title}</Text>
-        <ShowName official={current.show_is_official} style={[styles.sub, { color: c.muted }]}>{current.show_title}</ShowName>
+    <View style={[styles.mini, { backgroundColor: c.bg }]}>
+      <View style={styles.miniRow}>
+        {current.show_image_url ? (
+          <Image source={{ uri: absoluteUrl(current.show_image_url) }} style={styles.miniArt} />
+        ) : null}
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.title, { color: c.text }]} numberOfLines={1}>{current.title}</Text>
+          <ShowName official={current.show_is_official} style={[styles.sub, { color: c.muted }]}>{current.show_title}</ShowName>
+        </View>
+        <Pressable onPress={pause} style={[styles.miniBtn, { opacity: playing ? 1 : 0.4 }]} accessibilityRole="button" accessibilityLabel="Pause">
+          <View style={styles.pauseIcon}>
+            <View style={[styles.pauseBar, { backgroundColor: c.text }]} />
+            <View style={[styles.pauseBar, { backgroundColor: c.text }]} />
+          </View>
+        </Pressable>
+        <Pressable onPress={resume} style={[styles.miniBtn, { opacity: playing ? 0.4 : 1 }]} accessibilityRole="button" accessibilityLabel="Play">
+          <View style={[styles.playIcon, { borderLeftColor: c.text }]} />
+        </Pressable>
       </View>
-      <Pressable onPress={() => seekBy(-15)} style={styles.skip} accessibilityRole="button" accessibilityLabel="Back 15 seconds">
-        <Text style={[styles.skipText, { color: c.text }]}>⟲15</Text>
-      </Pressable>
-      <Pressable onPress={toggle} style={[styles.btn, { backgroundColor: c.accent }]} accessibilityRole="button" accessibilityLabel={playing ? "Pause" : "Play"}>
-        <Text style={[styles.btnText, { color: c.onAccent }]}>{playing ? "Pause" : "Play"}</Text>
-      </Pressable>
-      <Pressable onPress={() => seekBy(15)} style={styles.skip} accessibilityRole="button" accessibilityLabel="Forward 15 seconds">
-        <Text style={[styles.skipText, { color: c.text }]}>15⟳</Text>
-      </Pressable>
+      <View style={styles.wave}>
+        {waveform(current.id, BAR_COUNT).map((height, i) => (
+          <Pressable
+            key={i}
+            onPress={() => {
+              if (duration > 0) seekBy(((i + 0.5) / BAR_COUNT) * duration - currentTime);
+            }}
+            style={styles.waveSlot}
+            accessible={false}
+          >
+            <View style={[styles.waveBar, { height: height * 22, backgroundColor: i < played ? c.hairline : c.border }]} />
+          </Pressable>
+        ))}
+      </View>
     </View>
   );
 }
@@ -128,13 +155,18 @@ const styles = StyleSheet.create({
   messageDetail: { textAlign: "center", fontSize: 13 },
   retry: { marginTop: 4, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 8, borderWidth: 1 },
   retryText: { fontWeight: "700" },
-  bar: { flexDirection: "row", alignItems: "center", padding: 12, borderTopWidth: 1 },
+  mini: { marginHorizontal: 8, marginVertical: 6, borderRadius: 12, paddingHorizontal: 10, paddingTop: 8, paddingBottom: 6 },
+  miniRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  miniArt: { width: 42, height: 42, borderRadius: 7 },
+  miniBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  pauseIcon: { flexDirection: "row", gap: 4 },
+  pauseBar: { width: 4, height: 16, borderRadius: 1 },
+  playIcon: { width: 0, height: 0, borderTopWidth: 9, borderBottomWidth: 9, borderLeftWidth: 15, borderTopColor: "transparent", borderBottomColor: "transparent", marginLeft: 3 },
+  wave: { flexDirection: "row", alignItems: "center", height: 26, marginTop: 2 },
+  waveSlot: { flex: 1, height: 26, alignItems: "center", justifyContent: "center" },
+  waveBar: { width: 4, borderRadius: 2 },
   title: { fontWeight: "600" },
   sub: { fontSize: 12 },
-  btn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 },
-  btnText: { fontWeight: "700" },
-  skip: { paddingHorizontal: 8, paddingVertical: 8 },
-  skipText: { fontWeight: "600", fontSize: 13 },
   dl: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1, minWidth: 84, alignItems: "center" },
   dlText: { fontWeight: "600", fontSize: 13 },
 });

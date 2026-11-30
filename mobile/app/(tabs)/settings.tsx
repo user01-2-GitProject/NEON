@@ -7,9 +7,9 @@ import { useTheme } from "../../lib/theme-context";
 import type { ThemePreference } from "../../lib/theme";
 
 const THEME_CHOICES: { value: ThemePreference; label: string }[] = [
-  { value: "system", label: "System" },
   { value: "light", label: "Light" },
   { value: "dark", label: "Dark" },
+  { value: "system", label: "System" },
 ];
 
 export default function Settings() {
