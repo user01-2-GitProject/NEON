@@ -24,7 +24,16 @@ export default function UsageMeter() {
   if (!usage) return null;
   const episodes = `${usage.episodes_today} episode${usage.episodes_today === 1 ? "" : "s"}`;
   return (
-    <p className="muted" style={{ margin: "0 0 18px" }}>
+    <p
+      style={{
+        margin: "0 0 18px",
+        padding: "8px 12px",
+        borderRadius: 8,
+        background: "#F9F2E2", // NEON cream
+        color: "#183341", // NEON navy
+        border: "1px solid #A8895E", // antique gold
+      }}
+    >
       Generated in the last 24 hours: {episodes}
       {usage.episode_limit === null
         ? " · unlimited"
