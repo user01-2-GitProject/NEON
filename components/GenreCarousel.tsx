@@ -4,11 +4,11 @@ import { useState, useRef } from "react";
 
 const genres = [
   "All",
-  "LIVE",
   "News",
+  "LIVE",
   "Sports",
-  "Tech",
   "Comedy",
+  "Tech",
   "Entertainment",
   "True Crime",
   "Global",
@@ -40,7 +40,7 @@ export default function GenreCarousel({
             key={g}
             role="tab"
             aria-selected={selected === g}
-            className={`genre-chip${selected === g ? " genre-chip-active" : ""}${g === "LIVE" ? " genre-chip-live" : ""}`}
+            className={`genre-chip${selected === g ? " genre-chip-active" : ""}${g === "LIVE" ? " genre-chip-live" : ""}${g === "All" ? " genre-chip-all" : ""}`}
             onClick={() => pick(g)}
           >
             {g}

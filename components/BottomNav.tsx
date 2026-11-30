@@ -60,6 +60,8 @@ const tabs = [
 
 export default function BottomNav() {
   const pathname = usePathname();
+  // Every page gets the footer except sign-in.
+  if (pathname?.startsWith("/login") || pathname?.startsWith("/mobile-connect")) return null;
 
   return (
     <nav className="bottom-nav" aria-label="Main navigation">

@@ -29,9 +29,10 @@ export default function UsageMeter() {
         margin: "0 0 18px",
         padding: "8px 12px",
         borderRadius: 8,
-        background: "#F9F2E2", // NEON cream
-        color: "#183341", // NEON navy
-        border: "1px solid #A8895E", // antique gold
+        // Always cream with navy text, in either theme.
+        background: "var(--cream, var(--bg))",
+        color: "var(--navy, var(--text))",
+        border: "1px solid var(--hairline)",
       }}
     >
       Generated in the last 24 hours: {episodes}

@@ -73,8 +73,9 @@ test("the home page renders the four shelves in the intended order", () => {
   assert.match(page, /rails\.official/);
   assert.match(page, /rails\.fresh_episodes/);
   assert.match(page, /rails\.everything/);
-  assert.match(page, /GenreCarousel/);
-  assert.match(page, /BottomNav/);
+  // The carousel now lives in the sticky site header on every page.
+  assert.match(readFileSync("components/SiteHeader.tsx", "utf8"), /GenreCarousel/);
+  assert.match(readFileSync("app/layout.tsx", "utf8"), /<BottomNav \/>/);
   assert.match(page, /MiniPlayer/);
 });
 

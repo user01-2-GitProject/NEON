@@ -2,8 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { cadenceLabel } from "@/lib/cadence";
 import OfficialBadge from "@/components/OfficialBadge";
-import GenreCarousel from "@/components/GenreCarousel";
-import BottomNav from "@/components/BottomNav";
 import MiniPlayer from "@/components/MiniPlayer";
 import UsageMeter from "@/components/UsageMeter";
 import { auth } from "@/auth";
@@ -42,7 +40,6 @@ export default async function HomePage() {
 
   return (
     <div className="app-shell">
-      <GenreCarousel />
 
       <main className="home-feed">
         <UsageMeter />
@@ -216,7 +213,6 @@ export default async function HomePage() {
         subtitle={featured ? "NEON" : undefined}
         imageUrl={featured?.image_url}
       />
-      <BottomNav />
     </div>
   );
 }
