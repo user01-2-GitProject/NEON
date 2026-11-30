@@ -37,7 +37,7 @@ test("the genre carousel opens All, News, LIVE, Sports, Comedy and carries the m
 test("All lists official shows first, once each, and never a paused show", async () => {
   const { buildHome } = await load();
   const home = buildHome(rails, "all");
-  assert.deepEqual(home.grid.map((s) => s.id), ["a", "b", "c"]);
+  assert.deepEqual(home.grid.map((s) => s.id), ["a", "b", "c", "d", "e"]);
   assert.equal(home.hero.id, "e");
   assert.equal(home.feature.id, "1");
   assert.deepEqual(home.heroRows.map((e) => e.id), ["2", "3", "4"]);

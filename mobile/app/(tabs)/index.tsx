@@ -152,21 +152,22 @@ export default function Home() {
           </View>
         ) : null}
 
+        {/* Clips: tall 9:16 tiles (vertical-video size), only ever in this sideways row. */}
         {home && home.grid.length > 0 ? (
-          <View style={[styles.grid, { backgroundColor: ground("grid").bg }]}>
-            <Pressable onPress={() => openShow(home.grid[0].id)} style={styles.tall} accessibilityRole="button" accessibilityLabel={home.grid[0].title}>
-              <Image source={art(home.grid[0].image_url)} style={styles.fill} resizeMode="cover" />
-            </Pressable>
-            {home.grid.length > 1 ? (
-              <View style={styles.squares}>
-                {home.grid.slice(1).map((show) => (
-                  <Pressable key={show.id} onPress={() => openShow(show.id)} style={styles.square} accessibilityRole="button" accessibilityLabel={show.title}>
-                    <Image source={art(show.image_url)} style={styles.fill} resizeMode="cover" />
-                  </Pressable>
-                ))}
-              </View>
-            ) : null}
-          </View>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            snapToInterval={CLIP_W + 8}
+            decelerationRate="fast"
+            style={{ backgroundColor: ground("grid").bg }}
+            contentContainerStyle={styles.clips}
+          >
+            {home.grid.map((show) => (
+              <Pressable key={show.id} onPress={() => openShow(show.id)} style={styles.clip} accessibilityRole="button" accessibilityLabel={show.title}>
+                <Image source={art(show.image_url)} style={styles.fill} resizeMode="cover" />
+              </Pressable>
+            ))}
+          </ScrollView>
         ) : null}
 
         <View style={[styles.section, { backgroundColor: ground("hero").bg }]}>
@@ -314,6 +315,9 @@ function EpisodeRow({ episode, number, colors: c, onPlay }: { episode: HomeEpiso
   );
 }
 
+// Clip tiles: about 2.4 across a phone, so the next one peeks in from the right.
+const CLIP_W = 150;
+
 const styles = StyleSheet.create({
   carousel: { borderBottomWidth: StyleSheet.hairlineWidth },
   chips: { paddingHorizontal: 12, paddingVertical: 10, gap: 8 },
@@ -325,10 +329,8 @@ const styles = StyleSheet.create({
   badgeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "800", letterSpacing: 1 },
   brand: { paddingHorizontal: 14, paddingVertical: 6 },
   wordmark: { width: "100%", height: undefined, aspectRatio: 2774 / 821, maxHeight: 76 },
-  grid: { flexDirection: "row", gap: 6, padding: 12 },
-  tall: { flex: 201, aspectRatio: 9 / 14, borderRadius: 8, overflow: "hidden" },
-  squares: { flex: 153, gap: 6 },
-  square: { width: "100%", aspectRatio: 1, borderRadius: 8, overflow: "hidden" },
+  clips: { gap: 8, padding: 12 },
+  clip: { width: CLIP_W, aspectRatio: 9 / 16, borderRadius: 10, overflow: "hidden" },
   fill: { width: "100%", height: "100%" },
   tileTitle: { fontSize: 13, fontWeight: "700", marginTop: 6 },
   tileSub: { fontSize: 12, marginTop: 2 },
