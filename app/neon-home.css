@@ -127,6 +127,7 @@
 
 /* --- Hero Player (16:9) --- */
 .hero-player {
+  display: block; /* a link is inline by default, which ignored the 16:9 box */
   position: relative;
   aspect-ratio: 16 / 9;
   overflow: hidden;
@@ -152,6 +153,9 @@
   padding: 16px;
 }
 .hero-player-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
   display: inline-flex;
   align-items: center;
   gap: 4px;

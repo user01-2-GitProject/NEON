@@ -61,23 +61,14 @@ export default async function HomePage() {
               <Image
                 className="hero-player-img"
                 src={featured.image_url}
-                alt={featured.title}
+                alt={`${featured.title} · ${cadenceLabel(featured.cadence, featured.air_days)}`}
                 width={800}
                 height={450}
                 unoptimized
                 priority
               />
-              <div className="hero-player-overlay">
-                {featured.is_official ? (
-                  <span className="hero-player-badge">LIVE</span>
-                ) : null}
-                <h2 className="hero-player-title">{featured.title}</h2>
-                <p className="hero-player-meta">
-                  {cadenceLabel(featured.cadence, featured.air_days)} · NEON
-                  {featured.is_official ? " Official" : ""}
-                </p>
-              </div>
-              <span className="hero-player-icon" aria-hidden="true">N</span>
+              {/* Clean artwork only (README design rules): no title or meta over the art. */}
+              {featured.is_official ? <span className="hero-player-badge">LIVE</span> : null}
             </Link>
           </section>
         ) : null}
