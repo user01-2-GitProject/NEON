@@ -94,7 +94,8 @@ test("the app shell matches the mockup", () => {
   assert.match(read("mobile/app/(tabs)/_layout.tsx"), /tabBar=\{\(\) => <Footer \/>\}/);
   const root = read("mobile/app/_layout.tsx");
   assert.match(root, /<Footer \/>/);
-  assert.match(root, /<HeaderLeft/);
+  assert.match(root, /<AppHeader/);
+  assert.match(read("mobile/app/(tabs)/_layout.tsx"), /header: \(\) => <AppHeader \/>/);
   assert.ok(!existsSync("mobile/app/(tabs)/settings.tsx"));
   assert.match(read("mobile/app/profile.tsx"), /router\.push\("\/settings"\)/);
   assert.ok(existsSync("mobile/app/(tabs)/create.tsx"));

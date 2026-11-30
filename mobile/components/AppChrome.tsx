@@ -79,19 +79,24 @@ export function ProfileCircle({ size = 36 }: { size?: number }) {
   );
 }
 
-// headerLeft for pages with a header: back chevron (when there is somewhere to
-// go back to) followed by the profile circle.
-export function HeaderLeft({ canGoBack }: { canGoBack?: boolean }) {
+// The sticky header on every page: profile circle + the network name in two
+// small rows, with a back chevron first when there is somewhere to go back to.
+export function AppHeader({ canGoBack, inset = true }: { canGoBack?: boolean; inset?: boolean }) {
   const { colors: c } = useTheme();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   return (
-    <View style={styles.headerLeft}>
+    <View style={[styles.header, { backgroundColor: c.bg, paddingTop: (inset ? insets.top : 0) + 6 }]}>
       {canGoBack ? (
         <Pressable onPress={() => router.back()} hitSlop={8} accessibilityRole="button" accessibilityLabel="Back">
           <Text style={[styles.backText, { color: c.text }]}>‹</Text>
         </Pressable>
       ) : null}
-      <ProfileCircle size={32} />
+      <ProfileCircle />
+      <View accessibilityRole="header">
+        <Text style={[styles.networkText, { color: c.hairline }]}>needlessly engineered</Text>
+        <Text style={[styles.networkText, styles.networkIndent, { color: c.hairline }]}>online network</Text>
+      </View>
     </View>
   );
 }
@@ -104,6 +109,8 @@ const styles = StyleSheet.create({
   liveText: { color: "#FFFFFF", fontSize: 11, fontWeight: "800", letterSpacing: 0.8 },
   profile: { alignItems: "center", justifyContent: "center" },
   profileText: { color: themes.light.bg, fontWeight: "800" },
-  headerLeft: { flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 12, paddingRight: 8 },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 12, paddingBottom: 6 },
+  networkText: { fontSize: 11, fontWeight: "700", letterSpacing: 1.5, lineHeight: 14 },
+  networkIndent: { paddingLeft: 48 },
   backText: { fontSize: 28, lineHeight: 30 },
 });

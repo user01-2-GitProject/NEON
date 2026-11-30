@@ -1,11 +1,9 @@
 import { useRouter } from "expo-router";
 import { useMemo, useRef, useState } from "react";
 import { Alert, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ErrorBanner, ListMessage } from "../../components";
 import { absoluteUrl, api, showByToken } from "../../lib/api";
 import { displayFont } from "../../lib/fonts";
-import { ProfileCircle } from "../../components/AppChrome";
 import { buildHome, GENRES, groundFor, type GenreId, type HomeEpisode, type HomeSection, type HomeShow } from "../../lib/home";
 import { loadHome } from "../../lib/home-api";
 import { usePlayer } from "../../lib/player";
@@ -22,7 +20,6 @@ export default function Home() {
   const { data, setData, error, refreshing, refresh, token } = useApi(loadHome);
   const { play } = usePlayer();
   const { theme } = useTheme();
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const feed = useRef<ScrollViewInstance>(null);
   const [genre, setGenre] = useState<GenreId>("all");
@@ -81,15 +78,7 @@ export default function Home() {
   const feature = home?.feature ?? null;
 
   return (
-    <View style={{ flex: 1, backgroundColor: top.bg, paddingTop: insets.top }}>
-      {/* Sticky header: profile circle + network name, then the carousel. */}
-      <View style={styles.topBar}>
-        <ProfileCircle />
-        <View accessibilityRole="header">
-          <Text style={[styles.networkText, { color: top.hairline }]}>needlessly engineered</Text>
-          <Text style={[styles.networkText, styles.networkIndent, { color: top.hairline }]}>online network</Text>
-        </View>
-      </View>
+    <View style={{ flex: 1, backgroundColor: top.bg }}>
       <View style={[styles.carousel, { borderBottomColor: top.border }]}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
           {GENRES.map((g) => {
@@ -330,10 +319,7 @@ const styles = StyleSheet.create({
   chips: { paddingHorizontal: 12, paddingVertical: 10, gap: 8 },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 34, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1 },
   chipText: { fontSize: 13, fontWeight: "700" },
-  networkText: { fontSize: 11, fontWeight: "700", letterSpacing: 1.5, lineHeight: 14 },
-  networkIndent: { paddingLeft: 48 },
   liveChip: { borderRadius: 0, borderWidth: 2 },
-  topBar: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 12, paddingTop: 6, paddingBottom: 4 },
   feature: { width: "100%", aspectRatio: 16 / 9, backgroundColor: themes.dark.card, justifyContent: "flex-end" },
   badge: { position: "absolute", top: 10, left: 10, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4 },
   badgeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "800", letterSpacing: 1 },
