@@ -1,4 +1,6 @@
 import Link from "next/link";
+import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { artworkPath } from "@/lib/cover";
 import { notFound } from "next/navigation";
 import AudioPlayer from "@/components/AudioPlayer";
@@ -47,6 +49,27 @@ function formatDuration(seconds: number | null): string | null {
   const mins = Math.floor(seconds / 60);
   const secs = String(seconds % 60).padStart(2, "0");
   return `${mins}:${secs}`;
+}
+
+// Link previews (iMessage, WhatsApp, etc.): the show's title and clean artwork.
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const { token } = await params;
+  const shows = (await sql`select * from shows where rss_token = ${token} and is_active limit 1`) as Show[];
+  const show = shows[0];
+  if (!show) return {};
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  const proto = h.get("x-forwarded-proto") ?? "https";
+  const art = artworkPath(show);
+  const image = host && art.startsWith("/") ? `${proto}://${host}${art}` : art;
+  const title = `${show.title} on NEON`;
+  const description = show.description ?? "Listen on NEON";
+  return {
+    title,
+    description,
+    openGraph: { title, description, type: "website", images: [{ url: image, alt: `${show.title} artwork` }] },
+    twitter: { card: "summary_large_image", title, description, images: [image] },
+  };
 }
 
 export default async function ListenPage({ params }: Params) {
