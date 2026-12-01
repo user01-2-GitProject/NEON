@@ -1,0 +1,191 @@
+DIAMOND HANDS — MONDAY NOV 30 DOUBLE EDITION
+Ep 49 (AM) / Ep 50 (PM) — Projected from feed sequence (Ep 47/48 Fri Nov 27 → Ep 49/50 Mon Nov 30)
+Air times: 5:01 AM ET / 5:01 PM ET
+Hosts: Sterling & Dee
+Show tagline: "Markets. Numbers. No noise."
+NEON line: "A NEON show, on the Needlessly Engineered Online Network."
+
+──────────────────
+TWITTER / X (280 chars each)
+──────────────────
+
+AM Edition — Tweet 1 (launch)
+Markets open in 59 minutes. Diamond Hands Ep 49 — the AM read — drops at 5:01 AM ET.
+Sterling & Dee run the overnight tape, the futures board, and the levels that matter.
+No picks. No hype. Numbers first.
+🎧 neon.pawating.com/diamond-hands
+#Markets #NEON
+
+AM Edition — Tweet 2 (thread starter)
+The overnight session wrote a story. Ep 49 reads it back:
+• Asia/Europe price action
+• Futures levels before the bell
+• The economic calendar items that move the needle
+• Sterling's tape read + Dee's structure check
+All in 12 minutes. Feed at 5:01.
+🧵 neon.pawating.com/diamond-hands/feed.xml
+
+AM Edition — Tweet 3 (cross-promo)
+Sports wake at 6:00. District Daily Dose follows at 6:00 AM ET with Sonny & Coach on the Redskins, Bullets, Caps, Nats.
+Markets → Sports. Same network. Zero fluff.
+neon.pawating.com
+
+PM Edition — Tweet 1 (launch)
+Market close. The tape is written. Diamond Hands Ep 50 — the PM read — drops at 5:01 PM ET.
+Sterling & Dee: what happened, what mattered, what the close implies for tomorrow.
+Sourced levels. Timestamped. No revisionism.
+🎧 neon.pawating.com/diamond-hands
+#Markets #NEON
+
+PM Edition — Tweet 2 (thread starter)
+The day's price action, distilled:
+• Regular session range + volume profile
+• Sector rotation / leadership tells
+• The close print and what it signals
+• Dee's structure map for tomorrow's open
+12 minutes. Your close-of-day edge.
+🧵 neon.pawating.com/diamond-hands/feed.xml
+
+PM Edition — Tweet 3 (pipeline transparency)
+Two editions. One pipeline. Config → render → feed → deploy. All in git.
+Ep 49 at 5:01 AM. Ep 50 at 5:01 PM. The feed IS the schedule.
+neon.pawating.com/diamond-hands/feed.xml
+#StaticFirst #NEON
+
+──────────────────
+INSTAGRAM (caption + hashtags)
+──────────────────
+
+AM Edition
+Markets open in 59 minutes. 📈
+
+Diamond Hands Episode 49 — the AM read — drops at 5:01 AM ET. Sterling & Dee run the overnight tape, the futures board, and the levels that matter before the bell.
+
+No picks. No hype. Numbers first.
+
+🎧 Listen: neon.pawating.com/diamond-hands
+📡 Feed: neon.pawating.com/diamond-hands/feed.xml
+
+Sports follow at 6:00 AM with District Daily Dose (Sonny & Coach). Markets → Sports. Same network. Zero fluff.
+
+#DiamondHands #Markets #Trading #NEON #NeedlesslyEngineeredOnlineNetwork #RSS #Podcast #Finance #AMRead #SterlingAndDee
+
+PM Edition
+Market close. The tape is written. 📉
+
+Diamond Hands Episode 50 — the PM read — drops at 5:01 PM ET. Sterling & Dee: what happened, what mattered, what the close implies for tomorrow.
+
+Sourced levels. Timestamped. No revisionism.
+
+🎧 Listen: neon.pawating.com/diamond-hands
+📡 Feed: neon.pawating.com/diamond-hands/feed.xml
+
+Two editions. One pipeline. Config → render → feed → deploy. All in git. The feed IS the schedule.
+
+#DiamondHands #Markets #Trading #NEON #NeedlesslyEngineeredOnlineNetwork #RSS #Podcast #Finance #PMRead #SterlingAndDee #MarketClose
+
+──────────────────
+FACEBOOK (longer form, link-friendly)
+──────────────────
+
+AM Edition
+📈 Markets open in 59 minutes.
+
+Diamond Hands Episode 49 — the AM edition — publishes at 5:01 AM ET. Sterling & Dee deliver the overnight read: Asia/Europe price action, futures levels before the bell, the economic calendar items that move the needle, and the structure check for the day ahead.
+
+12 minutes. No picks. No hype. Numbers first.
+
+🎧 Listen here: neon.pawating.com/diamond-hands
+📡 Subscribe via RSS: neon.pawating.com/diamond-hands/feed.xml
+
+⚡ Sports wake at 6:00 AM with District Daily Dose — Sonny & Coach on the Redskins, Bullets, Caps, and Nats. Markets → Sports. Same network. Zero fluff.
+
+#DiamondHands #NEON #Markets #Trading #Podcast #RSS #Finance
+
+PM Edition
+📉 Market close. The tape is written.
+
+Diamond Hands Episode 50 — the PM edition — publishes at 5:01 PM ET. Sterling & Dee distill the day: regular session range and volume, sector rotation tells, the close print and what it signals, and the structure map for tomorrow's open.
+
+12 minutes. Sourced levels. Timestamped. No revisionism.
+
+🎧 Listen here: neon.pawating.com/diamond-hands
+📡 Subscribe via RSS: neon.pawating.com/diamond-hands/feed.xml
+
+🏗️ Two editions daily. One pipeline. Config → render → feed → deploy. All in git. The feed IS the schedule. neon.pawating.com
+
+#DiamondHands #NEON #Markets #Trading #Podcast #RSS #Finance #MarketClose #StaticFirst
+
+──────────────────
+THREADS (Meta) — carousel-ready, 5–7 slides
+──────────────────
+
+AM Edition — Slide 1 (hook)
+Markets open in 59 minutes.
+Diamond Hands Ep 49 drops at 5:01 AM ET.
+
+AM Edition — Slide 2 (what's inside)
+The overnight read:
+• Asia/Europe price action
+• Futures levels pre-bell
+• Economic calendar movers
+• Sterling's tape + Dee's structure
+
+AM Edition — Slide 3 (the standard)
+No picks. No hype. Numbers first.
+12 minutes. Feed at 5:01.
+
+AM Edition — Slide 4 (cross-promo)
+Sports at 6:00 AM.
+District Daily Dose → Sonny & Coach.
+Same network. Zero fluff.
+
+AM Edition — Slide 5 (pipeline)
+Config → render → feed → deploy.
+All in git. The feed IS the schedule.
+neon.pawating.com/diamond-hands/feed.xml
+
+PM Edition — Slide 1 (hook)
+Market close. The tape is written.
+Diamond Hands Ep 50 drops at 5:01 PM ET.
+
+PM Edition — Slide 2 (what's inside)
+The day distilled:
+• Session range + volume
+• Sector rotation tells
+• Close print implications
+• Dee's structure for tomorrow
+
+PM Edition — Slide 3 (the standard)
+Sourced levels. Timestamped. No revisionism.
+12 minutes. Feed at 5:01.
+
+PM Edition — Slide 4 (pipeline transparency)
+Two editions. One pipeline.
+All in git. The feed IS the schedule.
+neon.pawating.com
+
+PM Edition — Slide 5 (NEON family)
+5 shows. 1 pipeline. Daily audio. Static RSS.
+District Daily Dose • Diamond Hands • Rarely Make History
+Four Season Parenting • The Going Rate • Mint Condition • Pull Rates
+
+──────────────────
+LINKEDIN (professional tone, 1–2 paragraphs)
+────────────────__
+
+AM Edition
+The market day starts before the bell. Diamond Hands Episode 49 — the 5:01 AM ET edition — delivers the overnight read in 12 minutes: Asia/Europe price action, futures levels, the economic calendar items that move the needle, and a structure check for the session ahead. No picks. No hype. Numbers first. Published via static RSS feed — no platform gatekeeper between the work and the listener. neon.pawating.com/diamond-hands
+
+PM Edition
+The close writes the record. Diamond Hands Episode 50 — the 5:01 PM ET edition — distills the session: range and volume profile, sector rotation signals, the close print and its forward implication, and the structure map for tomorrow's open. Sourced levels. Timestamped. No revisionism. Same pipeline, same feed, same standard. neon.pawating.com/diamond-hands
+
+──────────────────
+NOTES
+────────────────--
+- Episode titles/numbers PROJECTED from feed sequence (Ep 47/48 Fri Nov 27 → Ep 49/50 Mon Nov 30). Actual titles TBD in live feed.
+- Hosts confirmed: Sterling & Dee (show config).
+- Air times fixed: 5:01 AM ET / 5:01 PM ET weekdays.
+- NEON ≠ Pawating. No location data.
+- Palette: Cream #F9F2E2, Needlessly Navy #183341, Antique Gold #A8895E.
+- Circle-N stamp on promo assets only (not clean art) — handled in images step.

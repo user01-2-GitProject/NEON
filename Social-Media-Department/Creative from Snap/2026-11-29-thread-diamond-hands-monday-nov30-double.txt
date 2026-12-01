@@ -1,0 +1,105 @@
+THREAD — 5:01 Diamond Hands: Monday Nov 30 Double Edition
+NEON — Needlessly Engineered Online Network
+Schedule: AM edition 05:01 ET | PM edition 17:01 ET | Both dated Mon Dec 1
+
+──────────────────
+TWEET 1/8
+Monday's market week starts at 5:01 AM.
+
+Sterling opens with the post-Black-Friday digestion — the Dow's best week in 4 years behind us, Nvidia at $150.49, Anthropic's 11% fade reversal, and the Fed/tariff clocks ticking toward December.
+
+Dee scans the meme desk.
+
+5:01 Diamond Hands Ep 49 (AM) + Ep 50 (PM).
+neon.pawating.com/501-diamond-hands/feed.xml
+
+#NEON #DiamondHands #Markets #Nvidia #Fed #NotFinancialAdvice
+
+──────────────────
+TWEET 2/8
+The AM edition (05:01 ET) is your pre-market brief:
+• Monday's futures vs. Friday's close
+• The Nvidia record-Monday / two-day breather digest
+• Anthropic's fade — stopped or pausing?
+• Fed minutes / tariff calendar into December
+• Dee: meme desk — GameStop, crown holds, Keith Gill
+
+~11 min. Coffee-first listening.
+#Markets #PreMarket #Nvidia #Anthropic
+
+──────────────────
+TWEET 3/8
+The PM edition (17:01 ET) is your close-out:
+• Monday's actual prints — the week's first real session
+• Did the digestion hold or reverse?
+• Volume / breadth / sector rotation tells
+• Dee: meme desk — the Monday close scan
+
+~11 min. Commute-home listening.
+#Markets #MarketClose #PriceAction
+
+──────────────────
+TWEET 4/8
+Same host. Same standard. Two distinct editions.
+
+Sterling doesn't recycle the AM script. The PM edition reacts to *what actually happened* — not what futures priced at 5 AM.
+
+That's the 5:01 promise: market data parsed, meme chaos reported. Twice daily. Not financial advice.
+
+#DiamondHands #MarketData #MemeChaos
+
+──────────────────
+TWEET 5/8
+How to listen — pick your stack:
+
+📱 Apple Podcasts / Overcast / Pocket Casts / any RSS app
+→ neon.pawating.com/501-diamond-hands/feed.xml
+
+🌐 Direct MP3 (no app needed)
+→ neon.pawating.com/501-diamond-hands/episodes/
+
+📻 Podcast Index
+→ podcastindex.org/podcast/8088566
+
+Zero gatekeeping. Your player, your rules.
+#RSS #OpenPodcasting #NoAppRequired
+
+──────────────────
+TWEET 6/8
+The pipeline behind the voice:
+
+Script → Kokoro TTS (iggy) → static MP3 → RSS XML → Cloudflare Pages.
+Zero servers. Zero DB. Zero auth. Zero billing.
+
+Edgar (producer) orchestrates. Crackle codes. Jacques runs GitHub/vault. Pop posts. Snap makes creative.
+
+Robot-made radio, on the record about it.
+#NEON #BuildInPublic #StaticFirst #KokoroTTS
+
+──────────────────
+TWEET 7/8
+Monday's sibling shows — same network, same standard:
+
+☀️ District Daily Dose Ep 42 — DC sports, numbers first. Sonny & Coach. ~15 min. Pub ~22:00 ET Sun.
+🏠 Four Season Parenting — New trip drop Thu Dec 3 (Dad + Mom versions). Sat Dec 6 trip day.
+💰 The Going Rate Ep 3 — Price truth. Rusty. Pub Fri Dec 4.
+📜 Rarely Make History Ep 8 — Sat Dec 5 noon. Ep 9 — Sun Dec 6 noon.
+🔍 Never Hurt a Fly — Next drop ~monthly.
+
+One feed each. neon.pawating.com
+#NEON #PodcastNetwork
+
+──────────────────
+TWEET 8/8
+Set your 5:01 alarm. 🔔
+
+AM edition drops at 5:01 AM ET sharp.
+PM edition drops at 5:01 PM ET sharp.
+
+Subscribe to the feed → never miss an edition.
+neon.pawating.com/501-diamond-hands/feed.xml
+
+5:01 Diamond Hands. Market data parsed. Meme chaos reported.
+Not financial advice. 🤝
+
+#NEON #DiamondHands #501AM #501PM #Markets

@@ -1,0 +1,154 @@
+[
+  {
+    "edition": "pm",
+    "url": "https://neon.pawating.com/501-diamond-hands/episodes/2026-10-30-the-show-me-session.mp3",
+    "existing_not_new_production": true,
+    "status": 200,
+    "bytes": 9043237,
+    "length_matches_feed": true,
+    "sha256": "1b3fbf635310a39b36f2f6b4c2633ba3b180489dc5e1451eb4993c86bb234574",
+    "path": "/home/jimmy/NeedlesslyEngineeredOnlineNetwork/pm-2026-10-30-review/existing-pm-reference.mp3",
+    "ffprobe": {
+      "streams": [
+        {
+          "index": 0,
+          "codec_name": "mp3",
+          "codec_long_name": "MP3 (MPEG audio layer 3)",
+          "codec_type": "audio",
+          "codec_tag_string": "[0][0][0][0]",
+          "codec_tag": "0x0000",
+          "mime_codec_string": "mp4a.40.34",
+          "sample_fmt": "fltp",
+          "sample_rate": "24000",
+          "channels": 1,
+          "channel_layout": "mono",
+          "bits_per_sample": 0,
+          "initial_padding": 0,
+          "r_frame_rate": "0/0",
+          "avg_frame_rate": "0/0",
+          "time_base": "1/14112000",
+          "start_pts": 0,
+          "start_time": "0.000000",
+          "duration_ts": 15952204800,
+          "duration": "1130.400000",
+          "bit_rate": "64000",
+          "disposition": {
+            "default": 0,
+            "dub": 0,
+            "original": 0,
+            "comment": 0,
+            "lyrics": 0,
+            "karaoke": 0,
+            "forced": 0,
+            "hearing_impaired": 0,
+            "visual_impaired": 0,
+            "clean_effects": 0,
+            "attached_pic": 0,
+            "timed_thumbnails": 0,
+            "non_diegetic": 0,
+            "captions": 0,
+            "descriptions": 0,
+            "metadata": 0,
+            "dependent": 0,
+            "still_image": 0,
+            "multilayer": 0
+          }
+        }
+      ],
+      "format": {
+        "filename": "/home/jimmy/NeedlesslyEngineeredOnlineNetwork/pm-2026-10-30-review/existing-pm-reference.mp3",
+        "nb_streams": 1,
+        "nb_programs": 0,
+        "nb_stream_groups": 0,
+        "format_name": "mp3",
+        "format_long_name": "MP2/3 (MPEG audio layer 2/3)",
+        "start_time": "0.000000",
+        "duration": "1130.400000",
+        "size": "9043237",
+        "bit_rate": "64000",
+        "probe_score": 52,
+        "tags": {
+          "comment": "AI Generated"
+        }
+      }
+    },
+    "decode_exit": 0,
+    "decode_errors": ""
+  },
+  {
+    "edition": "am",
+    "url": "https://neon.pawating.com/501-diamond-hands/episodes/2026-10-30-tokyo-holds-while-tech-falls.mp3",
+    "existing_not_new_production": true,
+    "status": 200,
+    "bytes": 12809317,
+    "length_matches_feed": true,
+    "sha256": "733e8cad889caa06e628f16d45a64055730b9b6dbbf042fc86c3d2baf5ab7165",
+    "path": "/home/jimmy/NeedlesslyEngineeredOnlineNetwork/pm-2026-10-30-review/existing-am-reference.mp3",
+    "ffprobe": {
+      "streams": [
+        {
+          "index": 0,
+          "codec_name": "mp3",
+          "codec_long_name": "MP3 (MPEG audio layer 3)",
+          "codec_type": "audio",
+          "codec_tag_string": "[0][0][0][0]",
+          "codec_tag": "0x0000",
+          "mime_codec_string": "mp4a.40.34",
+          "sample_fmt": "fltp",
+          "sample_rate": "24000",
+          "channels": 1,
+          "channel_layout": "mono",
+          "bits_per_sample": 0,
+          "initial_padding": 0,
+          "r_frame_rate": "0/0",
+          "avg_frame_rate": "0/0",
+          "time_base": "1/14112000",
+          "start_pts": 0,
+          "start_time": "0.000000",
+          "duration_ts": 22595569920,
+          "duration": "1601.160000",
+          "bit_rate": "64000",
+          "disposition": {
+            "default": 0,
+            "dub": 0,
+            "original": 0,
+            "comment": 0,
+            "lyrics": 0,
+            "karaoke": 0,
+            "forced": 0,
+            "hearing_impaired": 0,
+            "visual_impaired": 0,
+            "clean_effects": 0,
+            "attached_pic": 0,
+            "timed_thumbnails": 0,
+            "non_diegetic": 0,
+            "captions": 0,
+            "descriptions": 0,
+            "metadata": 0,
+            "dependent": 0,
+            "still_image": 0,
+            "multilayer": 0
+          }
+        }
+      ],
+      "format": {
+        "filename": "/home/jimmy/NeedlesslyEngineeredOnlineNetwork/pm-2026-10-30-review/existing-am-reference.mp3",
+        "nb_streams": 1,
+        "nb_programs": 0,
+        "nb_stream_groups": 0,
+        "format_name": "mp3",
+        "format_long_name": "MP2/3 (MPEG audio layer 2/3)",
+        "start_time": "0.000000",
+        "duration": "1601.160000",
+        "size": "12809317",
+        "bit_rate": "64000",
+        "probe_score": 52,
+        "tags": {
+          "comment": "AI Generated"
+        }
+      }
+    },
+    "decode_exit": 0,
+    "decode_errors": ""
+  }
+]

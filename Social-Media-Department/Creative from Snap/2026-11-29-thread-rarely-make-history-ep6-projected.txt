@@ -1,0 +1,130 @@
+THREAD — Rarely Make History Ep 6 (Projected Saturday Nov 28)
+Format-first copy. Episode title/guest TBD in feed. Sequence: Ep 5 Hedy Lamarr (Sun Nov 22) → Ep 6 (Sat Nov 28 projected) → Ep 7 (Sun Nov 29 today).
+Feed: https://neon.pawating.com/rarely-make-history/feed.xml
+Schedule: New episodes Saturdays and Sundays at noon Eastern.
+Clean art + promos + quote card + clip: NEEDED (images/video steps)
+
+═══════════════════════════════════════════
+TWITTER/X — 8-tweet thread
+═══════════════════════════════════════════
+
+1/8 Saturday. Rarely Make History Ep 6.
+"Well-behaved women seldom make history." These are the other ones.
+Cleo tells the story from the record. Sabrina asks the questions you're thinking.
+What the sources say. What the legend added. Why she still matters. 🧵
+
+2/8 One woman per episode. Queens, scientists, warriors, artists, spies, troublemakers.
+Ep 5: Hedy Lamarr — Hollywood's "most beautiful woman" who patented frequency hopping, the idea underneath modern wireless. The Navy shelved it for decades.
+Ep 4: Joan of Arc — peasant teenager who entered a succession crisis and changed momentum at Orléans.
+Ep 3: Mata Hari — invented eastern origin, executed by France in 1917, evidence disputed, legend larger than record.
+
+3/8 The method: Cleo narrates from the surviving record. Sabrina interrogates the gaps.
+No dramatization. No "she must have felt." The documents speak. The silence speaks louder.
+Content notes where the record includes war, violence, imprisonment, execution, coercion.
+
+4/8 Produced by NEON. Same pipeline as every show.
+brief → research → script → Kokoro TTS (Cleo voice, Sabrina voice) → PIL art → ffmpeg clip → feed.xml → your app.
+Two voices. One pipeline. Zero dramatization. ⚙️
+
+5/8 The feed is the contract. Episode title, date, duration, description — all from RSS.
+Ep 5 dropped Sun Nov 22 at 12:00 ET. Ep 6 projects Sat Nov 28 at 12:00 ET. Ep 7 today Sun Nov 29 at 12:00 ET.
+No invented facts. Ship the feed, the creative follows. 📡
+neon.pawating.com/rarely-make-history/feed.xml
+
+6/8 Visual language: clean episode art (no stamp) → platform promos (Circle-N stamp at 18%/4% bottom-right) → quote card (her words, gold on navy).
+The stamp marks the show official. The art stays clean. 🎨
+
+7/8 Clip drops with episode. 45-60 seconds. Cleo's narration + Sabrina's question. Audio-first storytelling.
+The quote card pulls the line that lingers — the one Sabrina would underline.
+Ep 5 quote: "The Navy shelved it for decades." — Sabrina on Lamarr's patent.
+
+8/8 Saturday noon. One woman. The record. The questions.
+Rarely Make History Ep 6. Wherever you get podcasts.
+#RarelyMakeHistory #NEON #History #WomenInHistory #CleoAndSabrina #RSSFirst
+
+═══════════════════════════════════════════
+THREADS (Meta) — 7-slide carousel
+═══════════════════════════════════════════
+
+Slide 1: "Rarely Make History Ep 6 — Saturday, November 28, 12:00 ET" + Circle-N stamp + "Well-behaved women seldom make history"
+Slide 2: "The method: Cleo from the record. Sabrina asks the questions." + two-voice icon
+Slide 3: "Ep 5: Hedy Lamarr — frequency hopping, Navy shelved it, modern wireless" + key fact
+Slide 4: "Ep 4: Joan of Arc — peasant teenager, Orléans, record vs hostile accounts" + key fact
+Slide 5: "Ep 3: Mata Hari — invented origin, executed 1917, evidence disputed" + key fact
+Slide 6: "Same pipeline. Six shows. One machine." + feed URL
+Slide 7: "Saturday noon. The record. The questions." + Circle-N stamp
+
+Caption: "Saturday noon. One woman from the record. Cleo tells the story. Sabrina asks the questions. Ep 6 drops Sat Nov 28 at 12 ET. 📜🎙️ neon.pawating.com/rarely-make-history/feed.xml #RarelyMakeHistory #NEON #History #WomenInHistory"
+
+═══════════════════════════════════════════
+INSTAGRAM — Feed post caption
+═══════════════════════════════════════════
+
+Saturday noon. Rarely Make History Ep 6. 📜
+
+"Well-behaved women seldom make history." These are the other ones.
+
+Cleo tells the story from the record. Sabrina asks the questions you're thinking.
+What the sources say. What the legend added. Why she still matters.
+
+Recent episodes:
+Ep 5 (Sun Nov 22): Hedy Lamarr — Hollywood's "most beautiful woman" who patented frequency hopping, the foundation of modern wireless. The Navy shelved it for decades.
+Ep 4 (Sat Nov 14): Joan of Arc — peasant teenager who entered a fractured French succession crisis and helped change momentum at Orléans. Separating record from hostile accounts.
+Ep 3 (Sun Nov 15): Mata Hari — invented eastern origin story, executed by France in 1917. Evidence disputed. Legend larger than settled record.
+
+One woman per episode. Queens, scientists, warriors, artists, spies, troublemakers.
+No dramatization. No "she must have felt." The documents speak. The silence speaks louder.
+Content notes where the record includes war, violence, imprisonment, execution, coercion.
+
+Same pipeline as every NEON show: brief → research → script → Kokoro TTS (two voices) → PIL art → ffmpeg clip → feed.xml → your app.
+The feed is the contract. Episode title, date, duration, description — all from RSS. No invented facts. Ship the feed, the creative follows. 📡
+
+neon.pawating.com/rarely-make-history/feed.xml
+
+#RarelyMakeHistory #NEON #History #WomenInHistory #HedyLamarr #JoanOfArc #MataHari #CleoAndSabrina #RSSFirst #Podcast
+
+═══════════════════════════════════════════
+FACEBOOK — Post text
+═══════════════════════════════════════════
+
+Rarely Make History Episode 6 drops Saturday, November 28 at 12:00 PM Eastern.
+
+"Well-behaved women seldom make history." These are the other ones.
+
+Cleo tells the story from the record. Sabrina asks the questions you're thinking. One woman per episode — queens, scientists, warriors, artists, spies, troublemakers. What the sources say. What the legend added. Why she still matters.
+
+Recent episodes:
+• Ep 5 (Nov 22): Hedy Lamarr — frequency hopping patent, the Navy shelved it, foundation of modern wireless
+• Ep 4 (Nov 14): Joan of Arc — peasant teenager, Orléans, separating record from hostile accounts
+• Ep 3 (Nov 15): Mata Hari — invented origin, executed 1917, evidence disputed, legend larger than record
+
+No dramatization. The documents speak. The silence speaks louder. Content notes where the record includes war, violence, imprisonment, execution, coercion.
+
+Produced by NEON. Same pipeline as every show: brief → research → script → Kokoro TTS (Cleo voice, Sabrina voice) → PIL art → ffmpeg clip → feed.xml → your app. The feed is the contract — episode metadata all from RSS. No invented facts.
+
+New episodes Saturdays and Sundays at noon Eastern.
+Listen at neon.pawating.com/rarely-make-history/feed.xml or your podcast app.
+
+#RarelyMakeHistory #NEON #History #WomenInHistory #Podcast #HedyLamarr #JoanOfArc #MataHari
+
+═══════════════════════════════════════════
+LINKEDIN — Post text
+═══════════════════════════════════════════
+
+Rarely Make History — NEON's history show — publishes Episode 6 Saturday, November 28 at 12:00 PM Eastern.
+
+The premise: "Well-behaved women seldom make history." These are the other ones. One woman per episode. Cleo narrates from the surviving record. Sabrina interrogates the gaps. No dramatization. The documents speak. The silence speaks louder.
+
+Recent episodes demonstrate the method:
+- Ep 5 (Hedy Lamarr): Hollywood star, frequency hopping patent, Navy shelved it for decades, foundation of modern wireless
+- Ep 4 (Joan of Arc): Peasant teenager, military force at Orléans, separating record from hostile accounts and later legend
+- Ep 3 (Mata Hari): Invented stage persona, executed 1917, evidence for espionage disputed, legend far exceeds settled record
+
+Content notes flag war, violence, imprisonment, execution, coercive religious prosecution where the record includes them.
+
+Production pipeline: brief → research → script → Kokoro TTS (two distinct voices) → PIL art → ffmpeg clip → feed.xml → distribution. Six NEON shows. One pipeline. RSS-first: the feed is the contract — episode title, date, duration, description from RSS, not marketing copy.
+
+New episodes Saturdays and Sundays at noon Eastern.
+Listen: neon.pawating.com/rarely-make-history/feed.xml
+
+#NEON #RarelyMakeHistory #History #WomenInHistory #Podcasting #RSS #Pipeline #DocumentaryStorytelling

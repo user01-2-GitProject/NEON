@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"
+  xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"
+  xmlns:podcast="https://podcastindex.org/namespace/1.0"
+  xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>District Daily Dose</title>
+    <link>https://neon.pawating.com/district-daily-dose/</link>
+    <description>District Daily Dose is the daily DC sports show on NEON, the Needlessly Engineered Online Network. Redskins, Bullets, Capitals, Nationals — numbers first, every morning. Sonny and Coach host. Produced by Edgar. Sibling show: 5:01 Diamond Hands, NEON's markets show.</description>
+    <language>en-us</language>
+    <copyright>Copyright 2026 Needlessly Engineered Online Network</copyright>
+    <itunes:author>NEON</itunes:author>
+    <itunes:owner>
+      <itunes:name>Needlessly Engineered Online Network</itunes:name>
+      <itunes:email>jimmy@pawating.com</itunes:email>
+    </itunes:owner>
+    <itunes:image href="https://neon.pawating.com/district-daily-dose/cover.jpg"/>
+    <itunes:category text="Sports"/>
+    <itunes:explicit>false</itunes:explicit>
+    <itunes:type>episodic</itunes:type>
+    <podcast:guid>4779c6ad-4454-49d4-baa4-468d26be9d63</podcast:guid>
+    <podcast:locked owner="jimmy@pawating.com">yes</podcast:locked>
+    <item>
+      <title>District Daily Dose: Dybantsa Home Debut, Caps Win Third Straight, 2019 Game 7 Anniversary</title>
+      <description>Sonny and Coach break down Dybantsa's home debut against Charlotte, the Caps' 4-3 win at Nashville, the Redskins' Sunday night test against Philadelphia, the Nats' first offseason move, and the seventh anniversary of the 2019 Game 7 title — plus tonight's slate and Vegas board.</description>
+      <pubDate>Fri, 30 Oct 2026 11:08:24 GMT</pubDate>
+      <enclosure url="https://neon.pawating.com/district-daily-dose/episodes/2026-10-30-dybantsa-home-debut.mp3" length="9966181" type="audio/mpeg"/>
+      <guid isPermaLink="false">ep-abcd1e75-76f3-4f36-8700-1dc717d981d6</guid>
+      <itunes:duration>1245</itunes:duration>
+      <itunes:episode>10</itunes:episode>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:image href="https://neon.pawating.com/district-daily-dose/art/2026-10-30-dybantsa-home-debut.jpg"/>
+    </item>
+    <item>
+      <title>District Daily Dose: Brewers Crowned, Dybantsa Debuts, Gartner Birthday</title>
+      <description>Sonny and Coach run Thursday's full slate, the Bullets' glass loss in Cleveland and Dybantsa's debut, the Redskins' deadline math, the Caps' trip to Nashville, the Nats' offseason ledger, Mike Gartner's birthday, and tonight's Vegas board.</description>
+      <pubDate>Thu, 29 Oct 2026 11:08:30 +0000</pubDate>
+      <enclosure url="https://neon.pawating.com/district-daily-dose/episodes/2026-10-29-brewers-crowned.mp3" length="9825829" type="audio/mpeg"/>
+      <guid isPermaLink="false">ep-52d52067-b862-429a-a9e4-364b00d9c817</guid>
+      <itunes:duration>1228</itunes:duration>
+      <itunes:episode>9</itunes:episode>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:image href="https://neon.pawating.com/district-daily-dose/art/2026-10-29-brewers-crowned.jpg"/>
+    </item>
+    <item>
+      <title>District Daily Dose: Rays Force Game Five, Bullets Test in Cleveland, Maruk Trivia</title>
+      <description>Sonny and Coach break down the Rays' twelve-inning stay of execution, the Bullets' road test in Cleveland, the Caps' homestand finale, the Redskins' trade-deadline math, and the Nats' offseason ledger — plus tonight's Vegas board.</description>
+      <pubDate>Wed, 28 Oct 2026 11:09:50 +0000</pubDate>
+      <enclosure url="https://neon.pawating.com/district-daily-dose/episodes/2026-10-28-rays-force-game-five.mp3" length="9507301" type="audio/mpeg"/>
+      <guid isPermaLink="false">ep-9f021d08-d336-482e-abc1-02fcd1907c43</guid>
+      <itunes:duration>1188</itunes:duration>
+      <itunes:episode>8</itunes:episode>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:image href="https://neon.pawating.com/district-daily-dose/art/2026-10-28-rays-force-game-five.jpg"/>
+    </item>
+    <item>
+      <title>District Daily Dose: Bullets Lose the Glass, Brewers One Win From a Sweep, Zimmermann Trivia</title>
+      <description>Sonny and Coach run Tuesday's full slate, the Bullets' rebounding loss in Charlotte, the Redskins' open-for-business deadline posture, the Caps' wait for Thompson, the Nats' bullpen math, the 2019 Game 5 anniversary, and tonight's Vegas board.</description>
+      <pubDate>Tue, 27 Oct 2026 11:08:17 +0000</pubDate>
+      <enclosure url="https://neon.pawating.com/district-daily-dose/episodes/2026-10-27-bullets-lose-the-glass.mp3" length="9116242" type="audio/mpeg"/>
+      <guid isPermaLink="false">ep-1a9af7c7-a939-42be-ae75-72f152ae96de</guid>
+      <itunes:duration>1139</itunes:duration>
+      <itunes:episode>7</itunes:episode>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:image href="https://neon.pawating.com/district-daily-dose/art/2026-10-27-bullets-lose-the-glass.jpg"/>
+    </item>
+    <item>
+      <title>District Daily Dose: Bullets at Charlotte, World Series Game 3, Sledge Trivia</title>
+      <description>Sonny and Coach run Monday's full slate, the Bullets' trip to Charlotte, the Redskins' bye-week deadline math, the Caps' wait for Wednesday, the Nats' Abrams winter, Jordan's debut against the Bullets, and tonight's Vegas board.</description>
+      <pubDate>Mon, 26 Oct 2026 11:08:13 +0000</pubDate>
+      <enclosure url="https://neon.pawating.com/district-daily-dose/episodes/2026-10-26-bullets-at-charlotte.mp3" length="8773669" type="audio/mpeg"/>
+      <guid isPermaLink="false">ep-5867bed6-856c-4904-95d1-7ccce6a765e1</guid>
+      <itunes:duration>1096</itunes:duration>
+      <itunes:episode>6</itunes:episode>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:image href="https://neon.pawating.com/district-daily-dose/art/2026-10-26-bullets-at-charlotte.jpg"/>
+    </item>
+    <item>
+      <title>District Daily Dose: Bullets Survive Chicago, Caps Win in OT, Pedro's Birthday</title>
+      <description>Sonny and Coach break down the Bullets' 124-120 survival in Chicago, the Caps' 4-3 overtime win over Buffalo, the Redskins' bye-week deadline math, the Nats' Abrams winter, the 2015 24-point comeback, Pedro Martinez's birthday, and tonight's Vegas board.</description>
+      <pubDate>Sun, 25 Oct 2026 11:07:04 +0000</pubDate>
+      <enclosure url="https://neon.pawating.com/district-daily-dose/episodes/2026-10-25-bullets-survive-chicago.mp3" length="7939813" type="audio/mpeg"/>
+      <guid isPermaLink="false">ep-fceaf579-dd27-46bf-bc37-4ef376fe9f4e</guid>
+      <itunes:duration>992</itunes:duration>
+      <itunes:episode>5</itunes:episode>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:image href="https://neon.pawating.com/district-daily-dose/art/2026-10-25-bullets-survive-chicago.jpg"/>
+    </item>
+    <item>
+      <title>District Daily Dose: World Series Game 2, Bullets Bounce-Back Test in Chicago, Tuch Faces Buffalo</title>
+      <description>Sonny and Coach break down World Series Game 2, the Bullets' back-to-back test at Chicago after the Raptors loss, the Redskins' bye-week audit, Tuch's reunion game against Buffalo, the Nats' Abrams winter decision, DeAngelo Hall's four-pick afternoon, and tonight's Vegas board.</description>
+      <pubDate>Sat, 24 Oct 2026 11:07:19 +0000</pubDate>
+      <enclosure url="https://neon.pawating.com/district-daily-dose/episodes/2026-10-24-world-series-game-2.mp3" length="8439205" type="audio/mpeg"/>
+      <guid isPermaLink="false">ep-4f2d4170-6c51-488f-909e-557e1209c4c7</guid>
+      <itunes:duration>1054</itunes:duration>
+      <itunes:episode>4</itunes:episode>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:image href="https://neon.pawating.com/district-daily-dose/art/2026-10-24-world-series-game-2.jpg"/>
+    </item>
+    <item>
+      <title>District Daily Dose: World Series Game 1, Bullets Host Raptors, Bye-Week Audit</title>
+      <description>Sonny and Coach break down World Series Game 1, the Bullets hosting the Raptors as home underdogs, the Redskins' bye-week audit, the Caps' cap squeeze, the Nats' Abrams winter decision, the 2005 FedExField rout, and tonight's Vegas board.</description>
+      <pubDate>Fri, 23 Oct 2026 11:22:37 +0000</pubDate>
+      <enclosure url="https://neon.pawating.com/district-daily-dose/episodes/2026-10-23-world-series-game-1.mp3" length="5969476" type="audio/mpeg"/>
+      <guid isPermaLink="false">ep-dd4144f9-654f-41a4-ab10-0e26f2201c3d</guid>
+      <itunes:duration>746</itunes:duration>
+      <itunes:episode>3</itunes:episode>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:image href="https://neon.pawating.com/district-daily-dose/art/2026-10-23-world-series-game-1.jpg"/>
+    </item>
+    <item>
+      <title>District Daily Dose: AD's 34-Point Debut Powers Bullets Past Bucks</title>
+      <description>Sonny and Coach break down Anthony Davis's 34-point Bullets debut win, Terry McLaurin's contract math at the bye, the Caps' cap-room squeeze, the Nats' 65-million-dollar winter, the 1972 RFK classic, and tonight's Vegas board.</description>
+      <pubDate>Thu, 22 Oct 2026 11:10:02 +0000</pubDate>
+      <enclosure url="https://neon.pawating.com/district-daily-dose/episodes/2026-10-22-ads-34-point-debut.mp3" length="7356709" type="audio/mpeg"/>
+      <guid isPermaLink="false">ep-eda2e21b-6036-4e58-9073-16c31482da1e</guid>
+      <itunes:duration>919</itunes:duration>
+      <itunes:episode>2</itunes:episode>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:image href="https://neon.pawating.com/district-daily-dose/art/2026-10-22-ads-34-point-debut.jpg"/>
+    </item>
+    <item>
+      <title>District Daily Dose: Terry's Season Ends, Bullets Tip Off, Doink Anniversary</title>
+      <description>Sonny and Coach break down McLaurin's season-ending injury and its contract math, the Bullets' home opener as favorites, the Caps' loss to the Kings, and the Nats' bullpen numbers — plus the 2018 doink anniversary and tonight's Vegas board.</description>
+      <pubDate>Wed, 21 Oct 2026 11:11:19 +0000</pubDate>
+      <enclosure url="https://neon.pawating.com/district-daily-dose/episodes/2026-10-21-terrys-season-ends.mp3" length="6318565" type="audio/mpeg"/>
+      <guid isPermaLink="false">ep-7382fa2a-676a-4e4f-9d3b-cd6c42456dcc</guid>
+      <itunes:duration>789</itunes:duration>
+      <itunes:episode>1</itunes:episode>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:image href="https://neon.pawating.com/district-daily-dose/art/2026-10-21-terrys-season-ends.jpg"/>
+    </item>
+  </channel>
+</rss>

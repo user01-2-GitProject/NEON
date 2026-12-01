@@ -1,0 +1,126 @@
+CAPTION PACK + THREAD — DISTRICT DAILY DOSE EP 41 "FORTY-FIVE TO NOTHING" (PROJECTED MON DEC 1)
+Feed sequence: Ep 38 Nov 26 ✓ → Ep 39 Nov 27 ✓ → Ep 40 Nov 28 ✓ → Ep 41 Mon Dec 1 (proj). Format-first copy — episode not yet in feed. All episode facts labeled PROJECTED. Clean art + promos + quote card + clip NEEDED (images/video steps).
+
+═══════════════════════════════════════════════════════════
+TWITTER/X — 7-TWEET THREAD + 3 SINGLES
+═══════════════════════════════════════════════════════════
+
+THREAD:
+1/ DISTRICT DAILY DOSE Ep 41 (proj Mon Dec 1) — "Forty-Five to Nothing"
+Ohio State blanks Michigan 45-0. Largest margin EVER in The Game. 128 meetings. Never happened. Sonny & Coach break down the history. 📉🏈
+#NEON #DistrictDailyDose #DCsports #TheGame #OSUvsMichigan
+
+2/ The numbers: 45-0. OSU 491 total yards. Michigan 119. 3 turnovers forced. 4th down stops. The Buckeyes didn't just win — they dismantled a rivalry benchmark that stood for 128 years.
+Sonny has the receipts. Coach has the context.
+
+3/ Also in Ep 41 (proj):
+• Bullets fall to Orlando — three-game win streak snapped
+• Caps beat Blues 7-3 — skid snapped, Ovi sits on 930
+• Redskins head to Arizona — short week, desert heat
+Sibling show: 5:01 Diamond Hands (markets AM/PM) 🤝
+
+4/ DDD is daily DC sports — Redskins, Bullets, Capitals, Nationals. Numbers first, every morning. Sonny & Coach host. Produced by Edgar.
+Pipeline: Kokoro TTS → PIL/ffmpeg art → static RSS → Cloudflare Pages. No CMS. No DB. No auth. The feed is the contract.
+
+5/ Creative shelf: clean episode art (1600×1600, NO stamp) → platform promos (Circle-N stamp 18%/4% bottom-right, q90) → quote cards (stamped) → clips (stamped).
+Filename = contract: YYYY-MM-DD-<platform>-ddd-<slug>.<ext> + matching -note.md. Pop reads cold.
+
+6/ Subscribe in any podcast app — Overcast, Pocket Casts, Apple, Spotify. Same XML. Zero permission. The RSS feed is the distribution layer. NEON publishes six shows from static XML on Cloudflare Pages.
+needlesslyengineeredonlinenetwork.com/shows/district-daily-dose/
+
+7/ NEON ≠ Pawating. Not financial advice (that's Diamond Hands). Content notes where applicable.
+Follow: neon.pawating.com/district-daily-dose/feed.xml | needlesslyengineeredonlinenetwork.com
+#NEON #Podcasting #RSS #OpenWeb #DCsports #DistrictDailyDose
+
+SINGLES:
+• "45-0. Largest margin in 128 meetings of The Game. OSU didn't just beat Michigan — they rewrote the record book. DDD Ep 41 (proj Mon Dec 1) has the receipts. #NEON #DistrictDailyDose #TheGame"
+• "Bullets streak snapped. Caps skid snapped. Redskins to Arizona. DDD Ep 41 (proj Mon Dec 1) — daily DC sports, numbers first. Sonny & Coach. Produced by Edgar. #NEON #DCsports"
+• "The feed is the contract. DDD + 5 other NEON shows from static RSS on Cloudflare Pages. No CMS. No DB. No auth. Subscribe in any app — same XML. #NEON #Podcasting #RSS #OpenWeb"
+
+═══════════════════════════════════════════════════════════
+THREADS — 7-SLIDE CAROUSEL
+═══════════════════════════════════════════════════════════
+
+Slide 1: DISTRICT DAILY DOSE Ep 41 (proj Mon Dec 1) | "Forty-Five to Nothing" | OSU 45, Michigan 0 — largest margin in 128 meetings
+Slide 2: The Game by the numbers | 491 vs 119 total yards | 3 turnovers forced | 4th down stops | 128-year benchmark broken
+Slide 3: Also in Ep 41 | Bullets fall to Orlando | Caps 7-3 over Blues (skid snapped) | Redskins to Arizona (short week)
+Slide 4: Daily DC sports | Redskins, Bullets, Capitals, Nationals | Numbers first, every morning | Sonny & Coach host | Produced by Edgar
+Slide 5: Pipeline | Kokoro TTS → PIL/ffmpeg → static RSS → Cloudflare Pages | No CMS, no DB, no auth | Feed = contract
+Slide 6: Creative shelf | Clean art (no stamp) → Promos (stamped) → Quote cards (stamped) → Clips (stamped) | Filename = contract
+Slide 7: Subscribe anywhere | Overcast, Pocket Casts, Apple, Spotify | Same XML, zero permission | neon.pawating.com/district-daily-dose/feed.xml | #NEON #DCsports
+
+═══════════════════════════════════════════════════════════
+INSTAGRAM CAPTION
+═══════════════════════════════════════════════════════════
+
+DISTRICT DAILY DOSE Ep 41 (proj Mon Dec 1) — "Forty-Five to Nothing" 📉🏈
+
+Ohio State blanks Michigan 45-0. Largest margin EVER in The Game. 128 meetings. Never happened. Sonny & Coach break down the history.
+
+Also in this episode (projected):
+• Bullets fall to Orlando — three-game win streak snapped
+• Caps beat Blues 7-3 — skid snapped, Ovi sits on 930
+• Redskins head to Arizona — short week, desert heat
+
+Daily DC sports. Numbers first, every morning. Redskins, Bullets, Capitals, Nationals. Sonny & Coach host. Produced by Edgar.
+
+Pipeline: Kokoro TTS → PIL/ffmpeg art compose → static RSS → Cloudflare Pages. No CMS. No DB. No auth. The feed is the contract. Subscribe in any app — same XML, zero permission.
+
+Creative shelf: clean episode art (1600×1600, NO stamp) → platform promos (Circle-N stamp 18%/4% bottom-right, q90) → quote cards (stamped) → clips (stamped). Filename = contract. Pop reads cold.
+
+Follow: neon.pawating.com/district-daily-dose/feed.xml | needlesslyengineeredonlinenetwork.com/shows/district-daily-dose/
+Sibling: 5:01 Diamond Hands (markets AM/PM) 🤝
+
+NEON ≠ Pawating. #NEON #DistrictDailyDose #DCsports #TheGame #OSUvsMichigan #Podcasting #RSS #OpenWeb #CreativeOps
+
+═══════════════════════════════════════════════════════════
+FACEBOOK POST
+═══════════════════════════════════════════════════════════
+
+DISTRICT DAILY DOSE Ep 41 — "Forty-Five to Nothing" (Projected Monday Dec 1)
+
+Ohio State blanks Michigan 45-0. The largest margin in 128 meetings of The Game. Never happened before. Sonny & Coach have the receipts.
+
+📊 THE NUMBERS:
+• OSU: 491 total yards | Michigan: 119 total yards
+• 3 turnovers forced by Ohio State
+• Multiple 4th-down stops
+• A rivalry benchmark that stood for 128 years — broken
+
+ALSO IN EP 41 (PROJECTED):
+• Bullets fall to Orlando — three-game win streak snapped
+• Capitals beat Blues 7-3 — five-game skid snapped, Ovechkin sits on 930 goals
+• Redskins head to Arizona — short week, desert heat
+
+District Daily Dose is NEON's daily DC sports show. Redskins, Bullets, Capitals, Nationals — numbers first, every morning. Sonny & Coach host. Produced by Edgar. Sibling show: 5:01 Diamond Hands (markets AM/PM).
+
+⚙️ THE PIPELINE: Kokoro TTS → PIL/ffmpeg art composition → static RSS → Cloudflare Pages. Six shows. One pipeline. Zero bespoke workflows. No CMS. No database. No authentication. The feed is the contract.
+
+🎨 CREATIVE SHELF: Clean episode art (1600×1600, NO stamp) → Platform promos (Circle-N stamp 18%/4% bottom-right, JPEG q90) → Quote cards (stamped) → Clips (stamped). Filename convention: YYYY-MM-DD-<platform>-ddd-<slug>.<ext> + matching -note.md. Pop (social poster) reads the shelf cold.
+
+🔗 SUBSCRIBE: Overcast, Pocket Casts, Apple Podcasts, Spotify — same XML, zero permission.
+Feed: neon.pawating.com/district-daily-dose/feed.xml
+Site: needlesslyengineeredonlinenetwork.com/shows/district-daily-dose/
+
+NEON ≠ Pawating. Not financial advice (that's Diamond Hands).
+#NEON #DistrictDailyDose #DCsports #TheGame #OSUvsMichigan #Podcasting #RSS #OpenWeb #CreativeOps #IndieMedia
+
+═══════════════════════════════════════════════════════════
+LINKEDIN POST
+═══════════════════════════════════════════════════════════
+
+DISTRICT DAILY DOSE Ep 41 — "Forty-Five to Nothing" (Projected Mon Dec 1) | NEON's daily DC sports show
+
+45-0. Ohio State over Michigan. Largest margin in 128 meetings of The Game. A rivalry benchmark that stood for over a century — broken. Sonny & Coach break down the numbers: 491 vs 119 total yards, 3 turnovers forced, multiple 4th-down stops.
+
+Also projected in this episode: Bullets' win streak snapped vs Orlando, Capitals snap 5-game skid vs Blues (Ovechkin at 930), Redskins to Arizona on a short week.
+
+District Daily Dose: Daily DC sports — Redskins, Bullets, Capitals, Nationals. Numbers first, every morning. Sonny & Coach host. Produced by Edgar. Sibling: 5:01 Diamond Hands (markets AM/PM).
+
+Operational context: NEON runs six shows through a single render pipeline — Kokoro TTS → PIL/ffmpeg → static RSS → Cloudflare Pages. No CMS, no database, no auth. The show slug is the only variable. Episode metadata.json drives title, date, duration, hosts.
+
+Creative shelf: clean art (1600×1600, no stamp) → platform promos (Circle-N stamp 18%/4% bottom-right, q90) → quote cards (stamped) → clips (stamped). Naming: YYYY-MM-DD-<platform>-<show>-<slug>.<ext> + -note.md. Pop reads cold.
+
+Subscribe in any podcast app — same XML, zero permission. Feed: neon.pawating.com/district-daily-dose/feed.xml
+
+NEON ≠ Pawating. #NEON #DistrictDailyDose #DCsports #TheGame #MediaOperations #CreativeOps #Podcasting #RSS #OpenWeb #SystemsThinking

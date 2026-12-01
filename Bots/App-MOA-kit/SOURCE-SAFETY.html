@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MOA Source Safety</title><style>body{max-width:850px;margin:2rem auto;padding:0 1rem;font:1rem/1.55 system-ui,sans-serif;color:#183341;background:#F9F2E2}h1,h2{line-height:1.2}code{background:#fff8ea;padding:.1em .3em;border-radius:3px}</style></head><body><main>
+<h1>MOA Source Safety</h1>
+<p><strong>Default: deny.</strong> Evidence tiers describe factual authority; they do not mean a site is safe. Every source must pass an independent human safety review before agents may use it.</p>
+<h2>Approval rules</h2>
+<ul>
+<li>Approve exact HTTPS hostnames and intended content categories in <code>neon-trusted-sources.json</code>. Unknown, unreviewed, expired, or unmatched sources are denied.</li>
+<li>Do not use pornographic, graphically violent, malware/phishing, deceptive, impersonating, unmoderated user-generated, or otherwise shady sites. Quarantine unsafe pages before they reach a model.</li>
+<li>Allow only approved hosts; recheck redirects and resolved IPs, reject local/private addresses, and bound response size, MIME type, and timeout. Keep fetching read-only.</li>
+<li>Screen each page before model context. Send only a safe, relevant excerpt with provenance. Automated screening can flag content, but cannot approve a source; a human must review the exact host and intended categories.</li>
+<li>Re-review after ownership, redirect, or material content changes. The model cannot waive a block or approve a source.</li>
+</ul>
+<h2>Current registry state</h2>
+<p>All 94 Tier 1 and Tier 2 entries are marked <code>unreviewed</code> for safety. None is approved for agent use under this policy yet. A source becoming unsafe or failing review must remain blocked regardless of its factual tier.</p>
+<p>The machine-readable rules and per-source review status are in <code>neon-trusted-sources.json</code>. The app must enforce them before fetching or sending any source content to an agent; this HTML and JSON alone do not enforce runtime behavior.</p>
+</main></body></html>

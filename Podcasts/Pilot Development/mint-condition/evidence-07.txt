@@ -1,0 +1,1917 @@
+Fanatics Collect API: live and sold card auctions, lot detail and sales history, as JSON · ReefAPI
+Reef
+API
+APIs
+Browse by category
+Reputation & Reviews
+15
+E-commerce & Marketplaces
+323
+Real Estate
+26
+Jobs & Hiring
+17
+Travel & Lodging
+9
+Search & SEO
+2
+Finance & Data
+5
+Media, Film & Knowledge
+25
+Utilities & AI
+19
+Classifieds & Second-hand
+112
+Social Media
+12
+Developer Tools
+18
+Other
+5
+Government & Tenders
+2
+Most requested
+Amazon
+Instagram
+Reddit
+Walmart
+eBay
+Zillow
+Trustpilot
+AliExpress
+Browse all
+590
+APIs
+→
+Guides
+Playground
+Docs
+MCP for AI
+Pricing
+About
+Search APIs…
+Getting started
+Quickstart
+Authentication
+Credits & pricing
+Rate limits
+Errors
+AI agents
+API reference
+Reputation & Reviews
+App Store
+overview
+App & SaaS Reputation
+overview
+Local Business Intelligence
+overview
+Business Trust
+overview
+Google Maps
+overview
+Naver
+overview
+Reclame Aqui
+overview
+Sitejabber
+overview
+Tripadvisor
+overview
+Trustpilot
+overview
+TrustRadius
+overview
+Yandex Maps
+overview
+Yellow Pages
+overview
+Yelp
+overview
+Zomato
+overview
+E-commerce & Marketplaces
+11st (11번가)
+overview
+1688.com API scraper - live wholesale search and full product detail for 1688.com, Alibaba's China-domestic B2B marketplace. Every result carries the correct unit price, minimum order quantity, the quantity price ladder, supplier company and city; product detail adds per-variant price, stock and kg weight. No account, no browser.
+overview
+1stDibs
+overview
+2nd STREET
+overview
+A101
+overview
+AbeBooks
+overview
+About You
+overview
+Agriaffaires / MachineryZone
+overview
+Alcampo
+overview
+Aldi Australia grocery shelf prices, Special Buys and product labels
+overview
+ALDI SÜD (Germany)
+overview
+Aldi UK grocery shelf prices and product labels
+overview
+ALDI US
+overview
+Alibaba.com B2B Wholesale
+overview
+AliExpress
+overview
+Allegro
+overview
+Altex
+overview
+Alt
+overview
+Alza
+overview
+Amazon
+overview
+Americanas
+overview
+Andele Mandele
+overview
+Argos
+overview
+Árukereső / Compari / Pazaruvaj
+overview
+ASDA
+overview
+ASOS
+overview
+Auchan
+overview
+Auchan Polska
+overview
+Autodoc
+overview
+AutoTrader
+overview
+Back Market
+overview
+Best Buy
+overview
+BestPrice.gr
+overview
+BigBasket
+overview
+billiger.de
+overview
+BİM
+overview
+Blinkit
+overview
+Boekwinkeltjes
+overview
+bol.com
+overview
+BOOK-OFF Online
+overview
+Boulanger
+overview
+Boyner
+overview
+Bristol Farms
+overview
+Bunnings
+overview
+buycycle
+overview
+Card Kingdom
+overview
+Card Ladder
+overview
+Cardmarket
+overview
+Card Rush
+overview
+Carrefour France
+overview
+CarrefourSA
+overview
+Casas Bahia
+overview
+Catawiki
+overview
+Cdiscount
+overview
+Ceneo
+overview
+CeX
+overview
+Chairish
+overview
+Checkers
+overview
+Chemist Warehouse Australia: pharmacy prices, RRP discounts, sale collections, labels and reviews
+overview
+Chollometro
+overview
+Chrono24
+overview
+Çiçeksepeti
+overview
+Coles
+overview
+Continente
+overview
+Coolblue
+overview
+Co-op
+overview
+Copart
+overview
+Coppel
+overview
+Costco
+overview
+Costco Same-Day
+overview
+Coupang
+overview
+Croma
+overview
+Currys
+overview
+CVS Pharmacy
+overview
+Dafiti
+overview
+Danawa
+overview
+Daraz
+overview
+Dealabs
+overview
+Decathlon US and Brazil search/product detail API. country=br selects source-ranked Brazil search; default US preserves its existing catalogue. US scope: search the decathlon.com
+overview
+Delcampe
+overview
+Deliveroo
+overview
+Depop
+overview
+DHgate
+overview
+Discogs
+overview
+dm
+overview
+DNS
+overview
+Dolap
+overview
+Douglas
+overview
+eBay
+overview
+eBay Sold Listings
+overview
+El Corte Inglés
+overview
+Elgiganten / Elkjøp / Gigantti
+overview
+eMAG
+overview
+Emirates Auction
+overview
+Empik
+overview
+Encar
+overview
+Enjoei
+overview
+Product Safety & Recall Match
+overview
+Online Store Intelligence
+overview
+Estante Virtual
+overview
+Etsy
+overview
+Facebook Marketplace
+overview
+FairPrice
+overview
+Falabella
+overview
+Fanatics Collect
+overview
+search
+item
+sales_history
+auctions
+Farfetch
+overview
+Festival Foods
+overview
+Flipkart
+overview
+FLO
+overview
+Fnac
+overview
+Galaxus & Digitec
+overview
+Gardrops
+overview
+Gazelle
+overview
+Gelson's
+overview
+Getir
+overview
+Getmobil
+overview
+Glovo
+overview
+Gmarket
+overview
+GOAT
+overview
+Goldin
+overview
+GovDeals
+overview
+Grailed
+overview
+Gumtree
+overview
+Hareruya
+overview
+Hepsiburada
+overview
+Heureka
+overview
+H&M
+overview
+HOFER (Austria)
+overview
+Hood.de
+overview
+Hotline.ua
+overview
+hotukdeals
+overview
+HS Code & Tariff
+overview
+IAAI
+overview
+Iceland UK groceries
+overview
+idealo.de
+overview
+iFood
+overview
+IGA Australia supermarket: per-store prices, specials, nutrition and store finder
+overview
+iHerb
+overview
+IKEA
+overview
+ImportYeti
+overview
+IndiaMART
+overview
+Instacart
+overview
+Invaluable
+overview
+Jarir Bookstore
+overview
+JioMart
+overview
+Jumia
+overview
+KaBuM!
+overview
+Kakaku.com
+overview
+Kaspi.kz
+overview
+Kaufland
+overview
+KEH
+overview
+KICKS CREW
+overview
+Kieskeurig
+overview
+Kilimall
+overview
+Kitantik
+overview
+Kogan.com
+overview
+KOMEHYO
+overview
+Konga
+overview
+KREAM
+overview
+Kroger
+overview
+KuantoKusta
+overview
+Market Kurly
+overview
+Laced
+overview
+Lamoda
+overview
+Landwirt.com
+overview
+Lazada Product
+overview
+LC Waikiki
+overview
+E.Leclerc Drive
+overview
+Libraccio
+overview
+Lider
+overview
+Lidl
+overview
+LiveAuctioneers
+overview
+Liverpool
+overview
+Loblaws
+overview
+Lucky Supermarkets
+overview
+LuLu Hypermarket
+overview
+Macy's US product, price, promotion and UPC-level stock data
+overview
+Made-in-China Sourcing
+overview
+Mädchenflohmarkt
+overview
+Magalu
+overview
+Magic Eden
+overview
+ManoMano
+overview
+Market.kz Kazakhstan classifieds
+overview
+Maschinensucher
+overview
+Mascus
+overview
+Media Expert
+overview
+MediaMarkt
+overview
+Meesho
+overview
+Mercado Libre
+overview
+Mercadona
+overview
+Mercari Japan
+overview
+Micolet
+overview
+Migros Sanalmarket
+overview
+momo購物網 (momoshop)
+overview
+momox / medimops
+overview
+momox fashion & books
+overview
+Monoprix
+overview
+Morrisons UK Groceries
+overview
+MPB
+overview
+Mudah.my
+overview
+Musinsa
+overview
+mydealz
+overview
+Myntra
+overview
+n11
+overview
+Nadirkitap
+overview
+Namshi
+overview
+Newegg US and Canada product search and detail
+overview
+Nike
+overview
+noon
+overview
+Notino
+overview
+Nykaa
+overview
+Ocado UK Groceries
+overview
+OfferUp
+overview
+OpenSea
+overview
+Otto.de
+overview
+PAK'nSAVE & New World
+overview
+Paris.cl
+overview
+Yahoo! Flea Market Japan
+overview
+Pazarama
+overview
+PcComponentes
+overview
+PChome 24h
+overview
+Pepper.com NL
+overview
+Pepper.pl
+overview
+Pigu (pigu.lt, 220.lv, kaup24.ee, hobbyhall.fi)
+overview
+Pick n Pay
+overview
+Poshmark
+overview
+POWER (power.no, .dk, .fi, .se)
+overview
+Preisjäger
+overview
+PriceCharting
+overview
+PriceRunner
+overview
+Prisjakt / PriceSpy
+overview
+Prom.ua
+overview
+Promodescuentos
+overview
+Proxibid
+overview
+Public Surplus
+overview
+Publix
+overview
+Qoo10 Japan
+overview
+Rakuten Ichiba
+overview
+Rappi
+overview
+Refurbed
+overview
+Reverb
+overview
+REWE
+overview
+Ricardo
+overview
+Ripley
+overview
+Rohlik
+overview
+Rozetka
+overview
+Ruten Taiwan product search and detail
+overview
+Sainsbury's
+overview
+Sam's Club
+overview
+Save Mart
+overview
+Selency
+overview
+Sellpy
+overview
+Sephora
+overview
+Sharaf DG
+overview
+Shein
+overview
+Shopflix.gr
+overview
+ShopGoodwill
+overview
+Shopify Store
+overview
+SidelineSwap
+overview
+Skroutz
+overview
+Slickdeals
+overview
+SNKRDUNK
+overview
+ŞOK Market
+overview
+SportsCardsPro
+overview
+Sprouts
+overview
+SSENSE
+overview
+SSG.COM (쓱닷컴)
+overview
+StockX
+overview
+Swappie
+overview
+takealot
+overview
+Target
+overview
+Target Australia
+overview
+TCGplayer
+overview
+Teknosa
+overview
+Temu
+overview
+Tesco
+overview
+TheRealReal
+overview
+ThredUp
+overview
+Tiki
+overview
+TikTok Shop
+overview
+Tise
+overview
+Tokopedia
+overview
+toppreise.ch
+overview
+traktorpool
+overview
+Trendyol
+overview
+Trovaprezzi.it
+overview
+TruckScout24
+overview
+Tweakers Pricewatch
+overview
+Ulta Beauty
+overview
+Unieuro
+overview
+Uzum Market
+overview
+Vatan Bilgisayar
+overview
+Vestiaire Collective
+overview
+Vinted
+overview
+Vinterior
+overview
+Vivino
+overview
+Voilà
+overview
+VTEX stores
+overview
+Waitrose UK Groceries
+overview
+Walgreens
+overview
+Walmart
+overview
+Watsons Türkiye
+overview
+Wayfair
+overview
+Wethenew
+overview
+Whoppah
+overview
+Wildberries
+overview
+Wish
+overview
+Wolt
+overview
+Woolworths Australia
+overview
+World of Books
+overview
+Worten
+overview
+x-kom
+overview
+Yahoo! Auctions Japan
+overview
+Yahoo! Shopping Japan
+overview
+Yandex Market
+overview
+Yodobashi Camera
+overview
+Yuyu-tei
+overview
+Zalando
+overview
+Zalora
+overview
+Zappos
+overview
+Zara
+overview
+Zepto
+overview
+Zoom & Buscapé
+overview
+Real Estate
+99acres
+overview
+Apartments.com
+overview
+Aqar
+overview
+Bien'ici
+overview
+Cian
+overview
+Emlakjet
+overview
+Property Snapshot
+overview
+Fotocasa
+overview
+Funda.nl
+overview
+Hemnet.se
+overview
+Idealista
+overview
+Immobiliare.it
+overview
+Immoweb
+overview
+Japan Real Estate
+overview
+Krisha.kz
+overview
+LoopNet
+overview
+Mubawab
+overview
+OnTheMarket
+overview
+Otodom + Imovirtual + Storia
+overview
+Realtor.com
+overview
+Redfin
+overview
+Rightmove
+overview
+SeLoger
+overview
+xe.gr Greece property listings
+overview
+Zillow
+overview
+Zoopla
+overview
+Jobs & Hiring
+Company Job Boards
+overview
+Hiring Signals
+overview
+Fiverr
+overview
+Freelancer.com
+overview
+Glassdoor
+overview
+Global Jobs
+overview
+Guru.com
+overview
+Indeed
+overview
+Kwork project exchange
+overview
+Levels.fyi
+overview
+LinkedIn Jobs
+overview
+Reed.co.uk
+overview
+SEEK
+overview
+Shixian
+overview
+Truelancer.com
+overview
+Upwork
+overview
+ZipRecruiter
+overview
+Travel & Lodging
+Agoda
+overview
+Airbnb
+overview
+Booking.com
+overview
+Car Rental
+overview
+FlightAware
+overview
+Flights
+overview
+GetYourGuide
+overview
+Klook
+overview
+Turo
+overview
+Search & SEO
+Bing Search
+overview
+Google Trends
+overview
+Finance & Data
+Currency & FX
+overview
+Stocks & Finance
+overview
+Legal Entity & LEI
+overview
+Sanctions Screening
+overview
+World Bank
+overview
+Media, Film & Knowledge
+Academic Papers
+overview
+Books & Authors
+overview
+Coursera
+overview
+DonanımHaber
+overview
+edX
+overview
+Eventbrite
+overview
+RSS & Feed
+overview
+Goodreads
+overview
+Hacker News
+overview
+IMDb
+overview
+Internet Archive
+overview
+Letterboxd
+overview
+Listen Notes
+overview
+Meetup
+overview
+Movies & TV
+overview
+Music Metadata
+overview
+News Articles
+overview
+News Intelligence
+overview
+Sports Data
+overview
+Steam
+overview
+Streaming Availability
+overview
+Udemy
+overview
+V2EX
+overview
+Wikipedia
+overview
+YouTube
+overview
+Utilities & AI
+Source Verification
+overview
+Barcode Lookup
+overview
+Domain & App-Name Availability
+overview
+Domain Intelligence
+overview
+Company Intelligence
+overview
+URL Intelligence
+overview
+File Conversion
+overview
+Fitness & Nutrition
+overview
+AI Search Visibility
+overview
+Postal Code & Geocoding
+overview
+Holidays & Workdays
+overview
+IP Geolocation
+overview
+Phone Validation
+overview
+Product Recall & Safety
+overview
+Translate
+overview
+URL Resolver
+overview
+Validation
+overview
+Vehicle Data
+overview
+Weather & Hazards
+overview
+Classifieds & Second-hand
+2dehands / 2ememain Belgian classifieds
+overview
+999.md Moldova classifieds
+overview
+arabam.com
+overview
+Auctionet
+overview
+Aukro CZ auctions and marketplace listings
+overview
+Autocasion Spain
+overview
+Autochek
+overview
+autolina.ch
+overview
+Automobile.it Italy cars
+overview
+Automobile.tn
+overview
+AUTO.RIA
+overview
+AutoScout24
+overview
+Autovit Romania vehicle listings
+overview
+Avito
+overview
+Avito.ma
+overview
+Bazaraki
+overview
+Bazos
+overview
+Bilbasen Denmark vehicle listings
+overview
+Blocket
+overview
+Bring a Trailer
+overview
+Bunjang
+overview
+Bytbil Sweden cars
+overview
+Car.gr Greece used cars
+overview
+CarDekho
+overview
+CarGurus
+overview
+Carousell
+overview
+Cars.co.za
+overview
+Cars24
+overview
+CarSensor
+overview
+Carsome
+overview
+Carvak
+overview
+CarWale Indian used vehicles
+overview
+Chợ Tốt
+overview
+Coches.net
+overview
+ContactCars Egypt used-car search and listing detail
+overview
+DoneDeal Ireland listings
+overview
+Drom
+overview
+DubiCars
+overview
+dubizzle
+overview
+Gaspedaal.nl
+overview
+gebrauchtwagen.at
+overview
+Goo-net Japanese vehicles
+overview
+Gul og Gratis Denmark classifieds
+overview
+Haraj
+overview
+Hatla2ee Egypt used cars
+overview
+HiBid
+overview
+Huuto.net Finland auctions and fixed-price listings
+overview
+ikman.lk
+overview
+Interencheres France auction lots
+overview
+Jiji
+overview
+Jmty (ジモティー)
+overview
+Jofogas Hungary public classifieds
+overview
+Joongna KR public resale listings
+overview
+Karrot (당근)
+overview
+Kavak
+overview
+Kijiji
+overview
+Klaravik Sweden auctions
+overview
+Kleinanzeigen
+overview
+Kolesa.kz
+overview
+Kufar.by
+overview
+KupujemProdajem
+overview
+KVD Sweden vehicle auctions
+overview
+La Centrale France manufacturer vehicle search and detail
+overview
+lalafo
+overview
+leboncoin
+overview
+letgo
+overview
+markt.de
+overview
+Marktplaats
+overview
+MarocAnnonces
+overview
+milanuncios
+overview
+Mobile.bg Bulgaria vehicle listings
+overview
+mobile.de
+overview
+Moteur.ma
+overview
+Motorist.sg
+overview
+Njuškalo + Bolha
+overview
+Okazii.ro Romania marketplace
+overview
+okidoki
+overview
+OLX
+overview
+OpenSooq
+overview
+Otomoto
+overview
+otoplus
+overview
+Ouedkniss
+overview
+PakWheels
+overview
+ParuVendu
+overview
+Philkotse
+overview
+Pickles Auctions
+overview
+Polovni Automobili
+overview
+Publi24.ro Romania classifieds
+overview
+4Sale
+overview
+Qatar Living
+overview
+Rakuma
+overview
+Sauto.cz
+overview
+Sbazar.cz
+overview
+Skelbiu.lt
+overview
+SS.com
+overview
+Standvirtual
+overview
+Subito
+overview
+Swappa
+overview
+Syarah
+overview
+Tayara
+overview
+Trade Me
+overview
+Tradera
+overview
+Troostwijk Netherlands auction lots
+overview
+Turners
+overview
+Vatera HU auctions and marketplace
+overview
+Wallapop
+overview
+Wayke Sweden cash-priced vehicle search and detail
+overview
+Webmotors
+overview
+Whatnot API scraper - the US/UK live-stream shopping marketplace: search products, live and scheduled auction shows, sellers and category tags; full product records with price, condition and seller reputation; live show records with viewer count and start time; every show a seller has coming up. No account, no browser.
+overview
+willhaben
+overview
+Yad2
+overview
+Zoll-Auktion API scraper - the official German public auction house
+overview
+Social Media
+Bluesky
+overview
+Forum Feed
+overview
+Instagram Public Data
+overview
+Medium
+overview
+Pinterest
+overview
+Reddit
+overview
+Snapchat Public Data
+overview
+Threads
+overview
+TikTok Creative Center
+overview
+Twitch
+overview
+Twitter / X Data
+overview
+Username Search
+overview
+Developer Tools
+Change-Detect
+overview
+Developer Utilities
+overview
+Domain Risk
+overview
+Email Deliverability & DNS Health
+overview
+Email Preflight
+overview
+Package & Dependency Trust
+overview
+Generation
+overview
+GitHub Developer Data
+overview
+MCP Server & Agent-Skill Registry
+overview
+Package Registries
+overview
+Passive OSINT & Recon
+overview
+Product Hunt
+overview
+Stack Overflow
+overview
+Service Status & Incident
+overview
+Threat Intelligence
+overview
+Vulnerability & Dependency Intelligence
+overview
+Web Archive
+overview
+Web Extract
+overview
+Other
+che168
+overview
+Crexi
+overview
+Guazi
+overview
+Immowelt.de API scraper - German real estate data: apartments and houses for sale
+overview
+Property24
+overview
+Government & Tenders
+SAM.gov
+overview
+UK Tenders
+overview
+Looking for the overview — what this API returns, what it costs, and a call you can run without a key?
+See the
+Fanatics Collect
+API page →
+E-commerce & Marketplaces
+Fanatics Collect API & Scraper
+The Fanatics Collect API turns fanaticscollect.com, the marketplace formerly known as PWCC, into JSON in four actions.
+4 actions
+Live JSON
+1,000 free credits
+$0.67–$1.50 / 1,000 credits
+MCP-ready
+Get a free key
+Open in playground
+🤖
+Copy for your AI assistant
+🤖 Using an AI assistant?
+Copy this link
+into ChatGPT / Claude / Cursor — it reads every endpoint and parameter instantly and tells you if this API fits your use case.
+search finds lots and listings across Weekly auctions, Premier auctions and Buy Now — open now or sold since 2022 — by keyword, category (Pokémon English, Japanese and other languages, One Piece, Magic, Yu-Gi-Oh!, basketball, baseball, football, soccer, hockey, sealed wax and more), grading company, grade, card year, price and auction. Each row carries the current bid and bid count or the Buy Now price, the auction's end time, and for sold lots the price the buyer paid including the 20 % buyer's premium next to the hammer price, plus grade, grader, cert number, estimated value, images and the link. item returns one listing in full: lot, auction and timer, bids, sold price and date, grade, cert and graded population, card year, set, subject and number, Fanatics' estimated value, the Card Ladder estimate, the recent sales of the same card in the same grade, description and every image. sales_history reads the site's public sales archive — about 5.5 million sales back to March 2012, including the PWCC Monthly and Flash auctions — filtered by title words, kind of sale, category, grader, eye appeal, year and price. auctions lists the current, upcoming and last closed auction events. Prices are in US dollars. One ReefAPI key, the standard { ok, data, meta, error } envelope, no Fanatics account.
+Reference
+Which Fanatics Collect price is which
+A lot carries several prices; they answer different questions. Field names as the API returns them, measured 2026-10-31.
+field
+what it is
+example
+price_usd
+The price the site shows and sorts by: current bid (opening bid while there are no bids), Buy Now asking price, or hammer price once sold
+4,900.00 on a live Weekly lot with 32 bids
+current_bid_usd / bid_count
+The high bid on a live auction lot and how many bids it has
+4,900.00 / 32
+sold_price_usd
+What the buyer paid: hammer price plus the 20 % buyer's premium on auctions
+34.80 for a 29.00 hammer
+hammer_price_usd
+The winning bid without the premium
+29.00
+sold_price_is_computed
+true when the source keeps no sale record for the lot and the price is hammer × 1.20 — the number the lot's own page shows
+1,770.00 for a 1,475.00 hammer
+buy_now_price_usd / last_asking_price_usd
+Asking price of a live / sold Buy Now listing
+900.00
+estimated_value_usd
+Fanatics' own estimated market value of the item
+930.00
+On a sold Buy Now listing that accepted offers, the buyer may have paid less than the asking price (6 of 20 sales checked), so search leaves sold_price_usd empty there and item and sales_history give the price actually paid.
+Live example
+Real request and response JSON
+Captured from the indexed primary action,
+search
+, on
+Oct 31, 2026, 12:09 AM
+UTC
+.
+Captured request
+{
+  "method": "POST",
+  "url": "https://api.reefapi.com/fanaticscollect/v1/search",
+  "headers": {
+    "x-api-key": "$REEF_KEY",
+    "content-type": "application/json"
+  },
+  "body": {
+    "query": "charizard",
+    "category": "pokemon"
+  }
+}
+Captured response
+{
+  "ok": true,
+  "meta": {
+    "api": "fanaticscollect",
+    "endpoint": "search",
+    "mode": "live",
+    "latency_ms": 460.5,
+    "record_count": 24,
+    "bytes": 90997,
+    "cache_hit": false,
+    "total": 7439,
+    "total_is_estimate": true,
+    "total_reachable": 2399,
+    "page": 1,
+    "limit": 24,
+    "has_more": true,
+    "filters_applied": {
+      "query": "charizard",
+      "status": "live",
+      "category": "pokemon",
+      "sort": "relevance"
+    },
+    "dropped_rows": 0,
+    "upstream_requests": 1,
+    "warnings": [],
+    "currency": "USD",
+    "charged_credits": 2,
+    "version": "1.0.0",
+    "request_id": "ff04897f74044434",
+    "fetched_at": "2026-10-31T00:09:15.685Z"
+  },
+  "data": {
+    "rows": [
+      {
+        "listing_id": "ee35da70-ce51-11f1-ac06-0afffb541911",
+        "integer_id": 6769348,
+        "object_id": "WEEKLY6769348",
+        "type": "weekly",
+        "status": "live",
+        "title": "2006 Pokemon EX Crystal Guardians Reverse Holo Charizard #4 CGC 10 GEM MINT",
+        "subtitle": null,
+        "lot": "WA250 Lot: 18559F2",
+        "auction_id": "36c51e0a-3e32-11f1-bb5e-0a58a9feac02",
+        "auction_name": "Weekly Sunday Auction #250",
+        "price_usd": 1000,
+        "current_bid_usd": 1000,
+        "buy_now_price_usd": null,
+        "last_asking_price_usd": null,
+        "starting_bid_usd": 5,
+        "bid_count": 16,
+        "sold_price_usd": null,
+        "sold_price_is_computed": null,
+        "hammer_price_usd": null,
+        "sold_at": null,
+        "starts_at": "2026-10-23T02:00:00Z",
+        "ends_at": "2026-11-02T03:00:00Z",
+        "estimated_value_usd": 15000,
+        "allow_offers": null,
+        "has_offers": null,
+        "great_price": false,
+        "fanatics_authentic": false,
+        "flash": true,
+        "eye_appeal": null,
+        "favorited_count": 44,
+        "grader": "CGC",
+        "grade": 10,
+        "cert": "6253026015",
+        "year": 2006,
+        "card_number": "4",
+        "subject": "Charizard δ",
+        "category": "Pokémon",
+        "category_group": "Trading Card Games",
+        "subcategory": "Trading Card Games > Pokémon (English)",
+        "teams": null,
+        "certified_seller": null,
+        "seller_id": "f2b0040a-561d-11ed-8bf6-0a64dc3196dd",
+        "ships_internationally": null,
+        "listed_at": "2026-10-23T02:00:00Z",
+        "created_at": "2026-10-22T19:51:10Z",
+        "updated_at": "2026-10-31T00:06:06Z",
+        "image": "https://dilxwvfkfup17.cloudfront.net/eyJpdiI6IjF5TUtzdzlzWkRBRjJmb1U3YVVvTlE9PSIsInZhbHVlIjoiSzY3dW5yMmszYUlDTXhVNEx5dkdxRzZxdHhuWGVlK1ZNaWFIVUpHTmxYSVZXblhBL0xjbnVJeXQwU3l0WTRBK0s2M0g3RDYvMW9GWWdqS0RVTGtnZWc9PSIsIm1hYyI6IjAwYWFmOWE2MzVmM2E5ZTNjYjMyZWMxNWExOGE4MGE2MWEzODE0NTIxZWE3MWRiOTBlZjk0Y2RhYTMzYTYxYmEiLCJ0YWciOiIifQ==",
+        "images": [
+          {
+            "large": "[trimmed-depth]",
+            "medium": "[trimmed-depth]",
+            "small": "[trimmed-depth]",
+            "thumbnail": "[trimmed-depth]"
+          },
+          {
+            "large": "[trimmed-depth]",
+            "medium": "[trimmed-depth]",
+            "small": "[trimmed-depth]",
+            "thumbnail": "[trimmed-depth]"
+          }
+        ],
+        "url": "https://www.fanaticscollect.com/weekly/ee35da70-ce51-11f1-ac06-0afffb541911"
+      },
+      {
+        "listing_id": "9f5ddc76-cdc6-11f1-aa58-0a58a9feac02",
+        "integer_id": 6765055,
+        "object_id": "WEEKLY6765055",
+        "type": "weekly",
+        "status": "live",
+        "title": "2006 Pokemon EX Crystal Guardians Reverse Holo Charizard #4 CGC 10 PRISTINE",
+        "subtitle": "CGC Population 1 of 5",
+        "lot": "WA250 Lot: 18560F1",
+        "auction_id": "36c51e0a-3e32-11f1-bb5e-0a58a9feac02",
+        "auction_name": "Weekly Sunday Auction #250",
+        "price_usd": 4900,
+        "current_bid_usd": 4900,
+        "buy_now_price_usd": null,
+        "last_asking_price_usd": null,
+        "starting_bid_usd": 5,
+        "bid_count": 32,
+        "sold_price_usd": null,
+        "sold_price_is_computed": null,
+        "hammer_price_usd": null,
+        "sold_at": null,
+        "starts_at": "2026-10-23T02:00:00Z",
+        "ends_at": "2026-11-02T03:00:00Z",
+        "estimated_value_usd": 50000,
+        "allow_offers": null,
+        "has_offers": null,
+        "great_price": false,
+        "fanatics_authentic": false,
+        "flash": true,
+        "eye_appeal": null,
+        "favorited_count": 85,
+        "grader": "CGC",
+        "grade": 10,
+        "cert": "4136721184",
+        "year": 2006,
+        "card_number": "4",
+        "subject": "Charizard δ",
+        "category": "Pokémon",
+        "category_group": "Trading Card Games",
+        "subcategory": "Trading Card Games > Pokémon (English)",
+        "teams": null,
+        "certified_seller": null,
+        "seller_id": "f25d26d6-561d-11ed-a759-0a64dc3196dd",
+        "ships_internationally": null,
+        "listed_at": "2026-10-23T02:00:00Z",
+        "created_at": "2026-10-22T03:13:58Z",
+        "updated_at": "2026-10-30T23:59:44Z",
+        "image": "https://dilxwvfkfup17.cloudfront.net/eyJpdiI6IkRpTVpmdFBEVjlvZ2c2OTQ4N0lZTkE9PSIsInZhbHVlIjoiYXJWQjlRZWwwMmVZU0pJaXQ0ZDBydUw2NlcwczVhekNqWmNBemVPcGp4dmQrVXExR2V5Mm9UcUdRc1hoUTJNajBNM1dJYUJqYWNvSFBGQlJ3M2V5Q2c9PSIsIm1hYyI6ImVjM2NjMmI1YTZiZGMyM2VhZDM0N2JmZGQ2MjE0ZTFiYjAxZWE3ZjZmYWMxMDgxZTc2NzI3NWY5YmVjMWM2NDUiLCJ0YWciOiIifQ==",
+        "images": [
+          {
+            "large": "[trimmed-depth]",
+            "medium": "[trimmed-depth]",
+            "small": "[trimmed-depth]",
+            "thumbnail": "[trimmed-depth]"
+          },
+          {
+            "large": "[trimmed-depth]",
+            "medium": "[trimmed-depth]",
+            "small": "[trimmed-depth]",
+            "thumbnail": "[trimmed-depth]"
+          }
+        ],
+        "url": "https://www.fanaticscollect.com/weekly/9f5ddc76-cdc6-11f1-aa58-0a58a9feac02"
+      },
+      {
+        "listing_id": "37d7a6d0-cbb5-11f1-beea-0affcb444c7f",
+        "integer_id": 6743869,
+        "object_id": "WEEKLY6743869",
+        "type": "weekly",
+        "status": "live",
+        "title": "2003 Pokemon EX Dragon National Championships Holo Charizard #100 PSA 10 GEM MINT",
+        "subtitle": null,
+        "lot": "WA250 Lot: 17881",
+        "auction_id": "36c51e0a-3e32-11f1-bb5e-0a58a9feac02",
+        "auction_name": "Weekly Sunday Auction #250",
+        "price_usd": 2000,
+        "current_bid_usd": 2000,
+        "buy_now_price_usd": null,
+        "last_asking_price_usd": null,
+        "starting_bid_usd": 5,
+        "bid_count": 9,
+        "sold_price_usd": null,
+        "sold_price_is_computed": null,
+        "hammer_price_usd": null,
+        "sold_at": null,
+        "starts_at": "2026-10-23T02:00:00Z",
+        "ends_at": "2026-11-02T03:00:00Z",
+        "estimated_value_usd": 21000,
+        "allow_offers": null,
+        "has_offers": null,
+        "great_price": false,
+        "fanatics_authentic": false,
+        "flash": false,
+        "eye_appeal": null,
+        "favorited_count": 53,
+        "grader": "PSA",
+        "grade": 10,
+        "cert": "41776885",
+        "year": 2003,
+        "card_number": "100",
+        "subject": "Charizard-Holo",
+        "category": "Pokémon",
+        "category_group": "Trading Card Games",
+        "subcategory": "Trading Card Games > Pokémon (English)",
+        "teams": null,
+        "certified_seller": null,
+        "seller_id": "2ea58242-4a73-11ee-a343-0a58a9feac02",
+        "ships_internationally": null,
+        "listed_at": "2026-10-23T02:00:00Z",
+        "created_at": "2026-10-19T12:04:21Z",
+        "updated_at": "2026-10-30T23:37:32Z",
+        "image": "https://dilxwvfkfup17.cloudfront.net/eyJpdiI6ImdJRFZVcm94KzdabThnc3RQSnhGM0E9PSIsInZhbHVlIjoiNUliVEF6blRBZVp1VU5tOHdaaUQ3ejYyVUlTL0RWcW1SM3JVUHhsNTFXYmZrVHc4R0I5M2ZoaE96N0dpYnN2OWJSY1JqdS9HRXIzeUFjU2NiUXIzZmc9PSIsIm1hYyI6Ijk2Y2VjMjQyNTVhOGVlODFiNGU3NGQxOTNjMzBhNzllZWM2NzhlZDhmNTYxMDRmZGMzM2U1YTZlZTQzMzhjMTEiLCJ0YWciOiIifQ==",
+        "images": [
+          {
+            "large": "[trimmed-depth]",
+            "medium": "[trimmed-depth]",
+            "small": "[trimmed-depth]",
+            "thumbnail": "[trimmed-depth]"
+          },
+          {
+            "large": "[trimmed-depth]",
+            "medium": "[trimmed-depth]",
+            "small": "[trimmed-depth]",
+            "thumbnail": "[trimmed-depth]"
+          }
+        ],
+        "url": "https://www.fanaticscollect.com/weekly/37d7a6d0-cbb5-11f1-beea-0affcb444c7f"
+      }
+    ]
+  }
+}
+Actions
+What the
+Fanatics Collect
+API does
+Action
+Description
+Concrete use case
+Key params
+search
+Search Fanatics Collect lots and listings — live now (default) or sold since 2022 — across Weekly auctions, Premier auctions and Buy Now. Each row carries the current bid and bid count (or the Buy Now price), the auction's end time, or for sold lots the sold price with the buyer's premium and the hammer price, plus grader, grade, cert number, category, estimated value, images and the listing link.
+Pricing teams call search to search Fanatics Collect lots and listings.
+query, status, type, category, category_group, ...
+item
+One listing in full by its listing_id or URL: title, lot, the auction and its timer, current bid, starting price and bid count (auctions) or Buy Now price and offers, sold price and date, grader, grade, cert and graded population, card year / set / subject / number, Fanatics' estimated market value, the Card Ladder estimate, this listing's sales, the recent sales of the same card in the same grade, description and every image.
+Marketplace operators call item to get one listing in full by its listing_id or URL.
+listing_id, type
+sales_history
+Fanatics Collect's public sales archive (its 'Sales History' page): about 5.5 million sales since 2012, including the PWCC Monthly and Flash auctions — sold price and date, marketplace, category, grader, grade, eye appeal, year, cert and images. Filter by title words, kind of sale, category, grader, eye appeal, year and price; newest, oldest, highest or lowest first.
+Catalog enrichment teams call sales_history to get fanatics Collect's public sales archive (its 'Sales History' page).
+query, type, category, grader, eye_appeal, ...
+auctions
+The Weekly and Premier auction events the site lists now — the live ones, the upcoming one and the last closed ones — with start and end times, status and payout date. Pass a row's auction_id to `search` to list that auction's lots.
+Retail analysts call auctions to get the Weekly and Premier auction events the site lists now.
+none
+Code samples
+Call
+search
+from your stack
+cURL
+Python
+JavaScript
+curl -X POST https://api.reefapi.com/fanaticscollect/v1/search \
+  -H "x-api-key: $REEF_KEY" \
+  -H "content-type: application/json" \
+  -d '{"query":"charizard","category":"pokemon"}'
+import requests
+
+r = requests.post(
+    "https://api.reefapi.com/fanaticscollect/v1/search",
+    headers={"x-api-key": REEF_KEY},
+    json={
+  "query": "charizard",
+  "category": "pokemon"
+},
+)
+print(r.json()["data"])
+const res = await fetch("https://api.reefapi.com/fanaticscollect/v1/search", {
+  method: "POST",
+  headers: {
+    "x-api-key": process.env.REEF_KEY,
+    "content-type": "application/json",
+  },
+  body: JSON.stringify({
+  "query": "charizard",
+  "category": "pokemon"
+}),
+});
+const { ok, data, meta, error } = await res.json();
+MCP one-liner
+Ask your MCP-connected assistant: call reefapi.fanaticscollect.search with {"query":"charizard","category":"pokemon"}.
+Use cases
+Who uses this API and why
+Price a Pokémon slab: search status=sold with the card's name and grade returns what it sold for on Fanatics, with and without the premium.
+Track a weekly auction: auctions gives the live event, search with its auction_id lists every lot with current bid and bid count.
+Build comps across marketplaces: next to eBay and Card Ladder data, sales_history adds Fanatics and PWCC sales back to 2012.
+Watch for deals: Buy Now listings sorted by price or filtered by grade and price, with Fanatics' estimated value on each row.
+Check one lot in full: item gives the cert, population, recent sales of the same card and grade, and every image.
+FAQ
+Questions developers ask before integrating
+Does the sold price include the buyer's premium?
+Yes. sold_price_usd on auction lots is what the buyer paid, the hammer price plus Fanatics' 20 % buyer's premium — the figure the lot's own page shows. hammer_price_usd is the winning bid alone. The ratio was exactly 1.20 on all 436 sold lots checked. Buy Now sales have no premium.
+How far back do sold prices go?
+search with status=sold covers lots sold on Fanatics Collect since 2022. sales_history reads the site's sales archive, which goes back to March 2012 and includes the PWCC Monthly and Flash auctions: about 5.5 million sales.
+Can I search Pokémon card auctions only?
+Yes. category=pokemon covers English, Japanese and other-language Pokémon cards together; pokemon_english, pokemon_japanese and pokemon_other_languages narrow it. Add type=weekly or premier for auctions, buy_now for fixed-price listings, and grader, grade_min, year and price filters.
+How do I see the lots of one auction?
+auctions lists the current, upcoming and last closed Weekly and Premier auction events with their start and end times. Pass a row's auction_id to search to get that auction's lots.
+What does item add to a search row?
+The graded population, the grader's cert lookup link, card year, set, subject, number and parallel, the Card Ladder estimate, the sales of this listing, the ten most recent sales of the same card in the same grade on Fanatics Collect, the description and every image. It takes the listing_id of a search or sales_history row, or the listing's fanaticscollect.com link.
+How many results can I page through?
+search returns up to 50 rows per page and the first 2,399 results of a query; meta.total says how many matched and is an estimate on very large result sets. sales_history returns up to 50 rows per page and the first 999 sales of a query. Narrow with filters to reach the rest.
+Is there bid history or seller information?
+Fanatics Collect does not publish the bid history, reserve or watcher counts to logged-out visitors. Rows carry the bid count, and Buy Now listings the certified seller's name where the site shows one.
+Why is sold_at empty on some sold lots?
+The source has no sale timestamp for some whole auctions (for example 19 of 48 One Piece sold rows sampled). The lot still carries the auction's end time in ends_at and the sold price.
+What is the Fanatics Collect API?
+Fanatics Collect API is a ReefAPI endpoint group for fanatics collect (formerly pwcc) as json: live and sold weekly, premier and buy now lots with bids, end times and sold prices, full lot detail with grade, cert and population, and the public sales archive back to 2012. It returns live JSON through POST requests under /fanaticscollect/v1.
+Is the Fanatics Collect API free to try?
+Yes. ReefAPI starts with 1,000 free credits, no card required. Fanatics Collect calls use the same shared credit balance as every other ReefAPI engine.
+Do I need a Fanatics Collect login or account?
+No login to Fanatics Collect is needed for the API response. You call ReefAPI with your x-api-key header, and the playground can run live examples before you create a production key.
+How fresh is the Fanatics Collect data?
+The page example is captured from a live search call, and production requests fetch live data through ReefAPI rather than a static sample.
+How many credits does the Fanatics Collect API use?
+Fanatics Collect actions currently cost 1-2 credits per successful call. Failed or blocked calls are free. All APIs draw from one credit pool.
+Can I call Fanatics Collect from an AI assistant or MCP client?
+Yes. Connect ReefAPI once through MCP and your assistant can call fanaticscollect actions with the same key, credit pool and JSON envelope used by normal REST requests.
+Related engines
+Farfetch
+Festival Foods
+Flipkart
+FLO
+Fnac
+Amazon
+eBay
+StockX
+Barcode Lookup
+E-commerce & Marketplaces
+hub
+Start building
+Create a free key for 1,000 credits, or open the playground with
+Fanatics Collect
+preselected and run the live action before wiring it into code.
+Get a free key
+Open in playground
+docs
+/
+fanaticscollect
+Fanatics Collect
+Fanatics Collect (formerly PWCC) as JSON: live and sold Weekly, Premier and Buy Now lots with bids, end times and sold prices, full lot detail with grade, cert and population, and the public sales archive back to 2012.
+base /
+fanaticscollect
+/v1
+4
+endpoints
+post
+/
+fanaticscollect
+/v1/
+search
+2 credits
+Search Fanatics Collect lots and listings — live now (default) or sold since 2022 — across Weekly auctions, Premier auctions and Buy Now. Each row carries the current bid and bid count (or the Buy Now price), the auction's end time, or for sold lots the sold price with the buyer's premium and the hammer price, plus grader, grade, cert number, category, estimated value, images and the listing link.
+Parameter
+Allowed / range
+Description
+query
+optional
+—
+Words to find in the lot title (year, set, player / character, number, grade). All words must match; typos are tolerated. Empty = browse with filters.
+status
+=
+live
+optional
+live · sold · all
+live = open lots and listings now (default); sold = finished sales since 2022 with the sold price; all = both. For older sales use `sales_history`.
+type
+optional
+weekly · premier · buy_now
+Only Weekly auction lots, Premier auction lots or Buy Now listings.
+category
+optional
+pokemon · pokemon_english · pokemon_japanese · pokemon_other_languages · one_piece · magic · yugioh · other_tcg · basketball · baseball · football · soccer · hockey · combat_sports · racing · golf · misc_sports · non_sports · wax · memorabilia · tickets · photos
+One category as the site files it. 'pokemon' = all three Pokémon languages.
+category_group
+optional
+trading_card_games · sports_cards · other · comics · video_games
+Top-level group (all trading card games, all sports cards …).
+grader
+optional
+PSA · CGC · BGS · SGC · CSG · BVG · BCCG · MBA · WATA · VGA · CBCS · PCGS · UDA · GAI · PSA/DNA · Other Approved · Ungraded
+Only items graded by one company.
+grade_min
+optional
+0–10
+Grade at least this (e.g. 9.5).
+grade_max
+optional
+0–10
+Grade at most this (graded items only).
+year_min
+optional
+1800–2100
+Card year from (inclusive).
+year_max
+optional
+1800–2100
+Card year to (inclusive).
+min_price
+optional
+0–
+price_usd at least this many USD — the current (or opening) bid on a live lot, the asking price on Buy Now, the hammer price on a sold lot.
+max_price
+optional
+0–
+price_usd at most this many USD (same price as min_price).
+eye_appeal
+optional
+A · E · S
+Only items with Fanatics' (PWCC) eye-appeal rating A, E or S.
+auction_id
+optional
+—
+Only lots of one auction event — an `auctions` row's auction_id.
+sort
+=
+relevance
+optional
+relevance · best_value · recently_added · best_deals · lot_number · price_asc · price_desc · year_asc · year_desc · sold_date_asc · sold_date_desc
+Result order.
+page
+=
+1
+optional
+1–2399
+Page number, 1 = first. The source serves the first 2,399 results of a query (page × limit); narrow with filters to reach the rest.
+limit
+=
+24
+optional
+1–50
+Rows per page (1-50; the site's own page is 48).
+Try in playground →
+post
+/
+fanaticscollect
+/v1/
+item
+1 credit
+One listing in full by its listing_id or URL: title, lot, the auction and its timer, current bid, starting price and bid count (auctions) or Buy Now price and offers, sold price and date, grader, grade, cert and graded population, card year / set / subject / number, Fanatics' estimated market value, the Card Ladder estimate, this listing's sales, the recent sales of the same card in the same grade, description and every image.
+Parameter
+Allowed / range
+Description
+listing_id
+required
+—
+A search / sales_history row's listing_id, or the listing's fanaticscollect.com URL (/weekly/…, /premier/…, /buy-now/…).
+type
+optional
+weekly · premier · buy_now
+Optional: the listing's type, when known (a URL already says it).
+Try in playground →
+post
+/
+fanaticscollect
+/v1/
+sales_history
+2 credits
+Fanatics Collect's public sales archive (its 'Sales History' page): about 5.5 million sales since 2012, including the PWCC Monthly and Flash auctions — sold price and date, marketplace, category, grader, grade, eye appeal, year, cert and images. Filter by title words, kind of sale, category, grader, eye appeal, year and price; newest, oldest, highest or lowest first.
+Parameter
+Allowed / range
+Description
+query
+optional
+—
+Words to find in the sold item's title.
+type
+optional
+buy_now · auction · weekly · premier · monthly · flash
+Only one kind of sale (the site's filter: Buy Now / Auction / Premier, plus the single auction kinds).
+category
+optional
+baseball · basketball · football · hockey · golf · boxing_mma · soccer · tennis · racing · misc_sports · non_sport · yugioh · magic · pokemon · collectible_card_games · memorabilia · photos · comics · tickets · coins · video_games
+One category as the sales archive files it.
+grader
+optional
+PSA · SGC · BGS · BVG · BCCG · CGC · CSG · ungraded
+Only one grading company (or ungraded).
+eye_appeal
+optional
+A · E · S
+Only items with Fanatics' (PWCC) eye-appeal rating A, E or S.
+year_min
+optional
+1800–2100
+Card year from (inclusive).
+year_max
+optional
+1800–2100
+Card year to (inclusive).
+min_price
+optional
+0–
+Sold price at least this many USD.
+max_price
+optional
+0–
+Sold price at most this many USD.
+sort
+=
+sold_date_desc
+optional
+sold_date_desc · sold_date_asc · price_desc · price_asc
+Result order.
+page
+=
+1
+optional
+1–999
+Page number, 1 = first. The archive serves the first 999 sales of a query (page × limit); narrow with filters to reach older ones.
+limit
+=
+20
+optional
+1–50
+Rows per page (1-50, the archive's own maximum).
+Try in playground →
+post
+/
+fanaticscollect
+/v1/
+auctions
+1 credit
+The Weekly and Premier auction events the site lists now — the live ones, the upcoming one and the last closed ones — with start and end times, status and payout date. Pass a row's auction_id to `search` to list that auction's lots.
+Try in playground →
+Example request ·
+search
+cURL
+JavaScript
+Python
+Copy
+curl -X POST https://api.reefapi.com/fanaticscollect/v1/search \
+  -H "x-api-key: $REEF_KEY" \
+  -H "content-type: application/json" \
+  -d '{"query":"charizard","category":"pokemon"}'
+Response shape
+{
+  "ok": true,
+  "data": { /* the result */ },
+  "meta": {
+    "latency_ms": 240,
+    "record_count": 12,
+    "completeness_pct": 100
+  },
+  "error": null
+}
+Built for volume
+5M+ requests a day
+Measured at 60 requests a second across the fleet, with no central bottleneck. Volume pricing is on request, and per-key limits are raised for high-volume accounts.
+Missing a source?
+We build it
+Tell us a site we do not cover yet and it becomes an engine. A customer asked for bestprice.gr on a Sunday and it was in the catalog the next day.
+Support
+2 minute median reply
+Median time from a question in the live chat to the first answer, measured across every answered conversation. Setup help included, no support tier to buy.
+One key, one balance
+Every API included
+No per-site plans and no separate subscriptions. One key and one credit pool across the whole catalog, so adding a source costs nothing up front.
+Planning something large?
+Tell us the volume and the sources
+and we will come back with what it costs and what we would have to build.
+Comparing scraping APIs?
+ReefAPI vs
+DataForSEO
+ReefAPI vs
+Bright Data
+ReefAPI vs
+SerpApi
+Reef
+API
+© 2026 Reef · the data layer for serious products
+Docs
+Web scraping API
+Compare
+Pricing
+MCP
+About
+Contact
+Terms
+Privacy
+Refunds

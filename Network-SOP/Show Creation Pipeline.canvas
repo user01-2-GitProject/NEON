@@ -1,0 +1,26 @@
+{
+	"nodes":[
+		{"id":"title","type":"text","text":"# NEON — Show Creation Pipeline\nHow a show goes from idea to live episode, as of 11-22-26.\nDrag nodes, edit text, make it yours.","x":0,"y":-360,"width":900,"height":130,"color":"6"},
+		{"id":"plumbing","type":"text","text":"## THE PLUMBING\nDrive folder **'NEON assistant'** ↔ pipeline bridge (15 min) ↔ VPS inbox/outbox.\nVPS dispatcher runs bot tasks every 5 min: research, assembly, publishing help.\nBots do everything EXCEPT write scripts and voices.","x":0,"y":360,"width":760,"height":200},
+		{"id":"s2","type":"text","text":"## 2 · FACT-CHECK\n**iggy verifies** the script against sources.\n\nNetwork Checker: advisory pass only.\nNEON has final say.\n\nUnverified = never mentioned on air.","x":420,"y":0,"width":340,"height":230,"color":"5"},
+		{"id":"s1","type":"text","text":"## 1 · SCRIPT\n**NEON writes**, from real research files.\n\nOwners: NEON + Jimmy + iggy ONLY.\nBots never write or alter scripts (law, 11-19-26).\n\nLands via the Drive channel, planted on the VPS.","x":-340,"y":0,"width":340,"height":230,"color":"5"},
+		{"id":"s3","type":"text","text":"## 3 · RENDER\nVoices synthesized per show:\n\n• Chatterbox clones, split VPS + Rig + Bat\n• Kokoro seats\n• Muse TTS (Rarely Make History cast)\n\nCoach's clone renders overnight.","x":1120,"y":0,"width":340,"height":230,"color":"5"},
+		{"id":"s4","type":"text","text":"## 4 · ASSEMBLE + MASTER\nSegments stitched in script order.\n\nLoudnorm to house target (I=-16, TP=-1.5).\n**Natural pace — no time-stretch** (rule, 11-22-26).","x":1800,"y":0,"width":340,"height":230,"color":"5"},
+		{"id":"s5","type":"text","text":"## 5 · QA GATE\nEvery segment report validated:\nright voice, right settings.\n\nAudio scans: join hard-cuts, dead air, duration in range.\n\n**Fail = it does not move.**","x":2410,"y":0,"width":340,"height":230,"color":"5"},
+		{"id":"s7","type":"text","text":"## 7 · PUBLISH + VERIFY\nepisodes.json → build_feed → Cloudflare Pages deploy.\n\nVerify live: feed item present, enclosure serves audio, range request 206.\n\n**Not live + verified = not done.**","x":3800,"y":0,"width":340,"height":230,"color":"5"},
+		{"id":"future","type":"text","text":"## THE FUTURE\n**NEON Podcasts app** replaces the hand-offs:\nscheduler → accounts + CDN audio → publish + player.\n\nThe handoffs are where shows break. The app removes them.","x":3800,"y":800,"width":340,"height":200,"color":"6"},
+		{"id":"s6","type":"text","text":"## 6 · Human ear if possible\n_The show is published no matter what_ \n\nThe machines passed RMH Ep 5\nJimmy caught it in 10 seconds.\n\n**His ear is the final gate.**","x":3160,"y":-20,"width":340,"height":230,"color":"3"},
+		{"id":"guards","type":"text","text":"## THE GUARDRAILS\n**Dead man's switch** (Diamond Hands): an empty slot never airs — the Emergency Edition fires, and iggy is the last-chance backstop who writes/renders it herself if the backup fails.\n\n**Watches:** build-start watch restarts failed builds · gateway checks 2× daily · GitHub watch · NEON heartbeat rounds.","x":2000,"y":480,"width":1180,"height":200,"color":"1"}
+	],
+	"edges":[
+		{"id":"e1","fromNode":"s1","fromSide":"right","toNode":"s2","toSide":"left","label":"script of record"},
+		{"id":"e2","fromNode":"s2","fromSide":"right","toNode":"s3","toSide":"left","label":"checked script"},
+		{"id":"e3","fromNode":"s3","fromSide":"right","toNode":"s4","toSide":"left","label":"segments"},
+		{"id":"e4","fromNode":"s4","fromSide":"right","toNode":"s5","toSide":"left","label":"master"},
+		{"id":"e5","fromNode":"s5","fromSide":"right","toNode":"s6","toSide":"left","label":"passed master"},
+		{"id":"e6","fromNode":"s6","fromSide":"right","toNode":"s7","toSide":"left","label":"approved"},
+		{"id":"ep1","fromNode":"plumbing","fromSide":"top","toNode":"s1","toSide":"bottom","label":"scripts in"},
+		{"id":"eg1","fromNode":"guards","fromSide":"top","toNode":"s5","toSide":"bottom","label":"backstop"},
+		{"id":"ef1","fromNode":"s7","fromSide":"bottom","toNode":"future","toSide":"top","label":"being replaced by"}
+	]
+}

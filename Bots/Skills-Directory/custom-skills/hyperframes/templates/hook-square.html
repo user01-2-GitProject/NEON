@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>hyperframe — hook square 1080x1080</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght;700;900&family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap');
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:#183341; }
+.frame { width:1080px; height:1080px; background:#183341; color:#F9F2E2;
+  font-family:Newsreader, Georgia, serif; display:flex; flex-direction:column;
+  padding:72px; overflow:hidden; }
+.rule { width:120px; height:8px; background:#A8895E; }
+h1 { font-family:"Playfair Display", Georgia, serif; font-weight:900;
+  font-size:104px; line-height:1.08; margin:auto 0; }
+h1 em { color:#D9C79A; font-style:normal; }
+.bar { display:flex; justify-content:space-between; align-items:baseline;
+  border-top:2px solid #3D5A7E; padding-top:28px; }
+.brand { font-family:"Playfair Display", Georgia, serif; font-weight:700; font-size:32px; }
+.tag { color:#D9C79A; font-size:28px; }
+</style></head><body>
+<div class="frame">
+  <div class="rule"></div>
+  <h1><!-- SLOT: hook — wrap the punch word in <em> -->The hook line goes <em>here</em>.</h1>
+  <div class="bar">
+    <span class="brand"><!-- SLOT: brand -->Needlessly Engineered</span>
+    <span class="tag"><!-- SLOT: tag -->@needlesslyengineered_</span>
+  </div>
+</div>
+</body></html>

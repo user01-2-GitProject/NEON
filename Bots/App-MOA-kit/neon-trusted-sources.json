@@ -1,0 +1,1809 @@
+{
+ "discovery_methods": [
+  {
+   "description": "How you find sources. Search the web for the claim, then follow the results to the Tier 1 or Tier 2 source and open it. Search results themselves are Tier 3 (leads only) — never cite a search result as the source. The search finds the source; the source is what gets cited.",
+   "name": "Browser search",
+   "note": "A search is a method, not a source."
+  }
+ ],
+ "domain_map": [
+  {
+   "go_to": [
+    "SEC EDGAR",
+    "NYSE",
+    "Nasdaq",
+    "Federal Reserve",
+    "Bureau of Labor Statistics",
+    "U.S. Treasury",
+    "Associated Press",
+    "Reuters",
+    "Wall Street Journal",
+    "Bloomberg",
+    "CNBC",
+    "Financial Times"
+   ],
+   "show": "Diamond Hands"
+  },
+  {
+   "go_to": [
+    "NFL",
+    "NBA",
+    "MLB",
+    "NHL",
+    "Team official sites",
+    "Official box scores",
+    "Associated Press",
+    "Reuters",
+    "ESPN",
+    "The Athletic"
+   ],
+   "show": "District Daily Dose"
+  },
+  {
+   "go_to": [
+    "Court records and dockets",
+    "U.S. Department of Justice",
+    "FBI",
+    "Local police releases",
+    "Published court opinions",
+    "Local paper of record",
+    "Associated Press",
+    "Reuters"
+   ],
+   "show": "Never Hurt a Fly"
+  },
+  {
+   "go_to": [
+    "Venue official site",
+    "National Weather Service"
+   ],
+   "show": "4 Season Parenting"
+  },
+  {
+   "go_to": [
+    "National Archives",
+    "Library of Congress",
+    "Smithsonian",
+    "Holding museum/university",
+    "Encyclopaedia Britannica"
+   ],
+   "show": "Rarely Make History"
+  }
+ ],
+ "free_first_passes": [
+  {
+   "cost": "free",
+   "description": "Searches already-published fact-checks (Snopes, PolitiFact, FactCheck.org, BBC Reality Check, and 100+ others). Fast kill for claims already checked; useless for novel claims.",
+   "name": "Google Fact Check Tools API",
+   "url": "https://toolbox.google.com/factcheck/apis"
+  },
+  {
+   "cost": "free, UT Arlington",
+   "description": "Scores sentences 0-1 for check-worthiness and matches against existing fact-checks. Triage only — it does not verify truth.",
+   "name": "ClaimBuster",
+   "url": "https://idir.uta.edu/claimbuster/"
+  }
+ ],
+ "purpose": "Machine-readable registry of the sources the NEON Fact-Check MOA trusts. Tier 1 confirms a claim alone. Tier 2 needs two independent sources that agree. Tier 3 (Wikipedia, search results, social, aggregators, AI output) is never a sole source and is not listed here. The app loads this file; the Checker and Researcher use it to pick sources. Sources with url null are patterns, not single pages — use the named institution's own site for the specific team, venue, court, or department.",
+ "rule": "Primary first, wire second, everyone else is a lead, not a source. A claim is VERIFIED from Tier 1 alone, or from two independent Tier 2 sources that agree.",
+ "spec": "NEON Trusted Sources Cache",
+ "tier_1": [
+  {
+   "access": "api",
+   "category": "weather",
+   "name": "National Weather Service",
+   "notes": "Fetch same-day; gridpoint forecast. This is what caught the Longwood 53/54 degree error.",
+   "shows": [
+    "4 Season Parenting"
+   ],
+   "tier": 1,
+   "trusted_for": [
+    "weather",
+    "forecasts",
+    "temperature",
+    "precipitation"
+   ],
+   "url": "https://api.weather.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "sports",
+   "name": "NFL",
+   "notes": "League site. Scores, stats, schedules, roster.",
+   "shows": [
+    "District Daily Dose"
+   ],
+   "tier": 1,
+   "trusted_for": [
+    "scores",
+    "stats",
+    "schedules",
+    "roster"
+   ],
+   "url": "https://www.nfl.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "sports",
+   "name": "NBA",
+   "notes": "League site. Scores, stats, schedules, roster.",
+   "shows": [
+    "District Daily Dose"
+   ],
+   "tier": 1,
+   "trusted_for": [
+    "scores",
+    "stats",
+    "schedules",
+    "roster"
+   ],
+   "url": "https://www.nba.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "sports",
+   "name": "MLB",
+   "notes": "League site. Scores, stats, schedules, roster.",
+   "shows": [
+    "District Daily Dose"
+   ],
+   "tier": 1,
+   "trusted_for": [
+    "scores",
+    "stats",
+    "schedules",
+    "roster"
+   ],
+   "url": "https://www.mlb.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "sports",
+   "name": "NHL",
+   "notes": "League site. Scores, stats, schedules, roster.",
+   "shows": [
+    "District Daily Dose"
+   ],
+   "tier": 1,
+   "trusted_for": [
+    "scores",
+    "stats",
+    "schedules",
+    "roster"
+   ],
+   "url": "https://www.nhl.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "pattern",
+   "category": "sports",
+   "name": "Team official sites",
+   "notes": "Per-team. Use the team's own official site.",
+   "shows": [
+    "District Daily Dose"
+   ],
+   "tier": 1,
+   "trusted_for": [
+    "scores",
+    "roster",
+    "team news"
+   ],
+   "url": null,
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "pattern",
+   "category": "sports",
+   "name": "Official box scores",
+   "notes": "Via the league site for the game in question.",
+   "shows": [
+    "District Daily Dose"
+   ],
+   "tier": 1,
+   "trusted_for": [
+    "scores",
+    "stats"
+   ],
+   "url": null,
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "api",
+   "category": "markets",
+   "name": "SEC EDGAR",
+   "notes": "Filings. The company's own filings are the primary source for earnings and financials.",
+   "shows": [
+    "Diamond Hands"
+   ],
+   "tier": 1,
+   "trusted_for": [
+    "filings",
+    "earnings",
+    "financials"
+   ],
+   "url": "https://www.sec.gov/edgar",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "markets",
+   "name": "NYSE",
+   "notes": "Exchange. Prices and listings.",
+   "shows": [
+    "Diamond Hands"
+   ],
+   "tier": 1,
+   "trusted_for": [
+    "prices",
+    "listings"
+   ],
+   "url": "https://www.nyse.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "markets",
+   "name": "Nasdaq",
+   "notes": "Exchange. Prices and listings.",
+   "shows": [
+    "Diamond Hands"
+   ],
+   "tier": 1,
+   "trusted_for": [
+    "prices",
+    "listings"
+   ],
+   "url": "https://www.nasdaq.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "pattern",
+   "category": "markets",
+   "name": "Company investor releases",
+   "notes": "Per-company. The company's own investor relations page.",
+   "shows": [
+    "Diamond Hands"
+   ],
+   "tier": 1,
+   "trusted_for": [
+    "earnings",
+    "guidance",
+    "filings"
+   ],
+   "url": null,
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "markets",
+   "name": "Federal Reserve",
+   "notes": "Rates, FOMC, macro numbers.",
+   "shows": [
+    "Diamond Hands"
+   ],
+   "tier": 1,
+   "trusted_for": [
+    "rates",
+    "macro numbers",
+    "FOMC"
+   ],
+   "url": "https://www.federalreserve.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "markets",
+   "name": "Bureau of Labor Statistics",
+   "notes": "Jobs, CPI, inflation.",
+   "shows": [
+    "Diamond Hands"
+   ],
+   "tier": 1,
+   "trusted_for": [
+    "jobs",
+    "CPI",
+    "inflation"
+   ],
+   "url": "https://www.bls.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "markets",
+   "name": "U.S. Treasury",
+   "notes": "Yields, debt, macro numbers.",
+   "shows": [
+    "Diamond Hands"
+   ],
+   "tier": 1,
+   "trusted_for": [
+    "yields",
+    "debt",
+    "macro numbers"
+   ],
+   "url": "https://home.treasury.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "pattern",
+   "category": "true crime",
+   "name": "Court records and dockets",
+   "notes": "Per-court. Federal dockets via PACER (https://pacer.uscourts.gov). State and local dockets via the court's own system.",
+   "shows": [
+    "Never Hurt a Fly"
+   ],
+   "tier": 1,
+   "trusted_for": [
+    "case facts",
+    "dates",
+    "charges",
+    "outcomes"
+   ],
+   "url": null,
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "true crime",
+   "name": "U.S. Department of Justice",
+   "notes": "Indictments, press releases, case facts.",
+   "shows": [
+    "Never Hurt a Fly"
+   ],
+   "tier": 1,
+   "trusted_for": [
+    "indictments",
+    "releases",
+    "case facts"
+   ],
+   "url": "https://www.justice.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "true crime",
+   "name": "FBI",
+   "notes": "Press releases and case facts.",
+   "shows": [
+    "Never Hurt a Fly"
+   ],
+   "tier": 1,
+   "trusted_for": [
+    "releases",
+    "case facts"
+   ],
+   "url": "https://www.fbi.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "pattern",
+   "category": "true crime",
+   "name": "Local police releases",
+   "notes": "Per-department. The department's own releases.",
+   "shows": [
+    "Never Hurt a Fly"
+   ],
+   "tier": 1,
+   "trusted_for": [
+    "case facts",
+    "releases"
+   ],
+   "url": null,
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "pattern",
+   "category": "true crime",
+   "name": "Published court opinions",
+   "notes": "Per-court. The court's own published opinions.",
+   "shows": [
+    "Never Hurt a Fly"
+   ],
+   "tier": 1,
+   "trusted_for": [
+    "outcomes",
+    "rulings"
+   ],
+   "url": null,
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "pattern",
+   "category": "places",
+   "name": "Venue official site",
+   "notes": "Per-venue. The venue's own official site is the ONLY source for ticket prices, hours, and age rules. This is what the Longwood five flags violated.",
+   "shows": [
+    "4 Season Parenting"
+   ],
+   "tier": 1,
+   "trusted_for": [
+    "ticket prices",
+    "hours",
+    "age rules"
+   ],
+   "url": null,
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "history",
+   "name": "National Archives",
+   "notes": "The institution that owns the record.",
+   "shows": [
+    "Rarely Make History"
+   ],
+   "tier": 1,
+   "trusted_for": [
+    "records",
+    "dates",
+    "documents"
+   ],
+   "url": "https://www.archives.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "history",
+   "name": "Library of Congress",
+   "notes": "The institution that owns the record.",
+   "shows": [
+    "Rarely Make History"
+   ],
+   "tier": 1,
+   "trusted_for": [
+    "records",
+    "dates",
+    "documents"
+   ],
+   "url": "https://www.loc.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "history",
+   "name": "Smithsonian",
+   "notes": "The institution that owns the record.",
+   "shows": [
+    "Rarely Make History"
+   ],
+   "tier": 1,
+   "trusted_for": [
+    "records",
+    "exhibits",
+    "history"
+   ],
+   "url": "https://www.si.edu",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "pattern",
+   "category": "history",
+   "name": "Holding museum/university",
+   "notes": "Per-institution. The museum or university that holds the papers.",
+   "shows": [
+    "Rarely Make History"
+   ],
+   "tier": 1,
+   "trusted_for": [
+    "records",
+    "papers",
+    "dates"
+   ],
+   "url": null,
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "weather",
+   "name": "NOAA",
+   "notes": "Weather and climate authority.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "weather",
+    "climate",
+    "oceans"
+   ],
+   "url": "https://www.noaa.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "weather",
+   "name": "National Hurricane Center",
+   "notes": "Hurricane tracks and advisories.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "hurricanes",
+    "storms"
+   ],
+   "url": "https://www.nhc.noaa.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "earth",
+   "name": "USGS",
+   "notes": "Earthquakes, volcanoes, landslides.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "earthquakes",
+    "geology",
+    "water"
+   ],
+   "url": "https://www.usgs.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "government",
+   "name": "White House",
+   "notes": "Executive orders, proclamations, statements.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "executive actions",
+    "statements"
+   ],
+   "url": "https://www.whitehouse.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "government",
+   "name": "Congress.gov",
+   "notes": "Legislation, votes, member records.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "bills",
+    "votes",
+    "members"
+   ],
+   "url": "https://www.congress.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "api",
+   "category": "government",
+   "name": "Federal Register",
+   "notes": "The daily journal of federal rules.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "rules",
+    "executive orders"
+   ],
+   "url": "https://www.federalregister.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "government",
+   "name": "U.S. Supreme Court",
+   "notes": "Opinions and case docket.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "opinions",
+    "docket"
+   ],
+   "url": "https://www.supremecourt.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "api",
+   "category": "government",
+   "name": "U.S. Census Bureau",
+   "notes": "Census and survey data.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "population",
+    "demographics",
+    "economic indicators"
+   ],
+   "url": "https://www.census.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "government",
+   "name": "Congressional Budget Office",
+   "notes": "Nonpartisan budget and cost analysis.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "budget",
+    "cost estimates"
+   ],
+   "url": "https://www.cbo.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "government",
+   "name": "GAO",
+   "notes": "Government Accountability Office reports.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "audits",
+    "reports"
+   ],
+   "url": "https://www.gao.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "health",
+   "name": "CDC",
+   "notes": "Disease data and public health guidance.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "disease",
+    "outbreaks",
+    "guidelines"
+   ],
+   "url": "https://www.cdc.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "health",
+   "name": "NIH",
+   "notes": "National Institutes of Health.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "medical research",
+    "health"
+   ],
+   "url": "https://www.nih.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "health",
+   "name": "FDA",
+   "notes": "Drug and device approvals, food recalls.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "approvals",
+    "recalls",
+    "drug safety"
+   ],
+   "url": "https://www.fda.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "health",
+   "name": "WHO",
+   "notes": "World Health Organization.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "global health",
+    "outbreaks"
+   ],
+   "url": "https://www.who.int",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "science",
+   "name": "NASA",
+   "notes": "Missions, launches, discoveries.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "space",
+    "missions",
+    "earth science"
+   ],
+   "url": "https://www.nasa.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "environment",
+   "name": "EPA",
+   "notes": "Environmental rules and enforcement.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "environment",
+    "enforcement"
+   ],
+   "url": "https://www.epa.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "api",
+   "category": "energy",
+   "name": "EIA",
+   "notes": "Energy prices, production, inventories.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "energy data",
+    "oil",
+    "gas",
+    "electricity"
+   ],
+   "url": "https://www.eia.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "api",
+   "category": "economy",
+   "name": "Bureau of Economic Analysis",
+   "notes": "GDP and national accounts.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "GDP",
+    "trade",
+    "income"
+   ],
+   "url": "https://www.bea.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "crime data",
+   "name": "Bureau of Justice Statistics",
+   "notes": "Crime and justice statistics.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "crime statistics",
+    "prisons"
+   ],
+   "url": "https://bjs.ojp.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "api",
+   "category": "crime data",
+   "name": "FBI Crime Data Explorer",
+   "notes": "Reported crime data.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "crime data"
+   ],
+   "url": "https://cde.ucr.cjis.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "consumer safety",
+   "name": "NHTSA",
+   "notes": "Vehicle recalls and safety ratings.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "vehicle safety",
+    "recalls"
+   ],
+   "url": "https://www.nhtsa.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "consumer safety",
+   "name": "CPSC",
+   "notes": "Consumer product recalls.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "product recalls"
+   ],
+   "url": "https://www.cpsc.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "food",
+   "name": "USDA",
+   "notes": "Agriculture data, meat recalls.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "agriculture",
+    "food safety",
+    "recalls"
+   ],
+   "url": "https://www.usda.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "transport",
+   "name": "FAA",
+   "notes": "Aviation regulation and incidents.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "aviation",
+    "flight safety"
+   ],
+   "url": "https://www.faa.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "government",
+   "name": "U.S. Department of State",
+   "notes": "Travel advisories and diplomacy.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "travel advisories",
+    "foreign affairs"
+   ],
+   "url": "https://www.state.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "international",
+   "name": "United Nations",
+   "notes": "UN actions and data.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "international",
+    "resolutions"
+   ],
+   "url": "https://www.un.org",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "api",
+   "category": "international",
+   "name": "World Bank",
+   "notes": "Open data on economies.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "global economic data",
+    "development"
+   ],
+   "url": "https://www.worldbank.org",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "international",
+   "name": "IMF",
+   "notes": "Economic outlooks and data.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "global economy",
+    "forecasts"
+   ],
+   "url": "https://www.imf.org",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "international",
+   "name": "UK Government",
+   "notes": "UK government services and records.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "UK official"
+   ],
+   "url": "https://www.gov.uk",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "education",
+   "name": "NCES",
+   "notes": "Education data and statistics.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "education statistics"
+   ],
+   "url": "https://nces.ed.gov",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "sports",
+   "name": "NCAA",
+   "notes": "College scores, stats, championships.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "college sports",
+    "scores"
+   ],
+   "url": "https://www.ncaa.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "pattern",
+   "category": "sports",
+   "name": "Other league official sites",
+   "notes": "Pattern: the league's own site for MLS, WNBA, FIFA, IOC, ATP/WTA, PGA Tour, NASCAR, F1, UFC.",
+   "shows": [],
+   "tier": 1,
+   "trusted_for": [
+    "scores",
+    "stats",
+    "schedules"
+   ],
+   "url": null,
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  }
+ ],
+ "tier_2": [
+  {
+   "access": "web",
+   "category": "wires",
+   "name": "Associated Press",
+   "notes": "Two agreeing Tier 2 sources = confirmed. Most of our score and market corrections trace back to AP copy.",
+   "shows": [
+    "Diamond Hands",
+    "District Daily Dose",
+    "Never Hurt a Fly"
+   ],
+   "tier": 2,
+   "trusted_for": [
+    "reported facts",
+    "scores",
+    "markets",
+    "news"
+   ],
+   "url": "https://apnews.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "wires",
+   "name": "Reuters",
+   "notes": "Two agreeing Tier 2 sources = confirmed.",
+   "shows": [
+    "Diamond Hands",
+    "District Daily Dose",
+    "Never Hurt a Fly"
+   ],
+   "tier": 2,
+   "trusted_for": [
+    "reported facts",
+    "markets",
+    "news"
+   ],
+   "url": "https://www.reuters.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "sports reporting",
+   "name": "ESPN",
+   "notes": "Sports reporting beyond the box score: injuries, roster moves, analysis.",
+   "shows": [
+    "District Daily Dose"
+   ],
+   "tier": 2,
+   "trusted_for": [
+    "injuries",
+    "roster moves",
+    "sports reporting"
+   ],
+   "url": "https://www.espn.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "sports reporting",
+   "name": "The Athletic",
+   "notes": "Sports reporting beyond the box score.",
+   "shows": [
+    "District Daily Dose"
+   ],
+   "tier": 2,
+   "trusted_for": [
+    "sports reporting"
+   ],
+   "url": "https://www.nytimes.com/athletic",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "reporting",
+   "name": "Washington Post",
+   "notes": "Reported facts, not opinion.",
+   "shows": [
+    "Diamond Hands",
+    "District Daily Dose",
+    "Never Hurt a Fly",
+    "Rarely Make History"
+   ],
+   "tier": 2,
+   "trusted_for": [
+    "reported facts"
+   ],
+   "url": "https://www.washingtonpost.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "reporting",
+   "name": "New York Times",
+   "notes": "Reported facts, not opinion.",
+   "shows": [
+    "Diamond Hands",
+    "District Daily Dose",
+    "Never Hurt a Fly",
+    "Rarely Make History"
+   ],
+   "tier": 2,
+   "trusted_for": [
+    "reported facts"
+   ],
+   "url": "https://www.nytimes.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "reporting",
+   "name": "Wall Street Journal",
+   "notes": "Reported facts, not opinion. Markets coverage.",
+   "shows": [
+    "Diamond Hands",
+    "District Daily Dose",
+    "Never Hurt a Fly",
+    "Rarely Make History"
+   ],
+   "tier": 2,
+   "trusted_for": [
+    "reported facts",
+    "markets"
+   ],
+   "url": "https://www.wsj.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "reference",
+   "name": "Encyclopaedia Britannica",
+   "notes": "Settled history and biography background.",
+   "shows": [
+    "Rarely Make History"
+   ],
+   "tier": 2,
+   "trusted_for": [
+    "settled history",
+    "biography"
+   ],
+   "url": "https://www.britannica.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "pattern",
+   "category": "local reporting",
+   "name": "Local paper of record",
+   "notes": "Per-story. The paper of record nearest the story; for true crime, the local paper that covered the case as it happened.",
+   "shows": [
+    "Never Hurt a Fly"
+   ],
+   "tier": 2,
+   "trusted_for": [
+    "local story",
+    "case coverage"
+   ],
+   "url": null,
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "reporting",
+   "name": "CNN",
+   "notes": "Reported facts, not opinion.",
+   "shows": [
+    "Diamond Hands",
+    "District Daily Dose",
+    "Never Hurt a Fly",
+    "Rarely Make History"
+   ],
+   "tier": 2,
+   "trusted_for": [
+    "reported facts",
+    "news"
+   ],
+   "url": "https://www.cnn.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "reporting",
+   "name": "BBC News",
+   "notes": "Reported facts, not opinion. Strong international coverage.",
+   "shows": [
+    "Diamond Hands",
+    "District Daily Dose",
+    "Never Hurt a Fly",
+    "Rarely Make History"
+   ],
+   "tier": 2,
+   "trusted_for": [
+    "reported facts",
+    "international news"
+   ],
+   "url": "https://www.bbc.com/news",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "reporting",
+   "name": "NPR",
+   "notes": "Reported facts, not opinion.",
+   "shows": [
+    "Diamond Hands",
+    "District Daily Dose",
+    "Never Hurt a Fly",
+    "Rarely Make History"
+   ],
+   "tier": 2,
+   "trusted_for": [
+    "reported facts",
+    "news"
+   ],
+   "url": "https://www.npr.org",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "markets",
+   "name": "Bloomberg",
+   "notes": "Markets coverage; reported facts, not opinion.",
+   "shows": [
+    "Diamond Hands"
+   ],
+   "tier": 2,
+   "trusted_for": [
+    "markets",
+    "business",
+    "reported facts"
+   ],
+   "url": "https://www.bloomberg.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "markets",
+   "name": "CNBC",
+   "notes": "Markets and business coverage.",
+   "shows": [
+    "Diamond Hands"
+   ],
+   "tier": 2,
+   "trusted_for": [
+    "markets",
+    "business",
+    "reported facts"
+   ],
+   "url": "https://www.cnbc.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "reporting",
+   "name": "NBC News",
+   "notes": "Reported facts, not opinion.",
+   "shows": [
+    "Diamond Hands",
+    "District Daily Dose",
+    "Never Hurt a Fly",
+    "Rarely Make History"
+   ],
+   "tier": 2,
+   "trusted_for": [
+    "reported facts",
+    "news"
+   ],
+   "url": "https://www.nbcnews.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "reporting",
+   "name": "ABC News",
+   "notes": "Reported facts, not opinion.",
+   "shows": [
+    "Diamond Hands",
+    "District Daily Dose",
+    "Never Hurt a Fly",
+    "Rarely Make History"
+   ],
+   "tier": 2,
+   "trusted_for": [
+    "reported facts",
+    "news"
+   ],
+   "url": "https://abcnews.go.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "reporting",
+   "name": "CBS News",
+   "notes": "Reported facts, not opinion.",
+   "shows": [
+    "Diamond Hands",
+    "District Daily Dose",
+    "Never Hurt a Fly",
+    "Rarely Make History"
+   ],
+   "tier": 2,
+   "trusted_for": [
+    "reported facts",
+    "news"
+   ],
+   "url": "https://www.cbsnews.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "reporting",
+   "name": "The Guardian",
+   "notes": "Reported facts, not opinion. Strong international coverage.",
+   "shows": [
+    "Diamond Hands",
+    "District Daily Dose",
+    "Never Hurt a Fly",
+    "Rarely Make History"
+   ],
+   "tier": 2,
+   "trusted_for": [
+    "reported facts",
+    "international news"
+   ],
+   "url": "https://www.theguardian.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "reporting",
+   "name": "USA Today",
+   "notes": "Reported facts, not opinion.",
+   "shows": [
+    "Diamond Hands",
+    "District Daily Dose",
+    "Never Hurt a Fly",
+    "Rarely Make History"
+   ],
+   "tier": 2,
+   "trusted_for": [
+    "reported facts",
+    "news"
+   ],
+   "url": "https://www.usatoday.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "markets",
+   "name": "Financial Times",
+   "notes": "Markets coverage; reported facts, not opinion.",
+   "shows": [
+    "Diamond Hands"
+   ],
+   "tier": 2,
+   "trusted_for": [
+    "markets",
+    "business",
+    "reported facts"
+   ],
+   "url": "https://www.ft.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "reporting",
+   "name": "Fox News",
+   "notes": "Reported facts, not opinion.",
+   "shows": [
+    "Diamond Hands",
+    "District Daily Dose",
+    "Never Hurt a Fly",
+    "Rarely Make History"
+   ],
+   "tier": 2,
+   "trusted_for": [
+    "reported facts",
+    "news"
+   ],
+   "url": "https://www.foxnews.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "fact-check",
+   "name": "Snopes",
+   "notes": "Fact-checks of viral claims.",
+   "shows": [],
+   "tier": 2,
+   "trusted_for": [
+    "fact-checks",
+    "viral claims"
+   ],
+   "url": "https://www.snopes.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "fact-check",
+   "name": "PolitiFact",
+   "notes": "Political claim ratings.",
+   "shows": [],
+   "tier": 2,
+   "trusted_for": [
+    "fact-checks",
+    "political claims"
+   ],
+   "url": "https://www.politifact.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "fact-check",
+   "name": "FactCheck.org",
+   "notes": "Annenberg fact-checking project.",
+   "shows": [],
+   "tier": 2,
+   "trusted_for": [
+    "fact-checks",
+    "political claims"
+   ],
+   "url": "https://www.factcheck.org",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "reporting",
+   "name": "Al Jazeera",
+   "notes": "International reporting.",
+   "shows": [],
+   "tier": 2,
+   "trusted_for": [
+    "international news",
+    "reported facts"
+   ],
+   "url": "https://www.aljazeera.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "reporting",
+   "name": "DW",
+   "notes": "German international broadcaster.",
+   "shows": [],
+   "tier": 2,
+   "trusted_for": [
+    "international news",
+    "reported facts"
+   ],
+   "url": "https://www.dw.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "reporting",
+   "name": "ProPublica",
+   "notes": "Investigative reporting and datasets.",
+   "shows": [],
+   "tier": 2,
+   "trusted_for": [
+    "investigative reporting",
+    "data"
+   ],
+   "url": "https://www.propublica.org",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "technology",
+   "name": "Ars Technica",
+   "notes": "Deep technology reporting.",
+   "shows": [],
+   "tier": 2,
+   "trusted_for": [
+    "technology reporting"
+   ],
+   "url": "https://arstechnica.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "technology",
+   "name": "The Verge",
+   "notes": "Technology and product reporting.",
+   "shows": [],
+   "tier": 2,
+   "trusted_for": [
+    "technology reporting"
+   ],
+   "url": "https://www.theverge.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "entertainment",
+   "name": "Variety",
+   "notes": "Entertainment industry facts.",
+   "shows": [],
+   "tier": 2,
+   "trusted_for": [
+    "entertainment industry"
+   ],
+   "url": "https://variety.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "entertainment",
+   "name": "The Hollywood Reporter",
+   "notes": "Entertainment industry facts.",
+   "shows": [],
+   "tier": 2,
+   "trusted_for": [
+    "entertainment industry"
+   ],
+   "url": "https://www.hollywoodreporter.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "entertainment",
+   "name": "Billboard",
+   "notes": "Charts and music industry.",
+   "shows": [],
+   "tier": 2,
+   "trusted_for": [
+    "music charts",
+    "music industry"
+   ],
+   "url": "https://www.billboard.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "health",
+   "name": "Mayo Clinic",
+   "notes": "Conditions and treatments reference.",
+   "shows": [],
+   "tier": 2,
+   "trusted_for": [
+    "health reference"
+   ],
+   "url": "https://www.mayoclinic.org",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "reference",
+   "name": "Cornell Law Institute",
+   "notes": "Statutes, codes, case law reference.",
+   "shows": [],
+   "tier": 2,
+   "trusted_for": [
+    "legal reference"
+   ],
+   "url": "https://www.law.cornell.edu",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "reference",
+   "name": "Pew Research Center",
+   "notes": "Polling and social research data.",
+   "shows": [],
+   "tier": 2,
+   "trusted_for": [
+    "surveys",
+    "social research"
+   ],
+   "url": "https://www.pewresearch.org",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "reference",
+   "name": "Guinness World Records",
+   "notes": "The authority for record claims.",
+   "shows": [],
+   "tier": 2,
+   "trusted_for": [
+    "records",
+    "superlatives"
+   ],
+   "url": "https://www.guinnessworldrecords.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "web",
+   "category": "reference",
+   "name": "Merriam-Webster",
+   "notes": "Dictionary of record.",
+   "shows": [],
+   "tier": 2,
+   "trusted_for": [
+    "definitions",
+    "word origins"
+   ],
+   "url": "https://www.merriam-webster.com",
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  },
+  {
+   "access": "pattern",
+   "category": "sports reference",
+   "name": "Sports Reference",
+   "notes": "Pattern: pro-football-reference.com, baseball-reference.com, basketball-reference.com for historical stats.",
+   "shows": [],
+   "tier": 2,
+   "trusted_for": [
+    "historical stats",
+    "records"
+   ],
+   "url": null,
+   "safety_review": {
+    "status": "unreviewed"
+   }
+  }
+ ],
+ "version": "2026-11-26.1",
+ "source_safety_policy": {
+  "version": "1.0",
+  "purpose": "Gate source eligibility for agent research independently of fact-check trust tier.",
+  "default_decision": "deny",
+  "tier_is_safety_approval": false,
+  "required_review_fields": [
+   "status",
+   "reviewed_at",
+   "reviewed_by",
+   "approved_hosts",
+   "content_categories"
+  ],
+  "allowed_status": [
+   "approved"
+  ],
+  "unreviewed_status": "unreviewed",
+  "blocked_content_categories": [
+   "pornography",
+   "graphic_violence",
+   "malware_or_phishing",
+   "deceptive_or_impersonation",
+   "user_generated_or_unmoderated",
+   "other_shady_or_unverifiable"
+  ],
+  "deny_on": [
+   "unknown_or_unreviewed_source",
+   "disallowed_content",
+   "unsafe_or_mismatched_redirect",
+   "host_not_explicitly_approved",
+   "review_expired_or_missing"
+  ],
+  "fetch_constraints": {
+   "https_only": true,
+   "host_allowlist_required": true,
+   "revalidate_redirects": true,
+   "redirect_must_remain_approved": true,
+   "reject_private_or_local_ip": true,
+   "read_only": true,
+   "bounded_size_timeout_and_mime": true
+  },
+  "content_handling": {
+   "screen_before_model_context": true,
+   "unsafe_content_action": "quarantine_and_do_not_send_to_models",
+   "safe_excerpt_only": true,
+   "preserve_source_provenance": true,
+   "model_may_not_override_policy": true
+  },
+  "review_process": "Human review must approve the exact source host and intended content categories; re-review after ownership, redirect, or content changes. Automated checks are screening signals, not approval.",
+  "current_registry_state": "All tier_1 and tier_2 entries are unreviewed under this safety policy until individually reviewed."
+ }
+}

@@ -1,0 +1,130 @@
+[
+  {
+    "ticker": "GME",
+    "url": "https://api.nasdaq.com/api/quote/GME/info?assetclass=stocks",
+    "retrieved_at": "2026-10-30T21:31:56.144429+00:00",
+    "status": 200,
+    "data": {
+      "data": {
+        "symbol": "GME",
+        "companyName": "GameStop Corporation Common Stock",
+        "stockType": "Common Stock",
+        "exchange": "NYSE",
+        "isNasdaqListed": false,
+        "isNasdaq100": false,
+        "isHeld": false,
+        "primaryData": {
+          "lastSalePrice": "$24.19",
+          "netChange": "-0.015",
+          "percentageChange": "-0.06%",
+          "deltaIndicator": "down",
+          "lastTradeTimestamp": "Oct 30, 2026 5:31 PM ET",
+          "isRealTime": true,
+          "bidPrice": "$24.09",
+          "askPrice": "$24.49",
+          "bidSize": "7501",
+          "askSize": "500",
+          "volume": "9,228,434.643033",
+          "currency": null
+        },
+        "secondaryData": {
+          "lastSalePrice": "$24.205",
+          "netChange": "+0.205",
+          "percentageChange": "+0.85%",
+          "deltaIndicator": "up",
+          "lastTradeTimestamp": "Closed at Oct 30, 2026 4:00 PM ET",
+          "isRealTime": false,
+          "bidPrice": "",
+          "askPrice": "",
+          "bidSize": "",
+          "askSize": "",
+          "volume": "",
+          "currency": null
+        },
+        "marketStatus": "After-Hours",
+        "assetClass": "STOCKS",
+        "keyStats": {
+          "fiftyTwoWeekHighLow": {
+            "label": "52 Week Range:",
+            "value": "17.79 - 28.30"
+          },
+          "dayrange": {
+            "label": "High/Low:",
+            "value": "23.07 - 24.29"
+          }
+        },
+        "notifications": []
+      },
+      "message": null,
+      "status": {
+        "rCode": 200,
+        "bCodeMessage": null,
+        "developerMessage": null
+      }
+    }
+  },
+  {
+    "ticker": "INTC",
+    "url": "https://api.nasdaq.com/api/quote/INTC/info?assetclass=stocks",
+    "retrieved_at": "2026-10-30T21:31:56.813305+00:00",
+    "status": 200,
+    "data": {
+      "data": {
+        "symbol": "INTC",
+        "companyName": "Intel Corporation Common Stock",
+        "stockType": "Common Stock",
+        "exchange": "NASDAQ-GS",
+        "isNasdaqListed": true,
+        "isNasdaq100": true,
+        "isHeld": false,
+        "primaryData": {
+          "lastSalePrice": "$65.05",
+          "netChange": "-0.71",
+          "percentageChange": "-1.08%",
+          "deltaIndicator": "down",
+          "lastTradeTimestamp": "Oct 30, 2026 5:31 PM ET",
+          "isRealTime": true,
+          "bidPrice": "$65.04",
+          "askPrice": "$65.07",
+          "bidSize": "200",
+          "askSize": "627",
+          "volume": "453,505,956.991134",
+          "currency": null
+        },
+        "secondaryData": {
+          "lastSalePrice": "$65.76",
+          "netChange": "-26.31",
+          "percentageChange": "-28.58%",
+          "deltaIndicator": "down",
+          "lastTradeTimestamp": "Closed at Oct 30, 2026 4:00 PM ET",
+          "isRealTime": false,
+          "bidPrice": "",
+          "askPrice": "",
+          "bidSize": "",
+          "askSize": "",
+          "volume": "",
+          "currency": null
+        },
+        "marketStatus": "After-Hours",
+        "assetClass": "STOCKS",
+        "keyStats": {
+          "fiftyTwoWeekHighLow": {
+            "label": "52 Week Range:",
+            "value": "32.89 - 142.35"
+          },
+          "dayrange": {
+            "label": "High/Low:",
+            "value": "63.20 - 68.77"
+          }
+        },
+        "notifications": []
+      },
+      "message": null,
+      "status": {
+        "rCode": 200,
+        "bCodeMessage": null,
+        "developerMessage": null
+      }
+    }
+  }
+]

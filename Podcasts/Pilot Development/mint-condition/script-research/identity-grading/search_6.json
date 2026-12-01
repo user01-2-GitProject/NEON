@@ -1,0 +1,21 @@
+{
+  "query": "site:psacard.com/gradingstandards \"NM-MT 8\"",
+  "retrieved_at": "2026-11-01T00:31:28.122654-04:00",
+  "capture_type": "search_result_snippets_not_full_page",
+  "result": {
+    "success": true,
+    "data": {
+      "web": [
+        {
+          "url": "https://www.psacard.com/gradingstandards",
+          "title": "PSA | Grading Standards",
+          "description": "PSA | Grading Standards GEM-MT PSA 10 A PSA Gem Mint 10 card is a virtually perfect card. Attributes include four perfectly sharp corners, sharp focus and full original gloss. A PSA Gem Mint 10 card must be free of staining of any kind, but an allowance may be made for a slight printing imperfection, if it doesn't impair the overall appeal of the card. The image must be centered on the card within a tolerance not to exceed approximately 55/45 percent on the front, and 75/25 percent on the reverse. ... Qualifiers MK Marks Any and all cards with writing, ink marks, pencil marks, etc. or evidence of the impression left from the act of writing will be designated \"MK.\" ... (Post ... On the other hand, PSA will grade a 1959 Bazooka or 1961 Post Cereal Mickey Mantle because those cards could only be obtained in one fashion - removed by hand from a box or panel. In order for PSA to actually assign a grade to any of the cards that possess visible/defined borders on all four sides, evidence of that border must be present or the card must exhibit virtually-full borders based on the design of the specific issue. If the cut exceeds the visible border for the card in question, PSA will encapsulate the card as \"Authentic\" only. If the card is severely undersized and suffers in overall eye appeal, the graders may deem the card not suitable for authentication or reject the card as minimum-sized altogether. ... N1 Evidence of Trimming - When a card's edge appears to have been altered. A card doctor may use scissors, scalpel, cutter, or any other sharp instrument. A card that appears trimmed: A hooked appearance along the edge, unusually sharp or uncommon edges for the issue, an inconsistent tone to the color of the edge in question or a wavy, unnatural look to the edges. Note that this designation can qualify for encapsulation as \"Authentic Altered\" at the grader's discretion and if \"AA\" is listed on the submission form as the desired minimum grade. You will be charged the applicable grading fee in either case. ... N8 Miscut - This term is used when the factory cut is abnormal for the issue, causing the card's edges to deviate from their intended appearance. You will not be charged the grading fee in this instance. Note that this designation can qualify for encapsulation as \"Authentic\" at the grader's discretion and if \"Auth\" is listed on the submission form as the desired minimum grade. You will be charged the applicable grading fee in the latter case.",
+          "position": 1
+        }
+      ],
+      "served_by": "exa",
+      "rescued_from": "openai-native",
+      "backend_error": "Configured backend 'openai-native' failed this call (openai-native declares OpenAI's server-side web_search tool; it cannot run as a client-side search and requires the Codex Responses transport (provider openai-codex). For client-side search use firecrawl (default) or another backend.); result served by the keyless free tier. The next call will use 'openai-native' again."
+    }
+  }
+}

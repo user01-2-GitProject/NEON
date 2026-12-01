@@ -1,0 +1,124 @@
+CAPTION PACK — DIAMOND HANDS EP 49 "THE CORRECTION AND THE BOUNCE"
+Monday Nov 30 2026 — 5:01 AM ET — LIVE CONFIRMED
+Hosts: Sterling & Dee
+Show tagline: "Markets. Numbers. No noise."
+NEON line: "A NEON show, on the Needlessly Engineered Online Network."
+
+──────────────────
+TWITTER / X (280 chars each)
+──────────────────
+
+Tweet 1 (launch — morning of)
+Markets open in 59 minutes. Diamond Hands Ep 49 "The Correction and the Bounce" — the AM read — is live at 5:01 AM ET.
+Sterling & Dee run the overnight tape, the futures board, and the levels that matter.
+No picks. No hype. Numbers first.
+🎧 neon.pawating.com/diamond-hands
+#Markets #NEON
+
+Tweet 2 (thread starter)
+The overnight session wrote a story. Ep 49 reads it back:
+• Asia/Europe price action
+• Futures levels before the bell
+• The economic calendar items that move the needle
+• Sterling's tape read + Dee's structure check
+All in 12 minutes. Feed live now.
+🧵 neon.pawating.com/diamond-hands/feed.xml
+
+Tweet 3 (cross-promo → DDD)
+Sports wake at 6:00. District Daily Dose follows at ~07:00 AM ET with Sonny & Coach on the Redskins, Bullets, Caps, Nats.
+Markets → Sports. Same network. Zero fluff.
+neon.pawating.com
+
+Tweet 4 (pipeline transparency)
+Two editions daily. One pipeline. Config → render → feed → deploy. All in git.
+Ep 49 at 5:01 AM. Ep 50 at 5:01 PM. The feed IS the schedule.
+neon.pawating.com/diamond-hands/feed.xml
+#StaticFirst #NEON
+
+Tweet 5 (evening reminder / evergreen)
+Missed the AM read? The overnight tape doesn't expire.
+Diamond Hands Ep 49 "The Correction and the Bounce" — 12 minutes of sourced levels, futures structure, and the calendar movers.
+Still in the feed. Still timestamped. Still no picks.
+🎧 neon.pawating.com/diamond-hands
+
+──────────────────
+INSTAGRAM (caption + hashtags)
+──────────────────
+
+Markets open in 59 minutes. 📈
+
+Diamond Hands Episode 49 — "The Correction and the Bounce" — the AM read — live at 5:01 AM ET. Sterling & Dee run the overnight tape, the futures board, and the levels that matter before the bell.
+
+No picks. No hype. Numbers first.
+
+🎧 Listen: neon.pawating.com/diamond-hands
+📡 Feed: neon.pawating.com/diamond-hands/feed.xml
+
+Sports follow at ~07:00 AM with District Daily Dose (Sonny & Coach). Markets → Sports. Same network. Zero fluff.
+
+#DiamondHands #Markets #Trading #NEON #NeedlesslyEngineeredOnlineNetwork #RSS #Podcast #Finance #AMRead #SterlingAndDee #TheCorrectionAndTheBounce #MarketOpen
+
+──────────────────
+FACEBOOK (longer form, link-friendly)
+──────────────────
+
+📈 Markets open in 59 minutes.
+
+Diamond Hands Episode 49 — "The Correction and the Bounce" — the AM edition — publishes at 5:01 AM ET. Sterling & Dee deliver the overnight read: Asia/Europe price action, futures levels before the bell, the economic calendar items that move the needle, and the structure check for the day ahead.
+
+12 minutes. No picks. No hype. Numbers first.
+
+🎧 Listen here: neon.pawating.com/diamond-hands
+📡 Subscribe via RSS: neon.pawating.com/diamond-hands/feed.xml
+
+⚡ Sports wake at 6:00 AM with District Daily Dose — Sonny & Coach on the Redskins, Bullets, Caps, and Nats. Markets → Sports. Same network. Zero fluff.
+
+#DiamondHands #NEON #Markets #Trading #Podcast #RSS #Finance #MarketOpen
+
+──────────────────
+THREADS (Meta) — carousel-ready, 5 slides
+──────────────────
+
+Slide 1 (hook)
+Markets open in 59 minutes.
+Diamond Hands Ep 49 "The Correction and the Bounce" drops at 5:01 AM ET.
+
+Slide 2 (what's inside)
+The overnight read:
+• Asia/Europe price action
+• Futures levels pre-bell
+• Economic calendar movers
+• Sterling's tape + Dee's structure
+
+Slide 3 (the standard)
+No picks. No hype. Numbers first.
+12 minutes. Feed live at 5:01.
+
+Slide 4 (cross-promo)
+Sports at ~07:00 AM.
+District Daily Dose → Sonny & Coach.
+Same network. Zero fluff.
+
+Slide 5 (pipeline)
+Config → render → feed → deploy.
+All in git. The feed IS the schedule.
+neon.pawating.com/diamond-hands/feed.xml
+
+──────────────────
+LINKEDIN (professional tone)
+──────────────────
+
+The market day starts before the bell. Diamond Hands Episode 49 — "The Correction and the Bounce" — the 5:01 AM ET edition — delivers the overnight read in 12 minutes: Asia/Europe price action, futures levels, the economic calendar items that move the needle, and a structure check for the session ahead. No picks. No hype. Numbers first. Published via static RSS feed — no platform gatekeeper between the work and the listener. neon.pawating.com/diamond-hands
+
+──────────────────
+NOTES
+──────────────────
+- Episode title "The Correction and the Bounce" CONFIRMED from live feed (2026-11-30 05:01 ET).
+- Ep number 49 confirmed from feed sequence (Ep 47/48 Fri Nov 27 ✓ → Ep 49 Mon Nov 30 ✓).
+- Hosts confirmed: Sterling & Dee (show config).
+- Air time fixed: 5:01 AM ET weekdays.
+- NEON ≠ Pawating. No location data.
+- Palette: Cream #F9F2E2, Needlessly Navy #183341, Antique Gold #A8895E.
+- Circle-N stamp on promo assets only (not clean art) — handled in images step.
+- Clean art + promos + quote cards + clips for Ep 49 EXIST (2026-11-30-episode-diamond-hands-correction-and-the-bounce-clean.png + platform promos + quote card + clip).
+- Supersedes projected "Monday Dec 1" caption pack (2026-11-30-captions-diamond-hands-monday-dec1-double.txt) — this is the confirmed live version for actual air date Nov 30.

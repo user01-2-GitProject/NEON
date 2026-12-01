@@ -1,0 +1,10 @@
+{
+  "received_at": "2026-11-01T04:20:05.987776+00:00",
+  "source_path": "/home/jimmy/.hermes/profiles/specialist-001/cache/scratch/mint_condition_api_access_correction.md",
+  "preserved_copy": "/home/jimmy/NeedlesslyEngineeredOnlineNetwork/sports-cards-concept/api-access-correction-received.md",
+  "source_sha256": "94d17e7a2753d38df6caad19f82c8046955efff4acb2e0f193c4f7aa5bbe2b38",
+  "brief_v2_sha256": "c0c33d5c841ae2e6fac40e07a2fb0d771daa42a8360608066106f6b98bc1faec",
+  "numeric_packet_cleared": false,
+  "api_entitlements_verified": false,
+  "implementation_started": false
+}

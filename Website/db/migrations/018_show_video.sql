@@ -1,0 +1,1 @@
+alter table shows add column if not exists video_url text;

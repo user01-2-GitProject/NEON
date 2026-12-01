@@ -1,0 +1,63 @@
+{
+  "symbol": "AMZN",
+  "url": "https://api.nasdaq.com/api/quote/AMZN/info?assetclass=stocks",
+  "retrieved_at": "2026-10-30T21:32:39.270640+00:00",
+  "data": {
+    "data": {
+      "symbol": "AMZN",
+      "companyName": "Amazon.com, Inc. Common Stock",
+      "stockType": "Common Stock",
+      "exchange": "NASDAQ-GS",
+      "isNasdaqListed": true,
+      "isNasdaq100": true,
+      "isHeld": false,
+      "primaryData": {
+        "lastSalePrice": "$239.95",
+        "netChange": "-0.40",
+        "percentageChange": "-0.17%",
+        "deltaIndicator": "down",
+        "lastTradeTimestamp": "Oct 30, 2026 5:32 PM ET",
+        "isRealTime": true,
+        "bidPrice": "$239.80",
+        "askPrice": "$240.12",
+        "bidSize": "2",
+        "askSize": "200",
+        "volume": "104,739,454.435396",
+        "currency": null
+      },
+      "secondaryData": {
+        "lastSalePrice": "$240.35",
+        "netChange": "-3.44",
+        "percentageChange": "-1.41%",
+        "deltaIndicator": "down",
+        "lastTradeTimestamp": "Closed at Oct 30, 2026 4:00 PM ET",
+        "isRealTime": true,
+        "bidPrice": "",
+        "askPrice": "",
+        "bidSize": "",
+        "askSize": "",
+        "volume": "",
+        "currency": null
+      },
+      "marketStatus": "After-Hours",
+      "assetClass": "STOCKS",
+      "keyStats": {
+        "fiftyTwoWeekHighLow": {
+          "label": "52 Week Range:",
+          "value": "196.00 - 287.20"
+        },
+        "dayrange": {
+          "label": "High/Low:",
+          "value": "229.36 - 241.55"
+        }
+      },
+      "notifications": []
+    },
+    "message": null,
+    "status": {
+      "rCode": 200,
+      "bCodeMessage": null,
+      "developerMessage": null
+    }
+  }
+}

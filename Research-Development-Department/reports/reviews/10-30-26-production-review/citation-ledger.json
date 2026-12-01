@@ -1,0 +1,165 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": 1,
+      "url": "https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-51",
+      "title": "",
+      "accessed": "2026-10-30",
+      "quotes": [
+        {
+          "text": "shorting a stock leaves an investor open to the possibility of unlimited losses",
+          "added": "2026-10-30"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "url": "https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-63",
+      "title": "",
+      "accessed": "2026-10-30",
+      "quotes": [
+        {
+          "text": "Options are contracts giving the owner the right to buy or sell an underlying asset",
+          "added": "2026-10-30"
+        },
+        {
+          "text": "the entire premium will be lost",
+          "added": "2026-10-30"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "url": "https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-29",
+      "title": "",
+      "accessed": "2026-10-30",
+      "quotes": [
+        {
+          "text": "Your brokerage firm may sell some or all of your securities without consulting you",
+          "added": "2026-10-30"
+        },
+        {
+          "text": "You can lose more money than you have invested",
+          "added": "2026-10-30"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "url": "https://www.sec.gov/files/staff-report-equity-options-market-struction-conditions-early-2021.pdf",
+      "title": "",
+      "accessed": "2026-10-30"
+    },
+    {
+      "id": 5,
+      "url": "https://www.newyorkfed.org/newsevents/speeches/1998/mcd981001",
+      "title": "",
+      "accessed": "2026-10-30",
+      "quotes": [
+        {
+          "text": "52 percent losses on the year through August 31",
+          "added": "2026-10-30"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "url": "https://www.sec.gov/Archives/edgar/data/1326380/000132638021000006/gme-20210111.htm",
+      "title": "",
+      "accessed": "2026-10-30"
+    },
+    {
+      "id": 7,
+      "url": "https://docs.house.gov/meetings/BA/BA00/20210218/111207/HHRG-117-BA00-Wstate-GillK-20210218.pdf",
+      "title": "",
+      "accessed": "2026-10-30",
+      "quotes": [
+        {
+          "text": "many of the options contracts I purchased expired worthless",
+          "added": "2026-10-30"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "url": "https://docs.house.gov/Committee/Calendar/ByEvent.aspx?EventID=111207",
+      "title": "",
+      "accessed": "2026-10-30",
+      "quotes": [
+        {
+          "text": "Thursday, February 18, 2021 (12:00 PM)",
+          "added": "2026-10-30"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "url": "https://www.reddit.com/r/wallstreetbets/comments/lnqgz8/gme_yolo_update_feb_19_2021",
+      "title": "",
+      "accessed": "2026-10-30"
+    },
+    {
+      "id": 10,
+      "url": "https://www.sec.gov/newsroom/press-releases/2021-212",
+      "title": "",
+      "accessed": "2026-10-30"
+    },
+    {
+      "id": 11,
+      "url": "https://www.federalreserve.gov/boarddocs/testimony/1998/19981001.htm",
+      "title": "",
+      "accessed": "2026-10-30",
+      "quotes": [
+        {
+          "text": "no Federal Reserve funds were put at risk",
+          "added": "2026-10-30"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "url": "https://www.sec.gov/files/staff-report-equity-options-market-struction-conditions-early-2021.pdf;",
+      "title": "",
+      "accessed": "2026-10-30"
+    },
+    {
+      "id": 13,
+      "url": "https://investor.gamestop.com/news-releases/news-details/2021/GameStop-Announces-Additional-Board-Refreshment-to-Accelerate-Transformation-01-11-2021/default.aspx",
+      "title": "",
+      "accessed": "2026-10-30"
+    },
+    {
+      "id": 14,
+      "url": "https://docs.house.gov/meetings/BA/BA00/20210218/111207/HHRG-117-BA00-Bio-HuffmanS-20210218.pdf",
+      "title": "",
+      "accessed": "2026-10-30",
+      "quotes": [
+        {
+          "text": "The self-deprecating jokes, the memes, the crass-at-times language",
+          "added": "2026-10-30"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "url": "https://web.archive.org/web/20261022190308id_/https://www.sec.gov/files/staff-report-equity-options-market-struction-conditions-early-2021.pdf",
+      "title": "SEC staff report — archived October 22, 2026",
+      "accessed": "2026-10-30",
+      "quotes": [
+        {
+          "text": "$347.51 per share",
+          "added": "2026-10-30"
+        },
+        {
+          "text": "staff did not find evidence of a gamma squeeze in GME during January 2021",
+          "added": "2026-10-30"
+        },
+        {
+          "text": "intraday high of $483.00",
+          "added": "2026-10-30"
+        }
+      ]
+    }
+  ]
+}

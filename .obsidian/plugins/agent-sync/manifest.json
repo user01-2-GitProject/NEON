@@ -1,0 +1,9 @@
+{
+  "id": "agent-sync",
+  "name": "Agent Sync",
+  "version": "0.1.0",
+  "minAppVersion": "1.4.0",
+  "description": "Agent-aware Syncthing control and conflict status.",
+  "author": "Jimmy and the SPQR crew",
+  "isDesktopOnly": false
+}

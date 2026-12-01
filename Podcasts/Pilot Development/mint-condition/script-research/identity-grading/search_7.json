@@ -1,0 +1,21 @@
+{
+  "query": "site:psacard.com/gradingstandards \"MINT 9\" \"NM 7\"",
+  "retrieved_at": "2026-11-01T00:31:29.203286-04:00",
+  "capture_type": "search_result_snippets_not_full_page",
+  "result": {
+    "success": true,
+    "data": {
+      "web": [
+        {
+          "url": "https://www.psacard.com/gradingstandards",
+          "title": "PSA | Grading Standards",
+          "description": "GEM-MT PSA 10 A PSA Gem Mint 10 card is a virtually perfect card. Attributes include four perfectly sharp corners, sharp focus and full original gloss. A PSA Gem Mint 10 card must be free of staining of any kind, but an allowance may be made for a slight printing imperfection, if it doesn't impair the overall appeal of the card. The image must be centered on the card within a tolerance not to exceed approximately 55/45 percent on the front, and 75/25 percent on the reverse. ... No Grade Definitions If your card is returned without a numeric grade in a card saver sleeve, that determination was made based on one of the following reasons: N1 Evidence of Trimming - When a card's edge appears to have been altered. A card doctor may use scissors, scalpel, cutter, or any other sharp instrument. A card that appears trimmed: A hooked appearance along the edge, unusually sharp or uncommon edges for the issue, an inconsistent tone to the color of the edge in question ... You will be charged the applicable grading fee in either case. ... N7 Evidence of Cleaning - When a whitener is used to whiten borders or a solution is used to remove wax, candy, gum or tobacco stains. Additionally, when any foreign substance is applied to the surface of a card such as cleaning spray or wax. Note that this designation can qualify for encapsulation as \"Authentic Altered\" at the grader's discretion and if \"AA\" is listed on the submission form as the desired minimum grade. You will be charged the applicable grading fee in either case. N8 Miscut - This term is used when the factory cut is abnormal for the issue, causing the card's edges to deviate from their intended appearance. You will not be charged the grading fee in this instance. Note that this designation can qualify for encapsulation as \"Authentic\" at the grader's discretion and if \"Auth\" is listed on the submission form as the desired minimum grade. You will be charged the applicable grading fee in the latter case. N9 Don't Grade - The term is used when we do not grade or cannot encapsulate an issue. The cards may be oversized or an obscure issue. This designation does not qualify for encapsulation, and you will not be charged the grading fee. Note: If additional information from two or more verified or hobby-approved resources are provided for the issue, the decision could be reversed upon resubmittal. Submit a \"Research Request\" in advance through the Customer Request Center (CRC) to inquire about a specific item.",
+          "position": 1
+        }
+      ],
+      "served_by": "exa",
+      "rescued_from": "openai-native",
+      "backend_error": "Configured backend 'openai-native' failed this call (openai-native declares OpenAI's server-side web_search tool; it cannot run as a client-side search and requires the Codex Responses transport (provider openai-codex). For client-side search use firecrawl (default) or another backend.); result served by the keyless free tier. The next call will use 'openai-native' again."
+    }
+  }
+}

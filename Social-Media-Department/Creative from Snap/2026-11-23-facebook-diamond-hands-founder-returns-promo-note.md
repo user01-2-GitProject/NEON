@@ -1,0 +1,19 @@
+# Asset Note: 2026-11-23-facebook-diamond-hands-founder-returns-promo.jpg
+
+**Asset Type:** Social promo (1200x630) — WITH Circle-N stamp
+**Show:** 5:01 Diamond Hands
+**Episode:** The Founder Returns (2026-11-23, Ep 41 PM)
+**Platform:** Facebook
+**Date Created:** 2026-11-23
+**Rotation Step:** images
+
+## Description
+Social promo variant for Facebook, composed from clean episode art with Circle-N stamp applied per brand law (18% width, 4% margin, bottom-right, JPEG q90).
+
+## Technical Details
+- Source: Clean episode art (1600x1600) → resized/cropped to 1200x630
+- Stamp: Applied (18% width, 4% margin, bottom-right)
+- Format: JPEG quality 90
+- Dimensions: 1200x630
+- Color profile: sRGB
+- Episode facts from live feed (5:01 Diamond Hands Ep 41 PM, published 2026-11-23)

@@ -1,0 +1,48 @@
+{
+  "edition": "2026-11-02-pm",
+  "created": "2026-11-01T16:59:23-05:00",
+  "stages": {
+    "00-brief": {
+      "owner": "producer-001",
+      "state": "pending",
+      "updated": null,
+      "blocker": null
+    },
+    "10-research": {
+      "owner": "specialist-001",
+      "state": "pending",
+      "updated": null,
+      "blocker": null
+    },
+    "20-script": {
+      "owner": "writer-001",
+      "state": "pending",
+      "updated": null,
+      "blocker": null
+    },
+    "30-art": {
+      "owner": "images-001",
+      "state": "pending",
+      "updated": null,
+      "blocker": null
+    },
+    "40-qa": {
+      "owner": "specialist-002",
+      "state": "pending",
+      "updated": null,
+      "blocker": null
+    },
+    "50-release": {
+      "owner": "specialist-002",
+      "state": "pending",
+      "updated": null,
+      "blocker": null
+    },
+    "60-verify": {
+      "owner": "specialist-002",
+      "state": "pending",
+      "updated": null,
+      "blocker": null
+    }
+  }
+}

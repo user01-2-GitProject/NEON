@@ -1,0 +1,50 @@
+{
+  "symbol": "COMP",
+  "url": "https://api.nasdaq.com/api/quote/COMP/info?assetclass=index",
+  "retrieved_at": "2026-10-30T21:32:38.807641+00:00",
+  "data": {
+    "data": {
+      "symbol": "COMP",
+      "companyName": "NASDAQ Composite Index",
+      "stockType": "",
+      "exchange": "Index",
+      "isNasdaqListed": false,
+      "isNasdaq100": false,
+      "isHeld": false,
+      "primaryData": {
+        "lastSalePrice": "25,437.00",
+        "netChange": "-747.73",
+        "percentageChange": "-2.86%",
+        "deltaIndicator": "down",
+        "lastTradeTimestamp": "Oct 30, 2026",
+        "isRealTime": false,
+        "bidPrice": "",
+        "askPrice": "",
+        "bidSize": "",
+        "askSize": "",
+        "volume": "",
+        "currency": null
+      },
+      "secondaryData": null,
+      "marketStatus": "After-Hours",
+      "assetClass": "INDEX",
+      "keyStats": {
+        "previousclose": {
+          "label": "Previous Close:",
+          "value": "26,184.73"
+        },
+        "dayrange": {
+          "label": "Day Range:",
+          "value": "25,177.33 - 25,673.00"
+        }
+      },
+      "notifications": null
+    },
+    "message": null,
+    "status": {
+      "rCode": 200,
+      "bCodeMessage": null,
+      "developerMessage": null
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": 1,
+      "url": "https://www.finra.org/rules-guidance/notices/information-notice-051019",
+      "title": "",
+      "accessed": "2026-11-01",
+      "quotes": [
+        {
+          "text": "Finally, short sale volume data does not—and is not intended to—equate to reported bi-monthly short interest information.",
+          "added": "2026-11-01"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "url": "https://help.tcgplayer.com/hc/en-us/articles/213588017-TCGplayer-Market-Price",
+      "title": "",
+      "accessed": "2026-11-01",
+      "quotes": [
+        {
+          "text": "We take the prices at which a collectible has been selling, average across multiple recent transactions, and use that information to show you the most reliable market value of that product.",
+          "added": "2026-11-01"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "CLEO": {
+    "engine": "muse-tts",
+    "voice": "avocado_v2:vdc_6534",
+    "speed": 100,
+    "note": "Deep, measured. Cast of record since 2026-11-22 (picked by Jimmy, by ear)."
+  },
+  "SABRINA": {
+    "engine": "muse-tts",
+    "voice": "avocado_v2:vd2_r8_rep1k_0462_v068_28k_g5k",
+    "speed": 75,
+    "note": "Australian. Cast of record since 2026-11-22 (picked by Jimmy, by ear)."
+  },
+  "_note": "Updated 2026-11-23: the Chatterbox clone config previously in this file is retired. All show speech renders on Muse TTS (current practice)."
+}

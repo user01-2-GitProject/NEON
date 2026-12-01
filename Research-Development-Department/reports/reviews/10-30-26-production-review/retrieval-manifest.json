@@ -1,0 +1,104 @@
+[
+  {
+    "id": 1,
+    "url": "https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-51",
+    "status": 200,
+    "chars": 8539,
+    "path": "/home/jimmy/NeedlesslyEngineeredOnlineNetwork/production-review-2026-10-30/evidence-01.txt",
+    "retrieved_at": "2026-10-30T20:55:12.665173+00:00"
+  },
+  {
+    "id": 2,
+    "url": "https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-63",
+    "status": 200,
+    "chars": 16707,
+    "path": "/home/jimmy/NeedlesslyEngineeredOnlineNetwork/production-review-2026-10-30/evidence-02.txt",
+    "retrieved_at": "2026-10-30T20:55:12.644075+00:00"
+  },
+  {
+    "id": 3,
+    "url": "https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-29",
+    "status": 200,
+    "chars": 19928,
+    "path": "/home/jimmy/NeedlesslyEngineeredOnlineNetwork/production-review-2026-10-30/evidence-03.txt",
+    "retrieved_at": "2026-10-30T20:55:12.644823+00:00"
+  },
+  {
+    "id": 4,
+    "url": "https://www.sec.gov/files/staff-report-equity-options-market-struction-conditions-early-2021.pdf",
+    "error": "HTTP Error 403: Forbidden"
+  },
+  {
+    "id": 5,
+    "url": "https://www.newyorkfed.org/newsevents/speeches/1998/mcd981001",
+    "status": 200,
+    "chars": 26408,
+    "path": "/home/jimmy/NeedlesslyEngineeredOnlineNetwork/production-review-2026-10-30/evidence-05.txt",
+    "retrieved_at": "2026-10-30T20:55:12.993254+00:00"
+  },
+  {
+    "id": 6,
+    "url": "https://www.sec.gov/Archives/edgar/data/1326380/000132638021000006/gme-20210111.htm",
+    "error": "HTTP Error 403: Forbidden"
+  },
+  {
+    "id": 7,
+    "url": "https://docs.house.gov/meetings/BA/BA00/20210218/111207/HHRG-117-BA00-Wstate-GillK-20210218.pdf",
+    "status": 200,
+    "chars": 10244,
+    "path": "/home/jimmy/NeedlesslyEngineeredOnlineNetwork/production-review-2026-10-30/evidence-07.pdf",
+    "retrieved_at": "2026-10-30T20:54:25.498226+00:00"
+  },
+  {
+    "id": 8,
+    "url": "https://docs.house.gov/Committee/Calendar/ByEvent.aspx?EventID=111207",
+    "status": 200,
+    "chars": 2605,
+    "path": "/home/jimmy/NeedlesslyEngineeredOnlineNetwork/production-review-2026-10-30/evidence-08.txt",
+    "retrieved_at": "2026-10-30T20:55:12.685788+00:00"
+  },
+  {
+    "id": 9,
+    "url": "https://www.reddit.com/r/wallstreetbets/comments/lnqgz8/gme_yolo_update_feb_19_2021/",
+    "error": "HTTP Error 403: Blocked"
+  },
+  {
+    "id": 10,
+    "url": "https://www.sec.gov/newsroom/press-releases/2021-212",
+    "error": "HTTP Error 403: Forbidden"
+  },
+  {
+    "id": 11,
+    "url": "https://www.federalreserve.gov/boarddocs/testimony/1998/19981001.htm",
+    "status": 200,
+    "chars": 22915,
+    "path": "/home/jimmy/NeedlesslyEngineeredOnlineNetwork/production-review-2026-10-30/evidence-11.txt",
+    "retrieved_at": "2026-10-30T20:55:13.830120+00:00"
+  },
+  {
+    "id": 12,
+    "url": "https://www.sec.gov/files/staff-report-equity-options-market-struction-conditions-early-2021.pdf;",
+    "error": "HTTP Error 403: Forbidden"
+  },
+  {
+    "id": 13,
+    "url": "https://investor.gamestop.com/news-releases/news-details/2021/GameStop-Announces-Additional-Board-Refreshment-to-Accelerate-Transformation-01-11-2021/default.aspx",
+    "error": "HTTP Error 403: Forbidden"
+  },
+  {
+    "id": 14,
+    "url": "https://docs.house.gov/meetings/BA/BA00/20210218/111207/HHRG-117-BA00-Bio-HuffmanS-20210218.pdf",
+    "status": 200,
+    "chars": 6787,
+    "path": "/home/jimmy/NeedlesslyEngineeredOnlineNetwork/production-review-2026-10-30/evidence-14.pdf",
+    "retrieved_at": "2026-10-30T20:56:07.574723+00:00"
+  },
+  {
+    "id": 15,
+    "url": "https://web.archive.org/web/20261022190308id_/https://www.sec.gov/files/staff-report-equity-options-market-struction-conditions-early-2021.pdf",
+    "status": 200,
+    "chars": 116374,
+    "path": "/home/jimmy/NeedlesslyEngineeredOnlineNetwork/production-review-2026-10-30/evidence-15.pdf",
+    "retrieved_at": "2026-10-30T20:56:50.241067+00:00"
+  }
+]

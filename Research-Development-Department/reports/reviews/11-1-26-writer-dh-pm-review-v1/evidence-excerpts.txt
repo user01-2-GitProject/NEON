@@ -1,0 +1,29 @@
+Retrieval record: November 1, 2026, during the afternoon EST writing routine. Exact per-request timestamps were not captured; do not invent them. These are excerpts from web_extract bodies, not full-page archival captures.
+
+SOURCE 1
+https://www.finra.org/rules-guidance/notices/information-notice-051019
+Understanding Short Sale Volume Data on FINRA’s Website
+Published Date: May 10, 2019
+
+FINRA believes that the following three key points about the short sale volume data may help market participants better understand and draw informed conclusions about the data. As discussed below, the data: (1) does not include any trades that are not publicly disseminated, (2) is not consolidated with exchange data, and (3) does not—and is not intended to—equate to short interest position information.
+
+Thus, the firm’s short sale is included in the short sale volume calculations without any indication that it is associated with an offsetting purchase to facilitate a customer long sale.
+
+Second, as noted above, the data is published separately by FINRA for each FINRA trade reporting facility and by each exchange, and is not consolidated.
+
+Finally, short sale volume data does not—and is not intended to—equate to reported bi-monthly short interest information. FINRA rules require firms to report, on a per security basis, the total quantity of shares held as short positions in all customer and proprietary firm accounts twice a month.
+
+FINRA publishes the short interest data for OTC equity securities on its website, while the data for listed stocks is published by the exchange on which the stock is listed. Although some websites redistribute the Daily File and refer to the data as “short interest,” it is not, in fact, the equivalent of reported short interest information.
+
+SOURCE 2
+https://help.tcgplayer.com/hc/en-us/articles/213588017-TCGplayer-Market-Price
+TCGplayer Market Price
+Publication/update date not shown in extracted body.
+
+We take the prices at which a collectible has been selling, average across multiple recent transactions, and use that information to show you the most reliable market value of that product.
+
+Instead of relying on currently listed prices, Market Price uses the value at which a product has recently been selling as a key data point in calculating that collectible's worth.
+
+Retrieval limitations
+Investor.gov Types of Orders extraction returned navigation without the substantive order definitions. Excluded from drafted factual claims.
+FINRA alternate PDF extraction timed out. HTML body successfully supplied the passages used. No PDF-only detail promoted into copy.

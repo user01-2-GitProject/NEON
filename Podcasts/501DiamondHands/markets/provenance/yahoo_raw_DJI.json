@@ -1,0 +1,130 @@
+{
+  "chart": {
+    "result": [
+      {
+        "meta": {
+          "currency": "USD",
+          "symbol": "^DJI",
+          "exchangeName": "DJI",
+          "fullExchangeName": "DJI",
+          "instrumentType": "INDEX",
+          "firstTradeDate": 694362600,
+          "regularMarketTime": 1792788175,
+          "hasPrePostMarketData": false,
+          "gmtoffset": -14400,
+          "timezone": "EDT",
+          "exchangeTimezoneName": "America/New_York",
+          "regularMarketPrice": 52215.16,
+          "regularMarketChangePercent": -1.235,
+          "fulldayPrice": 52215.16,
+          "fulldayChange": -652.82,
+          "fulldayChangePercent": -1.235,
+          "fiftyTwoWeekHigh": 54744.33,
+          "fiftyTwoWeekLow": 45057.28,
+          "regularMarketDayHigh": 52696.7,
+          "regularMarketDayLow": 52055.1,
+          "regularMarketVolume": 348502492,
+          "longName": "Dow Jones Industrial Average",
+          "shortName": "Dow Jones Industrial Average",
+          "chartPreviousClose": 52002.41,
+          "priceHint": 2,
+          "currentTradingPeriod": {
+            "pre": {
+              "timezone": "EDT",
+              "start": 1792742400,
+              "end": 1792762200,
+              "gmtoffset": -14400
+            },
+            "regular": {
+              "timezone": "EDT",
+              "start": 1792762200,
+              "end": 1792785600,
+              "gmtoffset": -14400
+            },
+            "post": {
+              "timezone": "EDT",
+              "start": 1792785600,
+              "end": 1792800000,
+              "gmtoffset": -14400
+            }
+          },
+          "dataGranularity": "1d",
+          "range": "",
+          "validRanges": [
+            "1d",
+            "5d",
+            "1mo",
+            "3mo",
+            "6mo",
+            "1y",
+            "2y",
+            "5y",
+            "10y",
+            "ytd",
+            "max"
+          ]
+        },
+        "timestamp": [
+          1792416600,
+          1792503000,
+          1792589400,
+          1792675800,
+          1792762200
+        ],
+        "indicators": {
+          "quote": [
+            {
+              "volume": [
+                394060000,
+                368640000,
+                359380000,
+                506190000,
+                348500000
+              ],
+              "close": [
+                51966.03125,
+                52495.87890625,
+                52856.08984375,
+                52867.98046875,
+                52215.16015625
+              ],
+              "low": [
+                51863.80078125,
+                51910.921875,
+                52392.28125,
+                52508.37890625,
+                52055.1015625
+              ],
+              "high": [
+                52134.578125,
+                52689.80859375,
+                52860.109375,
+                52927.87890625,
+                52696.69921875
+              ],
+              "open": [
+                51978.578125,
+                51959.2109375,
+                52652.8515625,
+                52788.41015625,
+                52696.69921875
+              ]
+            }
+          ],
+          "adjclose": [
+            {
+              "adjclose": [
+                51966.03125,
+                52495.87890625,
+                52856.08984375,
+                52867.98046875,
+                52215.16015625
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "error": null
+  }
+}

@@ -1,0 +1,95 @@
+THREAD — NEON CROSS-SHOW: ONE PIPELINE, SIX SHOWS, ZERO BESPOKE WORKFLOWS
+Date: 2026-11-30
+Platform: Threads (Meta), Twitter/X, LinkedIn
+Show: NEON (cross-show brand asset)
+Asset type: Thread / carousel copy
+Brand compliance: Palette verified. No location data. NEON ≠ Pawating.
+
+──────────────────
+THREAD (Twitter/X — 8 tweets)
+──────────────────
+1/8 NEON runs six shows through ONE render pipeline. Zero bespoke workflows.
+District Daily Dose • 5:01 Diamond Hands • Rarely Make History
+Four Season Parenting • The Going Rate • Never Hurt a Fly
+The show slug is the only variable. 🧵
+
+2/8 The pipeline:
+Kokoro TTS (segment audio) → PIL/ffmpeg (compose art) → static RSS (feed.xml) → Cloudflare Pages (deploy)
+No CMS. No database. No auth. No billing. The feed IS the contract.
+
+3/8 Episode metadata.json drives everything:
+Title, date, duration, hosts, description, cover art path, QA verdict.
+One JSON file per edition. The render reads it. The feed writes it. The creative shelf follows it.
+
+4/8 Creative shelf (every show, every episode):
+Clean episode art (1600×1600, NO stamp) → Platform promos (Circle-N stamp 18%/4% bottom-right, q90) → Quote cards (stamped) → Clips (stamped)
+Naming: YYYY-MM-DD-<platform>-<show>-<slug>.<ext> + matching -note.md
+Pop (social poster) reads the shelf cold. Zero handoff friction.
+
+5/8 This week's lineup (feed-verified ✓ / projected 🔮):
+DDD: Ep42 Nov30 ✓ → Ep43 TueDec2 🔮
+DH: Ep49/50 MonDec1 🔮 → Ep51/52 TueDec2 🔮
+NHAF: Ep1 Nov25 ✓
+RMH: Ep7 SunNov29 ✓ → Ep8 SatDec5 🔮
+TGR: Ep1 Nov12 ✓ → Ep3 FriDec6 🔮
+4SP: Ep13/14 Nov26 ✓
+
+6/8 The shows don't share a host. They share a STANDARD:
+Every number sourced. Every claim on the record. Every episode built by the same pipeline.
+Robot-made radio, on the record about it.
+
+7/8 RSS-first distribution:
+Listeners subscribe in Overcast, Pocket Casts, Apple, Spotify — same XML, zero permission.
+No platform gatekeeper between the work and the listener.
+The feed is yours. The audience follows the feed.
+
+8/8 NEON ≠ Pawating. Not financial advice (that's Diamond Hands).
+Follow all feeds: neon.pawating.com
+Site: needlesslyengineeredonlinenetwork.com
+#NEON #SystemsThinking #CreativeOps #IndieMedia #Podcasting #RSS #OpenWeb
+
+──────────────────
+THREADS (Meta) — 7-slide carousel
+──────────────────
+Slide 1: NEON = 6 shows, 1 pipeline, 0 bespoke workflows | The show slug is the only variable
+Slide 2: Pipeline | Kokoro TTS → PIL/ffmpeg → static RSS → Cloudflare Pages | No CMS, no DB, no auth, no billing
+Slide 3: Episode metadata.json drives everything | Title, date, duration, hosts, description, cover, QA
+Slide 4: Creative shelf | Clean art (no stamp) → Promos (stamped) → Quote cards (stamped) → Clips (stamped) | Filename = contract
+Slide 5: This week's lineup | DDD ✓ 🔮 | DH 🔮 🔮 | NHAF ✓ | RMH ✓ 🔮 | TGR ✓ 🔮 | 4SP ✓
+Slide 6: The standard | Every number sourced | Every claim on record | Same pipeline | Robot-made radio, on the record
+Slide 7: RSS-first | Overcast, Pocket Casts, Apple, Spotify | Same XML, zero permission | Feed = contract | neon.pawating.com
+
+Caption: "Six shows. One pipeline. Zero bespoke workflows. The show slug is the only variable. Episode metadata.json drives everything. RSS-first distribution — same XML, zero permission. This is NEON. 📡 #NEON #SystemsThinking #CreativeOps #Podcasting #RSS #OpenWeb"
+
+──────────────────
+LINKEDIN
+────────────────__
+NEON — the Needlessly Engineered Online Network — operates six distinct shows through a single, shared render pipeline.
+
+The shows: District Daily Dose (daily DC sports), 5:01 Diamond Hands (markets AM/PM), Rarely Make History (women's history), Four Season Parenting (family field trips), The Going Rate (price comparison), Never Hurt a Fly (true crime).
+
+The pipeline: Kokoro TTS → segment audio → PIL/ffmpeg compose art → static RSS → Cloudflare Pages.
+No per-show code. No per-show config. The show slug is the only variable.
+Episode metadata.json drives title, date, duration, hosts, description, cover art, QA verdict.
+
+Creative shelf (identical for every show):
+- Clean episode art (1600×1600, NO stamp)
+- Platform promos (Circle-N stamp 18%/4% bottom-right, JPEG q90)
+- Quote cards (stamped)
+- Clips (stamped)
+Naming convention: YYYY-MM-DD-<platform>-<show>-<slug>.<ext> + matching -note.md
+Pop (social poster) reads the shelf cold. Zero handoff friction.
+
+Distribution: RSS-first. Listeners subscribe in any app — Overcast, Pocket Casts, Apple, Spotify. Same XML. Zero permission. No platform gatekeeper.
+
+This week's lineup (feed-verified ✓ / projected 🔮):
+DDD: Ep42 Nov30 ✓ → Ep43 TueDec2 🔮
+DH: Ep49/50 MonDec1 🔮 → Ep51/52 TueDec2 🔮
+NHAF: Ep1 Nov25 ✓
+RMH: Ep7 SunNov29 ✓ → Ep8 SatDec5 🔮
+TGR: Ep1 Nov12 ✓ → Ep3 FriDec6 🔮
+4SP: Ep13/14 Nov26 ✓
+
+The shows don't share a host. They share a standard: every number sourced, every claim on the record, every episode built by the same pipeline. Robot-made radio, on the record about it.
+
+NEON ≠ Pawating. #NEON #SystemsThinking #CreativeOps #IndieMedia #Podcasting #RSS #OpenWeb #MediaOperations

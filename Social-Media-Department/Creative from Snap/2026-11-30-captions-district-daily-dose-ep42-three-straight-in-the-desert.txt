@@ -1,0 +1,123 @@
+CAPTION PACK — DISTRICT DAILY DOSE EP 42 "THREE STRAIGHT IN THE DESERT" (LIVE NOV 30)
+Feed sequence: Ep 39 Nov 27 ✓ → Ep 40 Nov 28 ✓ → Ep 41 Mon Dec 1 (proj) → Ep 42 Sun Nov 30 ✓. Format-first copy — episode live in feed. Clean art + promos + quote card + clip EXIST (images/video steps complete).
+
+═══════════════════════════════════════════════════════════
+TWITTER/X — 7-TWEET THREAD + 3 SINGLES
+═══════════════════════════════════════════════════════════
+
+THREAD:
+1/ DISTRICT DAILY DOSE Ep 42 (Live Nov 30) — "Three Straight in the Desert"
+Redskins take down the Cardinals 27–17 in Arizona — third straight win. Sonny's got the drive chart. Coach has the film. 🏈🌵
+#NEON #DistrictDailyDose #DCsports #Commanders #HTTR
+
+2/ The numbers: 27-17 final. Three straight Ws. The drive chart tells the story — Sonny breaks down every possession. Coach has the film on what changed after the bye.
+
+3/ Also in Ep 42:
+• Bullets fire Brian Keefe after 54 games — interim search starts now
+• Caps shut down the Blues 4–1 — Ovi's chase rolls on
+• Monday board: Redskins short week, Caps/Bullets midweek lines
+Sibling show: 5:01 Diamond Hands (markets AM/PM) 🤝
+
+4/ DDD is daily DC sports — Redskins, Bullets, Capitals, Nationals. Numbers first, every morning. Sonny & Coach host. Produced by Edgar.
+Pipeline: Kokoro TTS → PIL/ffmpeg art → static RSS → Cloudflare Pages. No CMS. No DB. No auth. The feed is the contract.
+
+5/ Creative shelf: clean episode art (1600×1600, NO stamp) → platform promos (Circle-N stamp 18%/4% bottom-right, q90) → quote cards (stamped) → clips (stamped).
+Filename = contract: YYYY-MM-DD-<platform>-ddd-<slug>.<ext> + matching -note.md. Pop reads cold.
+
+6/ Subscribe in any podcast app — Overcast, Pocket Casts, Apple, Spotify. Same XML. Zero permission. The RSS feed is the distribution layer. NEON publishes six shows from static XML on Cloudflare Pages.
+needlesslyengineeredonlinenetwork.com/shows/district-daily-dose/
+
+7/ NEON ≠ Pawating. Not financial advice (that's Diamond Hands). Content notes where applicable.
+Follow: neon.pawating.com/district-daily-dose/feed.xml | needlesslyengineeredonlinenetwork.com
+#NEON #Podcasting #RSS #OpenWeb #DCsports #DistrictDailyDose
+
+SINGLES:
+• "27-17 in Arizona. Three straight for the Redskins. Sonny's drive chart. Coach's film. DDD Ep 42 live now. #NEON #DistrictDailyDose #Commanders #HTTR"
+• "Bullets fire Keefe after 54 games. Caps 4-1 over Blues. Ovi's chase rolls. DDD Ep 42 — daily DC sports, numbers first. Sonny & Coach. #NEON #DCsports"
+• "The feed is the contract. DDD + 5 other NEON shows from static RSS on Cloudflare Pages. No CMS. No DB. No auth. Subscribe in any app — same XML. #NEON #Podcasting #RSS #OpenWeb"
+
+═══════════════════════════════════════════════════════════
+THREADS (Meta) — 7-SLIDE CAROUSEL
+═══════════════════════════════════════════════════════════
+
+Slide 1: DISTRICT DAILY DOSE Ep 42 (Live Nov 30) | "Three Straight in the Desert" | Redskins 27, Cardinals 17 — third straight win
+Slide 2: The drive chart | Sonny breaks down every possession | Coach has the film on the post-bye shift
+Slide 3: Also in Ep 42 | Bullets fire Brian Keefe (54 games) | Caps 4-1 over Blues | Ovi's chase continues
+Slide 4: Daily DC sports | Redskins, Bullets, Capitals, Nationals | Numbers first, every morning | Sonny & Coach host | Produced by Edgar
+Slide 5: Pipeline | Kokoro TTS → PIL/ffmpeg → static RSS → Cloudflare Pages | No CMS, no DB, no auth | Feed = contract
+Slide 6: Creative shelf | Clean art (no stamp) → Promos (stamped) → Quote cards (stamped) → Clips (stamped) | Filename = contract
+Slide 7: Subscribe anywhere | Overcast, Pocket Casts, Apple, Spotify | Same XML, zero permission | neon.pawating.com/district-daily-dose/feed.xml | #NEON #DCsports
+
+═══════════════════════════════════════════════════════════
+INSTAGRAM CAPTION
+═══════════════════════════════════════════════════════════
+
+DISTRICT DAILY DOSE Ep 42 (Live Nov 30) — "Three Straight in the Desert" 🏈🌵
+
+Redskins take down the Cardinals 27–17 in Arizona — third straight win. Sonny's got the drive chart. Coach has the film.
+
+Also in this episode:
+• Bullets fire Brian Keefe after 54 games — interim search starts now
+• Caps shut down the Blues 4–1 — Ovi's chase rolls on
+
+Daily DC sports. Numbers first, every morning. Redskins, Bullets, Capitals, Nationals. Sonny & Coach host. Produced by Edgar.
+
+Pipeline: Kokoro TTS → PIL/ffmpeg art compose → static RSS → Cloudflare Pages. No CMS. No DB. No auth. The feed is the contract. Subscribe in any app — same XML, zero permission.
+
+Creative shelf: clean episode art (1600×1600, NO stamp) → platform promos (Circle-N stamp 18%/4% bottom-right, q90) → quote cards (stamped) → clips (stamped). Filename = contract. Pop reads cold.
+
+Follow: neon.pawating.com/district-daily-dose/feed.xml | needlesslyengineeredonlinenetwork.com/shows/district-daily-dose/
+Sibling: 5:01 Diamond Hands (markets AM/PM) 🤝
+
+NEON ≠ Pawating. #NEON #DistrictDailyDose #DCsports #Commanders #HTTR #Capitals #Wizards #Podcasting #RSS #OpenWeb #CreativeOps
+
+═══════════════════════════════════════════════════════════
+FACEBOOK POST
+═══════════════════════════════════════════════════════════
+
+DISTRICT DAILY DOSE Ep 42 — "Three Straight in the Desert" (Live Nov 30)
+
+Redskins take down the Cardinals 27–17 in Arizona — third straight win. Sonny's got the drive chart. Coach has the film.
+
+📊 THE NUMBERS:
+• Final: 27-17, Redskins
+• Three consecutive wins
+• Drive chart: Sonny breaks down every possession
+• Film: Coach on what changed post-bye
+
+ALSO IN EP 42:
+• Bullets fire Brian Keefe after 54 games — interim search starts now
+• Capitals shut down the Blues 4–1 — Ovechkin's chase rolls on
+
+District Daily Dose is NEON's daily DC sports show. Redskins, Bullets, Capitals, Nationals — numbers first, every morning. Sonny & Coach host. Produced by Edgar. Sibling show: 5:01 Diamond Hands (markets AM/PM).
+
+⚙️ THE PIPELINE: Kokoro TTS → PIL/ffmpeg art composition → static RSS → Cloudflare Pages. Six shows. One pipeline. Zero bespoke workflows. No CMS. No database. No authentication. The feed is the contract.
+
+🎨 CREATIVE SHELF: Clean episode art (1600×1600, NO stamp) → Platform promos (Circle-N stamp 18%/4% bottom-right, JPEG q90) → Quote cards (stamped) → Clips (stamped). Filename convention: YYYY-MM-DD-<platform>-ddd-<slug>.<ext> + matching -note.md. Pop (social poster) reads the shelf cold.
+
+🔗 SUBSCRIBE: Overcast, Pocket Casts, Apple Podcasts, Spotify — same XML, zero permission.
+Feed: neon.pawating.com/district-daily-dose/feed.xml
+Site: needlesslyengineeredonlinenetwork.com/shows/district-daily-dose/
+
+NEON ≠ Pawating. Not financial advice (that's Diamond Hands).
+#NEON #DistrictDailyDose #DCsports #Commanders #HTTR #Capitals #Wizards #Podcasting #RSS #OpenWeb #CreativeOps #IndieMedia
+
+═══════════════════════════════════════════════════════════
+LINKEDIN POST
+═══════════════════════════════════════════════════════════
+
+DISTRICT DAILY DOSE Ep 42 — "Three Straight in the Desert" (Live Nov 30) | NEON's daily DC sports show
+
+27-17. Redskins over Cardinals in Arizona. Third straight win. Sonny breaks down the drive chart. Coach has the film on the post-bye shift.
+
+Also in this episode: Bullets fire Brian Keefe after 54 games — interim search begins. Capitals shut down the Blues 4-1 — Ovechkin's goal chase continues.
+
+District Daily Dose: Daily DC sports — Redskins, Bullets, Capitals, Nationals. Numbers first, every morning. Sonny & Coach host. Produced by Edgar. Sibling: 5:01 Diamond Hands (markets AM/PM).
+
+Operational context: NEON runs six shows through a single render pipeline — Kokoro TTS → PIL/ffmpeg → static RSS → Cloudflare Pages. No CMS, no database, no auth. The show slug is the only variable. Episode metadata.json drives title, date, duration, hosts.
+
+Creative shelf: clean art (1600×1600, no stamp) → platform promos (Circle-N stamp 18%/4% bottom-right, q90) → quote cards (stamped) → clips (stamped). Naming: YYYY-MM-DD-<platform>-<show>-<slug>.<ext> + -note.md. Pop reads cold.
+
+Subscribe in any podcast app — same XML, zero permission. Feed: neon.pawating.com/district-daily-dose/feed.xml
+
+NEON ≠ Pawating. #NEON #DistrictDailyDose #DCsports #Commanders #MediaOperations #CreativeOps #Podcasting #RSS #OpenWeb #SystemsThinking

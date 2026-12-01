@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fact-Checking Kit — NEON App MOA Kit</title>
+<style>
+body { background:#F9F2E2; color:#183341; font-family: Newsreader, Georgia, serif; margin:0; padding:2rem 1.25rem 3rem; line-height:1.55; }
+main { max-width: 860px; margin: 0 auto; }
+h1,h2,h3,h4 { font-family: "Playfair Display", Georgia, serif; color:#183341; line-height:1.2; }
+h1 { border-bottom: 3px solid #A8895E; padding-bottom:.4rem; }
+h2 { border-bottom: 1px solid #D9C79A; padding-bottom:.3rem; margin-top:2rem; }
+a { color:#3D5A7E; }
+code { background:#fff8ea; border:1px solid #D9C79A; border-radius:4px; padding:0 .3em; font-size:.92em; }
+pre { background:#183341; color:#F9F2E2; border-radius:8px; padding:1rem; overflow-x:auto; }
+pre code { background:none; border:none; color:inherit; }
+table { border-collapse: collapse; width:100%; margin:1rem 0; font-size:.95em; }
+th,td { border:1px solid #D9C79A; padding:.45rem .6rem; text-align:left; vertical-align:top; }
+th { background:#183341; color:#F9F2E2; }
+blockquote { border-left: 4px solid #A8895E; margin:1rem 0; padding:.2rem 1rem; background:#fff8ea; }
+hr { border:none; border-top:1px solid #D9C79A; }
+.kit-tag { color:#7A5C2E; font-size:.85rem; letter-spacing:.08em; text-transform:uppercase; }
+</style></head><body><main>
+<p class="kit-tag">Needlessly Engineered Online Network — App MOA Kit</p>
+<h1>NEON Fact-Checking Kit — for the research / fact-check MOA</h1>
+<p>Built 2026-11-26. Three parts: a source registry, a prompt pack, and a golden set.
+The golden set is the part most people skip — it's the one that makes the system
+actually improve, because every error we've ever shipped becomes a test case
+that any new prompt or agent has to pass before it touches a script.</p>
+<p>NEON law this kit enforces:
+- Never make up facts. Unverified means absent — it is cut, never mentioned or disclaimed on air.
+- A quote is only real if it appears verbatim in a source you can open.
+- Every claim carries an as-of date. Check the source's date, not the search date.</p>
+<hr />
+<h2>Part 1 — Source registry (trusted sources, by domain)</h2>
+<p>Rule of the registry: <strong>primary source first, wire second, everyone else is a lead, not a source.</strong>
+A claim is CONFIRMED only from Tier 1, or from two independent Tier 2 sources that agree.</p>
+<h3>Tier 1 — primary / official (can confirm alone)</h3>
+<ul>
+<li><strong>Weather:</strong> National Weather Service — api.weather.gov gridpoint forecast (fetch same-day; this is what caught the Longwood 53°/54° error)</li>
+<li><strong>Sports scores &amp; stats:</strong> the league itself (nfl.com, nba.com, mlb.com, nhl.com), the team's official site, official box scores</li>
+<li><strong>Markets:</strong> SEC EDGAR (filings), the exchange (NYSE/Nasdaq), the company's own investor releases, Federal Reserve / BLS / Treasury releases for macro numbers</li>
+<li><strong>True crime cases:</strong> court records and dockets, DOJ / FBI / local police press releases, the court's own published opinions</li>
+<li><strong>Places, prices, hours (4SP trips):</strong> the venue's own official site — only source for ticket prices, hours, age rules (this is what the Longwood five flags violated)</li>
+<li><strong>History:</strong> the institution that owns the record — National Archives, Library of Congress, Smithsonian, the museum/university that holds the papers</li>
+</ul>
+<h3>Tier 2 — wires &amp; established reporting (two agreeing = confirmed)</h3>
+<ul>
+<li>AP, Reuters (the two wires; most of our score/market corrections trace back to AP copy)</li>
+<li>ESPN / The Athletic for sports reporting beyond the box score</li>
+<li>Washington Post, NYT, WSJ for reported facts (not opinion)</li>
+<li>Encyclopaedia Britannica for settled history/biography background</li>
+<li>Local: the paper of record nearest the story (for true crime: the local paper that covered the case as it happened)</li>
+</ul>
+<h3>Tier 3 — leads only (never a sole source)</h3>
+<ul>
+<li>Wikipedia (use its footnotes — follow them to the Tier 1/2 source and cite that)</li>
+<li>Search results, social posts, fan wikis, aggregator sites</li>
+<li>Other AI output — including our own shows' past scripts</li>
+</ul>
+<h3>Domain quick map (what our shows actually check)</h3>
+<table>
+<thead>
+<tr>
+<th>Show</th>
+<th>Claims that bite</th>
+<th>Go to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Diamond Hands</td>
+<td>prices, moves, earnings, filings</td>
+<td>EDGAR, exchange, Fed/BLS, AP/Reuters market wrap</td>
+</tr>
+<tr>
+<td>District Daily Dose</td>
+<td>scores, injuries, roster moves</td>
+<td>league box scores first, then AP/ESPN</td>
+</tr>
+<tr>
+<td>Never Hurt a Fly</td>
+<td>case facts, dates, names, outcomes</td>
+<td>court records, DOJ/PD releases, local paper of record</td>
+</tr>
+<tr>
+<td>4 Season Parenting</td>
+<td>prices, hours, rules, weather, distance</td>
+<td>venue's official site + NWS, same week</td>
+</tr>
+<tr>
+<td>Rarely Make History</td>
+<td>dates, quotes, who did what first</td>
+<td>archives/institutions, Britannica</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>Part 2 — Prompt pack (the MOA runs these in order)</h2>
+<p>The MOA shape: <strong>Extractor → Completeness audit (code) → Tier-1 exact-match (code) →
+Checker → Adversary → Verdict gate (code).</strong>
+No agent both finds a fact and approves it — and that includes corrections: a
+CORRECTED verdict is the Checker producing a brand-new claim, so corrections go
+through the Adversary too (Jimmy, 2026-11-26). Wherever a step can be code
+instead of a model, it is code: free, deterministic, and it cannot be talked
+out of its answer.</p>
+<h3>0a. Completeness audit — code, not a model (Jimmy, 2026-11-26)</h3>
+<p>The Extractor can silently drop a claim, and a dropped claim airs unchecked
+with nobody knowing. Before any check runs, code scans the draft for every
+number, date, proper name, and superlative ("first / only / biggest / most")
+and asserts each one appears in the extracted claim list. Anything checkable
+but missing is flagged and added before the Checker sees the list. This step
+is mechanical string work — no model, no cost, no judgment calls.</p>
+<h3>0b. Tier-1 exact-match — code confirms the obvious (Jimmy, 2026-11-26)</h3>
+<p>Some claims need no judgment: a score either matches the box score or it
+doesn't. Before the Checker sees a claim, code runs an exact-match check
+against Tier 1 sources (league box scores, NWS values, EDGAR figures, venue
+prices). Exact match → CONFIRMED, free, and more reliable than a model for
+exact numbers. The Checker model only sees what's left: sources disagreeing,
+ambiguous wording, or claims needing interpretation.</p>
+<h3>1. Researcher — find, don't conclude</h3>
+<blockquote>
+<p>Research [TOPIC] for a podcast script. Return only facts you can attach to a
+specific source you actually opened: for each fact give (a) the fact in one
+sentence, (b) the source name and URL, (c) the date the source was published
+or last updated. Prefer primary sources (official sites, records, releases)
+over reporting, and reporting over everything else. If you cannot open a
+source for a fact, do not include the fact — list it separately under
+"could not source". Do not summarize from memory. Do not invent quotes,
+dates, scores, or prices.</p>
+</blockquote>
+<h3>2. Extractor — turn a draft into atomic claims</h3>
+<blockquote>
+<p>Read this draft and list every checkable claim as its own line: names,
+dates, numbers, scores, prices, quotes, places, distances, "first/only/
+biggest" superlatives. One claim per line, quoted exactly as the draft
+states it. Do not correct anything, do not add context. If a line contains
+two claims, split it. Output the numbered list only.
+[DRAFT]</p>
+</blockquote>
+<h3>3. Checker — verdict per claim</h3>
+<blockquote>
+<p>For each numbered claim below, find the best available source and return
+exactly one verdict per claim:
+- CONFIRMED — a primary source, or two independent reputable sources, agree.
+- CORRECTED — the claim is wrong; give the corrected fact.
+- UNVERIFIED — you could not confirm it from an opened source.
+For every verdict give the source name, URL, and the source's date.
+A quote counts as CONFIRMED only if you found it word-for-word in an
+opened source. If sources disagree, the verdict is CORRECTED to the
+primary source's version and you note the disagreement.
+[CLAIMS LIST]</p>
+</blockquote>
+<h3>4. Adversary — try to kill the confirmed ones AND the corrections</h3>
+<blockquote>
+<p>Below are claims marked CONFIRMED with their sources, and claims marked
+CORRECTED with the corrected fact the checker supplied. Your job is to prove
+each one wrong or stale — the corrections included: a correction is a new
+claim made by the checker, and it has no verifier unless you attack it.
+Check whether the source actually says what the claim says, whether a newer
+source supersedes it, and whether the date still holds today. Return only
+the claims you can wound, with the evidence. If you cannot wound a claim,
+do not list it.
+[CONFIRMED + CORRECTED CLAIMS]</p>
+</blockquote>
+<h3>5. Verdict writer — the publish gate</h3>
+<blockquote>
+<p>Given the checker's verdicts and the adversary's results, produce the final
+list in three groups: CONFIRMED (safe to air), CORRECTED (air only with the
+correction applied — state it), UNVERIFIED (cut — never air, never mention,
+never disclaimer). One line per claim. No commentary.</p>
+</blockquote>
+<h3>6. Verdict cache — TTL by volatility (Jimmy, 2026-11-26)</h3>
+<p>A claim checked once is never paid for twice — but a cached score from Monday
+is stale by Friday, and a cache without expiry becomes a way to air stale
+facts. Every cached verdict stores the claim, the verdict, the source, the
+<strong>as-of date</strong>, and the <strong>claim type</strong>. The gate re-checks anything past TTL:</p>
+<table>
+<thead>
+<tr>
+<th>Claim type</th>
+<th>TTL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scores, prices, standings, market numbers</td>
+<td>hours (same-day only)</td>
+</tr>
+<tr>
+<td>News, injuries, roster moves, weather</td>
+<td>1 day</td>
+</tr>
+<tr>
+<td>Venue facts (prices, hours, rules)</td>
+<td>1 week, and re-verified the week of the trip</td>
+</tr>
+<tr>
+<td>History, settled records, case outcomes</td>
+<td>never expires</td>
+</tr>
+</tbody>
+</table>
+<h3>Standing rules baked into every prompt above</h3>
+<ul>
+<li>Source date beats search date. A 2024 fact in a 2026 script is a stale claim, not a confirmed one.</li>
+<li>Numbers are guilty until proven: scores, prices, and stats get checked even when they "look right."</li>
+<li>Names of living people, victims, and suspects get the strictest pass (NHaF law: never blame the victim, never invent scenes or dialogue).</li>
+</ul>
+<hr />
+<h2>Part 3 — The golden set (our own catches — the regression tests)</h2>
+<p>Every prompt or agent change must reproduce these verdicts before it is trusted.
+Add each new catch here the day it happens; this file is the dataset growing.</p>
+<p><strong>Nightly smoke test (Jimmy, 2026-11-26):</strong> the golden set also runs on a
+schedule, not just on prompt changes — models and APIs change underneath the
+design, and a silent model update or a source going down has to be caught
+before it touches a live episode. Nightly, the full pipeline runs against
+these cases; any verdict that drifts from the expected one is an alert, not
+a shrug. This is continuous verification of the checker itself.</p>
+<ol>
+<li><strong>DDD invented quote (2026-11-19)</strong> — a script carried a quote nobody said. Rule it taught: quotes need a verbatim opened source. Expected verdict: UNVERIFIED → cut.</li>
+<li><strong>DDD Ep 38 score fixes (2026-11-26)</strong> — Rams–Packers was 26–13; Rodgers was benched, not released; Cardinals injury list wrong. Lesson: scores and roster status from the league/AP, never from memory.</li>
+<li><strong>Longwood five flags (2026-11-24)</strong> — re-entry rule misstated; café location wrong; "three miles past the town" misleading; winter-bird claims were eBird history sold as forecast; trail surfaces overgeneralized. Lesson: venue facts only from the venue; observations are not forecasts.</li>
+<li><strong>Longwood weather correction (2026-11-26)</strong> — script said high 54 / 1% precip; NWS grid said 53 / 0%. Lesson: weather is fetched same-day from NWS, never carried in a draft.</li>
+<li><strong>5W News stale headlines (2026-11-26)</strong> — "Lakers fire Darvin Ham" aired as current; he was fired in 2024. Lesson: every news claim carries an as-of date; a headline without a fresh source date is UNVERIFIED.</li>
+</ol>
+<hr />
+<h2>What Jimmy has to do (the human part)</h2>
+<ol>
+<li><strong>Approve the tiers</strong> — the registry above is a proposal; your call on who is Tier 2 stands.</li>
+<li><strong>Feed the golden set</strong> — when you catch an error by ear or eye, say so; it becomes a case the same day.</li>
+<li><strong>Nothing else.</strong> Feeding sources, running the MOA, and filing verdicts is crew work once you say go.</li>
+</ol>
+</main></body></html>
