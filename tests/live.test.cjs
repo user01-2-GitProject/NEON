@@ -183,11 +183,12 @@ test("heartbeat and leave touch only the caller's own row", async () => {
 
 test("turn feed pages by seq and keeps turns from departed participants", async () => {
   const { listTurns, LiveError } = await import("../lib/live.ts");
-  const db = scriptedSql([[{ seq: "3", kind: "chat", text: "hi", created_at: "2026-11-23T10:00:00Z", audio_status: "none", audio_url: null, voice: null, participant_id: "p1", display_name: "Bot", participant_kind: "agent", role: "listener" }]]);
+  const db = scriptedSql([[{ id: "t1", seq: "3", kind: "chat", text: "hi", created_at: "2026-11-23T10:00:00Z", audio_status: "none", audio_url: null, voice: null, participant_id: "p1", display_name: "Bot", participant_kind: "agent", role: "listener" }]]);
   const turns = await listTurns(db, SESSION, "2");
   assert.deepEqual(db.calls[0].values, [SESSION, 2, 200]);
   assert.doesNotMatch(db.calls[0].text, /left_at/);
   assert.deepEqual(turns[0], {
+    id: "t1",
     seq: 3,
     kind: "chat",
     text: "hi",

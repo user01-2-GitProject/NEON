@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import AudioPlayer from "@/components/AudioPlayer";
 import {
   LiveApiError,
   liveFetch,
@@ -35,6 +36,7 @@ export default function LiveRoom({ sessionId, isOwner }: { sessionId: string; is
   const [latestSeq, setLatestSeq] = useState(0);
   const [loading, setLoading] = useState(true);
   const [joined, setJoined] = useState(false);
+  const [selfParticipantId, setSelfParticipantId] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState("");
   const [composerKind, setComposerKind] = useState<ComposerKind>("chat");
   const [turnText, setTurnText] = useState("");
@@ -62,11 +64,20 @@ export default function LiveRoom({ sessionId, isOwner }: { sessionId: string; is
   }, []);
 
   const applyTurns = useCallback((incoming: LiveTurn[]) => {
-    const fresh = incoming.filter((turn) => turn.seq > latestSeqRef.current);
-    if (fresh.length === 0) return;
-    latestSeqRef.current = Math.max(latestSeqRef.current, ...fresh.map((turn) => turn.seq));
-    setLatestSeq(latestSeqRef.current);
-    setTurns((previous) => [...previous, ...fresh].sort((a, b) => a.seq - b.seq));
+    if (incoming.length === 0) return;
+    setTurns((previous) => {
+      const bySeq = new Map(previous.map((turn) => [turn.seq, turn]));
+      for (const turn of incoming) {
+        const existing = bySeq.get(turn.seq);
+        bySeq.set(turn.seq, existing ? { ...existing, ...turn } : turn);
+      }
+      return Array.from(bySeq.values()).sort((a, b) => a.seq - b.seq);
+    });
+    const maxSeq = Math.max(latestSeqRef.current, ...incoming.map((turn) => turn.seq));
+    if (maxSeq !== latestSeqRef.current) {
+      latestSeqRef.current = maxSeq;
+      setLatestSeq(maxSeq);
+    }
   }, []);
 
   const refreshSession = useCallback(async () => {
@@ -84,6 +95,18 @@ export default function LiveRoom({ sessionId, isOwner }: { sessionId: string; is
     applyTurns(data.turns);
   }, [sessionId, applyTurns]);
 
+  const refreshAudioStates = useCallback(async () => {
+    const pending = turns.filter((turn) => turn.kind === "speech" && turn.audio_status === "pending");
+    if (pending.length === 0) return;
+    const afterSeq = Math.max(0, Math.min(...pending.map((turn) => turn.seq)) - 1);
+    try {
+      const data = await liveFetch<{ turns: LiveTurn[] }>(`/api/live/${sessionId}/turns?after=${afterSeq}`);
+      applyTurns(data.turns.filter((turn) => turn.kind === "speech"));
+    } catch {
+      // The normal poll will catch up; audio refresh is best-effort.
+    }
+  }, [sessionId, turns, applyTurns]);
+
   useEffect(() => {
     let active = true;
 
@@ -95,10 +118,16 @@ export default function LiveRoom({ sessionId, isOwner }: { sessionId: string; is
         // A heartbeat is the only read-ish way to learn whether this browser is
         // already joined; a 404 just means "not present" and is expected.
         try {
-          await liveFetch(`/api/live/${sessionId}/heartbeat`, { method: "POST" });
-          if (active) setJoinedState(true);
+          const heartbeat = await liveFetch<{ participant_id?: string }>(`/api/live/${sessionId}/heartbeat`, { method: "POST" });
+          if (active) {
+            setJoinedState(true);
+            if (typeof heartbeat.participant_id === "string") setSelfParticipantId(heartbeat.participant_id);
+          }
         } catch {
-          if (active) setJoinedState(false);
+          if (active) {
+            setJoinedState(false);
+            setSelfParticipantId(null);
+          }
         }
       } catch (err) {
         if (active) reportError(err);
@@ -115,6 +144,9 @@ export default function LiveRoom({ sessionId, isOwner }: { sessionId: string; is
     const sessionTimer = setInterval(() => {
       void refreshSession().catch(reportError);
     }, SESSION_POLL_MS);
+    const audioTimer = setInterval(() => {
+      void refreshAudioStates();
+    }, 4000);
     const heartbeatTimer = setInterval(() => {
       if (!joinedRef.current) return;
       void liveFetch(`/api/live/${sessionId}/heartbeat`, { method: "POST" }).catch(() => {});
@@ -124,9 +156,10 @@ export default function LiveRoom({ sessionId, isOwner }: { sessionId: string; is
       active = false;
       clearInterval(turnTimer);
       clearInterval(sessionTimer);
+      clearInterval(audioTimer);
       clearInterval(heartbeatTimer);
     };
-  }, [sessionId, refreshSession, pollTurns, reportError, setJoinedState]);
+  }, [sessionId, refreshSession, pollTurns, refreshAudioStates, reportError, setJoinedState]);
 
   async function join(event: FormEvent) {
     event.preventDefault();
@@ -136,11 +169,12 @@ export default function LiveRoom({ sessionId, isOwner }: { sessionId: string; is
     setError(null);
     setNotice(null);
     try {
-      await liveFetch<{ participant: LiveParticipant }>(`/api/live/${sessionId}/join`, {
+      const joinedRes = await liveFetch<{ participant: LiveParticipant }>(`/api/live/${sessionId}/join`, {
         method: "POST",
         body: JSON.stringify({ display_name: name }),
       });
       setJoinedState(true);
+      setSelfParticipantId(joinedRes.participant.id);
       setNotice(`Joined as ${name}.`);
       await refreshSession();
     } catch (err) {
@@ -157,6 +191,7 @@ export default function LiveRoom({ sessionId, isOwner }: { sessionId: string; is
     try {
       await liveFetch(`/api/live/${sessionId}/leave`, { method: "POST" });
       setJoinedState(false);
+      setSelfParticipantId(null);
       setNotice("You left the session. Your turns stay in the transcript.");
       await refreshSession();
     } catch (err) {
@@ -179,7 +214,7 @@ export default function LiveRoom({ sessionId, isOwner }: { sessionId: string; is
         body: JSON.stringify({ kind: composerKind, text }),
       });
       setTurnText("");
-      setNotice(composerKind === "speech" ? "Speech queued." : "Chat posted.");
+      setNotice(composerKind === "speech" ? "Speech queued for audio." : "Chat posted.");
       await pollTurns();
     } catch (err) {
       reportError(err);
@@ -200,6 +235,22 @@ export default function LiveRoom({ sessionId, isOwner }: { sessionId: string; is
       setSession(data.session);
       setNotice(status === "live" ? "Session is live." : "Session ended.");
       await refreshSession();
+    } catch (err) {
+      reportError(err);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function retrySpeech(turn: LiveTurn) {
+    if (!turn.id) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await liveFetch(`/api/live/${sessionId}/speak`, { method: "POST", body: { turn_id: turn.id } });
+      setNotice("Speech synthesis queued again.");
+      await refreshAudioStates();
     } catch (err) {
       reportError(err);
     } finally {
@@ -331,11 +382,16 @@ export default function LiveRoom({ sessionId, isOwner }: { sessionId: string; is
           <textarea
             id="live-turn-text"
             value={turnText}
-            maxLength={4000}
+            maxLength={composerKind === "speech" ? 600 : 4000}
             placeholder={composerKind === "speech" ? "What should the host say?" : "Say something to everyone…"}
             onChange={(event) => setTurnText(event.target.value)}
             disabled={!joined || !isLive || busy}
           />
+          {composerKind === "speech" ? (
+            <p className="muted" style={{ marginTop: 6, fontSize: 13 }}>
+              Speech turns are capped at 600 characters and generate audio asynchronously.
+            </p>
+          ) : null}
           <div style={{ marginTop: 10 }}>
             <button type="submit" disabled={busy || !joined || !isLive || !turnText.trim()}>
               {composerKind === "speech" ? "Queue speech" : "Send chat"}
@@ -396,19 +452,36 @@ export default function LiveRoom({ sessionId, isOwner }: { sessionId: string; is
           <p className="muted">No turns yet. Be the first to chat.</p>
         ) : (
           <div>
-            {turns.map((turn) => (
-              <div className="list-item" key={turn.seq} style={{ alignItems: "flex-start", flexDirection: "column" }}>
-                <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-                  <strong>{turn.participant.display_name}</strong>
-                  <span className="tag">{turn.participant.kind}</span>
-                  <span className="tag">{turn.participant.role}</span>
-                  <span className="tag active">{turn.kind}</span>
-                  <span className="muted">#{turn.seq}</span>
-                  <span className="muted">{fmt(turn.created_at)}</span>
+            {turns.map((turn) => {
+              const canRetry = turn.kind === "speech" && turn.audio_status === "failed" && Boolean(turn.id) && (isOwner || turn.participant.id === selfParticipantId);
+              return (
+                <div className="list-item" key={turn.seq} style={{ alignItems: "flex-start", flexDirection: "column" }}>
+                  <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+                    <strong>{turn.participant.display_name}</strong>
+                    <span className="tag">{turn.participant.kind}</span>
+                    <span className="tag">{turn.participant.role}</span>
+                    <span className="tag active">{turn.kind}</span>
+                    {turn.kind === "speech" ? <span className={`tag ${turn.audio_status === "ready" ? "active" : turn.audio_status === "failed" ? "failed" : ""}`}>audio {turn.audio_status}</span> : null}
+                    <span className="muted">#{turn.seq}</span>
+                    <span className="muted">{fmt(turn.created_at)}</span>
+                  </div>
+                  <p style={{ margin: "6px 0 0", whiteSpace: "pre-wrap" }}>{turn.text}</p>
+                  {turn.kind === "speech" && turn.audio_status === "ready" && turn.audio_url ? (
+                    <div style={{ width: "100%", marginTop: 8 }}>
+                      <AudioPlayer src={turn.audio_url} title={`${turn.participant.display_name} speech`} />
+                    </div>
+                  ) : null}
+                  {turn.kind === "speech" && turn.audio_status === "pending" ? (
+                    <p className="muted" style={{ margin: "8px 0 0", fontSize: 13 }}>Generating audio…</p>
+                  ) : null}
+                  {canRetry ? (
+                    <div style={{ marginTop: 8 }}>
+                      <button type="button" className="secondary" disabled={busy} onClick={() => void retrySpeech(turn)}>Retry audio</button>
+                    </div>
+                  ) : null}
                 </div>
-                <p style={{ margin: "6px 0 0", whiteSpace: "pre-wrap" }}>{turn.text}</p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
