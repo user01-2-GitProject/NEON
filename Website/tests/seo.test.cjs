@@ -1,18 +1,8 @@
-const { test, mock } = require("node:test");
+const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { existsSync, readFileSync } = require("node:fs");
 const path = require("node:path");
 
-const rows = [{ rss_token: "tok-1", updated: "2026-11-30T12:00:00Z" }];
-let sqlText = "";
-mock.module(path.resolve(__dirname, "../lib/db.ts"), {
-  namedExports: {
-    sql: async (strings) => {
-      sqlText = strings.join("?");
-      return rows;
-    },
-  },
-});
 
 test("robots allows the site, hides private areas, and points at the sitemap", async () => {
   process.env.NEXT_PUBLIC_SITE_URL = "https://example.test/";
