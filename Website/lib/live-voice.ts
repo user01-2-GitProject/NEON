@@ -1,0 +1,64 @@
+import { sql } from "@/lib/db";
+import { applyPronunciations } from "@/lib/pronounce";
+import { getStorage, type StorageProvider } from "@/lib/storage";
+import { synthesize } from "@/lib/tts";
+import { resolveTtsConfig } from "@/lib/settings";
+import { withRequestTimeout } from "@/lib/request-timeout";
+import { DEFAULT_EDGE_VOICE } from "@/lib/voices";
+import type { Pronunciation } from "@/lib/types";
+
+type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
+type SpeakDeps = {
+  db: SqlFn;
+  storage: Pick<StorageProvider, "putLiveTurn">;
+  speak: typeof synthesize;
+  defaultVoice: () => Promise<string>;
+};
+
+const defaults: SpeakDeps = {
+  db: sql,
+  storage: getStorage(),
+  speak: synthesize,
+  defaultVoice: async () => {
+    const config = await resolveTtsConfig();
+    return config.provider === "edge" ? `edge:${DEFAULT_EDGE_VOICE}` : config.openAiVoice;
+  },
+};
+
+export async function speakTurn(turnId: string, deps: SpeakDeps = defaults): Promise<boolean> {
+  let row: { session_id: string; show_id: string | null; text: string; audio_status: string; participant_voice: string | null; show_voice: string | null } | undefined;
+  try {
+    const rows = (await deps.db`
+      select t.session_id, s.show_id, t.text, t.audio_status, p.voice as participant_voice, sh.voice_id as show_voice
+      from live_turns t
+      join live_participants p on p.id = t.participant_id
+      join live_sessions s on s.id = t.session_id
+      left join shows sh on sh.id = s.show_id
+      where t.id = ${turnId} and t.kind = 'speech'
+    `) as typeof row[];
+    row = rows[0];
+    if (!row) return false;
+    if (row.audio_status === "ready") return true;
+
+    const voice = row.participant_voice || row.show_voice || await deps.defaultVoice();
+    const rules = row.show_id
+      ? await deps.db`select * from show_pronunciations where show_id = ${row.show_id} order by created_at asc` as Pronunciation[]
+      : [];
+    const audio = await withRequestTimeout("Live voice synthesis", () => deps.speak(applyPronunciations(row!.text, rules), voice));
+    await withRequestTimeout("Live voice storage", () => deps.storage.putLiveTurn(turnId, audio.audio, audio.contentType));
+    await deps.db`
+      update live_turns set audio_status = 'ready', audio_url = ${`/api/live/turns/${turnId}/audio`},
+        audio_byte_size = ${audio.audio.length}, voice = ${voice}
+      where id = ${turnId} and audio_status in ('pending', 'failed')
+    `;
+    return true;
+  } catch (err) {
+    console.error(`[live-voice] ${turnId}: ${err instanceof Error ? err.message : String(err)}`);
+    try {
+      await deps.db`update live_turns set audio_status = 'failed' where id = ${turnId} and audio_status <> 'ready'`;
+    } catch (recordErr) {
+      console.error(`[live-voice] failed to record failure for ${turnId}: ${recordErr instanceof Error ? recordErr.message : String(recordErr)}`);
+    }
+    return false;
+  }
+}
