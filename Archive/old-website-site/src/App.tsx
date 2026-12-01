@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { BRAND_ICONS, type BrandIcon } from './lib/brandIcons'
 import { EpisodePlayButton, PlayerProvider, PlayGlyph } from './Player'
-import { DecoArtwork } from './DecoArtwork'
 import { usePlayer } from './lib/player-context'
 import type { Track } from './lib/player'
 import logo from './assets/neon-logo.png'
@@ -783,10 +782,11 @@ function Home() {
             {SHOWS.map((s) => {
               return (
                 <article key={s.name} className="card">
-                  <DecoArtwork
+                  <img
                     src={s.art}
                     alt={`${s.name} cover art`}
                     className="card-art"
+                    loading="lazy"
                     onError={() => trackImageError('show-art', s.slug)}
                   />
                   <div className="card-body">
@@ -869,7 +869,7 @@ function About() {
             Email the network
           </a>
         </div>
-        <p>The launched shows are grouped together on our <a href={APPLE_CHANNEL_URL} onClick={() => trackOutbound(OUTBOUND_DESTINATION.appleChannel)}>N.E.O.Network channel on Apple Podcasts</a>, and each is also on Spotify and YouTube — the listening links live on each show’s page, and new episodes appear there as they publish.</p>
+        <p>The launched shows are grouped together on our <a href={APPLE_CHANNEL_URL} onClick={() => trackOutbound(OUTBOUND_DESTINATION.appleChannel)}>N.E.O.Network channel on Apple Podcasts</a> — the listening links live on each show’s page, and new episodes appear there as they publish.</p>
       </article>
     </main>
   )
@@ -883,7 +883,7 @@ function ShowPage({ show }: { show: Show }) {
         <h1>{show.name}</h1>
         {show.hosts && <p className="show-hosts">Hosted by {show.hosts}</p>}
         <figure className="show-art-frame">
-          <DecoArtwork
+          <img
             src={show.art}
             alt={`${show.name} cover art`}
             className="show-art"
