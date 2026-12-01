@@ -81,12 +81,15 @@ Login needs the 3a backend deployed (and the `api_tokens` table in prod). Until 
 | Endpoint | Purpose |
 | --- | --- |
 | `POST /api/auth/mobile` | Google ID token → NEON token (3a) |
+| `GET /api/me` | Signed-in caller profile |
+| `GET /api/shows` | Show records for the signed-in session |
 | `GET /api/browse` | Shows with published episodes + `following` flag |
 | `GET /api/browse/[rss_token]` | One show's published episodes |
 | `GET /api/following` | Latest episodes from followed shows |
 | `POST /api/subscriptions`, `DELETE /api/subscriptions/[showId]` | Follow / unfollow |
 
 Audio URLs come back with `?feed=<rss_token>` attached, so playback needs no auth header.
+The app reads catalog and episode data from these JSON APIs; RSS feeds remain an import path for adding outside podcasts.
 
 ## Layout
 
