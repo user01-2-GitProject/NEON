@@ -102,3 +102,11 @@ instance in this journal (brand tokens, 2026-11-16; the checklist,
 doc. Point at the landed PR as the completed model instead ("PR #59
 landed the show page…"), and re-read any README sentence that names a
 PR number the week it merges.
+
+---
+
+## 2026-11-29 - A checklist pinned by tests still rots when the tests grow a pin the checklist doesn't name
+
+**Learning:** `src/data/feed-preload.test.ts` landed 2026-11-28 (Inspector, PR #184) and pins a real eighth file for a new show — the feed preload lines in `index.html` and `dashboard/index.html` — but the README's "Adding a show" checklist still said "six places" and named no preload step. A developer following the checklist would add the show, then hit a red suite on a contract the checklist never mentioned. The 2026-11-18 lesson was "pin checklists with a test"; the mirror image is that a new pin must land in the checklist in the same PR, or the checklist under-describes what the suite enforces and the test reads as a surprise instead of a guard.
+
+**Action:** When a test pins a new step in a multi-file workflow, update the README checklist that describes that workflow in the same PR — count the files again, name the test in the pin list. And when re-reading a checklist, check it against the suite's pins, not just the code: the suite is the checklist's other author now.
