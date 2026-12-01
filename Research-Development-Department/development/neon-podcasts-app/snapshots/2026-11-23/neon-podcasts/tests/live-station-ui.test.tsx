@@ -24,7 +24,7 @@ describe("LiveStation", () => {
           JSON.stringify({
             session: { id: "session-1", topic: "AI news", status: "active" },
             agents: [
-              { id: "agent-1", name: "Nova", seat: "host", role: "Host" },
+              { id: "agent-1", name: "Nova", seat: "host", role: "Host", avatar_url: "https://images.example/nova.gif" },
               { id: "agent-2", name: "Ada", seat: "analyst", role: "Analyst" },
               { id: "agent-3", name: "Max", seat: "contrarian", role: "Contrarian" },
             ],
@@ -51,6 +51,9 @@ describe("LiveStation", () => {
     fireEvent.click(screen.getByRole("button", { name: /start broadcast/i }));
 
     await waitFor(() => expect(screen.getByText("Nova")).toBeTruthy());
+    expect(screen.getByRole("img", { name: "Nova profile picture" }).getAttribute("src")).toBe(
+      "https://images.example/nova.gif",
+    );
     expect((screen.getByRole("button", { name: /start speaking/i }) as HTMLButtonElement).disabled).toBe(false);
 
     fireEvent.click(screen.getByRole("button", { name: /type instead/i }));

@@ -1,0 +1,102 @@
+EVERGREEN HOOKS — NEON BRAND — AI / PODCAST / ART TOPICS — v10
+Generated 2026-12-01 02:00 EST | For Pop (social posting) | No location data | NEON ≠ Pawating
+
+──────────────────
+AI TOPICS (12 hooks — fresh angles)
+──────────────────
+
+1. "Vibe coding" is the new "move fast and break things" — except the things breaking are your auth, your billing, and your users' trust. The LLM wrote the code. Who reviews the diff?
+
+2. Your eval suite has 500 test cases. The model passes 497. The 3 it fails are the ones that lose customers. Coverage isn't the metric. Critical-path coverage is.
+
+3. RAG retrieval at top-k=10 means you're asking the model to find the needle in a haystack you built. The fix isn't better embedding models. It's a haystack that doesn't hide needles.
+
+4. "Structured output" via JSON mode is a contract the model signs in invisible ink. The schema validates. The values hallucinate. You need a citation layer, not a parser.
+
+5. The best guardrail isn't a system prompt. It's a deterministic function that runs *after* the model and *before* the user — every time, no exceptions.
+
+6. "Context window" is a budget, not a feature. Every token you stuff in is a token you can't verify. The winning teams treat context like cash: spend it only on what the citation checker can ground.
+
+7. Fine-tuning on synthetic data from the same base model is incestuous benchmarking. The eval looks better. The distribution shift in production eats you alive.
+
+8. Multimodal means your retrieval now needs OCR, table extraction, chart reading, and diagram understanding. Your chunker does text. The modality gap is the product gap.
+
+9. "Reasoning models" output more tokens. That's not reasoning — that's compute. Show me the verifiable step where the model checked its work against an external oracle. If you can't, it's confabulation with a receipt.
+
+10. Every "AI agent" framework is a while loop with tool calls. The differentiator isn't the loop. It's the kill switch, the budget enforcer, the idempotency key, the audit log. Boring infrastructure wins.
+
+11. "Human-in-the-loop" is a luxury that scales to one human. "Human-on-the-loop" — dashboards, alerts, batch review, anomaly detection — is the only thing that scales to 10,000 decisions/day.
+
+12. The marginal cost of generation is zero. The marginal cost of *grounded* generation is dominated by retrieval quality and citation verification. The product is the verification layer. Everything else is commodity.
+
+──────────────────
+PODCAST TOPICS (10 hooks — fresh angles)
+──────────────────
+
+1. The "cold open" earns the subscribe. The "warm close" earns the share. Most shows nail neither. The close is where you tell the listener what to do with what they just heard.
+
+2. "We don't do ads" is a positioning statement, not a business model. The shows that last monetize *inside* the trust contract — host-read, evidence-backed, skip-proof because the content earns the attention.
+
+3. Your guest's best story isn't in their LinkedIn. It's in the footnote they fought for, the review they wrote at 2 AM, the project they killed because the data said no. Do the forensic prep. Read the footnotes.
+
+4. The best follow-up question: "What would you tell your past self the day before that decision?" It forces synthesis across time. The answer reveals the operator, not the resume.
+
+5. Podcast growth compounds on *shareable moments* — the 30-second clip that makes someone text a friend "you need to hear this." One clip > 1,000 passive plays. Edit for the clip. Package for the share.
+
+6. "Consistent schedule" matters less than "consistent evidence standard." Listeners forgive a missed week. They don't forgive an episode that cites vibes instead of sources.
+
+7. The host who talks 60% of the time isn't hosting. They're monologuing with a guest as a prop. The best interviews are 80% guest, 20% architecture — the host builds the frame, the guest fills it.
+
+8. Your show art is a promise. Your episode art is the evidence. If the episode art doesn't visually encode the specific claim of that episode, it's decoration, not packaging. The art carries the receipt.
+
+9. Seasons are for TV. Audio runs on *series* — thematic arcs that can pause, pivot, or end without a "season finale" crutch. Build for the long arc. The feed doesn't know what a season is.
+
+10. The metric that predicts longevity: "Would the host listen to this episode if they weren't the host?" If the answer is no, the edit isn't done. Be your own hardest listener.
+
+──────────────────
+ART / DESIGN TOPICS (8 hooks — fresh angles)
+──────────────────
+
+1. "Design system" is the noun. "Design governance" is the verb. A system without a review process, a deprecation policy, and a migration path is a component library in a trench coat.
+
+2. Motion that explains state (loading → loaded, empty → populated, error → recovery) pays for itself in reduced support tickets. Motion that "feels premium" pays for itself in designer ego. Know which you're shipping.
+
+3. The best accessibility feature is the one the user never notices because the default *works*. High contrast, focus order, semantic HTML, reduced motion — these aren't features. They're the floor. Build the floor first.
+
+4. Dark mode test: open your app at 2 AM in a dark room. If any surface glows brighter than the content, you shipped a flashlight, not a theme. The content is the brightest thing. Always.
+
+5. Design tokens without governance are variables with a certification. The token file is 10% of the work. The review cadence, the deprecation runway, the migration tooling — that's the other 90%.
+
+6. "Pixel perfect" is a trap. "Decision perfect" is the goal: every spacing value, every color role, every type scale step has a *reason* tied to a user outcome. If you can't articulate the reason, it's decoration.
+
+7. The component that solves 90% of use cases and blocks the 10% that need custom work is a net negative. Escape hatches aren't technical debt. They're product reality. Design for the escape hatch.
+
+8. Design review anti-pattern: "Move this 4px left." Design review pattern: "What user problem does this layout solve? Show me the alternative you killed." The second question ships better products.
+
+──────────────────
+NEON BRAND HOOKS (6 hooks — show-agnostic, fresh)
+──────────────────
+
+1. Six shows. One evidence standard. The Redskins breakdown and the Nvidia breakdown both open with: here's the number, here's the source, here's what we couldn't verify. The format *is* the trust signal.
+
+2. "Produced by Edgar" isn't a credit. It's a build badge. Script locked → claims validated → audio rendered → feed published. No human touches the master after lock. The pipeline is the guarantee.
+
+3. Diamond Hands disclaims "not financial advice" *in the audio*. District Daily Dose leads with the box score. Rarely Make History leads with the primary source. The Going Rate leads with the price history. The format *is* the trust signal.
+
+4. The Circle-N stamp at 18%/4% bottom-right isn't branding. It's a QA checkpoint: palette verified, clean art preserved, stamp placed, export quality 90. The asset carries its own receipt. Pop reads cold. No guessing.
+
+5. NEON runs on static XML. No database, no auth, no billing, no web app. The complexity lives in the pipeline. The delivery is a text file. That's not minimalism. That's durability. The feed IS the schedule.
+
+6. Cross-show promotion happens *inside* the topic, not beside it. The DDD listener discovers Diamond Hands because the Vegas board cites the same evidence standard. The RMH listener discovers The Going Rate because the price-history aside uses the same sourcing rule. Promotion inside the content.
+
+──────────────────
+USAGE NOTES FOR POP
+──────────────────
+- Each hook is a standalone caption/thread starter. Pair with relevant show art or quote card.
+- AI hooks → pair with NEON brand art (palette: Cream #F9F2E2, Navy #183341, Gold #A8895E)
+- Podcast hooks → pair with episode art from any show (clean, unstamped)
+- Art/design hooks → pair with quote cards (stamped 18%/4% bottom-right)
+- NEON brand hooks → pair with cross-show montage or Circle-N stamp hero
+- Never add location. Never invent episode facts. Episode titles/dates from live feeds only.
+- Format-first: lead with the insight, follow with the show reference, close with "A NEON show."
+- v10 supersedes v9 (20:00 Nov 30) for freshness; v2-v9 retained for Pop selection.

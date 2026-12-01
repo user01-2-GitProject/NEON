@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import logo from './assets/neon-logo.png'
+import LiveAgents from './LiveAgents'
 
 const SITE_NAME = 'Needlessly Engineered Online Network'
 
@@ -172,7 +173,11 @@ function ShowPage({ show }: { show: (typeof SHOWS)[number] }) {
 function App() {
   const path = window.location.pathname.replace(/\/$/, '') || '/'
   const show = SHOWS.find(({ slug }) => path === `/shows/${slug}`)
-  return <><Navbar />{path === '/live' ? <LiveStation /> : path === '/' ? <Home /> : path === '/about' ? <About /> : show ? <ShowPage show={show} /> : <Home />}<Footer /></>
+  return <>
+    <Navbar />
+    {path === '/live' ? <LiveStation /> : path === '/live/agents' ? <LiveAgents /> : path === '/' ? <Home /> : path === '/about' ? <About /> : show ? <ShowPage show={show} /> : <Home />}
+    <Footer />
+  </>
 }
 
 export default App

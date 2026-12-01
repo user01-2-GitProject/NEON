@@ -1,3 +1,5 @@
+.obsidian/workspace*.json
+.trash/
 station/iggy/HEARTBEAT
 station/archive/.keeper.lock
 # Configs never leave the Rig (Jimmy, Nov 1 2026)
@@ -6,3 +8,28 @@ jobs.json
 .env
 *.yaml
 *.toml
+
+# --- One-home layout (2026-12-01) ---
+node_modules/
+.next/
+dist/
+*.tsbuildinfo
+.env*
+!.env.example
+!.github/**/*.yaml
+!.github/**/*.yml
+# Local-only: tooling state, sync, big binaries, raw archives
+.agent-sync/
+.agents/
+.archive/
+.aws/
+.codex/
+.drafts/
+.hermes/
+.jules/
+.stfolder/
+.claude/settings.local.json
+Archives/
+*.tar.gz
+*.mp4
+*.mov

@@ -1,0 +1,26 @@
+{
+  "deviceName": "Rig",
+  "syncthingUrl": "http://127.0.0.1:8384",
+  "paused": false,
+  "folders": [
+    {
+      "id": "neon-vault",
+      "label": "NeedlesslyEngineeredOnlineNetwork",
+      "path": "/home/jimmy/NeedlesslyEngineeredOnlineNetwork",
+      "deviceIds": [
+        "UZ56JEI-WFD2D3T-SFOQCB3-CTIJC2I-AS3M34C-U2F4S4I-J7UWAJZ-5CLB6A3"
+      ],
+      "ignores": [],
+      "enabled": true
+    },
+    {
+      "id": "folder-1794928570549",
+      "label": "New folder",
+      "path": "",
+      "deviceIds": [],
+      "ignores": [],
+      "enabled": false
+    }
+  ],
+  "apiKey": "UdijwEwESVL3hdxgmEiDaUFJmQeTGT6m"
+}

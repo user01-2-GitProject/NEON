@@ -33,7 +33,7 @@ describe("live turn route", () => {
     expect(json.responses[0].text).toBe("reply");
     expect(json.responses[0].audioBase64).toBe(Buffer.from("mp3").toString("base64"));
   });
-  it("does not insert an agent turn when a provider fails", async () => {
+  it("does not persist a user turn when a provider fails", async () => {
     sqlMock
       .mockResolvedValueOnce([{ id: "s1", topic: "Markets", status: "active" }])
       .mockResolvedValueOnce([])
@@ -42,6 +42,6 @@ describe("live turn route", () => {
     replyMock.mockRejectedValue(new Error("provider unavailable"));
     const response = await POST(req({ sessionId: "s1", text: "hello" }));
     expect(response.status).toBe(502);
-    expect(sqlMock).toHaveBeenCalledTimes(4);
+    expect(sqlMock).toHaveBeenCalledTimes(3);
   });
 });

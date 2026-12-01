@@ -7,6 +7,7 @@ type Agent = {
   name: string;
   seat: string;
   role: string;
+  avatar_url?: string | null;
 };
 
 type Turn = {
@@ -174,6 +175,19 @@ export default function LiveStation() {
         <div className="live-seats" aria-label="Agent seats">
           {agents.map((agent) => (
             <article className={`live-seat${agent.id === latestAgentId ? " is-speaking" : ""}`} key={agent.id}>
+              {agent.avatar_url ? (
+                <img
+                  className="live-avatar"
+                  src={agent.avatar_url}
+                  alt={`${agent.name} profile picture`}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <span className="live-avatar live-avatar-fallback" aria-hidden="true">
+                  {agent.name.charAt(0).toUpperCase()}
+                </span>
+              )}
               <span className="tag">{agent.seat}</span>
               <strong>{agent.name}</strong>
               <span className="muted">{agent.role}</span>

@@ -1,0 +1,39 @@
+{
+  "type": "standard",
+  "title": "GameStop short squeeze",
+  "displaytitle": "<span lang=\"en\" dir=\"ltr\"><span class=\"mw-page-title-main\">GameStop short squeeze</span></span>",
+  "namespace": {
+    "id": 0,
+    "text": ""
+  },
+  "wikibase_item": "Q105086394",
+  "titles": {
+    "canonical": "GameStop_short_squeeze",
+    "normalized": "GameStop short squeeze",
+    "display": "<span lang=\"en\" dir=\"ltr\"><span class=\"mw-page-title-main\">GameStop short squeeze</span></span>"
+  },
+  "pageid": 66516682,
+  "lang": "en",
+  "dir": "ltr",
+  "revision": "1370280423",
+  "tid": "d599aeea-9c54-11f1-91d7-198fc248a930",
+  "timestamp": "2026-08-20T05:06:00Z",
+  "description": "2021 financial markets event",
+  "description_source": "local",
+  "content_urls": {
+    "desktop": {
+      "page": "https://en.wikipedia.org/wiki/GameStop_short_squeeze",
+      "revisions": "https://en.wikipedia.org/wiki/GameStop_short_squeeze?action=history",
+      "edit": "https://en.wikipedia.org/wiki/GameStop_short_squeeze?action=edit",
+      "talk": "https://en.wikipedia.org/wiki/Talk:GameStop_short_squeeze"
+    },
+    "mobile": {
+      "page": "https://en.wikipedia.org/wiki/GameStop_short_squeeze",
+      "revisions": "https://en.wikipedia.org/wiki/Special:History/GameStop_short_squeeze",
+      "edit": "https://en.wikipedia.org/wiki/GameStop_short_squeeze?action=edit",
+      "talk": "https://en.wikipedia.org/wiki/Talk:GameStop_short_squeeze"
+    }
+  },
+  "extract": "In January 2021, a short squeeze of the stock of the American video game retailer GameStop and other securities took place, causing major financial consequences for certain hedge funds and large losses for short sellers. Approximately 140 percent of GameStop's public float had been sold short, and the rush to buy shares to cover those positions as the price rose caused it to rise even further.",
+  "extract_html": "<p>In January 2021, a short squeeze of the stock of the American video game retailer GameStop and other securities took place, causing major financial consequences for certain hedge funds and large losses for short sellers. Approximately 140 percent of GameStop's public float had been sold short, and the rush to buy shares to cover those positions as the price rose caused it to rise even further.</p>"
+}

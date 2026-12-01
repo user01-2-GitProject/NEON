@@ -21,7 +21,7 @@ describe("live sessions route", () => {
     sqlMock
       .mockResolvedValueOnce([{ id: "s1", topic: "Markets", status: "active" }])
       .mockResolvedValueOnce([
-        { id: "a1", name: "Host", seat: "host", role: "host", sort_order: 0 },
+        { id: "a1", name: "Host", seat: "host", role: "host", sort_order: 0, avatar_url: "https://example.com/host.gif" },
         { id: "a2", name: "Analyst", seat: "analyst", role: "analyst", sort_order: 1 },
       ]);
     const response = await POST(request({ topic: " Markets " }));
@@ -29,11 +29,12 @@ describe("live sessions route", () => {
     expect(await response.json()).toEqual({
       session: { id: "s1", topic: "Markets", status: "active" },
       agents: [
-        { id: "a1", name: "Host", seat: "host", role: "host", sort_order: 0 },
+        { id: "a1", name: "Host", seat: "host", role: "host", sort_order: 0, avatar_url: "https://example.com/host.gif" },
         { id: "a2", name: "Analyst", seat: "analyst", role: "analyst", sort_order: 1 },
       ],
       turns: [],
     });
+    expect(sqlMock.mock.calls[1][0].join(" ")).toContain("avatar_url");
   });
   it("returns 404 for an unknown session", async () => {
     sqlMock.mockResolvedValue([]);

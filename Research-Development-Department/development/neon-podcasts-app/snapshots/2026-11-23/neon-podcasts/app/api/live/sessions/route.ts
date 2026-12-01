@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     returning id, topic, status
   `) as SessionRow[];
   const agents = await sql`
-    select id, name, seat, role, sort_order
+    select id, name, seat, role, avatar_url, sort_order
     from live_agents where is_active = true order by sort_order asc
   `;
   return NextResponse.json({ session: rows[0], agents, turns: [] }, { status: 201 });

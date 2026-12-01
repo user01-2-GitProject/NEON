@@ -2,6 +2,7 @@ import Link from "next/link";
 import { sql } from "@/lib/db";
 import type { Show } from "@/lib/types";
 import NewShowForm from "@/components/NewShowForm";
+import LiveSessionCard from "@/components/LiveSessionCard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -51,6 +52,8 @@ export default async function DashboardPage() {
           </div>
         ) : null}
 
+        <LiveSessionCard />
+
         <div className="panel">
           <h2>Your shows</h2>
           {shows.length === 0 ? (
@@ -69,11 +72,19 @@ export default async function DashboardPage() {
                         {show.cadence} · ~{show.target_minutes} min ·{" "}
                         {Number(show.episode_count)} episode
                         {Number(show.episode_count) === 1 ? "" : "s"}
+                        {show.is_public && " · Public"}
                       </div>
                     </div>
-                    <Link href={`/shows/${show.id}`} className="btn secondary">
-                      Open
-                    </Link>
+                    <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                      {show.is_public && (
+                        <a href={`/p/${show.id}`} target="_blank" rel="noopener" className="btn secondary" style={{ fontSize: 12, padding: "4px 8px" }}>
+                          View public
+                        </a>
+                      )}
+                      <Link href={`/shows/${show.id}`} className="btn secondary">
+                        Open
+                      </Link>
+                    </div>
                   </div>
                 );
               })}

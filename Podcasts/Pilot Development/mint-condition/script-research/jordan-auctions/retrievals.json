@@ -1,0 +1,35 @@
+[
+  {
+    "original_url": "https://www.fanaticscollect.com/weekly/c8e2038e-cb45-11f1-9234-0affc8ad4933",
+    "final_url": "https://www.fanaticscollect.com/weekly/c8e2038e-cb45-11f1-9234-0affc8ad4933",
+    "http_status": 403,
+    "retrieval_started_at_utc": "2026-11-01T04:32:12.377140+00:00",
+    "retrieved_at_utc": "2026-11-01T04:32:12.450507+00:00",
+    "raw_body_path": "/home/jimmy/NeedlesslyEngineeredOnlineNetwork/sports-cards-concept/script-research/jordan-auctions/c8e2038e-cb45-11f1-9234-0affc8ad4933.raw.html",
+    "readable_body_path": "/home/jimmy/NeedlesslyEngineeredOnlineNetwork/sports-cards-concept/script-research/jordan-auctions/c8e2038e-cb45-11f1-9234-0affc8ad4933.body.txt",
+    "raw_body_sha256": "2938e9f1284180959e33ab1718d0793a72ff6e4cdb8108c34dcd14e69446de5c",
+    "error": "HTTP Error 403: Forbidden"
+  },
+  {
+    "original_url": "https://www.fanaticscollect.com/weekly/9a24f27c-b14b-11f1-a38d-0ad40a69ff9d",
+    "final_url": "https://www.fanaticscollect.com/weekly/9a24f27c-b14b-11f1-a38d-0ad40a69ff9d",
+    "http_status": 403,
+    "retrieval_started_at_utc": "2026-11-01T04:32:12.450799+00:00",
+    "retrieved_at_utc": "2026-11-01T04:32:12.516269+00:00",
+    "raw_body_path": "/home/jimmy/NeedlesslyEngineeredOnlineNetwork/sports-cards-concept/script-research/jordan-auctions/9a24f27c-b14b-11f1-a38d-0ad40a69ff9d.raw.html",
+    "readable_body_path": "/home/jimmy/NeedlesslyEngineeredOnlineNetwork/sports-cards-concept/script-research/jordan-auctions/9a24f27c-b14b-11f1-a38d-0ad40a69ff9d.body.txt",
+    "raw_body_sha256": "2938e9f1284180959e33ab1718d0793a72ff6e4cdb8108c34dcd14e69446de5c",
+    "error": "HTTP Error 403: Forbidden"
+  },
+  {
+    "original_url": "https://www.fanaticscollect.com/weekly/dc52e8e0-91f0-11f1-bd27-0a58a9feac02/1986-fleer-basketball-michael-jordan-rookie-57-psa-8-nm-mt",
+    "final_url": "https://www.fanaticscollect.com/weekly/dc52e8e0-91f0-11f1-bd27-0a58a9feac02/1986-fleer-basketball-michael-jordan-rookie-57-psa-8-nm-mt",
+    "http_status": 403,
+    "retrieval_started_at_utc": "2026-11-01T04:32:12.516542+00:00",
+    "retrieved_at_utc": "2026-11-01T04:32:12.589436+00:00",
+    "raw_body_path": "/home/jimmy/NeedlesslyEngineeredOnlineNetwork/sports-cards-concept/script-research/jordan-auctions/1986-fleer-basketball-michael-jordan-rookie-57-psa-8-nm-mt.raw.html",
+    "readable_body_path": "/home/jimmy/NeedlesslyEngineeredOnlineNetwork/sports-cards-concept/script-research/jordan-auctions/1986-fleer-basketball-michael-jordan-rookie-57-psa-8-nm-mt.body.txt",
+    "raw_body_sha256": "2938e9f1284180959e33ab1718d0793a72ff6e4cdb8108c34dcd14e69446de5c",
+    "error": "HTTP Error 403: Forbidden"
+  }
+]

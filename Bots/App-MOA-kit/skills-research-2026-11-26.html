@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Fact-Checking Skills and Muse Skills</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Newsreader:opsz,wght@6..72,400;6..72,600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#183341; --navy2:#25404b; --slate:#3D5A7E; --gold:#A8895E; --gold-ink:#7A5C2E; --soft-gold:#D9C79A;
+  --bg:#F9F2E2; --surface:#FFFDF6; --surface2:#EFE6CC; --ink:#183341; --muted:#5A6B74; --line:#D9C79A; --accent:#183341;
+  --chip:#EFE6CC; --warn-bg:#FFF3D6; --warn-line:#A8895E;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0F222E; --surface:#183341; --surface2:#25404b; --ink:#F9F2E2; --muted:#C9BFA6; --line:#3D5A7E; --accent:#D9C79A; --chip:#25404b; --warn-bg:#2A2416; --warn-line:#A8895E; }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Newsreader",Georgia,serif;font-size:18px;line-height:1.55}
+a{color:var(--slate);text-decoration-color:var(--gold);text-underline-offset:3px;word-break:break-word}
+@media(prefers-color-scheme:dark){a{color:var(--soft-gold)}}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px 56px}
+.hero{background:var(--navy);color:#F9F2E2;margin:0 -20px;padding:36px 28px 30px;border-bottom:4px solid var(--gold)}
+.hero h1{font-family:"Playfair Display",serif;font-size:clamp(32px,6vw,52px);line-height:1.02;margin:0 0 14px;letter-spacing:-.02em}
+.hero p{font-size:19px;max-width:680px;margin:0;color:#EDE3C8}
+.hero .meta{margin-top:18px;font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft-gold);display:flex;flex-wrap:wrap;gap:8px 18px}
+.verdicts{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:22px 0 8px}
+@media(max-width:640px){.verdicts{grid-template-columns:1fr}}
+.verdict{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--gold);padding:20px}
+.verdict h2{font-family:"Playfair Display",serif;font-size:22px;margin:0 0 8px;line-height:1.15}
+.verdict p{margin:0;font-size:17px}
+.verdict strong{color:var(--gold-ink)}
+@media(prefers-color-scheme:dark){.verdict strong{color:var(--soft-gold)}}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 6px}
+nav.toc a{display:inline-flex;align-items:center;min-height:40px;padding:8px 14px;border:1px solid var(--line);background:var(--surface);border-radius:999px;font-family:"IBM Plex Mono",monospace;font-size:13px;text-decoration:none;color:var(--ink)}
+h2.sec{font-family:"Playfair Display",serif;font-size:30px;line-height:1.1;margin:40px 0 6px;padding-top:28px;border-top:1px solid var(--line)}
+h2.sec:first-of-type{border-top:none}
+.lede{color:var(--muted);margin:0 0 18px;max-width:720px}
+.card{background:var(--surface);border:1px solid var(--line);padding:22px;margin:14px 0}
+.card-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.card h3{font-family:"Playfair Display",serif;font-size:24px;margin:0;line-height:1.15}
+.byline{font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.badge{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:6px 9px;border:1px solid var(--line);background:var(--chip);white-space:nowrap}
+.badge.top{border-color:var(--gold);background:var(--gold);color:#fff}
+.card p{margin:10px 0}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.stat{border:1px solid var(--line);padding:8px 10px;font-family:"IBM Plex Mono",monospace;font-size:12.5px;background:var(--bg)}
+.stat b{display:block;font-size:15px}
+.verdicts-list{margin:8px 0 0;padding-left:18px}
+.verdicts-list li{margin:4px 0}
+code, .cmd{font-family:"IBM Plex Mono",monospace;font-size:13.5px;background:var(--surface2);padding:2px 6px;word-break:break-all}
+.cmdbox{display:flex;gap:8px;align-items:stretch;margin:12px 0;flex-wrap:wrap}
+.cmdbox code{flex:1;min-width:220px;padding:12px;display:flex;align-items:center}
+button.copy{min-height:44px;padding:10px 16px;border:1px solid var(--navy);background:var(--navy);color:#F9F2E2;font-family:"IBM Plex Mono",monospace;font-size:13px;cursor:pointer}
+@media(prefers-color-scheme:dark){button.copy{border-color:var(--soft-gold);background:var(--soft-gold);color:#183341}}
+.source{font-size:14px;color:var(--muted);margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+.callout{background:var(--warn-bg);border:1px solid var(--warn-line);padding:18px 20px;margin:18px 0}
+.callout h3{margin:0 0 6px;font-size:18px}
+.callout p{margin:0}
+.quote{border-left:3px solid var(--gold);padding:4px 0 4px 16px;margin:16px 0;font-style:italic}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:700px){.grid2{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);font-size:16px}
+th,td{text-align:left;vertical-align:top;padding:12px;border-bottom:1px solid var(--line)}
+th{font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase;background:var(--surface2)}
+@media(max-width:700px){
+  table,thead,tbody,tr,th,td{display:block}
+  thead{display:none}
+  tr{border-bottom:2px solid var(--gold);padding:8px 0}
+  td{border:none;padding:6px 12px}
+  td::before{content:attr(data-l);display:block;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+}
+ol.rank{counter-reset:r;list-style:none;padding:0;margin:0}
+ol.rank li{counter-increment:r;display:flex;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+ol.rank li::before{content:counter(r);font-family:"Playfair Display",serif;font-size:28px;line-height:1;color:var(--gold);min-width:28px}
+.sources{font-size:15px}
+.sources li{margin:8px 0;word-break:break-word}
+footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:15px}
+.pill{display:inline-block;padding:2px 8px;border:1px solid var(--line);border-radius:999px;font-family:"IBM Plex Mono",monospace;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <h1>Fact-checking skills, ranked — and where Muse skills actually come from</h1>
+  <p>The short version: there is no official “best” fact-checker and no Muse skill store. What exists is a handful of well-used community playbooks for Claude-style agents, two real audio services, and a built-in-only model for Muse itself.</p>
+  <div class="meta"><span>Research date · 27 Nov 2026</span><span>Sources verified live where marked</span><span>For script / transcript checking</span></div>
+</header>
+
+<section class="verdicts" aria-label="Bottom line">
+  <article class="verdict">
+    <h2>Best fact-checking picks</h2>
+    <p><strong>For podcast scripts as text:</strong> Fact Checker (daymade) for simple correction reports, Fact Check (gbrain) for the strictest pass/fail gate, and Fact Check Workflow (jamditis) for a full newsroom process. None is built for audio — you feed them a transcript.</p>
+  </article>
+  <article class="verdict">
+    <h2>Where to get Muse skills</h2>
+    <p><strong>There isn’t a place.</strong> Meta says Muse skills “are developed by Meta and are already part of Muse” and “you don’t need to install them separately.” The community workaround is pasting a <code>SKILL.md</code> into chat — catalogued in awesome-muse-skills.</p>
+  </article>
+</section>
+
+<nav class="toc" aria-label="On this page">
+  <a href="#skills">Top skills</a><a href="#audio">Audio &amp; podcast tools</a><a href="#tools">APIs &amp; other tools</a><a href="#muse">Muse — official answer</a><a href="#compare">Muse vs Claude vs Muse Code</a><a href="#limits">What couldn’t be verified</a><a href="#sources">Sources</a>
+</nav>
+
+<h2 class="sec" id="skills">1 &nbsp; Top-rated fact-checking skills</h2>
+<p class="lede">These are <code>SKILL.md</code> playbooks from the Claude Agent Skills ecosystem. “Top-rated” here means directory telemetry only — stars, installs, and Alyn’s proprietary score — not an accuracy benchmark. That caveat matters; see the box below the list.</p>
+
+<ol class="rank">
+  <li><div><strong>If you want the simplest verifier:</strong> start with daymade’s Fact Checker.</div></li>
+  <li><div><strong>If you want the hardest gate:</strong> gbrain’s Fact Check hard-blocks unsupported data-derived claims.</div></li>
+  <li><div><strong>If you want a newsroom workflow:</strong> jamditis adds claim logs, source contact, and corrections.</div></li>
+  <li><div><strong>If you want parallel checking:</strong> Jamie-BitFlight spawns verification agents in waves of 5.</div></li>
+</ol>
+
+<article class="card">
+  <div class="card-head"><div><h3>Fact Checker</h3><div class="byline">daymade · Claude Code skills pack</div></div><span class="badge top">Easiest to adopt</span></div>
+  <p>Identify factual claims → search authoritative / official sources → compare in a table → produce a correction report → apply corrections <em>only with user approval</em>. Covers source hierarchy, query construction, temporal context, and citation format. Aimed at AI specs, technical docs, statistics, and general facts.</p>
+  <p><strong>Status codes:</strong> Accurate / Incorrect / Outdated / Unverifiable</p>
+  <div class="stats"><span class="stat"><b>1,546</b>pack stars</span><span class="stat"><b>95k</b>installs (Alyn)</span><span class="stat"><b>70 / 99</b>Alyn Score</span><span class="stat"><b>MIT</b>licence</span></div>
+  <p>Works with Claude Code, Claude, Cursor, Codex, Gemini CLI, and Copilot. Listed as updated 2 days before it was read on 27 Nov 2026.</p>
+  <div class="source">Source: Alyn — <a href="https://alyn.dev/skills/fact-checker">alyn.dev/skills/fact-checker</a> · <span class="pill">Verified live</span> · GitHub path on page: <code>daymade/claude-code-skills/fact-checker/SKILL.md</code></div>
+</article>
+
+<article class="card">
+  <div class="card-head"><div><h3>Fact Check</h3><div class="byline">garrytan / gbrain</div></div><span class="badge top">Most rigorous</span></div>
+  <p>Claim-by-claim verification modelled on The New Yorker / ProPublica / IFCN. Live citable sources only — never training data. Includes claim-type guidance for quotes, numbers, history, attribution, superlatives, and causal claims, plus a scored pass/fail report.</p>
+  <p><strong>6-level confidence scale:</strong></p>
+  <ul class="verdicts-list"><li>VERIFIED</li><li>LIKELY ACCURATE</li><li>UNVERIFIED</li><li>DISPUTED</li><li>LIKELY INACCURATE</li><li>FALSE</li></ul>
+  <p><strong>Source hierarchy:</strong> primary sources → docs → Wikipedia → credible journalism → databases → academic.</p>
+  <p><strong>Data-derived-claims gate:</strong> PRODUCER ≠ VERIFIER, AFFILIATION ≠ AUTHORSHIP; unsupported claims hard-block delivery.</p>
+  <div class="stats"><span class="stat"><b>A / 100</b>Skills Directory security scan</span><span class="stat"><b>24 Nov 2026</b>scan date</span></div>
+  <p style="font-size:15px;color:var(--muted)">That A / 100 is a security grade, not an accuracy rating.</p>
+  <div class="cmdbox"><code>npx -y skills add garrytan/gbrain --skill fact-check --agent claude-code</code><button class="copy" data-copy="npx -y skills add garrytan/gbrain --skill fact-check --agent claude-code">Copy install</button></div>
+  <div class="source">Source: Skills Directory — <a href="https://www.skillsdirectory.com/skills/garrytan-fact-check-gbrain">skillsdirectory.com/skills/garrytan-fact-check-gbrain</a> · <span class="pill">Verified live</span></div>
+</article>
+
+<article class="card">
+  <div class="card-head"><div><h3>Fact Check Workflow</h3><div class="byline">jamditis · claude-skills-journalism</div></div><span class="badge">Most complete workflow</span></div>
+  <p>Full newsroom workflow in 7 steps: identify claim → research → gather evidence → contact sources → rate / verify → document → publish / correct. Adds a claim log with high / medium / low prioritisation, a primary-source-first table by claim type, an evidence-strength table, source-contact and correction templates, and a pre-publication checklist. Includes an untrusted-content boundary for retrieved material.</p>
+  <p><strong>Rating scale:</strong> True / Mostly true / Half true / Mostly false / False / Pants on fire</p>
+  <div class="stats"><span class="stat"><b>64 / 99</b>Alyn Score</span><span class="stat"><b>461</b>pack stars</span><span class="stat"><b>30</b>skills in pack</span><span class="stat"><b>MIT</b>licence</span></div>
+  <p>Listed as updated 15 days before it was read on 27 Nov 2026.</p>
+  <div class="source">Source: Alyn — <a href="https://alyn.dev/skills/fact-check-workflow">alyn.dev/skills/fact-check-workflow</a> · <span class="pill">Verified live</span></div>
+</article>
+
+<article class="card">
+  <div class="card-head"><div><h3>fact-check</h3><div class="byline">Jamie-BitFlight · claude_skills</div></div><span class="badge">Parallel agents</span></div>
+  <p>Verify claims against primary sources via web lookups; spawns parallel verification agents in waves of 5. Valid evidence only: WebFetch, WebSearch, CLI output, repo source, MCP output. Training-data recall is explicitly <em>not</em> evidence. Uses claim extraction + classification + falsifiability and Chain of Verification (initial lookup → falsifying questions → independent check → final verdict).</p>
+  <p><strong>Verdicts:</strong> VERIFIED / REFUTED / INCONCLUSIVE, with citations.</p>
+  <div class="stats"><span class="stat"><b>67</b>repo stars</span><span class="stat"><b>23</b>other projects use a version</span><span class="stat"><b>MIT</b>licence</span></div>
+  <p style="font-size:15px;color:var(--muted)">Narrower scope: built for backlog items / plugin docs / tool-API claims, not general prose.</p>
+  <div class="source">Source: agentleFS — <a href="https://dev.agentlefs.com/context/Jamie-BitFlight/claude_skills/.claude/skills/fact-check/SKILL.md">dev.agentlefs.com/…/fact-check/SKILL.md</a> · <span class="pill">Verified live</span></div>
+</article>
+
+<article class="card">
+  <div class="card-head"><div><h3>AI Hallucination Fact Check Protocol</h3><div class="byline">GarethManning</div></div><span class="badge">Different kind of tool</span></div>
+  <p>Not a live verifier — it <em>generates a fact-checking protocol</em> for AI-generated text, extending SIFT (Stop / Investigate / Find better coverage / Trace) with AI-specific moves. Includes a hallucination taxonomy: fabricated citations, invented statistics, misattributed citations, false consensus, plus verification moves per claim type. Education-oriented.</p>
+  <div class="stats"><span class="stat"><b>62 / 99</b>Alyn Score</span><span class="stat"><b>1k</b>pack stars (Alyn)</span><span class="stat"><b>28k</b>installs (Alyn)</span></div>
+  <div class="source">Source: Alyn — <a href="https://alyn.dev/skills/ai-hallucination-fact-check-protocol">alyn.dev/skills/ai-hallucination-fact-check-protocol</a> · <span class="pill">Index only</span> — search result, not opened</div>
+</article>
+
+<div class="callout">
+  <h3>⚠ What “top-rated” actually means here</h3>
+  <p>No independent benchmark, peer review, or accuracy test of these skills was found. “Rating” evidence is directory telemetry: GitHub stars, install counts reported by Alyn / skills.sh, and Alyn’s proprietary 0–99 score. Treat a high Alyn Score as popularity / recency, not proof the verdicts are correct. The methodologies cited <em>inside</em> the skills — IFCN standards, New Yorker / ProPublica desk practice, and SIFT / lateral reading (Wineburg &amp; McGrew; Caulfield 2019) — are the underlying frameworks, not ratings of the skill files.</p>
+</div>
+
+<p><strong>Install (Claude ecosystem, for the skills above):</strong> <code>npx alyn-cli add &lt;skill-name&gt;</code> or <code>npx skills add &lt;owner&gt;/&lt;repo&gt; --skill &lt;skill-name&gt;</code>; in Claude on the web, upload the skill folder as a ZIP under Customize &gt; Skills. See <a href="https://alyn.dev/learn/how-to-install-skills">alyn.dev/learn/how-to-install-skills</a> <span class="pill">Index</span></p>
+
+<p><strong>Official Anthropic skills contain no fact-checker.</strong> Anthropic’s official repo <a href="https://github.com/anthropics/skills">github.com/anthropics/skills</a> — 201,049 stars, 23,518 forks as crawled 27 Nov 2026, <span class="pill">Verified live</span> — holds 19 example skills (docx, pdf, pptx, xlsx, skill-creator, frontend-design, etc.) plus the Agent Skills spec, none of which is a fact-checking skill. Its README says the skills are “for demonstration and educational purposes only.”</p>
+
+<h2 class="sec" id="audio">2 &nbsp; Specifically for spoken / audio scripts?</h2>
+<p class="lede">No — not as a skill. Every SKILL.md above checks documents and text. The audio-specific options are services, not skills.</p>
+
+<div class="callout"><h3>The practical podcast workflow</h3><p>Transcribe the script / audio to text, then run one of the skills above on the transcript. Add a transcription step (Whisper / AssemblyAI / Deepgram) plus speaker / timestamp preservation before the skill runs — none of the four skills documents that pipeline itself.</p></div>
+
+<div class="grid2">
+<article class="card" style="margin:0">
+  <h3>Audionyx</h3><div class="byline">Audio conversation intelligence · Public beta</div>
+  <p>7-stage pipeline: ingest audio URL / upload → AssemblyAI transcription + speaker diarisation → Claude extracts claims → Tavily retrieves up to 5 web sources per claim → Claude verdict with confidence 0–1 + per-source relevance → credibility score. Has a podcast content type. Cap: 20 claims / job.</p>
+  <div class="stats"><span class="stat"><b>$14 / mo</b>Pro — 20 jobs/mo, 2 h max</span><span class="stat"><b>$39 / seat / mo</b>Newsroom — 100 shared jobs, 4 h max</span></div>
+  <p>Public REST API “coming soon”, not yet available.</p>
+  <div class="source">Source: <a href="https://www.audionyx.pro/docs">audionyx.pro/docs</a> · <span class="pill">Verified live</span></div>
+</article>
+<article class="card" style="margin:0">
+  <h3>Factiverse — Gather / Live</h3><div class="byline">Claim detection + verification for video &amp; audio</div>
+  <p>Gather transcribes video / audio including podcasts, extracts checkable claims, attributes speakers, and links each claim to the exact moment spoken and to supporting / disputing sources. API available; 110+ languages claimed.</p>
+  <p>Pricing on request / demo only — no public price found.</p>
+  <div class="source">Source: <a href="https://www.factiverse.ai/solutions/video-audio">factiverse.ai/solutions/video-audio</a> · <span class="pill">Verified live</span> for the Factiverse page in the research</div>
+</article>
+</div>
+
+<p style="margin-top:16px"><strong>LiveFC</strong> (Factiverse / University of Stavanger) is the research system behind live audio checking: Whisper transcription + diarisation, claim detection / normalisation, web + past-fact-check evidence retrieval, NLI verification, in seconds. Piloted with Danish fact-checkers Tjekdet during the June 2024 European Parliament election. Research demo, not a commercial product; demo at <code>livefc.factiverse.ai</code> per the paper. Source: <a href="https://arxiv.org/pdf/2408.07448">arxiv.org/pdf/2408.07448</a> <span class="pill">Index</span></p>
+<p><strong>Fact-checking podcasts annotation tool</strong> (Setty &amp; Becker) — open-source tool for podcast transcription (Whisper) + real-time annotation of check-worthy claims; 531 episodes / 38 podcasts released. Annotation / dataset tool, not an automated verifier. Source: <a href="https://arxiv.org/pdf/2502.01402">arxiv.org/pdf/2502.01402</a> <span class="pill">Index</span></p>
+<p><strong>Full Fact AI</strong> is also named in roundups as monitoring broadcasts / social media for claims (licensed, newsroom tool; no URL verified in this research — not listed as a primary source).</p>
+
+<h2 class="sec" id="tools">3 &nbsp; Other tools &amp; APIs agents commonly use</h2>
+<table>
+<thead><tr><th>Tool / API</th><th>What it does</th><th>Note for a podcast network</th></tr></thead>
+<tbody>
+<tr><td data-l="Tool"><strong>Google Fact Check Tools API</strong> (Claim Search API)<br><a href="https://toolbox.google.com/factcheck/apis">toolbox.google.com/factcheck/apis</a></td><td data-l="What">Free; searches already-published fact-checks from 100+ organisations (Snopes, PolitiFact, FactCheck.org, BBC Reality Check, etc.) — same data as Fact Check Explorer.</td><td data-l="Note">Fast first pass for claims already checked; useless for novel claims. Needs a Google Cloud API key. <span class="pill">Index</span></td></tr>
+<tr><td data-l="Tool"><strong>ClaimBuster</strong> (UT Arlington)<br><span style="font-size:14px">Site given as <code>idir.uta.edu/claimbuster/</code> in the research file</span></td><td data-l="What">Free REST API; scores sentences 0–1 for check-worthiness, matches against existing fact-checks.</td><td data-l="Note">Detection / triage only — it does <strong>not</strong> verify truth. Good first filter before a paid / live check. <span class="pill">Index</span></td></tr>
+<tr><td data-l="Tool"><strong>paper-verify</strong> (PyPI)<br><a href="https://pypi.org/project/paper-verify/0.2.0/">pypi.org/project/paper-verify/0.2.0</a></td><td data-l="What">Extracts every citation (URL / DOI / PMC / PMID / arXiv) from a document, fetches each source, LLM-judges whether the cited claim is supported; verdicts Match / Partial / Mismatch / Uncertain / Inaccessible, 100-point rubric, Markdown report.</td><td data-l="Note">Verifies <em>citations</em>, not arbitrary spoken claims — useful only if scripts carry citations. <span class="pill">Index</span></td></tr>
+<tr><td data-l="Tool"><strong>Sift</strong> — open-source multi-agent fact-checker<br><a href="https://dev.to/ashg2099/i-built-an-open-source-multi-agent-fact-checker-heres-how-it-works-5eah">dev.to article</a></td><td data-l="What">5 LangGraph agents: claim extractor → evidence hunter (Tavily live search + Guardian / Wikipedia) → synthesis (TRUE / FALSE / UNCERTAIN + confidence) → critic → correction agent.</td><td data-l="Note">A code project to self-host, not a SKILL.md. <span class="pill">Index</span></td></tr>
+<tr><td data-l="Tool"><strong>MiniCheck, ClaimeAI, Jina Grounding, Webcite</strong><br><a href="https://github.com/Liyan06/MiniCheck">github.com/Liyan06/MiniCheck</a> · <a href="https://webcite.co/blog/best-ai-fact-checking-tools/">webcite.co/blog/best-ai-fact-checking-tools</a></td><td data-l="What">MiniCheck: efficient LLM-output fact-checking against grounding documents (EMNLP 2024). Jina Grounding / DeepSearch and Webcite: APIs that search live web sources and return a verdict with stance-labelled sources / quotes.</td><td data-l="Note">Secondary mentions; pricing / accuracy claims in those roundups were not independently verified. <span class="pill">Index</span></td></tr>
+<tr><td data-l="Tool"><strong>TruthStream</strong><br><a href="https://devpost.com/software/truthstream">devpost.com/software/truthstream</a></td><td data-l="What">Real-time audio fact-checking — Deepgram transcription, Llama 3.3 claim detection, Tavily verification, colour-coded true / false.</td><td data-l="Note">Hackathon prototype only, not a production service. <span class="pill">Index</span></td></tr>
+</tbody>
+</table>
+<p style="font-size:15px;color:var(--muted)">Tools/APIs list as listed in <a href="https://github.com/mdgrey33/memnyx-agent/blob/HEAD/.claude/skills/fact-checker/research/tools_apis.md">github.com/mdgrey33/memnyx-agent/…/tools_apis.md</a> where noted in the research.</p>
+
+<h2 class="sec" id="muse">4 &nbsp; Where to get new Muse skills</h2>
+<p class="lede">Muse here means Meta’s personal AI agent — not Claude, and not Muse Code. The answer is different for each, so don’t mix them up.</p>
+
+<article class="card">
+  <h3>The official answer: there is no official place</h3>
+  <p>Meta Help Center, “How Muse works with skills”:</p>
+  <div class="quote">“Skills are built-in capabilities that allow your Muse to perform specific tasks. Think of them as specialized tools your Muse can use. Things like creating podcasts, generating images, compiling research, drafting documents, creating dashboards or browsing the web.”</div>
+  <div class="quote">“Skills are developed by Meta and are already part of Muse.”</div>
+  <div class="quote">“Skills are automatically available within Muse and you don’t need to install them separately. Simply ask your Muse to do something, and it will use the appropriate skill.”</div>
+  <p><strong>How to browse / discover them, per the same page:</strong> visit the <strong>Ideas tab</strong> for personalised task suggestions, ask Muse <strong>“What can you help me with?”</strong>, or try requests such as creating digests, podcasts, images, PDFs or research.</p>
+  <p>There is no directory URL, store, upload button, or install command in the Muse app, and no official registry URL was found.</p>
+  <div class="source">Source: Meta Help Center — <a href="https://www.meta.com/ne-np/help/superintelligence/2797651547267109/">meta.com/ne-np/help/superintelligence/2797651547267109</a> · <span class="pill">Verified live</span><br>Secondary coverage agrees: <a href="https://www.aiagentslibrary.com/blog/meta-muse-skills/">aiagentslibrary.com/blog/meta-muse-skills</a> (“Meta Muse has skills. What it does not have is a way for you to install your own”) and <a href="https://openaimaster.com/how-to-create-custom-muse-skills/">openaimaster.com/how-to-create-custom-muse-skills</a> (“There is no official skill store, upload button, or install flow in Muse as of October 2026”) · <span class="pill">Index</span></div>
+</article>
+
+<article class="card">
+  <h3>The community workaround — paste a SKILL.md into chat</h3>
+  <p>Because a skill is plain-text <code>SKILL.md</code> instructions, community guides document pasting a skill file into a Muse chat and asking Muse to use / remember it.</p>
+  <p><strong>Largest community catalog for Muse:</strong></p>
+  <p><strong>awesome-muse-skills</strong> — “A community catalog of agent skills for Meta’s Muse personal assistant — 899 original skills written from scratch, plus 1,749 curated imports … Free to use.” That is <strong>2,648 skills</strong> in total. Browse live at <code>aimuse-rho.vercel.app</code> (named in the README).</p>
+  <div class="quote">“Meta’s Muse doesn’t have an official skill-install flow yet, so using a skill takes seconds right in chat: open the skill … paste the <code>SKILL.md</code> content into a chat with Muse, and add: ‘Please use this skill whenever I ask about &lt;topic&gt;. Remember it for our future conversations.’” — README quickstart</div>
+  <p>Explicitly “an unofficial community project … not affiliated with, endorsed by, or sponsored by Meta.” MIT for originals.</p>
+  <div class="callout" style="margin-bottom:0"><h3>Caution</h3><p>Pasting a stranger’s skill file gives those instructions to an agent that can act; the README says imports were safety-scanned, but that is the catalog’s own claim, not Meta’s.</p></div>
+  <div class="source">Source: GitHub — <a href="https://github.com/aicodedecode/awesome-muse-skills/blob/HEAD/README.md">github.com/aicodedecode/awesome-muse-skills</a> · <span class="pill">Verified live</span><br>Also: <strong>muse-skills (Israelmusondaayliffe)</strong> — “Muse-native skills adapted from the community agent plugins marketplace (Codex / Claude Code / Claude Cowork plugins ported to Hatch/Muse workspace skills).” <a href="https://github.com/israelmusondaayliffe/muse-skills">github.com/israelmusondaayliffe/muse-skills</a> · <span class="pill">Index</span></div>
+</article>
+
+<h2 class="sec" id="compare">5 &nbsp; Muse vs Claude vs Muse Code — don’t confuse them</h2>
+<table>
+<thead><tr><th></th><th>Muse (Meta, personal agent)</th><th>Claude Agent Skills (Anthropic)</th></tr></thead>
+<tbody>
+<tr><td data-l=""><strong>Official skills source</strong></td><td data-l="Muse">None — skills are Meta-built-in (Meta Help Center, above)</td><td data-l="Claude">Official repo <a href="https://github.com/anthropics/skills">github.com/anthropics/skills</a> (201,049 stars, verified live); spec at agentskills.io (linked from that repo)</td></tr>
+<tr><td data-l=""><strong>How to browse / find</strong></td><td data-l="Muse">Ideas tab / ask “What can you help me with?” in-app</td><td data-l="Claude">Vercel directory <a href="https://skills.sh/">skills.sh</a>; Alyn <a href="https://alyn.dev/">alyn.dev</a>; Skills Directory <a href="https://www.skillsdirectory.com/">skillsdirectory.com</a>; Claude Platform docs <a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview?referral=LP">platform.claude.com/docs/…/agent-skills/overview</a></td></tr>
+<tr><td data-l=""><strong>How to install</strong></td><td data-l="Muse">No install flow in the app; workaround = paste SKILL.md into chat</td><td data-l="Claude">Claude Code: <code>/plugin marketplace add anthropics/skills</code> then <code>/plugin install document-skills@anthropic-agent-skills</code> (or <code>example-skills@…</code>); or <code>npx skills add &lt;owner&gt;/&lt;repo&gt; --skill &lt;name&gt;</code> (installs into <code>~/.claude/skills/</code> or <code>.claude/skills/</code>); Claude web app: upload ZIP under Customize &gt; Skills</td></tr>
+<tr><td data-l=""><strong>Community collections</strong></td><td data-l="Muse">awesome-muse-skills (2,648 skills, unofficial); israelmusondaayliffe/muse-skills</td><td data-l="Claude">Huge: e.g. daymade/claude-code-skills, jamditis/claude-skills-journalism, davila7/claude-code-templates, vercel-labs/agent-skills, openai/skills, microsoft/skills (listed in the awesome-muse-skills README ecosystem links)</td></tr>
+</tbody>
+</table>
+
+<article class="card">
+  <h3>Muse Code is a third case</h3>
+  <p><strong>Muse Code</strong> is Meta’s developer CLI / agent, not the personal-assistant app. It <em>does</em> read standard <code>SKILL.md</code> files:</p>
+  <ul class="verdicts-list">
+    <li>Built-in skills ship with it — a search result from Meta’s developer docs describes bundled skills <code>plan</code>, <code>grilling</code>, <code>grill-with-docs</code>, <code>taste</code> in the <code>muse-core</code> plugin, on by default, invoked with <code>/plan</code> etc., and <code>muse skills list</code> showing them as <code>built-in</code>.</li>
+    <li>Plugin installation is experimental: <code>MUSE_EXPERIMENTAL_PLUGINS=1 muse plugins marketplace add &lt;name&gt; &lt;github-url&gt;</code>, <code>muse plugins install &lt;plugin&gt;@&lt;marketplace&gt;</code>, <code>muse plugins approve &lt;plugin&gt;</code>, then <code>muse skills list --source plugin</code>.</li>
+    <li>The same README states: “<strong>Muse app</strong> (muse.ai, not the CLI): there is no plugin install.”</li>
+  </ul>
+  <p>So: if you mean the Muse <em>app</em>, there is no install path; if you mean Muse <em>Code</em>, skills come built-in plus experimental GitHub plugin marketplaces.</p>
+  <div class="source">Sources: Meta developer docs — Bundled skills (Muse Code): <a href="https://dev.meta.ai/docs/cookbook/bundled-skills?team_id=2431753403985778&project_id=3419049911588389">dev.meta.ai/docs/cookbook/bundled-skills</a> · <span class="pill">Index only</span> — direct open failed with a control-plane block and was not retried, so treat the <code>/plan</code> / <code>/grilling</code> / <code>muse skills list</code> details as index-level, not live-verified.<br>Plugin flow: GitHub — <a href="https://github.com/sonilo-ai/skills/blob/HEAD/README.md">github.com/sonilo-ai/skills</a> · <span class="pill">Index</span></div>
+</article>
+
+<p style="font-size:15px;color:var(--muted)"><strong>Note on skills.sh:</strong> it is Vercel’s directory / leaderboard for the open Agent Skills ecosystem, launched 20 January 2026; it is a directory, not a registry — listings point to Git repositories and <code>npx skills add</code> clones them; ranking comes from anonymous CLI install telemetry, not vetting. Sources: <a href="https://www.genaibrief.com/tools/skills-sh-npx-skills-add/">genaibrief.com/tools/skills-sh-npx-skills-add</a> and the neos-ai research note cited in the research — <span class="pill">Index</span></p>
+
+<h2 class="sec" id="limits">6 &nbsp; What couldn’t be verified — open questions</h2>
+<ul>
+  <li><strong>No independent accuracy benchmark for any fact-checking skill.</strong> Stars / installs / Alyn Scores are popularity signals only.</li>
+  <li><strong>No official Muse skills directory / marketplace URL exists to report</strong> — the finding is its absence, per Meta’s Help Center. Any site calling itself a “Muse skills store” is unofficial.</li>
+  <li><strong>Muse Code bundled-skills page</strong> (dev.meta.ai) could not be opened directly (control-plane block on browser_open); its content is reported from the search snippet only.</li>
+  <li><strong>Pricing / accuracy claims for Factiverse, Google Fact Check API, ClaimBuster, Jina and Webcite</strong> rest on secondary roundups / research files, not on the vendors’ own pricing / docs pages opened in this session. Factiverse pricing is “on request” per secondary sources.</li>
+  <li><strong>Full Fact AI</strong> (broadcast claim monitoring) was named in roundups but no verifiable URL was obtained in this session, so it is not listed as a sourced option above.</li>
+  <li><strong>GitHub star / install counts drift daily</strong> (e.g. awesome-muse-skills was 78 stars in one snapshot and its README claims 2,648 skills; anthropics/skills was 201,049 stars at crawl time). Re-check at time of use.</li>
+</ul>
+
+<h2 class="sec" id="sources">Sources</h2>
+<p class="lede">All URLs below were returned verbatim by search or by a page fetch on 27 Nov 2026 in the underlying research; no URL was invented. “Verified live” = opened and read that day; “Index” = search-result snippet only.</p>
+<ol class="sources">
+  <li>Meta Help Center — How Muse works with skills: <a href="https://www.meta.com/ne-np/help/superintelligence/2797651547267109/">https://www.meta.com/ne-np/help/superintelligence/2797651547267109/</a> — verified live</li>
+  <li>Alyn — Fact Checker (daymade): <a href="https://alyn.dev/skills/fact-checker">https://alyn.dev/skills/fact-checker</a> — verified live</li>
+  <li>Alyn — Fact Check Workflow (jamditis): <a href="https://alyn.dev/skills/fact-check-workflow">https://alyn.dev/skills/fact-check-workflow</a> — verified live</li>
+  <li>Alyn — AI Hallucination Fact Check Protocol (GarethManning): <a href="https://alyn.dev/skills/ai-hallucination-fact-check-protocol">https://alyn.dev/skills/ai-hallucination-fact-check-protocol</a> — index</li>
+  <li>Alyn — How to install skills: <a href="https://alyn.dev/learn/how-to-install-skills">https://alyn.dev/learn/how-to-install-skills</a> — index</li>
+  <li>Skills Directory — Fact Check (garrytan/gbrain): <a href="https://www.skillsdirectory.com/skills/garrytan-fact-check-gbrain">https://www.skillsdirectory.com/skills/garrytan-fact-check-gbrain</a> — verified live</li>
+  <li>agentleFS — fact-check (Jamie-BitFlight): <a href="https://dev.agentlefs.com/context/Jamie-BitFlight/claude_skills/.claude/skills/fact-check/SKILL.md">https://dev.agentlefs.com/context/Jamie-BitFlight/claude_skills/.claude/skills/fact-check/SKILL.md</a> — verified live</li>
+  <li>GitHub — anthropics/skills: <a href="https://github.com/anthropics/skills">https://github.com/anthropics/skills</a> — verified live</li>
+  <li>GitHub — awesome-muse-skills README: <a href="https://github.com/aicodedecode/awesome-muse-skills/blob/HEAD/README.md">https://github.com/aicodedecode/awesome-muse-skills/blob/HEAD/README.md</a> — verified live</li>
+  <li>GitHub — israelmusondaayliffe/muse-skills: <a href="https://github.com/israelmusondaayliffe/muse-skills">https://github.com/israelmusondaayliffe/muse-skills</a> — index</li>
+  <li>GitHub — sonilo-ai/skills README (Muse Code plugin flow): <a href="https://github.com/sonilo-ai/skills/blob/HEAD/README.md">https://github.com/sonilo-ai/skills/blob/HEAD/README.md</a> — index</li>
+  <li>Claude Platform Docs — Agent Skills overview: <a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview?referral=LP">https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview?referral=LP</a> — index</li>
+  <li>skills.sh (Vercel Agent Skills directory): <a href="https://skills.sh/">https://skills.sh/</a> — index; background: <a href="https://www.genaibrief.com/tools/skills-sh-npx-skills-add/">https://www.genaibrief.com/tools/skills-sh-npx-skills-add/</a></li>
+  <li>Audionyx docs: <a href="https://www.audionyx.pro/docs">https://www.audionyx.pro/docs</a> — verified live</li>
+  <li>Factiverse — Video &amp; Audio: <a href="https://www.factiverse.ai/solutions/video-audio">https://www.factiverse.ai/solutions/video-audio</a> — index in source list / verified live for the page in findings</li>
+  <li>LiveFC paper: <a href="https://arxiv.org/pdf/2408.07448">https://arxiv.org/pdf/2408.07448</a> — index</li>
+  <li>Podcast fact-checking annotation tool paper: <a href="https://arxiv.org/pdf/2502.01402">https://arxiv.org/pdf/2502.01402</a> — index</li>
+  <li>Fact-checking tools/APIs research file: <a href="https://github.com/mdgrey33/memnyx-agent/blob/HEAD/.claude/skills/fact-checker/research/tools_apis.md">https://github.com/mdgrey33/memnyx-agent/blob/HEAD/.claude/skills/fact-checker/research/tools_apis.md</a> — index; includes Google Fact Check Tools API <a href="https://toolbox.google.com/factcheck/apis">https://toolbox.google.com/factcheck/apis</a></li>
+  <li>Webcite — Best AI Fact-Checking Tools 2026: <a href="https://webcite.co/blog/best-ai-fact-checking-tools/">https://webcite.co/blog/best-ai-fact-checking-tools/</a> — index</li>
+  <li>paper-verify (PyPI): <a href="https://pypi.org/project/paper-verify/0.2.0/">https://pypi.org/project/paper-verify/0.2.0/</a> — index</li>
+  <li>Sift multi-agent fact-checker: <a href="https://dev.to/ashg2099/i-built-an-open-source-multi-agent-fact-checker-heres-how-it-works-5eah">https://dev.to/ashg2099/i-built-an-open-source-multi-agent-fact-checker-heres-how-it-works-5eah</a> — index</li>
+  <li>TruthStream (Devpost): <a href="https://devpost.com/software/truthstream">https://devpost.com/software/truthstream</a> — index</li>
+  <li>AI Agents Library — Does Meta Muse Have Skills?: <a href="https://www.aiagentslibrary.com/blog/meta-muse-skills/">https://www.aiagentslibrary.com/blog/meta-muse-skills/</a> — index</li>
+  <li>OpenAI Master — How to Create Custom Muse Skills in 2026: <a href="https://openaimaster.com/how-to-create-custom-muse-skills/">https://openaimaster.com/how-to-create-custom-muse-skills/</a> — index</li>
+  <li>Meta developer docs — Bundled skills (Muse Code): <a href="https://dev.meta.ai/docs/cookbook/bundled-skills?team_id=2431753403985778&project_id=3419049911588389">https://dev.meta.ai/docs/cookbook/bundled-skills?team_id=2431753403985778&amp;project_id=3419049911588389</a> — index only; direct open failed and was not retried</li>
+</ol>
+
+<footer>
+  <p>Research snapshot: 27 November 2026. Counts (stars, installs, Alyn Scores) were as crawled that day and drift — re-check before you rely on them. No fact-checking skill here has an independent accuracy rating.</p>
+</footer>
+</div>
+<script>
+document.querySelectorAll('button.copy').forEach(function(b){
+  b.addEventListener('click', function(){
+    var t=b.getAttribute('data-copy');
+    if(navigator.clipboard){ navigator.clipboard.writeText(t).then(function(){ b.textContent='Copied ✓'; setTimeout(function(){b.textContent='Copy install'},1800); }); }
+  });
+});
+</script>
+</body>
+</html>

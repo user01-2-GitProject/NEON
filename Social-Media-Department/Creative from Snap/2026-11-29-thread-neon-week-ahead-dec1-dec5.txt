@@ -1,0 +1,173 @@
+THREAD — NEON WEEK AHEAD: Mon Dec 1 – Fri Dec 5
+Feed-verified episodes ✓ | Projected items labeled (proj) | Schedule from live RSS feeds
+
+═══════════════════════════════════════════════════════════
+TWITTER/X THREAD (9 tweets)
+═══════════════════════════════════════════════════════════
+
+1/ NEON WEEK AHEAD — Mon Dec 1 → Fri Dec 5
+Six shows. One pipeline. Static RSS on Cloudflare Pages. No CMS, no DB, no auth. Here's what's airing 👇
+#NEON #NeedlesslyEngineeredOnlineNetwork
+
+2/ 📻 DISTRICT DAILY DOSE — Daily DC sports (Sonny & Coach, produced by Edgar)
+Mon Dec 1: Ep 41 "Forty-Five to Nothing" (proj) — OSU blanks Michigan 45-0, largest margin in The Game
+Tue Dec 2: Ep 42 (proj)
+Wed Dec 3: Ep 43 (proj)
+Thu Dec 4: Ep 44 (proj)
+Fri Dec 5: Ep 45 (proj)
+Sibling: 5:01 Diamond Hands 🤝
+
+3/ 💹 5:01 DIAMOND HANDS — Markets AM/PM (Sterling hosts, Dee scans culture, produced by Edgar)
+Mon Dec 1: Ep 49 AM / Ep 50 PM (proj) — Double edition. Holiday week markets, meme desk, not financial advice
+Tue Dec 2: Ep 51 AM / Ep 52 PM (proj)
+Wed Dec 3: Ep 53 AM / Ep 54 PM (proj)
+Thu Dec 4: Ep 55 AM / Ep 56 PM (proj)
+Fri Dec 5: Ep 57 AM / Ep 58 PM (proj)
+Sibling: District Daily Dose 🤝
+
+4/ 🕵️ NEVER HURT A FLY — True crime (Charles narrates)
+Ep 1 "The Disappearance of Kristin Smart" ✓ (Nov 25) — 25-year cold case, backyard sound at 4:20 AM carried the truth
+Next episode: TBA (season rolls weekly)
+Calm, deliberate, documentary storytelling. Inspired by Psycho's final line.
+
+5/ 👑 RARELY MAKE HISTORY — Women's history (Cleo tells, Sabrina asks)
+Sat Nov 29: Ep 7 ✓ (airs 12:00 ET today) — Subject TBD in feed
+Sun Nov 30: Ep 8 (proj, 12:00 ET)
+Sat Dec 5: Ep 9 (proj, 12:00 ET)
+Ep 5 Hedy Lamarr ✓, Ep 4 Joan of Arc ✓, Ep 3 Mata Hari ✓, Ep 1 Cleopatra ✓
+"Well-behaved women seldom make history." — Laurel Thatcher Ulrich
+
+6/ 💰 THE GOING RATE — Price comparison (Rusty checks the basket)
+Ep 2 "Ohio, Indiana, Kentucky" ✓ (Nov 12) — Indy 500 ticket, Hot Brown, Derby Pie
+Ep 1 "Mississippi, Alabama, Louisiana" ✓ (Nov 12) — Gumbo Shop NOLA: seafood okra gumbo, crawfish étouffée, hot roast beef po-boy
+Next cluster: TBA. Every price sourced or it doesn't air. NYC/Chicago/LA as yardstick every run.
+
+7/ 👨‍👩‍👧‍👦 FOUR SEASON PARENTING — Family field trips (Dad's version + Mom's version)
+Ep 13/14 "Longwood Gardens Thursday" ✓ (Nov 26) — Trip day Sat Nov 28. Conservatory Christmas, Meadow Garden, half-million lights. Backups: Battleship NJ, FROZEN at Walnut St Theatre, Creek Side Diner + Chuck E. Cheese
+Next trip: TBA. Every plan: start, finish, cost, rain plan, emergency backup. Two versions, one listen.
+
+8/ PIPELINE NOTE: Every episode rendered by Kokoro TTS → PIL/ffmpeg art compose → static RSS → Cloudflare Pages. Show slug is the only variable. Creative shelf: clean art (no stamp) → platform promos (stamped) → quote cards (stamped) → clips (stamped). Filename = contract. -note.md = brief. Pop reads cold.
+
+9/ FOLLOW NEON: needlesslyengineeredonlinenetwork.com | neon.pawating.com (feeds)
+Subscribe in any podcast app — same XML, zero permission. Not financial advice (DH). Content notes where applicable (RMH). NEON ≠ Pawating.
+#NEON #Podcasting #RSS #OpenWeb #DCsports #Markets #TrueCrime #History #Prices #Parenting
+
+═══════════════════════════════════════════════════════════
+THREADS CAROUSEL (8 slides)
+═══════════════════════════════════════════════════════════
+
+Slide 1: NEON WEEK AHEAD — Mon Dec 1 – Fri Dec 5 | 6 shows, 1 pipeline, static RSS
+Slide 2: District Daily Dose — Daily DC sports | Mon Ep 41 (proj): OSU 45, Michigan 0
+Slide 3: 5:01 Diamond Hands — Markets AM/PM | Mon Ep 49/50 (proj): Holiday week double edition
+Slide 4: Never Hurt a Fly — True crime | Ep 1 Kristin Smart ✓ | Next: TBA
+Slide 5: Rarely Make History — Women's history | Ep 7 TODAY 12 ET | Ep 8 Sun (proj) | Ep 9 Sat Dec 5 (proj)
+Slide 6: The Going Rate — Price comparison | Ep 1/2 ✓ | NYC/Chicago/LA yardstick every run
+Slide 7: Four Season Parenting — Family trips | Ep 13/14 Longwood ✓ | Dad's + Mom's version, every cost + backup
+Slide 8: One pipeline. Kokoro TTS → PIL/ffmpeg → RSS → Cloudflare. No CMS. No DB. No auth. Follow: needlesslyengineeredonlinenetwork.com
+
+═══════════════════════════════════════════════════════════
+INSTAGRAM CAPTION
+═══════════════════════════════════════════════════════════
+
+NEON WEEK AHEAD: Mon Dec 1 – Fri Dec 5 📡
+
+Six shows. One pipeline. Static RSS on Cloudflare Pages. No CMS, no database, no auth. The feed is the contract. Listeners subscribe in any app — same XML, zero permission.
+
+This week:
+📻 District Daily Dose — Daily DC sports. Mon Ep 41 (proj): OSU blanks Michigan 45-0, largest margin in The Game history.
+💹 5:01 Diamond Hands — Markets AM/PM. Mon Ep 49/50 (proj): Holiday week double edition. Not financial advice.
+🕵️ Never Hurt a Fly — True crime. Ep 1 "Kristin Smart" ✓ — 25-year cold case solved by a backyard sound at 4:20 AM.
+👑 Rarely Make History — Women's history. Ep 7 TODAY at 12 ET. Ep 8 Sun (proj). Ep 9 Sat Dec 5 (proj). Hedy Lamarr, Joan of Arc, Mata Hari, Cleopatra already aired.
+💰 The Going Rate — Price comparison. Ep 1/2 ✓ (Mississippi/AL/LA + Ohio/IN/KY). Every price sourced or it doesn't air.
+👨‍👩‍👧‍👦 Four Season Parenting — Family field trips. Ep 13/14 Longwood Gardens ✓ — Conservatory Christmas, half-million lights, two versions (Dad/Mom), every cost + backup.
+
+Pipeline: Kokoro TTS → PIL/ffmpeg → static RSS → Cloudflare Pages. Show slug = only variable. Clean art stays clean. Promos get the Circle-N stamp (18%/4% bottom-right, q90).
+
+Follow: needlesslyengineeredonlinenetwork.com | neon.pawating.com/feeds
+Subscribe in Overcast, Pocket Casts, Apple, Spotify — same XML.
+
+#NEON #NeedlesslyEngineeredOnlineNetwork #Podcasting #RSS #OpenWeb #DCsports #Markets #TrueCrime #WomensHistory #PriceComparison #Parenting #CreativeOps
+
+═══════════════════════════════════════════════════════════
+FACEBOOK POST
+═══════════════════════════════════════════════════════════
+
+NEON WEEK AHEAD — Mon Dec 1 through Fri Dec 5
+
+Six shows. One render pipeline. Static RSS on Cloudflare Pages. No CMS, no database, no authentication. The feed is the contract — listeners subscribe in any podcast app with the same XML, zero permission required.
+
+📅 THIS WEEK'S LINEUP (feed-verified ✓ | projected labeled proj):
+
+📻 DISTRICT DAILY DOSE — Daily DC sports with Sonny & Coach (produced by Edgar)
+• Mon Dec 1: Ep 41 "Forty-Five to Nothing" (proj) — Ohio State blanks Michigan 45-0, largest margin ever in The Game
+• Tue–Fri: Ep 42–45 (proj) — Daily Redskins, Bullets, Capitals, Nationals coverage
+
+💹 5:01 DIAMOND HANDS — Markets AM/PM with Sterling & Dee (produced by Edgar) | Not financial advice
+• Mon Dec 1: Ep 49 AM / Ep 50 PM (proj) — Holiday week double edition
+• Tue–Fri: Ep 51–58 AM/PM (proj) — Daily market data parsed, meme chaos reported
+
+🕵️ NEVER HURT A FLY — True crime with Charles | Inspired by Psycho's final line
+• Ep 1 "The Disappearance of Kristin Smart" ✓ (Nov 25) — 25-year cold case; a backyard sound at 4:20 AM carried the truth
+• Next episode: TBA (season rolls weekly)
+
+👑 RARELY MAKE HISTORY — Women's history with Cleo & Sabrina | Saturdays & Sundays 12:00 ET
+• Ep 7 ✓ — TODAY Sun Nov 29 at 12:00 ET (subject TBD in feed)
+• Ep 8 (proj) — Sun Nov 30 at 12:00 ET
+• Ep 9 (proj) — Sat Dec 5 at 12:00 ET
+• Aired: Ep 5 Hedy Lamarr ✓, Ep 4 Joan of Arc ✓, Ep 3 Mata Hari ✓, Ep 1 Cleopatra ✓
+
+💰 THE GOING RATE — Price comparison with Rusty | Every price sourced or it doesn't air
+• Ep 2 "Ohio, Indiana, Kentucky" ✓ (Nov 12) — Indy 500 grandstand ticket, Hot Brown, Derby Pie
+• Ep 1 "Mississippi, Alabama, Louisiana" ✓ (Nov 12) — Gumbo Shop NOLA: seafood okra gumbo, crawfish étouffée, hot roast beef po-boy
+• Next cluster: TBA | NYC, Chicago, LA as yardstick every run
+
+👨‍👩‍👧‍👦 FOUR SEASON PARENTING — Family field trips (Dad's version + Mom's version)
+• Ep 13/14 "Longwood Gardens Thursday" ✓ (Nov 26) — Trip day Sat Nov 28
+• Conservatory Christmas show, Meadow Garden, half-million lights after sunset
+• Backups: Battleship New Jersey, Disney's FROZEN at Walnut Street Theatre, Creek Side Diner + Chuck E. Cheese
+• Every plan: start, finish, cost, rain plan, emergency backup — two versions, one listen
+
+⚙️ THE PIPELINE: Kokoro TTS → segment audio → PIL/ffmpeg compose art → static RSS → Cloudflare Pages. Six shows. One pipeline. Zero bespoke workflows. The show slug is the only variable. Episode metadata.json drives title, date, duration, hosts.
+
+🎨 BRAND LAW: Cream #F9F2E2, Needlessly Navy #183341, Slate #3D5A7E, Antique Gold #A8895E. Circle-N stamp: 18% of image width, 4% margin, bottom-right, JPEG q90. Clean art stays clean — the spinning-circle badge next to the title in the feed marks "official." Promos and quote cards get the stamp; episode art stays pure.
+
+🔗 FOLLOW NEON: needlesslyengineeredonlinenetwork.com | neon.pawating.com (all feeds)
+Subscribe in Overcast, Pocket Casts, Apple Podcasts, Spotify — same XML, zero permission.
+
+NEON ≠ Pawating. Not financial advice (Diamond Hands). Content notes where applicable (Rarely Make History).
+
+#NEON #NeedlesslyEngineeredOnlineNetwork #Podcasting #RSS #OpenWeb #DCsports #Markets #TrueCrime #WomensHistory #PriceComparison #Parenting #CreativeOps #IndieMedia
+
+═══════════════════════════════════════════════════════════
+LINKEDIN POST
+═══════════════════════════════════════════════════════════
+
+NEON WEEK AHEAD: Mon Dec 1 – Fri Dec 5 | Six shows, one pipeline, static RSS
+
+Building a media network without a CMS, database, auth layer, or billing system forces clarity. NEON runs six shows through a single render pipeline: Kokoro TTS for audio, PIL/ffmpeg for art composition, static RSS feeds deployed to Cloudflare Pages. The show slug is the only variable. Episode metadata.json drives everything.
+
+This week's lineup (feed-verified ✓ | projected labeled proj):
+
+📻 District Daily Dose — Daily DC sports (Sonny & Coach). Mon Ep 41 "Forty-Five to Nothing" (proj): OSU 45, Michigan 0 — largest margin in The Game history.
+
+💹 5:01 Diamond Hands — Markets AM/PM (Sterling & Dee). Mon Ep 49/50 (proj): Holiday week double edition. Not financial advice.
+
+🕵️ Never Hurt a Fly — True crime (Charles). Ep 1 "Kristin Smart" ✓: 25-year cold case solved by a backyard sound at 4:20 AM. Documentary storytelling, calm and deliberate.
+
+👑 Rarely Make History — Women's history (Cleo & Sabrina). Ep 7 TODAY 12 ET. Ep 8 Sun (proj). Ep 9 Sat Dec 5 (proj). Hedy Lamarr, Joan of Arc, Mata Hari, Cleopatra aired.
+
+💰 The Going Rate — Price comparison (Rusty). Ep 1/2 ✓: Mississippi/AL/LA + Ohio/IN/KY clusters. Every price sourced or it doesn't air. NYC/Chicago/LA yardstick every run.
+
+👨‍👩‍👧‍👦 Four Season Parenting — Family field trips (Dad + Mom versions). Ep 13/14 Longwood Gardens ✓: Conservatory Christmas, half-million lights, every cost + backup planned twice.
+
+Operational notes:
+• Creative shelf: clean episode art (1600×1600, no stamp) → platform promos (stamped) → quote cards (stamped) → clips (stamped)
+• Naming convention: YYYY-MM-DD-<platform>-<show>-<slug>.<ext> + matching -note.md
+• Pop (social poster) reads the shelf cold — zero handoff friction
+• Brand palette: Cream #F9F2E2, Navy #183341, Slate #3D5A7E, Gold #A8895E
+• Circle-N stamp: 18%/4% bottom-right, JPEG q90. Clean art stays clean.
+
+Follow: needlesslyengineeredonlinenetwork.com | neon.pawating.com (feeds)
+Subscribe in any podcast app — same XML, zero permission.
+
+#NEON #MediaOperations #CreativeOps #Podcasting #RSS #OpenWeb #SystemsThinking #IndieMedia

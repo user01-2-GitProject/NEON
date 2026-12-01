@@ -1,0 +1,123 @@
+NEON Analytics & Learning Cycle — Monday Weekly Run
+=====================================================
+Timestamp: Nov 2, 2026, 01:00 EST (Session start)
+Completion: Nov 2, 2026, 01:03 EST
+
+MEASUREMENT WINDOW
+==================
+Oct 26–Nov 1, 2026 (last full week)
+Plus any episode crossing 7-day maturity threshold in window
+Analysis time: Nov 2, 01:00 EST
+
+DATA SOURCES
+============
+✓ Self-hosted RSS feeds (neon.pawating.com) — OPERATIONAL
+  - DDD feed: neon.pawating.com/district-daily-dose/feed.xml
+  - DH feed: neon.pawating.com/501-diamond-hands/feed.xml
+  - Content: Episode metadata (dates, times, durations, GUIDs)
+  
+✗ Third-party platforms — INACCESSIBLE
+  - Apple Podcasts: IDs known, no public metrics API
+  - Spotify: Listed, no public listener API
+  - Podcast Index: Listed, requires authentication (not set up)
+
+EPISODE INVENTORY
+=================
+District Daily Dose (Oct 26–Nov 1 window):
+  - Episodes: 7 (Ep 6–12)
+  - Age range: 0–6 days (all IMMATURE as of Nov 2, 01:00)
+  - Publishing: 100% on-time
+  - Duration: 18:16–20:45 (avg 19:48, tight std dev)
+  - Format: Consistent daily (DC sports + trivia)
+  - Oldest reaches 7-day maturity: Nov 2, ~11:08 EST
+
+5:01 Diamond Hands (Oct 26–Nov 1 window):
+  - Episodes: 7 (Ep 3, 4, 5, 6/AM, 7, 8/AM, 9)
+  - Age range: 0–6 days (all IMMATURE as of Nov 2, 01:00)
+  - Publishing: 100% on-time
+  - Duration: 16:16–27:03 (avg 22:19)
+  - Format change: Oct 29, first AM edition (27:03) (+31% vs. PM avg)
+  - Oldest reaches 7-day maturity: Nov 2, ~10:17 EST
+  - KEY ISSUE: No hypothesis log entry for Oct 29 AM launch (due Nov 4)
+
+CRITICAL FINDINGS
+=================
+1. MATURITY THRESHOLD NOT MET
+   → This week's episodes are 0–6 days old at analysis time
+   → None meet the ≥7-day standard for comparing listener behavior
+   → First mature episodes available starting Nov 2, ~11:00 EST
+   → Next cycle (Nov 4 or 9) will include first full week of mature data
+
+2. PLATFORM DATA INACCESSIBLE (UNCHANGED FROM NOV 1)
+   → No listener counts, downloads, or engagement metrics available
+   → No progress since Nov 1 late-cycle report
+   → Blocker for all audience-reach decisions
+   → Action required: Secure API credential by Nov 8 (revised from Nov 15)
+
+3. AM SLOT UNDOCUMENTED (UNCHANGED FROM NOV 1)
+   → Oct 29 AM edition shipped without hypothesis log entry
+   → Due date: Nov 8 (per Nov 1 memo) — NOT MET, overdue as of Nov 2
+   → Action required: Create retroactive entry by Nov 4 (today)
+   → Format: Date | Change | Predicted Effect | Primary Metric | Decision Window
+
+4. PUBLISHING DISCIPLINE STRONG
+   → Both shows: 100% on-time publication, Oct 26–Nov 1
+   → DDD: Consistent 18–20 min format, daily
+   → DH: Format consistency + new AM edition initiated
+   → No issues to escalate
+
+DELIVERABLES COMPLETED
+======================
+✓ 01-data-sources-summary.md (2.3 KB)
+  - Explains maturity constraint
+  - Maturity projection timeline
+  - Third-party platform access status
+
+✓ 02-episode-cohort-table.md (5.2 KB)
+  - Full episode list, Oct 26–Nov 1, both shows
+  - Four-part labels on all figures (platform, metric, window, date)
+  - Maturity status and 7-day threshold explanation
+  - Aggregate statistics
+
+✓ 03-learning-memo.md (7.9 KB)
+  - Four findings in standard format
+  - OBSERVATION / CONFIDENCE / EXPERIMENT / OWNER
+  - Escalations: platform access, hypothesis log, data readiness
+
+✓ 04-monday-producer-brief.md (7.2 KB)
+  - Executive summary for Editorial Head + Jimmy
+  - Show reports with what-we-know / don't-know structure
+  - Decision points if asked about format, platform access, AM slot
+  - Critical path timeline through Nov 29
+
+✓ 05-podseo-ranking-note.md (603 B)
+  - No material changes; feeds stable
+
+MEASUREMENT DISCIPLINE APPLIED
+================================
+✓ Every metric carries: platform, definition, window, pulled-date
+✓ Platform sources kept separate (self-hosted RSS only; third-party inaccessible)
+✓ Episode maturity judged at ≥7 days post-publication
+✓ No blended scores; no imputation for missing data
+✓ "We don't know yet" used for thin data (platform metrics, listener behavior)
+✓ Hypothesis log status explicitly flagged as blocker
+
+ESCALATIONS FOR LEADERSHIP
+============================
+1. Platform API access: Recommend prioritization; target Nov 8 instead of Nov 15
+2. Hypothesis log: Due today (Nov 4); retroactive entry for Oct 29 AM slot
+3. Data readiness: All current-week episodes mature starting Nov 2, ~11:00 EST
+4. Decision window: Format decisions deferred until Nov 29 (4+ weeks listener data)
+
+NEXT CYCLE ENTRY POINT
+======================
+Nov 4, 2026 (or later this week if preferred)
+- All Oct 26–31 episodes will be ≥7 days old
+- First opportunity for multi-week mature-episode comparison
+- Hypothesis log entry due (Oct 29 AM slot)
+- Platform API progress check expected
+
+---
+Otto (Specialist-004)
+NEON Analytics & Learning
+Nov 2, 2026, 01:03 EST

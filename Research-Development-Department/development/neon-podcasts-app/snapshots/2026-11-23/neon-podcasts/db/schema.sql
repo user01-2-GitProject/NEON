@@ -76,6 +76,7 @@ create table if not exists runs (
   episode_id        uuid references episodes(id) on delete set null,
   status            text not null default 'queued',    -- queued | running | done | failed
   briefing_snapshot text,
+  fact_check        jsonb,
   model             text,
   tts_provider      text,
   cost_cents        integer,
@@ -86,6 +87,16 @@ create table if not exists runs (
   started_at        timestamptz not null default now(),
   finished_at       timestamptz
 );
+
+-- Agent credentials are stored as SHA-256 hashes and scoped to one show.
+create table if not exists agent_tokens (
+  id         uuid primary key default gen_random_uuid(),
+  show_id    uuid not null references shows(id) on delete cascade,
+  token_hash text not null unique,
+  created_at timestamptz not null default now(),
+  revoked_at timestamptz
+);
+create index if not exists idx_agent_tokens_show_id on agent_tokens(show_id);
 create index if not exists idx_runs_show_id on runs(show_id);
 create unique index if not exists idx_runs_scheduled_slot
   on runs(show_id, scheduled_for)
@@ -101,6 +112,7 @@ create table if not exists live_agents (
   role text not null,
   system_prompt text not null,
   voice_id text,
+  avatar_url text,
   sort_order integer not null default 0,
   is_active boolean not null default true,
   created_at timestamptz not null default now()

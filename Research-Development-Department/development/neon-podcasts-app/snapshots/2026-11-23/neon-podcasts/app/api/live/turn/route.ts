@@ -44,16 +44,15 @@ export async function POST(request: Request) {
 
   const turns = normalizeTurns(existingRows);
   const nextSequence = existingRows.reduce((max, row) => Math.max(max, row.sequence_no), 0) + 1;
-  await sql`
-    insert into live_turns (session_id, speaker_type, agent_id, text, sequence_no)
-    values (${sessionId}, 'user', null, ${text}, ${nextSequence})
-  `;
-
   const agent = chooseAgent(agents, turns);
   try {
     const reply = (await generateLiveReply(buildAgentPrompt(session.topic, [...turns, { speakerType: "user", agentId: null, text }], agent))).trim();
     if (!reply) throw new Error("empty provider reply");
     const audio = await synthesize(reply, agent.voice_id);
+    await sql`
+      insert into live_turns (session_id, speaker_type, agent_id, text, sequence_no)
+      values (${sessionId}, 'user', null, ${text}, ${nextSequence})
+    `;
     await sql`
       insert into live_turns (session_id, speaker_type, agent_id, text, sequence_no)
       values (${sessionId}, 'agent', ${agent.id}, ${reply}, ${nextSequence + 1})

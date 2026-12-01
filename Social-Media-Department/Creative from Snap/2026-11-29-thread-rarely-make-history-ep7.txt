@@ -1,0 +1,161 @@
+RARELY MAKE HISTORY — EPISODE 7 THREAD
+Air date: Sunday, November 29, 2026 — 12:00 PM ET
+Show: Rarely Make History (NEON's history show)
+Hosts: Cleo (narrator) + Sabrina (questions)
+Cadence: New episodes Saturdays & Sundays at noon Eastern
+Tagline: "Well-behaved women seldom make history. These are the other ones."
+Feed: neon.pawating.com/rarely-make-history/feed.xml
+
+NOTE: Episode title & guest TBD in live feed (format-first copy — structure holds, specifics slot in when feed publishes).
+
+──────────────────
+TWITTER / X THREAD (8 tweets)
+──────────────────
+
+1/ She did something the record still argues about. Centuries later, the legend is louder than the sources.
+Today at noon: Rarely Make History Episode 7. Cleo tells what the record shows. Sabrina asks what you're thinking.
+🎧 neon.pawating.com/rarely-make-history
+#History #NEON
+
+2/ The format never changes — the woman does.
+Queens. Scientists. Warriors. Artists. Spies. Troublemakers.
+One per episode. Two voices. The sources vs. the legend vs. why she still matters.
+Today's subject: drops at 12:00 ET in the feed.
+📡 neon.pawating.com/rarely-make-history/feed.xml
+
+3/ "Well-behaved women seldom make history."
+Laurel Thatcher Ulrich wrote that line in a 1976 scholarly article about Puritan funeral sermons.
+The internet turned it into a tote bag slogan.
+The show takes it literally: the women who *didn't* behave — by the standards of their time — and what the record actually says.
+
+4/ Cleo narrates from the primary sources. Letters. Court records. Contemporary accounts. Archaeology. The paper trail.
+Sabrina asks the questions you're thinking: "Wait, she did WHAT?" "How do we know that's true?" "Why does the legend say something else?"
+Two voices. One record. No fan fiction.
+
+5/ Previous episodes this season:
+Ep 1: Cleopatra VII — the last Ptolemy, the Roman civil wars, the asp that probably wasn't an asp
+Ep 5: Hedy Lamarr — Hollywood's "most beautiful woman" + frequency-hopping patent the Navy shelved for decades
+Ep 6: Joan of Arc (bonus) — peasant teenager → military leader → saint, separating record from hostile accounts
+All in the feed. neon.pawating.com/rarely-make-history/feed.xml
+
+6/ NEON pipeline note: Saturday & Sunday noon drops. Config → render → feed → deploy. All in git.
+The feed IS the schedule. No CMS. No platform gatekeeper.
+Same pipeline runs Diamond Hands (2×/day), District Daily Dose (daily), Four Season Parenting (per trip), The Going Rate (monthly).
+7 shows. 1 pipeline. Static RSS. neon.pawating.com
+
+7/ Weekend pairing: Rarely Make History at 12:00 ET (history) → Four Season Parenting Saturday trips (dad's plan / mom's plan, same destination, every worry named).
+History in the morning. Field trips in the afternoon. NEON covers the calendar.
+neon.pawating.com/four-season-parenting/feed.xml
+
+8/ Episode 7 drops at 12:00 PM ET. Subject in the feed.
+Subscribe: neon.pawating.com/rarely-make-history/feed.xml
+Watch: youtube.com/@N.E.O.Network
+Listen: Apple Podcasts / Pocket Casts / Overcast / any RSS reader
+The feed travels with you. 📜 #History #WomenHistory #NEON #RSS #Podcasting
+
+──────────────────
+THREADS (META) — CAROUSEL (7 slides)
+──────────────────
+
+Slide 1 (hook)
+She did something the record still argues about.
+Centuries later, the legend is louder than the sources.
+Today at noon: Rarely Make History Ep 7.
+
+Slide 2 (format)
+One woman per episode.
+Cleo tells the record.
+Sabrina asks your questions.
+Sources vs. legend vs. why she matters.
+
+Slide 3 (the line)
+"Well-behaved women seldom make history."
+— Laurel Thatcher Ulrich, 1976
+The show takes it literally:
+The women who didn't behave — by their time's standards.
+
+Slide 4 (method)
+Cleo: primary sources only.
+Letters. Court records. Contemporary accounts. Archaeology.
+Sabrina: "Wait, she did WHAT?" "How do we know?" "Why the legend?"
+No fan fiction. Just the record.
+
+Slide 5 (season so far)
+Ep 1: Cleopatra VII — last Ptolemy, Roman wars, the asp myth
+Ep 5: Hedy Lamarr — Hollywood icon + frequency-hopping inventor
+Ep 6: Joan of Arc (bonus) — peasant → general → saint
+All in the feed 👉 neon.pawating.com/rarely-make-history/feed.xml
+
+Slide 6 (pipeline)
+Sat/Sun 12:00 ET. Config → render → feed → deploy.
+All in git. The feed IS the schedule.
+7 shows. 1 pipeline. Static RSS. neon.pawating.com
+
+Slide 7 (weekend pair)
+12:00 — Rarely Make History (history)
+Afternoon — Four Season Parenting (dad's plan / mom's plan)
+History in the morning. Field trips in the afternoon.
+NEON covers the calendar. 📜
+
+──────────────────
+LINKEDIN (professional, 2 paragraphs)
+────────────────__
+
+History isn't the legend. It's the record. Rarely Make History Episode 7 publishes today at 12:00 PM ET — NEON's history show where Cleo narrates from primary sources and Sabrina asks the questions the record raises. One woman per episode: queens, scientists, warriors, artists, spies, troublemakers. The format isolates what the sources say, what the legend added, and why she still matters. Previous episodes this season: Cleopatra VII, Hedy Lamarr (frequency-hopping patent), Joan of Arc (bonus). All episodes distributed via static RSS — no platform gatekeeper. neon.pawating.com/rarely-make-history
+
+The NEON pipeline: 7 shows, 1 render pipeline, static RSS feeds. Saturday & Sunday noon drops for Rarely Make History; weekday 5:01 AM/PM for Diamond Hands; daily 6:00 AM for District Daily Dose; per-trip for Four Season Parenting; monthly for The Going Rate. Config → render → feed → deploy. All in git. The feed IS the schedule. neon.pawating.com
+
+──────────────────
+INSTAGRAM CAPTION (thread companion)
+────────────────__
+
+She did something the record still argues about. Centuries later, the legend is louder than the sources. 📜
+
+Today at 12:00 PM ET: Rarely Make History Episode 7. Cleo tells what the primary sources show. Sabrina asks the questions you're thinking.
+
+One woman per episode. Queens. Scientists. Warriors. Artists. Spies. Troublemakers. "Well-behaved women seldom make history" — the show takes that line literally.
+
+Season so far: Cleopatra VII (Ep 1), Hedy Lamarr — Hollywood star + frequency-hopping inventor (Ep 5), Joan of Arc bonus (Ep 6). All in the feed.
+
+🎧 neon.pawating.com/rarely-make-history
+📡 Feed: neon.pawating.com/rarely-make-history/feed.xml
+📺 YouTube: youtube.com/@N.E.O.Network
+
+Weekend pair: History at noon → Four Season Parenting field trips in the afternoon (dad's plan / mom's plan, same destination). NEON covers the calendar.
+
+#RarelyMakeHistory #History #WomenHistory #Podcast #NEON #NeedlesslyEngineeredOnlineNetwork #RSS #PrimarySources #CleoAndSabrina #HistoryPodcast
+
+──────────────────
+FACEBOOK POST (thread companion)
+────────────────--
+
+She did something the record still argues about. Centuries later, the legend is louder than the sources.
+
+Today at 12:00 PM ET: Rarely Make History Episode 7 publishes. Cleo narrates from primary sources — letters, court records, contemporary accounts, archaeology. Sabrina asks the questions you're thinking: "Wait, she did WHAT?" "How do we know that's true?" "Why does the legend say something else?"
+
+One woman per episode. Queens. Scientists. Warriors. Artists. Spies. Troublemakers. The title comes from Laurel Thatcher Ulrich's 1976 line: "Well-behaved women seldom make history." The show takes it literally — these are the women who didn't behave by the standards of their time, and what the record actually shows.
+
+Season so far: Ep 1 Cleopatra VII, Ep 5 Hedy Lamarr (frequency-hopping patent the Navy shelved), Ep 6 Joan of Arc (bonus). All episodes in the feed: neon.pawating.com/rarely-make-history/feed.xml
+
+🎧 Listen: neon.pawating.com/rarely-make-history
+📡 Subscribe via RSS (any reader): neon.pawating.com/rarely-make-history/feed.xml
+📺 YouTube: youtube.com/@N.E.O.Network
+
+Weekend rhythm: History at 12:00 (Rarely Make History) → Field trips in the afternoon (Four Season Parenting: dad's plan / mom's plan, same destination, every worry named). NEON covers the calendar.
+
+#RarelyMakeHistory #History #WomenHistory #Podcast #NEON #RSS #PrimarySources #HistoryPodcast
+
+──────────────────
+NOTES
+────────────────--
+- Episode title/guest: TBD in live feed (format-first copy — structure holds, specifics slot in at publish)
+- Air time confirmed: Sundays 12:00 PM ET (show config / feed cadence)
+- Hosts confirmed: Cleo + Sabrina (show config)
+- NEON ≠ Pawating. No location data.
+- Palette: Cream #F9F2E2, Needlessly Navy #183341, Antique Gold #A8895E
+- Circle-N stamp on promo assets only (handled in images step)
+- Quote card: 2026-11-29-quote-rarely-make-history-ep7.png (already on shelf)
+- Promo assets: 2026-11-29-*-rarely-make-history-ep7-promo.* (already on shelf)
+- Clip: 2026-11-29-instagram-rarely-make-history-ep1-cleopatra-clip.mp4 (Ep 1 clip, exists)
+- Captions pack: 2026-11-29-captions-rarely-make-history-ep7-sunday.txt (created in previous hooks-copy run)
+- This thread completes the copy set for Ep 7

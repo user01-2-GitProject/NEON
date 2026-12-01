@@ -1,0 +1,130 @@
+THREAD STARTER — NEON MONDAY CROSS-SHOW — NOV 30 / DEC 1
+Generated 2026-11-30 07:00 EST | For Pop (social posting) | No location data | NEON ≠ Pawating
+Episode facts from live feeds when published. DH Ep 49/50 air times fixed: 5:01 AM / 5:01 PM ET. DDD Ep 43 projected ~07:00 ET.
+
+═══════════════════════════════════════════════════════════
+TWITTER/X — 9-TWEET THREAD
+═══════════════════════════════════════════════════════════
+
+1/ MONDAY ON NEON — Two shows. One morning. Same pipeline.
+5:01 AM — Diamond Hands Ep 49 (AM read) | Sterling & Dee | Overnight tape, futures, levels
+~07:00 AM — District Daily Dose Ep 43 | Sonny & Coach | Redskins, Bullets, Capitals, Vegas
+Markets → Sports. Numbers first. Zero fluff.
+#NEON #DiamondHands #DistrictDailyDose
+
+2/ DIAMOND HANDS Ep 49 — 5:01 AM ET
+The overnight session wrote a story. We read it back:
+• Asia/Europe price action
+• Futures levels before the bell
+• Economic calendar movers
+• Sterling's tape read + Dee's structure check
+12 minutes. No picks. No hype. Numbers first.
+🎧 neon.pawating.com/diamond-hands
+
+3/ DISTRICT DAILY DOSE Ep 43 — ~07:00 ET
+Redskins short week coming off three straight. Bullets interim search. Caps rolling.
+The Monday format: full slate → Redskins + history → Capitals → Bullets → Coach hot take → Vegas (timestamped limits, no pick).
+Every segment sourced. Sonny & Coach host. Produced by Edgar.
+🎧 neon.pawating.com/district-daily-dose
+
+4/ THE PIPELINE IS THE SAME
+Script → validate → render → package → feed.
+Kokoro TTS → PIL/ffmpeg art → static RSS → Cloudflare Pages.
+Config → render → feed → deploy. All in git.
+Two shows. One pipeline. The feed IS the schedule.
+#StaticFirst #NEON #CreativeOps
+
+5/ CREATIVE SHELF — IDENTICAL STANDARDS
+Clean episode art (1600×1600, NO stamp) → Platform promos (Circle-N stamp 18%/4% bottom-right, q90) → Quote cards (stamped) → Clips (stamped).
+Filename = contract: YYYY-MM-DD-<platform>-<show>-<slug>.<ext> + matching -note.md.
+Pop reads cold. No guessing.
+
+6/ CROSS-SHOW DISCOVERY INSIDE THE TOPIC
+The DDD listener discovers Diamond Hands because the Vegas board cites the same evidence standard.
+The DH listener discovers DDD because the 6:00 AM sports follow is the same network, same standard.
+Promotion happens *inside* the content, not beside it.
+#NEON #EvidenceStandard
+
+7/ SIX SHOWS. ONE NETWORK.
+District Daily Dose (daily DC sports)
+Diamond Hands (markets AM/PM weekdays)
+Rarely Make History (weekend history, noon ET)
+The Going Rate (price history, cluster drops)
+Four Season Parenting (trip planning, dual editions)
+Never Hurt a Fly (documentary true crime)
+All static RSS. All one pipeline. All produced by Edgar.
+
+8/ SUBSCRIBE ANYWHERE — SAME XML, ZERO PERMISSION
+Overcast, Pocket Casts, Apple, Spotify — same feed, no gatekeeper.
+DH: neon.pawating.com/diamond-hands/feed.xml
+DDD: neon.pawating.com/district-daily-dose/feed.xml
+All shows: needlesslyengineeredonlinenetwork.com
+
+9/ NEON ≠ Pawating. Not financial advice (DH). Content notes where applicable (DDD).
+The Circle-N stamp at 18%/4% isn't branding — it's a QA checkpoint: palette verified, clean art preserved, stamp placed, export quality 90.
+The asset carries its own receipt.
+#NEON #Podcasting #RSS #OpenWeb #IndieMedia
+
+═══════════════════════════════════════════════════════════
+THREADS (Meta) — 8-SLIDE CAROUSEL
+═══════════════════════════════════════════════════════════
+
+Slide 1: MONDAY ON NEON | 5:01 AM Diamond Hands → ~07:00 AM District Daily Dose | Markets → Sports | Same pipeline
+Slide 2: DIAMOND HANDS Ep 49 (5:01 AM) | Overnight tape • Futures • Calendar movers • Sterling + Dee | 12 min | No picks, no hype
+Slide 3: DISTRICT DAILY DOSE Ep 43 (~07:00) | Redskins short week • Bullets search • Caps streak • Vegas board | Sonny + Coach | Numbers first
+Slide 4: THE PIPELINE | Script → validate → render → feed | Kokoro TTS → PIL/ffmpeg → static RSS → Cloudflare | All in git
+Slide 5: CREATIVE STANDARD | Clean art (no stamp) → Promos (Circle-N 18%/4%) → Quote cards (stamped) → Clips (stamped) | Filename = contract
+Slide 6: CROSS-SHOW DISCOVERY | DH Vegas board = DDD evidence standard | DDD 6 AM follow = DH same network | Promotion inside the topic
+Slide 7: SIX SHOWS | DDD • DH • RMH • TGR • 4SP • NHF | One pipeline | Produced by Edgar | Static RSS
+Slide 8: SUBSCRIBE ANYWHERE | Same XML, zero permission | neon.pawating.com | #NEON #Podcasting #RSS #OpenWeb
+
+═══════════════════════════════════════════════════════════
+INSTAGRAM CAPTION
+═══════════════════════════════════════════════════════════
+
+MONDAY ON NEON — Two shows. One morning. Same pipeline. 📈🏈
+
+5:01 AM ET — Diamond Hands Ep 49 (AM read)
+Sterling & Dee run the overnight tape, futures board, and levels that matter. 12 minutes. No picks. No hype. Numbers first.
+
+~07:00 AM ET — District Daily Dose Ep 43
+Sonny & Coach: Redskins short week off three straight. Bullets interim search. Caps rolling. Vegas board with timestamped limits, no pick.
+
+Markets → Sports. Same network. Zero fluff.
+
+⚙️ THE PIPELINE: Script → validate → render → feed. Kokoro TTS → PIL/ffmpeg → static RSS → Cloudflare Pages. Config → render → feed → deploy. All in git. Two shows. One pipeline. The feed IS the schedule.
+
+🎨 CREATIVE SHELF: Clean episode art (1600×1600, NO stamp) → Platform promos (Circle-N stamp 18%/4% bottom-right, q90) → Quote cards (stamped) → Clips (stamped). Filename = contract. Pop reads cold.
+
+🔗 LISTEN:
+Diamond Hands: neon.pawating.com/diamond-hands
+District Daily Dose: neon.pawating.com/district-daily-dose
+All 6 NEON shows: needlesslyengineeredonlinenetwork.com
+Subscribe in any app — same XML, zero permission.
+
+NEON ≠ Pawating. Not financial advice (DH). #NEON #DiamondHands #DistrictDailyDose #Markets #DCsports #Podcasting #RSS #OpenWeb #CreativeOps #IndieMedia #StaticFirst
+
+═══════════════════════════════════════════════════════════
+LINKEDIN POST
+═══════════════════════════════════════════════════════════
+
+MONDAY ON NEON — Two shows. One morning. Same pipeline.
+
+5:01 AM ET — Diamond Hands Episode 49 (AM edition). Sterling & Dee deliver the overnight read in 12 minutes: Asia/Europe price action, futures levels before the bell, the economic calendar items that move the needle, and a structure check for the session ahead. No picks. No hype. Numbers first.
+
+~07:00 AM ET — District Daily Dose Episode 43. Sonny & Coach: Redskins short week coming off three straight wins. Bullets fire Brian Keefe after 54 games — interim search begins. Capitals rolling. Vegas board with timestamped limits, no picks. Every segment sourced.
+
+Markets → Sports. Same network. Zero fluff.
+
+Operational context: NEON runs six shows through a single render pipeline — Kokoro TTS → PIL/ffmpeg → static RSS → Cloudflare Pages. No CMS, no database, no auth. The show slug is the only variable. Episode metadata.json drives title, date, duration, hosts.
+
+Creative shelf: clean art (1600×1600, no stamp) → platform promos (Circle-N stamp 18%/4% bottom-right, q90) → quote cards (stamped) → clips (stamped). Naming: YYYY-MM-DD-<platform>-<show>-<slug>.<ext> + -note.md. Pop (social poster) reads the shelf cold.
+
+Cross-show discovery happens inside the topic: the DDD listener discovers Diamond Hands because the Vegas board cites the same evidence standard. The DH listener discovers DDD because the 6:00 AM sports follow is the same network, same standard.
+
+Subscribe in any podcast app — same XML, zero permission.
+Diamond Hands: neon.pawating.com/diamond-hands/feed.xml
+District Daily Dose: neon.pawating.com/district-daily-dose/feed.xml
+All shows: needlesslyengineeredonlinenetwork.com
+
+NEON ≠ Pawating. Not financial advice (Diamond Hands). #NEON #DiamondHands #DistrictDailyDose #Markets #DCsports #MediaOperations #CreativeOps #Podcasting #RSS #OpenWeb #SystemsThinking #StaticFirst

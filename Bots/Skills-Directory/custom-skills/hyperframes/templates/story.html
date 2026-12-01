@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>hyperframe — story 1080x1920</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght;700;900&family=Newsreader:opsz,wght@6..72,400;6..72,600&display=swap');
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:#183341; }
+.frame { width:1080px; height:1920px; background:#183341; color:#F9F2E2;
+  font-family:Newsreader, Georgia, serif; display:flex; flex-direction:column;
+  padding:110px 80px 90px; overflow:hidden; }
+.kicker { color:#D9C79A; font-size:32px; letter-spacing:.22em; text-transform:uppercase; font-weight:600; }
+.art { height:820px; margin:56px 0; background:#3D5A7E center/cover no-repeat;
+  /* SLOT: art — set background-image:url('art.jpg') or leave the slate block */
+  border:6px solid #A8895E; }
+h1 { font-family:"Playfair Display", Georgia, serif; font-weight:900; font-size:92px; line-height:1.06; }
+.hook { font-size:40px; line-height:1.32; color:#D9C79A; margin-top:28px; }
+.bar { margin-top:auto; border-top:2px solid #3D5A7E; padding-top:30px;
+  display:flex; justify-content:space-between; align-items:baseline; }
+.brand { font-family:"Playfair Display", Georgia, serif; font-weight:700; font-size:34px; }
+.tag { color:#D9C79A; font-size:29px; }
+</style></head><body>
+<div class="frame">
+  <div class="kicker"><!-- SLOT: kicker -->New Episode</div>
+  <div class="art"></div>
+  <h1><!-- SLOT: title -->Episode Title Goes Here</h1>
+  <p class="hook"><!-- SLOT: hook -->One line that earns the swipe up.</p>
+  <div class="bar">
+    <span class="brand"><!-- SLOT: brand -->Needlessly Engineered</span>
+    <span class="tag"><!-- SLOT: tag -->Link in bio</span>
+  </div>
+</div>
+</body></html>
