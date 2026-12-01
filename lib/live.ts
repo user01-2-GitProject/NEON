@@ -15,6 +15,7 @@ export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f
 export const TITLE_MAX = 200;
 export const DISPLAY_NAME_MAX = 40;
 export const TURN_TEXT_MAX = 4000;
+export const LIVE_SPEECH_MAX = 600;
 export const TURNS_PAGE = 200;
 export const TURN_COOLDOWN_SECONDS = 3;
 export const AWAY_AFTER_SECONDS = 60;
@@ -40,10 +41,14 @@ export type LiveParticipant = {
 };
 
 export type LiveTurn = {
+  id: string;
   seq: number;
   kind: "speech" | "chat" | "system";
   text: string;
   created_at: string;
+  audio_status: "none" | "pending" | "ready" | "failed";
+  audio_url: string | null;
+  voice: string | null;
   participant: { id: string; display_name: string; kind: ParticipantKind; role: ParticipantRole };
 };
 
@@ -96,6 +101,7 @@ export function checkTurn(body: unknown): { kind: TurnKind; text: string } {
   if (typeof input.text !== "string" || !input.text.trim()) throw new LiveError("text is required", 400);
   const value = input.text.trim();
   if (value.length > TURN_TEXT_MAX) throw new LiveError(`text is limited to ${TURN_TEXT_MAX} characters`, 400);
+  if (input.kind === "speech" && value.length > LIVE_SPEECH_MAX) throw new LiveError(`speech is limited to ${LIVE_SPEECH_MAX} characters`, 400);
   return { kind: input.kind, text: value };
 }
 
@@ -197,7 +203,7 @@ export async function listTurns(db: SqlFn, sessionId: string, after: unknown): P
   const afterSeq = after == null || after === "" ? 0 : Number(after);
   if (!Number.isSafeInteger(afterSeq) || afterSeq < 0) throw new LiveError("after must be a non-negative integer", 400);
   const rows = (await db`
-    select t.seq, t.kind, t.text, t.created_at,
+    select t.id, t.seq, t.kind, t.text, t.created_at, t.audio_status, t.audio_url, t.voice,
            p.id as participant_id, p.display_name, p.kind as participant_kind, p.role
     from live_turns t
     join live_participants p on p.id = t.participant_id
@@ -205,20 +211,28 @@ export async function listTurns(db: SqlFn, sessionId: string, after: unknown): P
     order by t.seq asc
     limit ${TURNS_PAGE}
   `) as {
+    id: string;
     seq: string | number;
     kind: LiveTurn["kind"];
     text: string;
     created_at: string | Date;
+    audio_status: LiveTurn["audio_status"];
+    audio_url: string | null;
+    voice: string | null;
     participant_id: string;
     display_name: string;
     participant_kind: ParticipantKind;
     role: ParticipantRole;
   }[];
   return rows.map((row) => ({
+    id: row.id,
     seq: Number(row.seq),
     kind: row.kind,
     text: row.text,
     created_at: new Date(row.created_at).toISOString(),
+    audio_status: row.audio_status,
+    audio_url: row.audio_url,
+    voice: row.voice,
     participant: { id: row.participant_id, display_name: row.display_name, kind: row.participant_kind, role: row.role },
   }));
 }
@@ -304,7 +318,7 @@ export async function postTurn(
   caller: Caller,
   sessionId: string,
   turn: { kind: TurnKind; text: string },
-): Promise<{ seq: number }> {
+): Promise<{ id: string; seq: number }> {
   const rows = (await db`
     select p.id, p.role, p.muted, p.removed, p.left_at, s.status,
            exists (
@@ -335,12 +349,12 @@ export async function postTurn(
   for (let attempt = 0; ; attempt += 1) {
     try {
       const inserted = (await db`
-        insert into live_turns (session_id, participant_id, seq, kind, text)
-        select ${sessionId}, ${me.id}, coalesce(max(seq), 0) + 1, ${turn.kind}, ${turn.text}
+        insert into live_turns (session_id, participant_id, seq, kind, text, audio_status)
+        select ${sessionId}, ${me.id}, coalesce(max(seq), 0) + 1, ${turn.kind}, ${turn.text}, ${turn.kind === "speech" ? "pending" : "none"}
         from live_turns where session_id = ${sessionId}
-        returning seq
-      `) as { seq: string | number }[];
-      return { seq: Number(inserted[0].seq) };
+        returning id, seq
+      `) as { id: string; seq: string | number }[];
+      return { id: inserted[0].id, seq: Number(inserted[0].seq) };
     } catch (err) {
       // Two turns raced for the same seq: retry once with the next number.
       if (attempt === 0 && isUniqueViolation(err)) continue;

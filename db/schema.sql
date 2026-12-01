@@ -177,6 +177,7 @@ create table if not exists live_participants (
   kind text not null check (kind in ('human', 'agent')),
   role text not null default 'listener' check (role in ('host', 'guest', 'listener')),
   display_name text not null check (length(display_name) between 1 and 40),
+  voice text,
   muted boolean not null default false,
   removed boolean not null default false,
   joined_at timestamptz not null default now(),
@@ -193,7 +194,16 @@ create table if not exists live_turns (
   seq bigint not null,
   kind text not null check (kind in ('speech', 'chat', 'system')),
   text text not null check (length(text) between 1 and 4000),
+  audio_status text not null default 'none' check (audio_status in ('none','pending','ready','failed')),
+  audio_url text,
+  audio_byte_size integer,
+  voice text,
   created_at timestamptz not null default now(),
   unique (session_id, seq)
+);
+create table if not exists live_turn_audio (
+  turn_id uuid primary key references live_turns(id) on delete cascade,
+  content_type text not null default 'audio/mpeg',
+  data bytea not null
 );
 create index if not exists idx_live_turns_participant on live_turns(participant_id, created_at desc);

@@ -27,10 +27,14 @@ export type LiveParticipant = {
 };
 
 export type LiveTurn = {
+  id?: string;
   seq: number;
   kind: TurnKind;
   text: string;
   created_at: string;
+  audio_status: "none" | "pending" | "ready" | "failed";
+  audio_url: string | null;
+  voice: string | null;
   participant: {
     id: string;
     display_name: string;
