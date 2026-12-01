@@ -5,6 +5,17 @@ codebase, optimizations that surprisingly didn't work, rejected changes
 with a valuable lesson, codebase-specific patterns or anti-patterns,
 surprising edge cases. Not a log of routine work.
 
+## 2026-12-01 - Feed item extraction is not the bottleneck; the DOMParser parse is
+**Learning:** `fetchEpisodes` calls `getElementsByTagName` six times per
+feed item, which looks wasteful — but benchmarked against the real
+feeds (110 items across all six, jsdom): extraction costs 0.78 ms
+total while the `DOMParser` parse of the same XML costs 25 ms. A
+single-pass `children` loop was 7% SLOWER, not faster. Per-item
+extraction is ~3% of feed cost, so it is not worth touching.
+**Action:** Don't chase per-item extraction on the feed path. If feed
+parsing ever needs to be faster, the lever is parsing less XML (or off
+the main thread), not fewer DOM lookups per item.
+
 ## 2026-11-22 - Defer feed description parsing until render
 **Learning:** `fetchEpisodes` in `site/src/App.tsx` called `stripHtml` (a
 full `DOMParser` document parse) for every `<item>` in a feed, but only
