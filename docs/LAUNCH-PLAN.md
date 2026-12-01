@@ -48,8 +48,8 @@ MVP (#2–#9), token API, Phase 1 publishing/web player (#19–#21), steering/nu
 | # | Task | Agent | JIMMY? |
 |---|------|-------|--------|
 | 6A1 | Run `eas init` in `mobile/`, paste the `projectId` into `eas.json` | — | **YES** |
-| 6A2 | Create iOS Google OAuth client ID in Cloud Console, wire `EXPO_PUBLIC_IOS_GOOGLE_CLIENT_ID` + append to Vercel `GOOGLE_MOBILE_CLIENT_IDS` | any (after jimmy creates the client) | **YES** (console step) |
-| 6A3 | Create Android Google OAuth client ID, wire `EXPO_PUBLIC_ANDROID_GOOGLE_CLIENT_ID` | any (after jimmy creates the client) | **YES** (console step) |
+| 6A2 | Create iOS Google OAuth client ID in Cloud Console, wire `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` + append to Vercel `GOOGLE_MOBILE_CLIENT_IDS` | any (after jimmy creates the client) | **YES** (console step) |
+| 6A3 | Create Android Google OAuth client ID, wire `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` + append to Vercel `GOOGLE_MOBILE_CLIENT_IDS` | any (after jimmy creates the client) | **YES** (console step) |
 | 6A4 | Apple Developer Program ($99/yr) — enroll | — | **YES** |
 | 6A5 | Google Play Console — individual ($25) or org. If org: start D-U-N-S request now (~1–2 weeks) | — | **YES** |
 | 6A6 | First real EAS build: `eas build --profile preview --platform ios` → TestFlight on jimmy's iPhone | any (after 6A1–6A4) | no |
