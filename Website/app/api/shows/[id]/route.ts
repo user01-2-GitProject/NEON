@@ -49,6 +49,11 @@ export async function PATCH(req: Request, { params }: Params) {
   if (body.is_official !== undefined) {
     await sql`update shows set is_official = ${Boolean(body.is_official)} where id = ${id}`;
   }
+  // fact_check_council: owner opt-in that holds auto episodes as drafts until
+  // the fact-check council passes them. Owner-gated by middleware like is_official.
+  if (body.fact_check_council !== undefined) {
+    await sql`update shows set fact_check_council = ${body.fact_check_council === true} where id = ${id}`;
+  }
   // Artwork is written only when the request sets it, so other edits keep
   // working before migration 009 adds the column.
   if (body.image_url !== undefined) {
