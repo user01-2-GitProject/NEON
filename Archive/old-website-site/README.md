@@ -23,6 +23,8 @@ HTML/CSS prototype on this branch. Git history preserves the prototype.
 
 The logo is the source of truth for brand colors. The tokens below mirror
 the light theme in `src/index.css` — change the values there, not here.
+`src/data/palette.test.ts` pins this table to the `:root` block, so `npm test`
+fails if a row drifts from the live tokens.
 (Dark mode re-maps the same tokens in the `[data-theme='dark']` block of
 the same file.)
 
