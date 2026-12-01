@@ -91,6 +91,7 @@ export async function PUT(req: Request, { params }: Params) {
           when ${f.image_url}::text is null and image_url like '/art/%' then image_url
           else ${f.image_url}
         end,
+        video_url = ${f.video_url},
         air_days = ${f.air_days}::smallint[],
         next_run_at = case
           when ${f.cadence} = 'manual' then null

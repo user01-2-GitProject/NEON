@@ -46,6 +46,7 @@ create table if not exists shows (
 alter table shows add column if not exists style_guide text not null default '';
 alter table shows add column if not exists image_url text;
 alter table shows add column if not exists air_days smallint[];   -- ISO weekdays (1 = Mon … 7 = Sun) for cadence 'days'
+alter table shows add column if not exists video_url text;        -- optional external video podcast URL (https)
 
 create table if not exists show_briefings (
   id          uuid primary key default gen_random_uuid(),
