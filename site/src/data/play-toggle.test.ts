@@ -15,10 +15,8 @@
 import { describe, it } from 'node:test'
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
-import { dirname, join } from 'node:path'
-
-const SITE_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
+import { join } from 'node:path'
+import { SITE_ROOT } from './site-root.ts'
 
 /* Every <button> opening tag in the two files that render play/pause
    toggles. A toggle is a button whose label has a Pause branch — the
