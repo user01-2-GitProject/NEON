@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOA Audit — NEON App MOA Kit</title>
+<style>
+body { background:#F9F2E2; color:#183341; font-family: Newsreader, Georgia, serif; margin:0; padding:2rem 1.25rem 3rem; line-height:1.55; }
+main { max-width: 860px; margin: 0 auto; }
+h1,h2,h3,h4 { font-family: "Playfair Display", Georgia, serif; color:#183341; line-height:1.2; }
+h1 { border-bottom: 3px solid #A8895E; padding-bottom:.4rem; }
+h2 { border-bottom: 1px solid #D9C79A; padding-bottom:.3rem; margin-top:2rem; }
+a { color:#3D5A7E; }
+code { background:#fff8ea; border:1px solid #D9C79A; border-radius:4px; padding:0 .3em; font-size:.92em; }
+pre { background:#183341; color:#F9F2E2; border-radius:8px; padding:1rem; overflow-x:auto; }
+pre code { background:none; border:none; color:inherit; }
+table { border-collapse: collapse; width:100%; margin:1rem 0; font-size:.95em; }
+th,td { border:1px solid #D9C79A; padding:.45rem .6rem; text-align:left; vertical-align:top; }
+th { background:#183341; color:#F9F2E2; }
+blockquote { border-left: 4px solid #A8895E; margin:1rem 0; padding:.2rem 1rem; background:#fff8ea; }
+hr { border:none; border-top:1px solid #D9C79A; }
+.kit-tag { color:#7A5C2E; font-size:.85rem; letter-spacing:.08em; text-transform:uppercase; }
+</style></head><body><main>
+<p class="kit-tag">Needlessly Engineered Online Network — App MOA Kit</p>
+<h1>Audit: NEON Fact-Check MOA files — for a reliable MOA</h1>
+<p><strong>Date:</strong> 2026-11-26<br>
+<strong>Auditor:</strong> Rockefeller<br>
+<strong>Purpose:</strong> Find every disagreement, gap, contradiction, and underspecified step in the MOA files, so the design is reliable before the coders build it.</p>
+<h2>Files audited (9)</h2>
+<ul>
+<li><code>ai-access-audit-2026-11-26.html</code> (access audit)</li>
+<li><code>fact-check-kit-2026-11-26.html</code> (kit: registry, prompt pack, golden set)</li>
+<li><code>fact-check-moa-prompts.html</code> (seat system prompts v2 + workflow v2)</li>
+<li><code>fact-check-moa-spec-2026-11-26.html</code> (complete spec, §1–§14)</li>
+<li><code>neon-fact-check-moa-spec.json</code> (v2026-11-26.3, machine-readable spec)</li>
+<li><code>skills-research-2026-11-26.html</code> (skills research page)</li>
+<li><code>soul-doubt.html</code> (Adversary soul)</li>
+<li><code>soul-scout.html</code> (Researcher/Extractor soul)</li>
+<li><code>soul-verity.html</code> (Checker soul)</li>
+</ul>
+<hr>
+<h2>TL;DR — the five that matter most</h2>
+<ol>
+<li><strong>The pipeline and the workflow are two different processes.</strong> Spec §4 has a 6-step pipeline. The workflow v2 has 10 steps. The JSON carries both. A coder will not know which one to build. The pipeline is stale.</li>
+<li><strong>The kit is stale.</strong> Its Checker prompt uses a 3-level scale; the spec uses 6. Its "verdict writer" is a model prompt, but the gate is code.</li>
+<li><strong>The Adversary's wound has no gate action.</strong> If GPT wounds a VERIFIED claim, the spec never says what happens to it.</li>
+<li><strong>Escalation is a name, not a mechanism.</strong> "Outside Muse" is never defined. No one is named to answer, no timeout, no fallback. An unanswered hold blocks the episode forever.</li>
+<li><strong>The golden set can't detect over-cutting.</strong> All five cases expect UNVERIFIED or CORRECTED. A Checker that cuts everything would pass all five.</li>
+</ol>
+<hr>
+<h2>A. Structural contradictions — two versions of the same thing</h2>
+<h3>A1. Pipeline (§4, 6 steps) vs workflow (v2, 10 steps)</h3>
+<p>Spec §4 pipeline: Extract → Completeness audit → Tier-1 exact-match → Checker → Adversary → Gate. Workflow v2: Extract → Completeness audit → Tier-1 exact-match → Cache → Triage → Check → Attack → Gate → Report → Golden set. These are not the same process. The pipeline has no Cache, no Triage, no Report, no Golden set step. The JSON carries both (<code>pipeline</code> with 6 steps, <code>workflow</code> with 10 steps). The pipeline is the older design and was not updated when the workflow grew to 10 steps. <strong>Fix:</strong> delete the §4 pipeline as a separate ordering, or rewrite it to match the 10-step workflow. One ordering, one source of truth.</p>
+<h3>A2. Kit Checker is 3-level; spec Checker is 6-level</h3>
+<p>Kit §3 Checker prompt returns CONFIRMED / CORRECTED / UNVERIFIED — three levels. Spec §6 and the v2 Checker system prompt use VERIFIED / LIKELY ACCURATE / UNVERIFIED / DISPUTED / LIKELY INACCURATE / FALSE — six levels, plus CORRECTED as a gate outcome. The kit predates the gbrain adoption. Its prompt pack is stale. <strong>Fix:</strong> update the kit's Checker prompt to the six-level scale, or mark the kit's prompt pack as superseded by the spec and the seat prompts. Do not leave two Checker prompts in the kit.</p>
+<h3>A3. Kit has a "Verdict writer" model prompt; the spec says the Gate is code</h3>
+<p>Kit §5 is a prompt for a "Verdict writer — the publish gate" that produces three groups (CONFIRMED / CORRECTED / UNVERIFIED). The spec says the Gate is code, not a model, and its table has seven verdicts. A model "verdict writer" contradicts the code gate. <strong>Fix:</strong> delete the kit's step 5 prompt. The gate is code. The kit should not contain a model prompt for a job that is code.</p>
+<h3>A4. Researcher/Extractor is one seat or two?</h3>
+<p>Spec §3 seat table lists "Researcher / Extractor" as ONE seat (Codex seat). The model choices table lists Extractor (Haiku) and Researcher (Gemini Flash) as TWO seats with two different models. The souls have ONE soul (Scout) covering both jobs. The system prompts have TWO prompts (Extractor, Researcher). The truth: they are two different jobs at different times. The Researcher gathers sources BEFORE a script is written. The Extractor splits a draft AFTER it is written. They use different models. <strong>Fix:</strong> split the seat table into two rows (Extractor, Researcher), and state explicitly that they are separate seats. Either give Scout a split (two souls) or mark Scout as a combined persona card, not a runtime prompt.</p>
+<h3>A5. The same prompt text lives in two places in the JSON</h3>
+<p>The Checker prompt appears twice in the JSON: <code>pipeline[3].prompt</code> and <code>seat_prompts.checker_sonnet</code>. Same for Extractor (<code>pipeline[0].prompt</code> vs <code>seat_prompts.extractor_haiku</code>), Adversary (<code>pipeline[4].prompt</code> vs <code>seat_prompts.adversary_gpt</code>), and Researcher (<code>researcher_prompt</code> vs <code>seat_prompts.researcher_gemini_flash</code>). If one copy is edited and the other is not, they drift and nobody knows which is canonical. <strong>Fix:</strong> keep the prompt text in exactly one place (<code>seat_prompts</code>) and have the pipeline reference it by key. Delete the duplicated <code>prompt</code> fields from the pipeline entries.</p>
+<h3>A6. The souls and the system prompts disagree about who reads what</h3>
+<p>The souls (Doubt, Scout, Verity) are short persona cards. The system prompts (in <code>seat_prompts</code>) are the full instructions. The files never say which one the app loads as the API system prompt. Worse, the souls contain rules the system prompts do NOT have: Doubt says "Never soften a wound to be collegial" and "Never attack the Producer's writing instead of the Checker's verdicts." Neither rule is in the Adversary system prompt. Scout tells one seat to do two jobs (gather sources AND split drafts), but the system prompts split those into two seats. If a rule matters, it belongs in the system prompt the model actually reads, not only in a soul card. <strong>Fix:</strong> state explicitly that <code>seat_prompts</code> are the runtime system prompts and the souls are human-readable persona cards, not loaded by the app. Then move any soul-only rule that matters (e.g. "don't soften a wound") into the matching system prompt.</p>
+<h3>A7. JSON workflow entries have inconsistent fields</h3>
+<p>In the JSON <code>workflow</code>, steps 2, 3, 4, and 8 carry a <code>"type": "code"</code> field. Steps 1, 5, 6, 7, 9, and 10 have no <code>type</code> field at all, and no <code>seat</code>, <code>model</code>, <code>input</code>, or <code>output</code> fields. A machine-readable spec should have the same fields on every step. <strong>Fix:</strong> give every workflow step the same fields (step, name, type, seat, model, input, output, note).</p>
+<h3>A8. JSON "law" has 7 items; spec HTML §1 has 5</h3>
+<p>The JSON <code>law</code> array includes "Fail closed" and "Living-person rule" as items 6 and 7. The spec HTML keeps those two in §13 (additions), not in §1 (law). Same rules, different homes. <strong>Fix:</strong> pick one place. If fail-closed and living-person are law (they are — they are non-negotiable), put them in §1 of the HTML too.</p>
+<h2>B. Missing gate logic — the Adversary's output has no defined effect</h2>
+<h3>B1. What happens when the Adversary wounds a VERIFIED claim?</h3>
+<p>The Adversary returns wounded claims with evidence. The gate table (§6) lists verdicts and actions, but an Adversary wound is not a verdict. Nowhere does the spec say what the gate does with a wound on a VERIFIED claim. The only sensible reading is that a Checker/Adversary split becomes DISPUTED and holds for escalation — the JSON <code>additions</code> hint at this ("the DISPUTED rate is the system health metric"), but the gate table has no row for it. <strong>Fix:</strong> add an explicit gate rule: "Adversary wounds a VERIFIED or LIKELY ACCURATE claim → DISPUTED → hold for escalation." And: "Adversary wounds a correction → the correction fails → the claim is cut (neither the original nor the correction airs)."</p>
+<h3>B2. CORRECTED is a gate outcome, not a Checker verdict — but the spec lists it as a verdict</h3>
+<p>The Checker returns six verdicts (VERIFIED, LIKELY ACCURATE, UNVERIFIED, DISPUTED, LIKELY INACCURATE, FALSE). It never returns CORRECTED. CORRECTED happens at the gate: a FALSE or LIKELY INACCURATE claim with a surviving correction. But spec §6 lists CORRECTED in the verdict table as if it were a verdict, and the JSON <code>verdict_scale</code> lists it the same way. <strong>Fix:</strong> label CORRECTED as a gate outcome, not a Checker verdict, in both the table and the JSON. The table should read: "FALSE / LIKELY INACCURATE + surviving correction → CORRECTED → air with the correction applied."</p>
+<h3>B3. LIKELY ACCURATE is undefined — and it airs</h3>
+<p>The gate airs LIKELY ACCURATE claims. But the spec never defines when the Checker should return LIKELY ACCURATE instead of VERIFIED. Is it one Tier 2 source? A Tier 1 source that is slightly ambiguous? Without a definition, the Checker will use it inconsistently, and the gate will air claims that are only "likely" right. For a system whose law is "get it right the first time, or it doesn't ship," airing a "likely" claim is a risk. <strong>Fix:</strong> define LIKELY ACCURATE precisely (e.g. "one Tier 2 source, no contradicting source, no Tier 1 available"), or change its gate action from Air to Hold for review.</p>
+<h3>B4. DISPUTED vs LIKELY INACCURATE vs FALSE are not defined</h3>
+<p>The spec adopts gbrain's scale but does not reproduce the definitions. When does the Checker return DISPUTED (sources disagree?) vs LIKELY INACCURATE (probably wrong?) vs FALSE (definitely wrong?). A coder or a model reading only the spec cannot tell them apart. <strong>Fix:</strong> write one-line definitions for all six verdicts in the spec, not just a reference to gbrain.</p>
+<h3>B5. The Adversary never sees LIKELY ACCURATE claims — and those air</h3>
+<p>The Adversary receives VERIFIED claims and corrections. LIKELY ACCURATE claims also air, but the Adversary never attacks them. The weakest "air" verdict gets no adversarial review. Those are exactly the claims most likely to be wrong among the aired set. <strong>Fix:</strong> the Adversary's input is VERIFIED + LIKELY ACCURATE + all corrections.</p>
+<h3>B6. "Two independent Tier 2 sources" — independent is undefined</h3>
+<p>Two articles that both syndicate the same AP wire are not independent. Two articles from the same publisher are not independent. The spec never defines independence. The Checker could count two AP-syndicated pieces as "two independent Tier 2 sources." <strong>Fix:</strong> define independent as different publishers, not syndicating the same wire, not citing each other.</p>
+<h2>C. Missing operational spec — things the coders will need and are not in the files</h2>
+<h3>C1. The escalation path is a name, not a mechanism</h3>
+<p>"Outside Muse" appears as the escalation for DISPUTED and LIVING-PERSON claims (spec §3, §6, model choices). Nowhere is it defined: what is it, who is it, how does the app reach it, what format does it receive, what format does it answer in? Originally "the outside Muse" was the Adversary seat; the design changed and the name was reused for escalation without a definition. <strong>Fix:</strong> define the escalation concretely: a queue (where), a notification (how — email, chat, dashboard), the payload (claim, verdicts, sources, excerpts), and who answers it (Jimmy, a named human, or a specific Muse instance).</p>
+<h3>C2. No timeout on escalation — an unanswered hold blocks the episode forever</h3>
+<p>DISPUTED and LIVING-PERSON claims hold for escalation. There is no SLA, no timeout, no fallback. If nobody answers, the episode never publishes. <strong>Fix:</strong> set a timeout (e.g. 2 hours) after which an unanswered escalation fails closed: the claim is cut and the episode airs without it. Or state explicitly that the episode stays blocked until a human rules. Either way, it must be a rule, not silence.</p>
+<h3>C3. No rate limiting, retry, or backoff</h3>
+<p>The pipeline makes many parallel API calls (Checker per claim, Adversary per claim, triage APIs). The spec says claims are checked "in parallel waves" so an episode "clears in minutes." There is no mention of rate limits, retry logic, or backoff. If the Anthropic API rate-limits the Checker mid-episode, what happens? <strong>Fix:</strong> specify retry with exponential backoff, a max retry count, and the failure behavior (fail closed → UNVERIFIED for the affected claims, episode continues; or hold the episode). This is standard reliability work and it is missing.</p>
+<h3>C4. No malformed-output handling</h3>
+<p>The seats must output "structured data only." Models sometimes return malformed JSON, extra prose, or wrong fields. The spec never says how the app handles a malformed Checker or Adversary response: retry the call, mark the claim UNVERIFIED, or fail the whole episode? The gate is code and needs well-formed input. <strong>Fix:</strong> add a parse/validate step with a defined failure behavior (retry once, then fail closed to UNVERIFIED for that claim).</p>
+<h3>C5. The app, the trigger, and the publish integration are unspecified</h3>
+<p>The spec says the MOA "lives in the app backend as a per-episode job" and "publish blocked until the gate passes." It never names the app (the NEON Podcasts app, neon-podcasts repo), the backend stack, how the job is triggered (on episode creation? on publish attempt? manually?), or how the gate integrates with the publish flow (pre-publish hook? publish button check? what does the user see when blocked?). <strong>Fix:</strong> name the app and repo, state the trigger, and describe the publish integration point and what the UI shows when the gate blocks.</p>
+<h3>C6. The cost cap has no number</h3>
+<p>Additions (§13) say "per-episode check budget cap" and "cost logged per episode." There is no dollar amount, no per-seat breakdown, no monthly budget, no alert threshold, and no defined action when the cap is hit. A cap without a number cannot be implemented. <strong>Fix:</strong> set the cap (e.g. $X per episode), state what happens when it is hit (stop checking remaining claims and cut them? alert Jimmy?), and say how cost is computed (token counts from API responses × model price).</p>
+<h3>C7. "Clears in minutes" is not a latency target</h3>
+<p>The spec says a full episode "clears in minutes" via parallel waves. No wave size, no concurrency limit, no target (2 minutes? 20 minutes?). For a daily show with a fixed publish slot, check latency matters. <strong>Fix:</strong> set a latency target (e.g. a 40-claim episode clears in under 5 minutes) and the concurrency that achieves it.</p>
+<h3>C8. The "confidence" field is dangling</h3>
+<p>Spec §2 says each seat's structured output includes "claim, verdict, source name, source URL, source date, confidence." No prompt asks for confidence. No gate rule uses it. The Checker output list has no confidence field. <strong>Fix:</strong> either add confidence to the Checker output and give it a gate use (e.g. low-confidence VERIFIED gets Adversary priority), or delete it from §2.</p>
+<h3>C9. Transcript vs draft — the input is ambiguous</h3>
+<p>Build notes say "transcript → pipeline." The Extractor prompt says "split the podcast draft." The kit says "read this draft." Is the input a written script draft or a transcribed audio episode? NEON's shows are scripted, so the draft is the script — but the spec should say that, and note the transcript path for audio-first shows. <strong>Fix:</strong> state the input explicitly: script draft for scripted shows; Whisper transcript for recorded/audio-first shows.</p>
+<h2>D. Underspecified code steps — described as simple, but they are not</h2>
+<h3>D1. The completeness audit cannot find proper names with "mechanical string work"</h3>
+<p>The kit says the audit is "mechanical string work — no model, no cost, no judgment calls" and that code scans for "every number, date, proper name, and superlative." Numbers and dates are regex. Proper names are not — finding them reliably needs named-entity recognition, which is a model, not string matching. Superlative keywords ("first", "only") also appear in non-claim contexts ("the first thing I want to say"). A pure-regex audit will either miss names (defeating its purpose) or flood the claim list with false positives. <strong>Fix:</strong> specify how the audit finds names (NER library, gazetteer, or a cheap model call — and if it is a model call, say so and cost it), what the false-positive handling is (auto-added to the claim list, or flagged for review), and what precision/recall target it must hit.</p>
+<h3>D2. The Tier-1 exact-match step has no per-source access method</h3>
+<p>"Code runs an exact-match check against Tier 1 sources (box scores, NWS values, EDGAR figures, venue prices)." How does code fetch a box score? NWS has an API (api.weather.gov). EDGAR has an API. League box scores and venue prices are web pages — scraping is fragile and breaks. The spec treats all Tier 1 sources as equally accessible by code. They are not. <strong>Fix:</strong> for each Tier 1 source, state the access method (API endpoint, scrape target, or feed), and state the fallback when the fetch fails (does the claim go to the Checker, or is it marked UNVERIFIED immediately?).</p>
+<h3>D3. Claim normalization is vague where it matters most</h3>
+<p>The JSON normalization rules are "spoken numbers → digits", "canonical team/person names", "dates → ISO." The first and third are implementable. "Canonical team/person names" is not a rule, it is a goal — code needs an alias table ("Rams" / "Los Angeles Rams" / "LA Rams" → one canonical name). No alias list is provided and no source for it is named. <strong>Fix:</strong> provide the alias lists (or name the data source they are built from) for teams and people, or drop name canonicalization from the code step and let the Checker handle name variants.</p>
+<h3>D4. The cache key can collide across episodes</h3>
+<p>The cache is keyed by "hash of normalized claim + claim type" (spec §13 storage). It carries no episode or show context. The same normalized claim text in two different episodes returns the same cached verdict. For scores and prices that is fine. For a claim like "he was benched" — the Extractor quotes claims exactly as written, pronouns included — the cache cannot tell which person "he" is in each episode. A cached verdict for one person's benching could be served for another's. <strong>Fix:</strong> include the show/episode context in the cache key, or require the Extractor to resolve pronouns to names (which conflicts with "quote exactly as written" — so the key needs the context, not the claim text alone).</p>
+<h3>D5. The Extractor's claim types do not map to the cache TTL categories</h3>
+<p>The Extractor tags claims as score, price, quote, date, name, superlative, or other. The TTL table uses scores/prices, news, venue facts, history. These are two different taxonomies with no mapping. Is a "date" claim News (1 day) or History (never expires)? Is a "name" claim News or History? And the "other" type has no TTL row at all — a claim tagged "other" has no defined expiry. <strong>Fix:</strong> define the mapping from Extractor types to TTL categories, and give "other" a default TTL (shortest — same-day — to fail closed).</p>
+<h2>E. Testing gaps — the golden set cannot prove the system works</h2>
+<h3>E1. No positive cases — the set cannot detect over-cutting</h3>
+<p>All five golden cases expect UNVERIFIED or CORRECTED. There is not one case where a claim is TRUE and the expected verdict is VERIFIED. A Checker that cuts everything would pass all five cases and be useless. <strong>Fix:</strong> add positive cases — a correct score that must VERIFY, a correct quote that must VERIFY, a correct venue price that must VERIFY. The set needs both directions.</p>
+<h3>E2. Cases 3 and 4 have no precise expected verdict</h3>
+<p>Case 3 (Longwood five flags) expects "venue facts from the venue only; observations ≠ forecasts" — a principle, not a verdict. Case 4 (Longwood weather) expects "same-day NWS wins" — also a principle. For a machine-run nightly smoke test, each case needs a precise expected verdict (and expected source). <strong>Fix:</strong> give every golden case an explicit expected verdict and expected source, in the JSON, so the nightly run can compare mechanically.</p>
+<h3>E3. No definition of "independent" for the two-source rule — see B6</h3>
+<p>Covered above. The golden set cannot test the two-source rule until independence is defined.</p>
+<h2>F. Access assumptions — things the spec asserts that the audit does not verify</h2>
+<h3>F1. Gemini Flash "can start through OpenRouter" is unverified</h3>
+<p>The model choices say Gemini Flash for the Researcher "can start through OpenRouter too, until a Google API key exists." The audit verifies the Bat's OpenRouter key "reaches Claude and GPT models" — it does not verify Gemini. OpenRouter does route Gemini models, but the audit did not test it. <strong>Fix:</strong> live-test the Bat OpenRouter key against a Gemini Flash model and record the result, or pick a Researcher model already verified on OpenRouter.</p>
+<h3>F2. The Checker needs Anthropic web search + citations, but there is no Anthropic API key</h3>
+<p>The Checker is specified as "Claude Sonnet-class + Anthropic web-search tool with citations." That tool only exists on the Anthropic API. No Anthropic API key exists anywhere (audit §10), and creating one is deferred by Jimmy's hold. The fallback (OpenRouter) does not provide Anthropic's native web-search tool. So the Checker's evidence trail depends on a tool that only exists with a key that does not exist yet. <strong>Fix:</strong> specify the fallback search mechanism for the Checker when there is no Anthropic key (e.g. Tavily, or the Checker cites URLs it fetched manually), and state that the citations feature is conditional on the key.</p>
+<h3>F3. The Researcher assigns the tier — the Checker should not trust that label</h3>
+<p>The Researcher outputs each fact with "its tier (1 or 2)." The Checker is supposed to verify from "one Tier 1 or two Tier 2." If the Checker trusts the Researcher's tier label, a mis-tiered source (a Tier 3 source labelled Tier 2) passes. The spec never says the Checker re-evaluates the tier independently. <strong>Fix:</strong> state that the Checker determines the tier itself from the source, and the Researcher's tier label is advisory only.</p>
+<h2>G. What to cut or demote — not wrong, but not part of the build</h2>
+<h3>G1. Candidate skills (§9) are provenance, not dependencies</h3>
+<p>The spec spends a full section on four candidate skills (gbrain, daymade, jamditis, Jamie-BitFlight). The app does not install or call any of them — it calls APIs directly with the seat prompts. The skills informed the design (gbrain gave the verdict scale), but they are not runtime dependencies. <strong>Fix:</strong> label §9 as background/provenance, not a build input. Keep it for the record; do not let a coder think the app needs to install a skill.</p>
+<h3>G2. The skills-research page is reference, not spec</h3>
+<p><code>skills-research-2026-11-26.html</code> is a research page about fact-checking skills and Muse skills. It is useful provenance for §9, but it is not part of the MOA design. It does not need to be in the working kit as a build document. <strong>Fix:</strong> keep it as research notes, clearly marked as background, not as a file the coders implement from.</p>
+<h3>G3. The access audit's Form 1 and Form 2 are audit completeness, not MOA inputs</h3>
+<p>The audit lists every skill on every box (Form 1) and every MD file naming a provider (Form 2). For the MOA, only Form 3 (JSON/token files), Form 4 (subscriptions), the live-test results, and the gaps matter. Forms 1–2 are fine as audit thoroughness, but a coder should be pointed at the "Who can call what today" and "Gaps" sections, not the full skill inventory. <strong>Fix:</strong> no change to the audit, but the spec's §10 should cite the audit's gaps section specifically, not the whole audit.</p>
+<h3>G4. The kit's "What Jimmy has to do" understates his role</h3>
+<p>The kit says Jimmy approves the tiers, feeds the golden set, and "nothing else." But the escalation path for DISPUTED and LIVING-PERSON claims goes to Jimmy (or the outside Muse). Jimmy is the escalation path, so he has to rule on held claims. "Nothing else" is wrong. <strong>Fix:</strong> add Jimmy's third job: rule on escalated claims (DISPUTED and LIVING-PERSON), within the timeout set in C2.</p>
+<hr>
+<h2>Recommended fix order</h2>
+<ol>
+<li><strong>Reconcile the pipeline and the workflow (A1).</strong> One ordering. This is the first thing a coder will trip on.</li>
+<li><strong>Define the gate actions for Adversary wounds (B1, B2).</strong> The Adversary's output currently has no specified effect.</li>
+<li><strong>Define the escalation mechanism and timeout (C1, C2).</strong> A hold with no one to answer it and no timeout is a stuck episode.</li>
+<li><strong>Fix the golden set (E1, E2).</strong> Add positive cases and precise expected verdicts, or the nightly test proves nothing.</li>
+<li><strong>Update the kit to the six-level scale and delete the verdict-writer prompt (A2, A3).</strong> The kit is stale and will mislead a builder.</li>
+<li><strong>Define the verdicts (B3, B4, B6).</strong> LIKELY ACCURATE, DISPUTED, LIKELY INACCURATE, FALSE, and "independent" need one-line definitions.</li>
+<li><strong>Specify the code steps honestly (D1, D2, D3, D5).</strong> Name the NER approach, the per-source access method, the alias lists, and the TTL mapping.</li>
+<li><strong>Resolve the seat/soul/prompt duplication (A4, A5, A6).</strong> One seat structure, one prompt location, souls marked as persona cards.</li>
+<li><strong>Fill the operational gaps (C3, C4, C5, C6, C7, C8, C9).</strong> Retry/backoff, malformed output, app/trigger/publish integration, cost cap number, latency target, confidence, input definition.</li>
+<li><strong>Verify the access assumptions (F1, F2, F3).</strong> Live-test Gemini on OpenRouter, specify the Checker fallback search, and state that the Checker re-evaluates tiers.</li>
+</ol>
+</main></body></html>

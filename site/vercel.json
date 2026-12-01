@@ -1,0 +1,82 @@
+{
+  "installCommand": "npm install",
+  "rewrites": [
+    {
+      "source": "/the-going-rate/:path*",
+      "destination": "https://neon.pawating.com/the-going-rate/:path*"
+    },
+    {
+      "source": "/district-daily-dose/:path*",
+      "destination": "https://neon.pawating.com/district-daily-dose/:path*"
+    },
+    {
+      "source": "/501-diamond-hands/:path*",
+      "destination": "https://neon.pawating.com/501-diamond-hands/:path*"
+    },
+    {
+      "source": "/never-hurt-a-fly/:path*",
+      "destination": "https://neon.pawating.com/never-hurt-a-fly/:path*"
+    },
+    {
+      "source": "/rarely-make-history/:path*",
+      "destination": "https://neon.pawating.com/rarely-make-history/:path*"
+    },
+    {
+      "source": "/four-season-parenting/:path*",
+      "destination": "https://neon.pawating.com/four-season-parenting/:path*"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)/feed.xml",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=60, stale-while-revalidate=600"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'sha256-jiiNhIrO7F9veG/cT6sHPik7btwKG3qpRYjdOI+dgvQ='; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://www.needlesslyengineeredonlinenetwork.com https://needlesslyengineeredonlinenetwork.com https://neon.pawating.com; media-src 'self' https://www.needlesslyengineeredonlinenetwork.com https://needlesslyengineeredonlinenetwork.com https://neon.pawating.com; connect-src 'self'; frame-src https://tunein.com; worker-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests"
+        }
+      ]
+    }
+  ]
+}

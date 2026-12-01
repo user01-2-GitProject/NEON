@@ -1,0 +1,32 @@
+# Quill ✒️ — Journal
+
+Critical communication learnings only. Not a log.
+
+## 2026-11-16 - A fallback link must lead somewhere new
+
+**Learning:** The episode-list failure message linked to "the show's listen page" — but the show page *is* the listen page, so the offered next step just reloaded the page the reader was already on. A next step that goes nowhere is worse than no next step: it reads as a working escape hatch and wastes the reader's one click.
+
+**Action:** When writing any error or empty state, check where the fallback link actually lands. If the destination is the current page, point the reader off-page instead (here: Apple Podcasts, where every show already has a link) and say what they can still do there.
+
+## 2026-11-18 - A show's status is stated in four places, not three
+
+**Learning:** The 2026-11-16 entry recorded a show's status as stated three times (schedule chip, details paragraph, About show list) — but the About page states The Going Rate's launch a fourth time, in the channel paragraph ("The Going Rate joins them at its launch"), and the list-only fix left that sentence stale. A fix that clears one stale sentence while certifying the page fixed is worse than the stale sentence alone: it tells the next reader the page was checked.
+
+**Action:** When a show's status changes, grep the whole About component — the show list and the paragraphs around it — not just the list entry. The count in the 2026-11-16 entry is now four.
+## 2026-11-20 - Two labels, one destination: the second label lies
+
+**Learning:** Every home show card carried two text links — "About the show →" and "Listen →" — that both landed on the same show page. The card already says what the show is, and the subscribe row already links out to the real listening platforms, so "Listen →" promised an action the destination did not deliver: the show page opens on about copy, with the players further down. A visitor who clicks "Listen" expecting a player has to guess why they landed on an about page — the same failure as the 2026-11-16 fallback link, one step earlier in the journey.
+
+**Action:** If two links share a destination, keep one label — the one that honestly names the destination. Never add a second label that promises a different outcome for the same URL; the extra choice costs the visitor a decision, and the click costs them trust.
+
+## 2026-11-26 - The card line is the summary; the first paragraph is the expansion
+
+**Learning:** 4 Season Parenting's home-card description and its show page's first details paragraph said the same thing in the same words — "every trip is planned twice" twice in a row, plus a trailing "A NEON show, on the Needlessly Engineered Online Network" that the page already says in its "Part of N E O N" section. Every other show's description is one line; 4SP's was a paragraph, so its home card dwarfed the rest and its show page repeated itself. The same text also lived a third time, verbatim, as the show page's JSON-LD description — the convention is that the two agree, so a fix to one without the other is a drift, not a fix.
+
+**Action:** When writing or reviewing a show's description, read it against details[0]: the description states the premise in one or two sentences; whatever it leaves out is what details[0] must add. If details[0] adds nothing, the description is too long, not the details too short. And when a description changes, change the show page's JSON-LD description to match — grep the show's index.html, don't assume it follows.
+
+## 2026-11-29 - The share cards carry the lineup sentence too
+
+**Learning:** The home page's lineup sentence — "covering markets, Washington sports, true crime, women's history, and everyday prices" — is written three times in `site/index.html` alone: the `og:description`, the `twitter:description`, and the JSON-LD Organization description, each a separate string. Fixing only the JSON-LD description leaves the two social descriptions naming a five-show network, so a shared link still describes the old lineup even after the page itself is fixed. A share card is a first impression: the sentence a visitor sees in a chat or on social media is the network's pitch, not a footnote.
+
+**Action:** When a show launches, joins, or leaves, grep for the lineup sentence, not the file — the same words in `site/index.html` appear three times (og, twitter, JSON-LD), and the full count across the site is seven places: the About intro count, list, and meta description; the home JSON-LD block; the dashboard meta description; and the home page's `og:description` and `twitter:description`. Keep all three copies of the sentence in `site/index.html` word-identical, so no single fix can leave the others behind.

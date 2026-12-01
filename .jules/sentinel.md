@@ -1,0 +1,67 @@
+# Sentinel 🛡️ — security journal
+
+Critical learnings only. Routine fixes are not journaled.
+
+## 2026-11-16 - Site shipped with no security headers; CSP cannot go hash-only yet
+
+**Vulnerability:** The production site served no security headers at all —
+no CSP, no `X-Frame-Options`, no `X-Content-Type-Options`, no
+`Referrer-Policy`, no `Permissions-Policy`. Any site could frame the NEON
+site (clickjacking), and MIME sniffing was unmitigated. Verified live
+2026-11-16: only Vercel's default `Strict-Transport-Security:
+max-age=63072000` was present.
+
+**Learning:** The fix (a `headers` block in `site/vercel.json`) has a hard
+constraint: every page carries an inline theme script in `<head>` plus
+inline JSON-LD blocks, and the JSON-LD differs per page. A hash-only
+`script-src` would silently block the JSON-LD (and the theme script) on
+any page whose markup changes, so the CSP keeps `script-src 'self'
+'unsafe-inline'` deliberately. The other directives (`object-src 'none'`,
+`base-uri 'self'`, `frame-ancestors 'none'`, `form-action 'none'`,
+`upgrade-insecure-requests`) still apply.
+
+**Prevention:** If the inline theme script and JSON-LD ever move to
+external files, drop `'unsafe-inline'` from `script-src` and re-verify
+with the CSP coverage check (enumerate every fetched origin first).
+Never "tighten" this CSP by removing `'unsafe-inline'` while inline
+scripts remain — dark mode and the SEO schema break silently.
+
+## 2026-11-16 - CSP blocked the site's only third-party frame; frames need enumerating too
+
+**Vulnerability:** The morning's CSP (PR #40) set `default-src 'self'` with no `frame-src`, which silently blocks the TuneIn player iframe on every show page — and that iframe had no `sandbox` attribute, so had the CSP ever been loosened the embed could navigate the top page.
+
+**Learning:** The CSP coverage check enumerated fetches, scripts, styles, fonts, images, and media — but not frames. `frame-src` falls back to `default-src`, so a missing directive is a deny, not a gap. A blocked embed makes no noise in the build; only a browser console shows the violation.
+
+**Prevention:** Enumerate every `<iframe>` src host before shipping a CSP change, and add an explicit `frame-src` for each one. Sandbox every third-party frame even when the CSP already confines it — the CSP is the fence, the sandbox is the lock on the frame itself.
+
+## 2026-11-18 - Hash-only script-src was possible all along; JSON-LD is not a script
+
+**Vulnerability:** The CSP kept `script-src 'self' 'unsafe-inline'` because the 2026-11-16 entry claimed a hash-only policy "would silently block the JSON-LD (and the theme script)". With `'unsafe-inline'` present, any injected inline script runs — the CSP's main XSS mitigation was effectively off for inline code.
+
+**Learning:** A `<script type="application/ld+json">` block is a data block, not executable code: the browser never executes it, so `script-src` does not govern it (confirmed against two independent write-ups of strict-CSP static sites). The only executed inline script on the site is the theme script, and it is byte-identical on all nine HTML pages — one SHA-256 hash (`'sha256-jiiNhIrO7F9veG/cT6sHPik7btwKG3qpRYjdOI+dgvQ='`) covers every page. The 2026-11-16 constraint was wrong about JSON-LD; the theme script was the only real blocker, and it hashes.
+
+**Prevention:** Before declaring a CSP tightening impossible, check which inline blocks actually execute (plain `<script>` only — data blocks and external `src` scripts don't count) and whether the executed ones are identical across pages (one hash each). If any page's theme script ever changes, recompute its hash and update the CSP in the same PR, or dark mode breaks on that page. Never re-add `'unsafe-inline'` to `script-src` while the hash covers the only inline script.
+
+## 2026-11-24 - CSP hash guard listed pages by hand; the new upload page slipped past it
+
+**Vulnerability:** PR #140 added `site/upload/index.html` by copying another page, with the theme script's comment lines indented two spaces deeper. Same code, different bytes — so its SHA-256 (`'sha256-Jik3SQ8RBmjv9oD0tF3ruA9AztygTEeuoetzEB+WDOE='`) did not match the CSP hash, and the CSP blocks the theme script on every `/upload/` visit (dark-mode visitors get the light flash the script exists to prevent). The `csp-hash.test.ts` guard that is supposed to pin the hash to every page hardcoded its page list (`index.html`, `about/`, `archive/`, `dashboard/`, `shows/*`), so it never looked at `upload/` and the suite stayed green while a page shipped out of compliance.
+
+**Learning:** A guard that enumerates its subjects by hand fails the same way the code it guards does: copy-paste a page and the list is stale. The 2026-11-18 entry's "one hash covers every page" invariant held only for the pages the test knew about — the eleventh page was never checked.
+
+**Prevention:** Enumerate pages from the filesystem (top-level `*/index.html` plus `shows/*/index.html`), never a hardcoded list — a new page must land in the check automatically. Keep the theme script byte-identical across pages; an indentation-only change breaks the hash. Never "fix" a mismatch by adding a second hash or re-adding `'unsafe-inline'` — restore byte-identity instead.
+
+## 2026-11-27 - CSP connect-src 'self' silently broke the 4SP episode list; the feed URL pointed at the feed host
+
+**Vulnerability:** 4 Season Parenting's feed URL in `App.tsx` (and the dashboard snapshot in `stats.ts`) pointed at `https://neon.pawating.com/...`, while the live CSP pins `connect-src 'self'`. The browser blocked the in-page fetch, so the live show page rendered only the fallback ("The episode list could not be loaded…") with no episodes — verified live 2026-11-27, while the feed itself was current. The suite stayed green: the CSP guards pinned the script hash and img-src, but nothing read the feed URLs.
+
+**Learning:** A CSP directive is a deny for the origins it doesn't name, and a fetch to the network's own feed host is still a third-party fetch. The failure was invisible because the page falls back to a working link and the only signal is a console event nobody watches.
+
+**Prevention:** Feed URLs stay same-origin; the Vercel rewrite is what serves them from the feed host. `feed-origin.test.ts` pins all three legs — connect-src stays 'self', every feed URL is same-origin, and every feed path is covered by a rewrite. Never "fix" a blocked feed fetch by adding the feed host to connect-src — route it same-origin instead.
+
+## 2026-11-28 - npm audit is blind to the Vite dev-server RCE; pin the floor in a test
+
+**Vulnerability:** GHSA-p4f5-76q4-ffq7 (Critical, CVSS 9.1, Nov 2026) — a dev-server RCE in Vite 4.0.0–8.3.6, fixed in 8.3.7 (which needs rolldown 1.2.17+). This repo already runs vite 8.3.8 / rolldown 1.2.19, so nothing was exploitable — but nothing was pinning that either: `npm audit` returns 0 vulnerabilities for affected vite (the advisory never reached the audit feed), and the audit endpoint is blocked outright in this sandbox. A lockfile regen or a widened `^` range could have reintroduced the vulnerable dev server with a green audit.
+
+**Learning:** The team's standard dependency check cannot see this CVE class. The repo already pins security invariants in tests (CSP hash, feed origin) — the dependency floor belongs in the same suite, as `dependency-versions.test.ts`: vite ≥ 8.3.7 and rolldown ≥ 1.2.17 in the lockfile, plus the `package.json` range floor.
+
+**Prevention:** When a Critical toolchain CVE lands, don't just bump the version — pin the patched floor in `dependency-versions.test.ts` and prove the guard fails on the vulnerable version before merging. Never treat a clean `npm audit` as proof a Vite/React advisory is covered.

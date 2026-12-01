@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f9f2e2" />
+    <script>
+      /* NEON theme (item 26): light is the default. A stored choice wins;
+         otherwise the visitor's OS preference. Runs before first paint so
+         dark visitors never see a light flash. */
+      (function () {
+        var stored = null;
+        try { stored = localStorage.getItem('neon-theme'); } catch (e) {}
+        var theme = stored === 'dark' || stored === 'light'
+          ? stored
+          : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        if (theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#183341' : '#f9f2e2');
+      })();
+    </script>
+    <title>The Going Rate | Everyday Prices Coast to Coast | N E O N</title>
+    <meta name="description" content="The Going Rate is a prices podcast from N E O N comparing what everyday things cost coast to coast — gas, cigarettes, milk, eggs, and the rest of the basket, place by place. Hosted by Rusty." />
+    <link rel="canonical" href="https://www.needlesslyengineeredonlinenetwork.com/shows/the-going-rate/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="The Going Rate" />
+    <meta property="og:description" content="Comparing everyday prices coast to coast — a prices podcast from N E O N, hosted by Rusty." />
+    <meta property="og:url" content="https://www.needlesslyengineeredonlinenetwork.com/shows/the-going-rate/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:image" content="https://www.needlesslyengineeredonlinenetwork.com/the-going-rate/cover.jpg" />
+    <meta name="twitter:image" content="https://www.needlesslyengineeredonlinenetwork.com/the-going-rate/cover.jpg" />
+      <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <!-- Bolt: the 1.7 MB logo is discovered late — the page is an empty
+         #root until the JS bundle runs. Preload it here so it downloads
+         with the bundle. Vite rewrites this to the hashed asset. -->
+    <link rel="preload" as="image" href="/src/assets/neon-logo.png" />
+    <!-- Bolt: the show cover is the page's largest first-paint image
+         (340px frame, 1.0 MB file) but it is only discovered after the
+         JS bundle runs and React mounts. Preload it here so it downloads
+         with the bundle. The href must match the art URL in App.tsx
+         SHOWS exactly, or the browser downloads it twice. -->
+    <link rel="preload" as="image" href="https://www.needlesslyengineeredonlinenetwork.com/the-going-rate/cover.jpg" />
+    <!-- Bolt: the episode list is fetched only after the JS bundle runs
+         and React mounts, so it waits on the bundle. Preload the feed
+         here so it downloads with the bundle and the list renders
+         sooner. The href must match the feed URL in App.tsx SHOWS
+         exactly — not the JSON-LD webFeed (pawating host) — and
+         crossorigin is required: fetch() defaults to CORS mode with
+         same-origin credentials, which is what crossorigin requests;
+         without it the browser downloads the feed twice. -->
+    <link rel="preload" as="fetch" crossorigin href="https://www.needlesslyengineeredonlinenetwork.com/the-going-rate/feed.xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&family=Playfair+Display:ital,wght@0,700..900;1,700..900&display=swap" rel="stylesheet" />
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "PodcastSeries",
+      "name": "The Going Rate",
+      "url": "https://www.needlesslyengineeredonlinenetwork.com/shows/the-going-rate/",
+      "webFeed": "https://neon.pawating.com/the-going-rate/feed.xml",
+      "description": "Comparing everyday prices coast to coast — what the basket of ordinary life actually costs where you live.",
+      "inLanguage": "en",
+      "author": { "@type": "Organization", "name": "Needlessly Engineered Online Network", "url": "https://www.needlesslyengineeredonlinenetwork.com/" }
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "PodcastEpisode",
+      "name": "Ohio, Indiana, and Kentucky",
+      "url": "https://www.needlesslyengineeredonlinenetwork.com/shows/the-going-rate/",
+      "description": "Rusty bounces from Providence to Anchorage with New York City, Chicago, and Los Angeles as the yardstick — Marlboros, regular gas, bananas, and white bread — then dives into Ohio, Indiana, and Kentucky, and closes with an Indianapolis 500 grandstand ticket, a Hot Brown, and Derby Pie in Louisville. Six items didn't make air — the exact prices couldn't be sourced, and close enough isn't the going rate. Prices sourced November 12, 2026.",
+      "datePublished": "2026-11-12",
+      "duration": "PT4M32S",
+      "episodeNumber": 2,
+      "inLanguage": "en",
+      "isFamilyFriendly": true,
+      "partOfSeries": {
+        "@type": "PodcastSeries",
+        "name": "The Going Rate",
+        "url": "https://www.needlesslyengineeredonlinenetwork.com/shows/the-going-rate/"
+      },
+      "associatedMedia": {
+        "@type": "AudioObject",
+        "contentUrl": "https://www.needlesslyengineeredonlinenetwork.com/the-going-rate/episodes/ep2-ohio-indiana-kentucky.mp3",
+        "encodingFormat": "audio/mpeg"
+      },
+      "author": {
+        "@type": "Organization",
+        "name": "Needlessly Engineered Online Network",
+        "url": "https://www.needlesslyengineeredonlinenetwork.com/"
+      }
+    }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

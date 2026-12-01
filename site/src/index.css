@@ -1,0 +1,1448 @@
+/* NEON — Needlessly Engineered Online Network
+   Palette taken from the network logo:
+   - cream background (off-white paper)
+   - slate-blue / teal-gray (satellite dish line work)
+   - golden-tan (sunburst & diamond frame)
+   - dark navy-slate (the "N" mark)
+*/
+:root {
+  --bg: #f9f2e2;
+  --surface: #ffffff;
+  --text: #33475e;
+  --text-dim: #5a6b7c;  /* item 79 / C-1: 4.92:1 on paper, 5.48:1 on white (was #6b7a8e: 3.92:1 / 4.38:1) */
+  --text-dark: #183341;
+
+  --slate: #3d5a7e;      /* primary dish line work */
+  --slate-deep: #2a3d57; /* darker navy-slate accents */
+
+  --gold: #a8895e;       /* golden-tan sunburst */
+  --gold-soft: #d9c79a;
+  /* Text-safe gold (item 79 / C-1, 2026-11-17): plain gold on paper is
+     2.94:1 and fails AA at every size, so hover *text* uses this
+     darkened gold — 5.54:1 on paper, 6.18:1 on white. Plain gold stays
+     for everything that is not text (borders, rules, focus ring). */
+  --gold-text: #7a5c2e;
+  --gold-bg: rgba(168, 137, 94, 0.10);
+  --gold-border: rgba(168, 137, 94, 0.35);
+
+  --border: #d8d2c2;
+  --border-focus: var(--gold);
+
+  --shadow:
+    rgba(61, 90, 126, 0.12) 0 10px 24px -4px,
+    rgba(61, 90, 126, 0.06) 0 4px 8px -2px;
+
+  /* Newsprint type: Playfair Display headlines over Newsreader body
+     text, both in the blue ink palette -- an old newspaper's two voices. */
+  --sans: 'Newsreader', 'Georgia', 'Times New Roman', Times, serif;
+  --serif: 'Playfair Display', 'Georgia', 'Times New Roman', Times, serif;
+
+  --radius: 6px;
+  --radius-xl: 14px;
+
+  font: 18px/158% var(--sans);
+  font-optical-sizing: auto;
+  letter-spacing: 0.14px;
+  color-scheme: light;
+  color: var(--text);
+  background: var(--bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Dark mode (item 26, Jimmy 2026-11-15): the logo's ink side. Light
+   stays the default and canonical look — this block only applies when
+   the visitor asks for dark (toggle or OS preference). Every value is
+   one of the four logo-canon colors (#F9F2E2 paper, #183341 ink,
+   #425D63 teal, #A8895E gold) or a mix of them — the PR body carries
+   the derivation of each token. */
+[data-theme='dark'] {
+  --bg: #183341;        /* ink — the base surface */
+  --surface: #25404b;   /* 70% ink + 30% teal */
+  --text: #f9f2e2;      /* paper */
+  --text-dim: #b9beb6;  /* 65% paper + 35% teal */
+  --text-dark: #f9f2e2; /* paper — headings and rules read light on ink */
+
+  --slate: #d9c79a;      /* gold-soft — links and accents on ink */
+  --slate-deep: #d9c79a; /* gold-soft */
+
+  --gold-bg: rgba(168, 137, 94, 0.22);
+  --gold-border: rgba(168, 137, 94, 0.55);
+
+  --border: #82918f; /* 65% teal + 35% paper */
+  --border-focus: var(--gold);
+
+  --shadow:
+    rgba(12, 26, 33, 0.55) 0 10px 24px -4px,
+    rgba(12, 26, 33, 0.35) 0 4px 8px -2px;
+
+  /* Native controls (audio players, scrollbars) follow the theme. */
+  color-scheme: dark;
+}
+
+/* Dark mode: values the light theme hardcodes instead of routing
+   through a token — the same canon colors, restated for the dark
+   surface. */
+[data-theme='dark'] .navbar {
+  background: rgba(24, 51, 65, 0.85);
+}
+
+[data-theme='dark'] .hero {
+  background:
+    linear-gradient(rgba(24, 51, 65, 0.72), rgba(24, 51, 65, 0.88)),
+    url('./assets/neon-site-background.png') center / cover no-repeat;
+}
+
+/* Plates: same .plate--loaded gate as the light rules below — the
+   backdrop stays unpainted until the plate nears the viewport. */
+[data-theme='dark'] .plate--sky.plate--loaded {
+  background-image:
+    linear-gradient(rgba(24, 51, 65, 0.45), rgba(24, 51, 65, 0.60)),
+    url('./assets/observatory-views.jpg');
+}
+
+[data-theme='dark'] .plate--works.plate--loaded {
+  background-image:
+    linear-gradient(rgba(24, 51, 65, 0.60), rgba(24, 51, 65, 0.45)),
+    url('./assets/observatory-views.jpg');
+}
+
+/* Cover art sits on the dark surface, not on the light paper tone
+   (Q6 W8's #F9F0DF) — the plate problem from item 14, in reverse. */
+[data-theme='dark'] .card-art,
+[data-theme='dark'] .show-art {
+  background: var(--surface);
+}
+
+/* The hero plate's whisper shadow is ink on ink in dark — restated as
+   the darker ink shade so the plate still lifts off the surface. */
+[data-theme='dark'] .hero-logo {
+  box-shadow:
+    0 0 0 1px var(--gold),
+    0 0 0 5px var(--bg),
+    0 0 0 7px var(--text-dark),
+    0 14px 28px rgba(12, 26, 33, 0.6);
+}
+
+/* Gold on ink is 4.03:1 — large text only. Links and hovers use
+   gold-soft (7.92:1) in dark so every text pairing passes AA. */
+[data-theme='dark'] a:hover,
+[data-theme='dark'] .nav-link:hover,
+[data-theme='dark'] .footer-links a:hover,
+[data-theme='dark'] .footer-brand--link:hover,
+[data-theme='dark'] .social-icon:hover,
+[data-theme='dark'] .button--text:hover,
+[data-theme='dark'] .theme-toggle:hover {
+  color: var(--gold-soft);
+}
+
+/* The primary button goes gold-soft in dark: ink text on gold is
+   4.03:1 (fails AA); ink on gold-soft is 7.92:1. Hover lightens to
+   paper, still ink text. */
+[data-theme='dark'] .button--primary {
+  background: var(--gold-soft);
+  color: #183341;
+}
+
+[data-theme='dark'] .button--primary:hover {
+  background: #f9f2e2;
+  color: #183341;
+}
+
+/* TuneIn's player is cross-origin and stays light — frame it so it
+   reads as a player on the dark page, not a leak. */
+[data-theme='dark'] .tunein-player iframe {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Anchor jumps land under the sticky navbar: the bar is ~4.4rem tall
+   (0.9rem padding each side of a 40px brand mark), so a fragment jump
+   puts the target's top edge behind it — "Meet the shows" tucks the
+   "On the network" heading under the bar, and the skip link does the
+   same to the top of the hero. scroll-padding-top on the page's scroll
+   container leaves a gap above every jump target, so each one clears
+   the bar with room to spare. One rule covers both jumps, and any
+   future in-page anchor, with no per-target offset to maintain. */
+html {
+  scroll-padding-top: 5rem;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: var(--bg);
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* Skip link: off-screen until focused, then a solid button top-left.
+   Text is the ink/paper pair (11.85:1 both modes); the ring is --slate
+   (6.36:1 light, 7.92:1 dark) with page background on both sides via
+   the offset gap. tabIndex={-1} on each <main> moves focus with the
+   jump; no outline on the target, so the page is never boxed. */
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -100%;
+  z-index: 100;
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius);
+  background: var(--text-dark);
+  color: var(--bg);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.skip-link:focus-visible {
+  top: 1rem;
+  outline: 3px solid var(--slate);
+  outline-offset: 2px;
+}
+
+#main-content:focus {
+  outline: none;
+}
+
+a {
+  color: var(--slate);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+a:hover {
+  color: var(--gold-text);
+}
+
+/* Running-text links are always underlined (item 79 / C-1, WCAG 1.4.1):
+   slate links differ from body text by only 1.34:1, so color alone
+   cannot distinguish them. Paragraph and list links inside articles,
+   plus the channel-line and dashboard-note paragraph links, get the
+   underline; nav, footer, and button links stay unadorned, identified
+   by position as they are now. The footer brand is untouched — its
+   "hover/focus gold is the only cue" ruling (Jimmy, 2026-11-12) stands
+   until he confirms the underline scope. */
+.article p a,
+.article li a,
+.channel-line a,
+.dash-note a,
+.episode-desc a {
+  text-decoration: underline;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0 0 0.6rem 0;
+  font-family: var(--serif);
+  color: var(--text-dark);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+h1 {
+  font-size: 2.25rem;
+  font-weight: 800;
+}
+
+h2 {
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+p {
+  margin: 0 0 1rem 0;
+  color: var(--text);
+}
+
+p:last-child {
+  margin-bottom: 0;
+}
+
+ul {
+  margin: 0 0 1rem 1.4rem;
+  padding: 0;
+  color: var(--text);
+}
+
+button {
+  font-family: inherit;
+}
+
+/* Visible keyboard focus, everywhere (Palette): one consistent ring on
+   every focusable element. Until now the footer brand link was the only
+   control with a designed focus style — everything else fell back to
+   the browser default. The ring uses --slate, not the --border-focus
+   gold token: slate is 6.36:1 on paper in light mode and gold-soft
+   7.92:1 on ink in dark mode (WCAG 2.4.11 needs 3:1), while gold on
+   paper is 2.94:1. Mouse users see nothing change — :focus-visible
+   only fires for keyboard focus. */
+:focus-visible {
+  outline: 2px solid var(--slate);
+  outline-offset: 2px;
+}
+
+/* Layout */
+.container {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+
+.section {
+  padding: 4rem 0;
+}
+
+.section-header {
+  text-align: center;
+  margin-bottom: 3rem;
+}
+
+.section-header h2 {
+  font-size: 1.9rem;
+  margin-bottom: 0.5rem;
+}
+
+.section-header p {
+  color: var(--text-dim);
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.5rem;
+}
+
+@media (max-width: 640px) {
+  .container {
+    padding: 0 1rem;
+  }
+  .section {
+    padding: 3rem 0;
+  }
+  h1 {
+    font-size: 1.75rem;
+  }
+  h2 {
+    font-size: 1.4rem;
+  }
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Components */
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(249, 242, 226, 0.85);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(8px);
+}
+
+.navbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.9rem 0;
+  gap: 1rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: var(--serif);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.brand img {
+  display: block;
+  border-radius: 3px;
+  /* Same plate family as the hero logo (item 14), scaled for the header:
+     hairline gold inner rule, ink outer rule, no shadow at this size. */
+  box-shadow:
+    0 0 0 1px var(--gold),
+    0 0 0 3px var(--bg),
+    0 0 0 4px var(--text-dark);
+}
+
+.nav-menu {
+  display: flex;
+  gap: 1.6rem;
+  align-items: center;
+}
+
+.nav-link {
+  color: var(--text-dim);
+  font-weight: 500;
+  font-size: 0.95rem;
+}
+
+/* The current page is marked for assistive tech (aria-current="page"
+   in NavLink, App.tsx) but nothing shows it — a sighted visitor gets
+   no "you are here" cue from the nav. The ink color + underline mark
+   the current link the way the article h1's rule marks the page
+   title: no new token, and no weight change (a bolder link would
+   widen and reflow the navbar). The underline is a state marker, not
+   a link identifier — running-text links keep their own underline
+   rule — and it sits before :hover so the hover color still wins. */
+.nav-link[aria-current='page'] {
+  color: var(--text-dark);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+}
+
+.nav-link:hover {
+  color: var(--gold-text);
+}
+
+/* Theme toggle (item 26): sits in the navbar on every page. */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.8rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.theme-toggle:hover {
+  color: var(--gold-text);
+  border-color: var(--gold-border);
+  background: var(--gold-bg);
+}
+
+.hero {
+  padding: 6rem 0 5rem;
+  text-align: center;
+  background:
+    linear-gradient(rgba(249, 242, 226, 0.72), rgba(249, 242, 226, 0.88)),
+    url('./assets/neon-site-background.png') center / cover no-repeat;
+  border-bottom: 1px solid var(--border);
+}
+
+.hero-logo {
+  width: 220px;
+  height: 220px;
+  margin-bottom: 1.5rem;
+  border-radius: var(--radius);
+  /* Engraved plate frame (item 14, Jimmy 2026-11-14): the logo image
+     itself is untouched — the frame is pure CSS. Hairline gold inner
+     rule, ink outer rule, whisper of shadow under the plate, so the
+     cream square reads as a mounted plate, not a pasted box. */
+  box-shadow:
+    0 0 0 1px var(--gold),
+    0 0 0 5px var(--bg),
+    0 0 0 7px var(--text-dark),
+    0 14px 28px rgba(24, 51, 65, 0.18);
+}
+
+.hero h1 {
+  font-size: 2.6rem;
+  margin-bottom: 0.75rem;
+  letter-spacing: 0.14em;
+}
+
+.eyebrow,
+.show-schedule {
+  color: var(--slate);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.tagline {
+  font-size: 1.1rem;
+  color: var(--text-dim);
+  max-width: 560px;
+  margin: 0 auto 1.75rem;
+}
+
+.hero-actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1.4rem;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.15s ease, background 0.15s ease;
+  text-decoration: none;
+}
+
+.button:hover {
+  transform: translateY(-1px);
+}
+
+.button:active {
+  transform: translateY(0);
+}
+
+.button--primary {
+  background: var(--slate);
+  color: #fff;
+}
+
+.button--primary:hover {
+  background: var(--slate-deep);
+  box-shadow: var(--shadow);
+}
+
+.button--ghost {
+  background: var(--surface);
+  color: var(--slate);
+  border-color: var(--border);
+}
+
+.button--ghost:hover {
+  background: var(--gold-bg);
+  border-color: var(--gold-border);
+  color: var(--slate-deep);
+}
+
+.button--small {
+  padding: 0.45rem 1rem;
+  font-size: 0.85rem;
+}
+
+.button--text {
+  background: transparent;
+  border: none;
+  color: var(--slate);
+  padding: 0.35rem 0.9rem;
+}
+
+.button--text:hover {
+  color: var(--gold-text);
+}
+
+.bg-surface {
+  background: var(--surface);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: 1.5rem;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.card:hover {
+  box-shadow: var(--shadow);
+  border-color: var(--border-focus);
+}
+
+.card-body h3 {
+  margin-bottom: 0.5rem;
+  font-size: 1.15rem;
+}
+
+.show-hosts {
+  color: var(--text-dim);
+  font-weight: 600;
+}
+
+.about-inner {
+  max-width: 680px;
+  text-align: center;
+}
+
+.about-inner h2 {
+  font-size: 2rem;
+}
+
+.page {
+  flex: 1;
+}
+
+.article {
+  max-width: 720px;
+}
+
+.article h1 {
+  margin-top: 0.8rem;
+  font-size: clamp(2.2rem, 7vw, 3.6rem);
+  padding-bottom: 0.9rem;
+  border-bottom: 3px double var(--text-dark);
+}
+
+.article h2 {
+  margin-top: 2.5rem;
+}
+
+.article p {
+  font-size: 1.06rem;
+  line-height: 1.75;
+}
+
+.article .lede {
+  color: var(--text-dark);
+  font-family: var(--serif);
+  font-size: 1.35rem;
+  line-height: 1.5;
+}
+
+.footer {
+  margin-top: auto;
+  padding: 3rem 0 2rem;
+  border-top: 1px solid var(--border);
+  text-align: center;
+}
+
+.footer-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--serif);
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+/* The footer brand is a link (to the dashboard) with no visible label
+   saying so — hover/focus gold is the only cue (Jimmy, 2026-11-12). */
+.footer-brand--link {
+  text-decoration: none;
+  transition: color 0.15s ease, transform 0.1s ease;
+}
+
+.footer-brand--link:hover {
+  color: var(--gold-text);
+  transform: translateY(-1px);
+}
+
+.footer-brand--link:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 3px;
+}
+
+.footer-note {
+  color: var(--text-dim);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 640px) {
+  .hero {
+    background:
+      linear-gradient(rgba(249, 242, 226, 0.82), rgba(249, 242, 226, 0.94)),
+      url('./assets/neon-site-background.png') center / cover no-repeat;
+  }
+
+  .hero h1 {
+    font-size: 2rem;
+  }
+  .hero-logo {
+    width: 160px;
+    height: 160px;
+  }
+  .nav-menu {
+    gap: 0.8rem;
+  }
+  .brand span {
+    display: none;
+  }
+
+  /* Theme toggle: icon-only on mobile to save navbar space.
+     The aria-label and title (set in JSX) preserve the accessible name. */
+  .theme-toggle {
+    padding: 0.45rem;
+    gap: 0;
+  }
+  .theme-toggle > span:last-child {
+    display: none;
+  }
+}
+
+/* Dark mode: the mobile hero overlay darkens with the rest of the hero. */
+@media (max-width: 640px) {
+  [data-theme='dark'] .hero {
+    background:
+      linear-gradient(rgba(24, 51, 65, 0.82), rgba(24, 51, 65, 0.94)),
+      url('./assets/neon-site-background.png') center / cover no-repeat;
+  }
+}
+
+/* Decorative engraved plates (Nous-style section art): one observatory
+   plate, two views of it -- the skyline of dishes under the moon between
+   sections, the cutaway workings before the footer. Pure decoration. */
+.plate {
+  height: 230px;
+  background-repeat: no-repeat;
+  background-size: cover;
+  border-top: 1px solid var(--gold-border);
+  border-bottom: 1px solid var(--gold-border);
+}
+
+/* The backdrop only paints once .plate--loaded lands (Bolt: the 225 KB
+   observatory image is below the fold — see Plate in App.tsx). Until
+   then the strip is an empty bordered band, never a broken image. */
+.plate--sky.plate--loaded {
+  background-image:
+    linear-gradient(rgba(249, 242, 226, 0.10), rgba(249, 242, 226, 0.22)),
+    url('./assets/observatory-views.jpg');
+  background-position: center 12%;
+}
+
+.plate--works.plate--loaded {
+  height: 200px;
+  background-image:
+    linear-gradient(rgba(249, 242, 226, 0.22), rgba(249, 242, 226, 0.10)),
+    url('./assets/observatory-views.jpg');
+  background-position: center 92%;
+}
+
+@media (max-width: 640px) {
+  .plate { height: 150px; }
+  .plate--works { height: 130px; }
+}
+
+/* Feed-driven episodes + subscribe row (the publishing pipeline: a show
+   page reads its own RSS feed, so publishing an episode updates the
+   site with no code change). */
+.show-latest {
+  color: var(--slate);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.subscribe-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 1.5rem 0 0.5rem;
+}
+
+.card .subscribe-row {
+  margin: 0.9rem 0 0.25rem;
+}
+
+.episodes {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.episode {
+  display: flex;
+  gap: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: 1rem 1.25rem;
+}
+
+.episode-art {
+  width: 84px;
+  height: 84px;
+  flex: none;
+  object-fit: cover;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+
+.episode-body {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The episode title is an h2 in the Archive (no h2 sits above it there)
+   and an h3 on show pages (under "Latest episodes") — one rule keeps
+   both at the same size and weight, so the level change is silent. */
+.episode-body h2,
+.episode-body h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.episodes .episode-meta {
+  color: var(--text-dim);
+  font-size: 0.88rem;
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+
+.episodes .episode-desc {
+  font-size: 0.98rem;
+  line-height: 1.6;
+}
+
+.tunein-player {
+  margin: 28px 0;
+}
+
+.tunein-player iframe {
+  width: 100%;
+  height: 100px;
+  border: 0;
+  display: block;
+}
+
+/* In-site player (2026-11-26): episode play buttons, "Play latest",
+   and the fixed bottom bar. Colors come from the theme tokens so dark
+   mode follows. */
+.episode-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.6rem;
+  padding: 0.45rem 0.95rem 0.45rem 0.75rem;
+  border: 1px solid var(--gold-border);
+  border-radius: 999px;
+  background: var(--gold-bg);
+  color: var(--text-dark);
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.episode-play:hover {
+  border-color: var(--gold);
+}
+
+.episode-play--current {
+  background: var(--gold-soft);
+  border-color: var(--gold);
+  color: #183341;
+}
+
+.episode-play:focus-visible,
+.player-btn:focus-visible,
+.player-seek input:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.play-latest {
+  margin: 0.25rem 0 0.75rem;
+}
+
+.episodes > .play-latest {
+  align-self: flex-start;
+  margin-bottom: 0.5rem;
+}
+
+body.has-player {
+  padding-bottom: 5.5rem;
+}
+
+.player-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  background: var(--surface);
+  border-top: 2px solid var(--gold);
+  box-shadow: 0 -4px 18px rgba(24, 51, 65, 0.12);
+}
+
+.player-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0.6rem 1rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1.2fr) auto minmax(0, 1.4fr) auto;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.player-art {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius);
+  object-fit: cover;
+}
+
+.player-info {
+  min-width: 0;
+}
+
+.player-title {
+  margin: 0;
+  font-weight: 700;
+  color: var(--text-dark);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.player-show {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+.player-show a {
+  color: inherit;
+}
+
+.player-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.player-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.5rem;
+  height: 2.5rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-dark);
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+
+.player-btn:hover {
+  border-color: var(--gold);
+}
+
+.player-main {
+  width: 2.9rem;
+  height: 2.9rem;
+  background: var(--gold-soft);
+  border-color: var(--gold);
+  color: #183341;
+}
+
+.player-seek {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.player-seek input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--gold);
+}
+
+.player-time {
+  font-size: 0.8rem;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.player-close {
+  border: none;
+  font-size: 1.3rem;
+  min-width: 2rem;
+}
+
+@media (max-width: 760px) {
+  body.has-player {
+    padding-bottom: 8.5rem;
+  }
+
+  .player-inner {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.5rem 0.75rem;
+  }
+
+  .player-controls {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: center;
+  }
+
+  .player-seek {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+}
+
+@media (max-width: 640px) {
+  .episode {
+    flex-direction: column;
+  }
+  .episode-art {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+/* Show art + company art (2026-11-10): every show page carries its own
+   cover as a framed plate between double rules, home cards carry the
+   covers too, and the About page carries the network mark. */
+.card-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 1.1rem;
+  background: var(--bg);
+}
+
+.deco-art {
+  position: relative;
+  overflow: hidden;
+}
+
+.deco-art > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.deco-art-pulse {
+  position: absolute;
+  inset: 16%;
+  border: 2px solid #a8895e;
+  border-radius: 50%;
+  opacity: 0;
+  animation: deco-broadcast 4s cubic-bezier(0.23, 1, 0.32, 1) infinite;
+}
+
+@keyframes deco-broadcast {
+  0% { opacity: 0; transform: scale(0.45); }
+  18% { opacity: 0.7; }
+  75%, 100% { opacity: 0; transform: scale(1.3); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deco-art-pulse { display: none; }
+}
+
+.show-art-frame {
+  margin: 1.75rem 0;
+  padding: 1.25rem 0;
+  text-align: center;
+  border-top: 3px double var(--text-dark);
+  border-bottom: 3px double var(--text-dark);
+}
+
+.show-art {
+  width: min(340px, 100%);
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border: 1px solid var(--text-dark);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  background: var(--bg);
+}
+
+.show-art-frame figcaption,
+.about-art figcaption {
+  margin-top: 0.65rem;
+  color: var(--text-dim);
+  font-style: italic;
+  font-size: 0.92rem;
+}
+
+.about-art {
+  margin: 2rem 0;
+  text-align: center;
+}
+
+.about-art img {
+  width: 240px;
+  height: 240px;
+  object-fit: cover;
+  border: 1px solid var(--text-dark);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+/* Footer contact + socials row (2026-11-10). */
+.footer-links {
+  display: flex;
+  gap: 1.4rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.footer-links a {
+  color: var(--slate);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.footer-links a:hover {
+  color: var(--gold-text);
+}
+
+/* Social brand glyphs (2026-11-10, darts batch): logo icons instead of
+   platform names as words. Accounts that do not exist yet render in a
+   muted "coming soon" state and are not links. */
+.social-row {
+  display: flex;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  margin: 0.4rem 0;
+}
+
+.article .social-row {
+  justify-content: flex-start;
+  margin: 0.9rem 0 1.1rem;
+}
+
+.social-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--slate);
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+}
+
+.social-icon svg {
+  display: block;
+}
+
+.social-icon-img {
+  display: block;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.social-icon:hover {
+  color: var(--gold);
+  border-color: var(--gold-border);
+  background: var(--gold-bg);
+  transform: translateY(-1px);
+}
+
+.social-icon--brand {
+  color: var(--brand, var(--text-dark));
+}
+
+/* Official brand colors (src/lib/brandIcons.ts); TikTok, X, and
+   Threads are black marks and fall back to the page ink. */
+[data-brand='youtube'] { --brand: #ff0000; }
+[data-brand='facebook'] { --brand: #0866ff; }
+[data-brand='instagram'] { --brand: #ff0069; }
+[data-brand='apple-podcasts'] { --brand: #9933cc; }
+[data-brand='spotify'] { --brand: #1ed760; }
+
+/* Brand marks keep their own color on hover; only the frame reacts. */
+.social-icon--brand:hover,
+[data-theme='dark'] .social-icon--brand:hover {
+  color: var(--brand, var(--text-dark));
+}
+
+.social-icon--soon {
+  color: var(--text-dim);
+  border-style: dashed;
+  opacity: 0.45;
+  cursor: default;
+}
+
+.social-icon--soon:hover {
+  color: var(--text-dim);
+  border-color: var(--border);
+  background: var(--surface);
+  transform: none;
+}
+
+.channel-line {
+  margin-top: 0.6rem;
+  font-size: 0.98rem;
+}
+
+/* Network dashboard (2026-11-10, darts batch): per-show stat cards with
+   dated snapshot figures from src/data/stats.ts. */
+.dash-note {
+  color: var(--text-dim);
+  max-width: 680px;
+  margin-bottom: 1rem;
+}
+
+.dash-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.5rem;
+  margin: 2rem 0;
+}
+
+/* The card title is an h2 (first heading under the page h1) but keeps
+   the h3 look — the level is for the outline, not the size. */
+.dash-card h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-bottom: 0.4rem;
+}
+
+.dash-latest {
+  color: var(--slate-deep);
+  font-weight: 600;
+  font-size: 0.95rem;
+  margin-bottom: 0.9rem;
+}
+
+.dash-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.dash-table th,
+.dash-table td {
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.dash-table th {
+  text-align: left;
+  color: var(--text-dim);
+  font-weight: 600;
+  white-space: nowrap;
+  padding-right: 0.9rem;
+}
+
+.dash-table td {
+  color: var(--text);
+}
+
+
+/* Dashboard numbers (2026-11-25): network totals as tiles, and each
+   card leads with its episode count. */
+.dash-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0 1rem;
+}
+
+.dash-tile {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--gold);
+  border-radius: var(--radius);
+  padding: 0.9rem 1rem;
+}
+
+.dash-tile dt {
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.dash-tile dd {
+  margin: 0.2rem 0 0;
+  font-family: var(--serif);
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--text-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-big {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.3rem;
+}
+
+.dash-big-num {
+  font-family: var(--serif);
+  font-size: 2.4rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-big-label {
+  color: var(--text-dim);
+  font-size: 0.9rem;
+}
+
+.dash-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Upload page */
+.upload-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  max-width: 480px;
+  margin: 2rem auto;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.form-group label {
+  font-weight: 600;
+  color: var(--text-dark);
+}
+
+.form-group select,
+.form-group input[type="file"] {
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+.form-group select:focus,
+.form-group input[type="file"]:focus {
+  outline: 2px solid var(--slate);
+  outline-offset: 2px;
+}
+
+.preview {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  text-align: center;
+}
+
+.preview img {
+  max-width: 100%;
+  max-height: 200px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+
+.preview p {
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+  color: var(--text-dim);
+}
+
+.upload-message {
+  padding: 1rem;
+  border-radius: var(--radius);
+  background: var(--gold-bg);
+  border: 1px solid var(--gold-border);
+  color: var(--gold-text);
+  max-width: 480px;
+  margin: 1rem auto;
+}
+
+.dev-note {
+  margin-top: 3rem;
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  max-width: 640px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.dev-note summary {
+  font-weight: 600;
+  color: var(--slate);
+  cursor: pointer;
+}
+
+.dev-note ul {
+  margin-top: 1rem;
+  margin-left: 1.5rem;
+}
+
+.dev-note li {
+  margin-bottom: 0.5rem;
+  line-height: 1.6;
+}
+
+.dev-note code {
+  background: var(--gold-bg);
+  padding: 0.15rem 0.4rem;
+  border-radius: 3px;
+  font-size: 0.9em;
+}
+
+@media (max-width: 760px) {
+  .player-info {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .player-close {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}

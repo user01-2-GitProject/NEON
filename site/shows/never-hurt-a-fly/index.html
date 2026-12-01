@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f9f2e2" />
+    <script>
+      /* NEON theme (item 26): light is the default. A stored choice wins;
+         otherwise the visitor's OS preference. Runs before first paint so
+         dark visitors never see a light flash. */
+      (function () {
+        var stored = null;
+        try { stored = localStorage.getItem('neon-theme'); } catch (e) {}
+        var theme = stored === 'dark' || stored === 'light'
+          ? stored
+          : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        if (theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#183341' : '#f9f2e2');
+      })();
+    </script>
+    <title>Never Hurt a Fly | True-Crime Podcast | N E O N</title>
+    <meta name="description" content="Never Hurt a Fly is NEON’s true-crime podcast, hosted by Charles. Each episode tells one case from the record — the victim’s life first, then the crime and the investigation. New episodes daily." />
+    <link rel="canonical" href="https://www.needlesslyengineeredonlinenetwork.com/shows/never-hurt-a-fly/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Never Hurt a Fly" />
+    <meta property="og:description" content="A true-crime show from N E O N, hosted by Charles, published daily." />
+    <meta property="og:url" content="https://www.needlesslyengineeredonlinenetwork.com/shows/never-hurt-a-fly/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:image" content="https://www.needlesslyengineeredonlinenetwork.com/never-hurt-a-fly/show-cover-never-hurt-a-fly.jpg" />
+    <meta name="twitter:image" content="https://www.needlesslyengineeredonlinenetwork.com/never-hurt-a-fly/show-cover-never-hurt-a-fly.jpg" />
+      <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <!-- Bolt: the 1.7 MB logo is discovered late — the page is an empty
+         #root until the JS bundle runs. Preload it here so it downloads
+         with the bundle. Vite rewrites this to the hashed asset. -->
+    <link rel="preload" as="image" href="/src/assets/neon-logo.png" />
+    <!-- Bolt: the show cover is the page's largest first-paint image
+         (340px frame) but it is only discovered after the JS bundle
+         runs and React mounts. Preload it here so it downloads with
+         the bundle. The href must match the art URL in App.tsx SHOWS
+         exactly, or the browser downloads it twice. -->
+    <link rel="preload" as="image" href="https://www.needlesslyengineeredonlinenetwork.com/never-hurt-a-fly/show-cover-never-hurt-a-fly.jpg" />
+    <!-- Bolt: preload the feed so the episode list renders with the
+         bundle. The href must match the feed URL in App.tsx SHOWS
+         exactly, and crossorigin is required (see the other show pages). -->
+    <link rel="preload" as="fetch" crossorigin href="https://www.needlesslyengineeredonlinenetwork.com/never-hurt-a-fly/feed.xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&family=Playfair+Display:ital,wght@0,700..900;1,700..900&display=swap" rel="stylesheet" />
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "PodcastSeries",
+      "name": "Never Hurt a Fly",
+      "url": "https://www.needlesslyengineeredonlinenetwork.com/shows/never-hurt-a-fly/",
+      "webFeed": "https://neon.pawating.com/never-hurt-a-fly/feed.xml",
+      "description": "NEON's true-crime show, hosted by Charles. Each episode tells one case from the record: the victim's life first, then the crime and the investigation in order, then the turn nobody saw coming.",
+      "inLanguage": "en",
+      "author": { "@type": "Organization", "name": "Needlessly Engineered Online Network", "url": "https://www.needlesslyengineeredonlinenetwork.com/" }
+    }
+    </script>
+    <!-- No PodcastEpisode block yet: the show launches with no
+         episodes. Add one per episode, copied from another show's
+         page, when the first episode publishes. -->
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
