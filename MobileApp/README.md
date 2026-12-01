@@ -3,10 +3,12 @@
 Listener app for NEON-podcasts: sign in with Google, browse shows, follow them, play episodes.
 Phase 3b skeleton; see the native app scope doc for the 3c-3e roadmap.
 
+Lives at `MobileApp/` in `user01-2-GitProject/NEON`, next to the web app in `Website/`.
+
 ## Run it
 
 ```bash
-cd mobile
+cd MobileApp
 npm install
 EXPO_PUBLIC_API_URL=https://neon-podcasts.vercel.app \
 EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=... \
@@ -24,7 +26,7 @@ Point `EXPO_PUBLIC_API_URL` at `http://<rig-lan-ip>:3000` to test against the Ri
 Build with EAS:
 
 ```bash
-cd mobile
+cd MobileApp
 eas build --profile preview --platform ios        # or android
 eas build --profile production --platform ios      # or android
 ```
@@ -58,7 +60,7 @@ Set real values for these secrets before building or submitting a release. `EXPO
 ## Try it on your iPhone (free, Expo Go)
 
 1. Install **Expo Go** from the App Store.
-2. On the Rig: `cd mobile && npm install && npx expo start --tunnel`
+2. On the Rig: `cd MobileApp && npm install && npx expo start --tunnel`
 3. Scan the QR code with the iPhone camera. Tap **Sign in with Google**: it opens the NEON website, you sign in as usual and tap **Connect app**, and you're back in the app.
 
 No Apple Developer account or Google Cloud client IDs needed for this path.

@@ -2,7 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { readFileSync, existsSync } = require("node:fs");
 
-const load = () => import("../mobile/lib/home.ts");
+const load = () => import("../../MobileApp/lib/home.ts");
 const show = (id, title, over = {}) => ({
   id, title, description: `${title} description`, is_official: true, image_url: `/art/${id}`, ...over,
 });
@@ -86,24 +86,24 @@ test("the waveform is stable per episode and tracks progress", async () => {
 
 test("the app shell matches the mockup", () => {
   const read = (p) => readFileSync(p, "utf8");
-  const tabs = read("mobile/components/AppChrome.tsx");
+  const tabs = read("../MobileApp/components/AppChrome.tsx");
   const labels = [...tabs.matchAll(/\{ href: "[a-z/]+", label: "([A-Za-z]+)"/g)].map((m) => m[1]);
   assert.deepEqual(labels, ["Home", "Search", "LIVE", "Library", "Create"]);
   assert.match(tabs, /<MiniPlayer \/>[\s\S]*styles\.nav/);
   // Footer + profile circle on every page; Settings only reachable via Profile.
-  assert.match(read("mobile/app/(tabs)/_layout.tsx"), /tabBar=\{\(\) => <Footer \/>\}/);
-  const root = read("mobile/app/_layout.tsx");
+  assert.match(read("../MobileApp/app/(tabs)/_layout.tsx"), /tabBar=\{\(\) => <Footer \/>\}/);
+  const root = read("../MobileApp/app/_layout.tsx");
   assert.match(root, /<Footer \/>/);
   assert.match(root, /<AppHeader/);
-  assert.match(read("mobile/app/(tabs)/_layout.tsx"), /header: \(\) => <AppHeader \/>/);
-  assert.ok(!existsSync("mobile/app/(tabs)/settings.tsx"));
+  assert.match(read("../MobileApp/app/(tabs)/_layout.tsx"), /header: \(\) => <AppHeader \/>/);
+  assert.ok(!existsSync("../MobileApp/app/(tabs)/settings.tsx"));
   assert.match(tabs, /accessibilityLabel="Settings"/);
-  assert.ok(existsSync("mobile/app/(tabs)/create.tsx"));
-  const home = read("mobile/app/(tabs)/index.tsx");
+  assert.ok(existsSync("../MobileApp/app/(tabs)/create.tsx"));
+  const home = read("../MobileApp/app/(tabs)/index.tsx");
   assert.match(home, /NEONspelledout\.png/);
   assert.doesNotMatch(home, /setPreference/);
-  const bar = read("mobile/components.tsx");
+  const bar = read("../MobileApp/components.tsx");
   assert.match(bar, /accessibilityLabel="Pause"/);
   assert.match(bar, /accessibilityLabel="Play"/);
-  assert.equal(JSON.parse(read("mobile/app.json")).expo.userInterfaceStyle, "automatic");
+  assert.equal(JSON.parse(read("../MobileApp/app.json")).expo.userInterfaceStyle, "automatic");
 });

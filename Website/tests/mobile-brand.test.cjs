@@ -2,16 +2,16 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 
-const layout = readFileSync("mobile/app/_layout.tsx", "utf8");
-const tabs = readFileSync("mobile/app/(tabs)/_layout.tsx", "utf8");
-const show = readFileSync("mobile/app/show/[token].tsx", "utf8");
-const player = readFileSync("mobile/components/Player.tsx", "utf8");
-const context = readFileSync("mobile/lib/theme-context.tsx", "utf8");
-const settings = readFileSync("mobile/app/settings.tsx", "utf8");
-const fonts = readFileSync("mobile/lib/fonts.ts", "utf8");
+const layout = readFileSync("../MobileApp/app/_layout.tsx", "utf8");
+const tabs = readFileSync("../MobileApp/app/(tabs)/_layout.tsx", "utf8");
+const show = readFileSync("../MobileApp/app/show/[token].tsx", "utf8");
+const player = readFileSync("../MobileApp/components/Player.tsx", "utf8");
+const context = readFileSync("../MobileApp/lib/theme-context.tsx", "utf8");
+const settings = readFileSync("../MobileApp/app/settings.tsx", "utf8");
+const fonts = readFileSync("../MobileApp/lib/fonts.ts", "utf8");
 
 test("the two themes come from the brand sheet and follow the system by default", async () => {
-  const { themes, themeFor, normalizePreference, THEME_STORAGE_KEY } = await import("../mobile/lib/theme.ts");
+  const { themes, themeFor, normalizePreference, THEME_STORAGE_KEY } = await import("../../MobileApp/lib/theme.ts");
   assert.equal(THEME_STORAGE_KEY, "neon_theme");
   assert.equal(themes.light.bg, "#F9F2E2");
   assert.equal(themes.light.heading, "#183341");

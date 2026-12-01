@@ -11,7 +11,7 @@ const json = (file) => JSON.parse(read(file));
 
 test("Sentry SDKs are declared for web and mobile", () => {
   assert.match(json("package.json").dependencies["@sentry/nextjs"], /^\^/);
-  assert.match(json("mobile/package.json").dependencies["@sentry/react-native"], /^\^/);
+  assert.match(json("../MobileApp/package.json").dependencies["@sentry/react-native"], /^\^/);
 });
 
 test("web configs init only in production with a DSN from the env", () => {
@@ -44,18 +44,18 @@ test("env examples use empty DSN placeholders, never a real DSN", () => {
   const web = read(".env.example");
   assert.match(web, /^NEXT_PUBLIC_SENTRY_DSN=""$/m);
   assert.doesNotMatch(web, /ingest\.sentry\.io/);
-  const mobile = read("mobile/.env.example");
+  const mobile = read("../MobileApp/.env.example");
   assert.match(mobile, /^EXPO_PUBLIC_SENTRY_DSN=""$/m);
   assert.doesNotMatch(mobile, /ingest\.sentry\.io/);
 });
 
 test("mobile init is production-only and wired into the root layout", () => {
-  const src = read("mobile/sentry.ts");
+  const src = read("../MobileApp/sentry.ts");
   assert.match(src, /NODE_ENV === "production"/);
   assert.match(src, /EXPO_PUBLIC_SENTRY_DSN/);
   assert.match(src, /Sentry\.init\(/);
   assert.match(src, /if \(!sentryEnabled\) return;/);
-  assert.match(read("mobile/app/_layout.tsx"), /import "\.\.\/sentry"/);
+  assert.match(read("../MobileApp/app/_layout.tsx"), /import "\.\.\/sentry"/);
 });
 
 test("generate route captures thrown errors before returning the friendly response", () => {

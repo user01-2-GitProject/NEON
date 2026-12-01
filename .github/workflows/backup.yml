@@ -12,8 +12,9 @@
 name: Neon backup
 
 on:
-  schedule:
-    - cron: "0 4 * * *"
+  # schedule disabled until cutover from neon-podcasts (avoid double runs):
+  # schedule:
+  #   - cron: "0 4 * * *"
   workflow_dispatch:
 
 permissions:
@@ -45,4 +46,4 @@ jobs:
             exit 1
           fi
       - name: Dump Neon to R2
-        run: bash scripts/backup-db.sh
+        run: bash Website/scripts/backup-db.sh

@@ -1,8 +1,12 @@
 name: Deploy to Cloud Run
 
+# Cutover note (2026-12-01): the Workload Identity provider must trust
+# user01-2-GitProject/NEON before this can authenticate. Until then the live
+# site keeps deploying from the old neon-podcasts repo.
 on:
   push:
     branches: [main]
+    paths: ['Website/**', '.github/workflows/deploy-cloudrun.yml']
   workflow_dispatch:
 
 permissions:
@@ -34,7 +38,7 @@ jobs:
       - name: Build and push the image
         run: |
           IMAGE="us-central1-docker.pkg.dev/neon-podcasts-app/cloud-run-source-deploy/neon-podcasts"
-          docker build -t "$IMAGE:${{ github.sha }}" -t "$IMAGE:latest" .
+          docker build -t "$IMAGE:${{ github.sha }}" -t "$IMAGE:latest" Website
           docker push "$IMAGE:${{ github.sha }}"
           docker push "$IMAGE:latest"
 

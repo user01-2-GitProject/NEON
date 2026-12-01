@@ -4,7 +4,7 @@ const { existsSync, readFileSync, statSync } = require("node:fs");
 const { join } = require("node:path");
 
 const web = readFileSync("components/OfficialBadge.tsx", "utf8");
-const mobile = readFileSync("mobile/components/OfficialBadge.tsx", "utf8");
+const mobile = readFileSync("../MobileApp/components/OfficialBadge.tsx", "utf8");
 const globals = readFileSync("app/globals.css", "utf8");
 
 const ASSETS = [
@@ -17,14 +17,14 @@ const ASSETS = [
 
 test("all confirmed branding-shelf files ship on web and mobile", () => {
   for (const name of ASSETS) {
-    for (const root of ["public/brand", "mobile/assets/brand"]) {
+    for (const root of ["public/brand", "../MobileApp/assets/brand"]) {
       const path = join(root, name);
       assert.ok(existsSync(path), `${path} is missing`);
       assert.ok(statSync(path).size > 1024, `${path} is empty`);
     }
     assert.equal(
       readFileSync(join("public/brand", name)).toString("hex"),
-      readFileSync(join("mobile/assets/brand", name)).toString("hex"),
+      readFileSync(join("../MobileApp/assets/brand", name)).toString("hex"),
       `${name} differs between web and mobile`,
     );
   }
@@ -53,6 +53,6 @@ test("the native badge uses the bundled branded gif", () => {
 
 test("the old unbranded web gif is gone; the native one stays for #109", () => {
   assert.equal(existsSync("public/neon-official.gif"), false);
-  assert.equal(existsSync("mobile/assets/neon-official.gif"), true); // E4 draft still requires it
+  assert.equal(existsSync("../MobileApp/assets/neon-official.gif"), true); // E4 draft still requires it
   assert.equal(existsSync("public/neon-official-still.png"), true);
 });

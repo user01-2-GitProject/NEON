@@ -2,7 +2,6 @@ node_modules
 .next
 .git
 .env*
-mobile
 e2e
 tests
 *.md

@@ -2,7 +2,7 @@
 
 > **Updated 2026-11-27.** Every task from today through public launch of the web + native apps with NEON subscriptions. Written so agents (codex, opencode, Hermes snap/crackle/pop, omp) can execute without Claude online. Claude is the plan-keeper, not the builder.
 
-> **How to use this:** pick a task, paste the whole block into a fresh agent thread, add: *"Repo is `user01-2-GitProject/neon-podcasts`, develop on your own branch, open a draft PR against main."* Tasks marked **JIMMY** need a human. Tasks marked **DECISION** are not build tasks — they need jimmy + Matt to agree first.
+> **How to use this:** pick a task, paste the whole block into a fresh agent thread, add: *"Repo is `user01-2-GitProject/NEON` (web app in `Website/`, Expo app in `MobileApp/`), develop on your own branch, open a draft PR against main."* Tasks marked **JIMMY** need a human. Tasks marked **DECISION** are not build tasks — they need jimmy + Matt to agree first.
 
 ---
 
@@ -47,7 +47,7 @@ MVP (#2–#9), token API, Phase 1 publishing/web player (#19–#21), steering/nu
 
 | # | Task | Agent | JIMMY? |
 |---|------|-------|--------|
-| 6A1 | Run `eas init` in `mobile/`, paste the `projectId` into `eas.json` | — | **YES** |
+| 6A1 | Run `eas init` in `MobileApp/`, paste the `projectId` into `eas.json` | — | **YES** |
 | 6A2 | Create iOS Google OAuth client ID in Cloud Console, wire `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` + append to Vercel `GOOGLE_MOBILE_CLIENT_IDS` | any (after jimmy creates the client) | **YES** (console step) |
 | 6A3 | Create Android Google OAuth client ID, wire `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` + append to Vercel `GOOGLE_MOBILE_CLIENT_IDS` | any (after jimmy creates the client) | **YES** (console step) |
 | 6A4 | Apple Developer Program ($99/yr) — enroll | — | **YES** |
@@ -217,7 +217,7 @@ Everything else can run in parallel across agents today.
 ## Jimmy's personal to-do list (can't be delegated)
 
 1. **NOW:** Start Apple Developer enrollment (6A4) + D-U-N-S if going org on Play (6A5) — these are the slowest steps
-2. **NOW:** Run `eas init` in `mobile/` and paste the projectId (6A1)
+2. **NOW:** Run `eas init` in `MobileApp/` and paste the projectId (6A1)
 3. **NOW:** Create iOS + Android OAuth client IDs in Google Cloud Console (6A2, 6A3)
 4. **SOON:** Talk to Matt about pricing (D1), free tier (D2), show cap (D3)
 5. **WHEN READY:** Approve fact-check migration 016 to prod (F1)

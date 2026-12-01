@@ -124,8 +124,8 @@ test("route stores a valid registration and answers ok", async () => {
 });
 
 test("native registration is wired to sign-in but guarded for web and Expo Go", () => {
-  const push = readFileSync("mobile/lib/push.ts", "utf8");
-  const layout = readFileSync("mobile/app/_layout.tsx", "utf8");
+  const push = readFileSync("../MobileApp/lib/push.ts", "utf8");
+  const layout = readFileSync("../MobileApp/app/_layout.tsx", "utf8");
 
   assert.match(layout, /import \{ registerPushToken \} from "\.\.\/lib\/push"/);
   assert.match(layout, /<PushRegistration \/>/);
@@ -144,9 +144,9 @@ test("native registration is wired to sign-in but guarded for web and Expo Go", 
   assert.match(push, /catch \{/); // never fatal
   assert.doesNotMatch(push, /exp\.host|expo\.dev\/v2\/projects\/.*\/send/); // no sending yet
 
-  const mobilePkg = JSON.parse(readFileSync("mobile/package.json", "utf8"));
+  const mobilePkg = JSON.parse(readFileSync("../MobileApp/package.json", "utf8"));
   assert.ok(mobilePkg.dependencies["expo-notifications"], "dependency declared for native builds");
-  const appConfig = JSON.parse(readFileSync("mobile/app.json", "utf8"));
+  const appConfig = JSON.parse(readFileSync("../MobileApp/app.json", "utf8"));
   assert.ok(appConfig.expo.plugins.includes("expo-notifications"), "config plugin declared");
 });
 

@@ -1,12 +1,12 @@
 const { test, mock } = require("node:test");
 const assert = require("node:assert/strict");
 
-mock.module(require.resolve("../mobile/node_modules/expo-constants"), {
+mock.module(require.resolve("../../MobileApp/node_modules/expo-constants"), {
   exports: { default: { expoConfig: { extra: { apiUrl: "https://api.example.test" } } } },
 });
 
 test("mobile API reads browse, shows, profile, following, and show details with the bearer token", async () => {
-  const { api, showByToken } = await import("../mobile/lib/api.ts");
+  const { api, showByToken } = await import("../../MobileApp/lib/api.ts");
   const calls = [];
   const originalFetch = global.fetch;
   global.fetch = async (url, init) => {
@@ -38,7 +38,7 @@ test("mobile API reads browse, shows, profile, following, and show details with 
 });
 
 test("mobile API reports unauthorized responses as UnauthorizedError", async () => {
-  const { api, UnauthorizedError } = await import("../mobile/lib/api.ts");
+  const { api, UnauthorizedError } = await import("../../MobileApp/lib/api.ts");
   const originalFetch = global.fetch;
   global.fetch = async () => new Response(JSON.stringify({ error: "Please sign in first." }), { status: 401 });
   try {

@@ -6,7 +6,7 @@ const path = require("node:path");
 const root = path.join(__dirname, "..");
 const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "utf8");
 
-const workflow = read(".github/workflows/backup.yml");
+const workflow = read("../.github/workflows/backup.yml");
 const backupScript = read("scripts/backup-db.sh");
 const restoreScript = read("scripts/restore.sh");
 const sources = [
@@ -17,9 +17,10 @@ const sources = [
 
 test("backup workflow runs daily at 04:00 UTC and allows manual runs", () => {
   assert.match(workflow, /^on:\s*$/m);
-  assert.match(workflow, /schedule:\s*\n\s*- cron:\s*"0 4 \* \* \*"/);
+  // Schedule may be commented out until the cutover from neon-podcasts (2026-12-01).
+  assert.match(workflow, /schedule:\s*\n\s*(#\s*)?- cron:\s*"0 4 \* \* \*"/);
   assert.match(workflow, /^\s{2}workflow_dispatch:\s*$/m);
-  assert.match(workflow, /run: bash scripts\/backup-db\.sh/);
+  assert.match(workflow, /run: bash Website\/scripts\/backup-db\.sh/);
 });
 
 test("workflow uses the documented R2 secret-name contract", () => {

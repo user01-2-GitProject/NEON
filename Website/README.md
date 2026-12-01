@@ -4,6 +4,11 @@ Generate podcast episodes from Markdown briefings. Owners create
 shows, upload `.md` briefings, and generate a downloadable episode (script via
 Claude → audio via hosted TTS → mp3 + show notes).
 
+> **Code home:** this app lives in [`user01-2-GitProject/NEON`](https://github.com/user01-2-GitProject/NEON)
+> under `Website/` (formerly the `neon-podcasts` repo root). The Expo app is the sibling
+> `MobileApp/` folder. Run the commands below from `Website/`. The Cloud Run service
+> and GCP project keep the `neon-podcasts` name.
+
 See [`docs/PLAN.md`](docs/PLAN.md) for the full plan. The single-user MVP has
 shipped (multiple shows, `.md` upload, script + TTS generation); the **scheduler**
 is the one remaining MVP piece. `docs/PLAN.md` now also lays out the forward
