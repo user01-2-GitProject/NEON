@@ -662,25 +662,29 @@
   position: relative;
 }
 
-/* --- Desktop: wider but still card-based --- */
+/* --- Desktop: use the screen, keep the brand --- */
 @media (min-width: 768px) {
   .genre-carousel {
     display: flex;
     justify-content: center;
   }
   .bottom-nav {
-    max-width: 480px;
+    max-width: 560px;
     left: 50%;
     transform: translateX(-50%);
     border-radius: 16px 16px 0 0;
     box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15);
   }
   .mini-player {
-    max-width: 480px;
+    max-width: 560px;
     left: 50%;
     transform: translateX(-50%);
     border-radius: 12px 12px 0 0;
   }
+}
+@media (min-width: 1200px) {
+  .home-feed { max-width: 1280px; }
+  .show-grid-2x2 { gap: 24px; }
 }
 
 /* --- Settings Page --- */
@@ -716,8 +720,11 @@
 .settings-body {
   padding: 16px;
   padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
-  max-width: 480px;
+  width: min(100% - 32px, 960px);
   margin: 0 auto;
+}
+@media (min-width: 768px) {
+  .settings-body { padding: 24px 0 calc(96px + env(safe-area-inset-bottom, 0px)); }
 }
 .settings-profile {
   display: flex;
