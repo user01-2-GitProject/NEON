@@ -660,29 +660,47 @@
   position: relative;
 }
 
-/* --- Desktop: wider but still card-based --- */
+/* --- Desktop: use the screen, keep the brand --- */
 @media (min-width: 768px) {
   .home-feed {
-    max-width: 480px;
+    max-width: 1180px;
     margin: 0 auto;
+    padding: 0 24px 24px;
   }
-  .genre-carousel {
-    display: flex;
-    justify-content: center;
-  }
+  .neon-branding { padding: 28px 0 20px; gap: 14px; }
+  .neon-branding-name { font-size: 22px; }
+  .show-grid-section { padding: 20px 0; }
+  .show-grid-2x2 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+  .feature-section { padding: 24px 0; }
+  .feature-card { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: stretch; }
+  .feature-card-art { height: 100%; min-height: 280px; }
+  .feature-card-body { display: flex; flex-direction: column; justify-content: center; padding: 24px 28px; }
+  .feature-card-title { font-size: clamp(24px, 2.4vw, 34px); }
+  .thumb-section { padding: 20px 0; }
+  .thumb-row { gap: 20px; }
+  .thumb-card-art { aspect-ratio: 16 / 9; }
+  .word-section { padding: 24px 0; }
+  .word-card { padding: 28px 32px; }
+  .rail-track { gap: 20px; padding-bottom: 18px; }
+  .rail-card { flex-basis: clamp(220px, 22vw, 280px); }
+  .genre-carousel { display: flex; justify-content: center; }
   .bottom-nav {
-    max-width: 480px;
+    max-width: 560px;
     left: 50%;
     transform: translateX(-50%);
     border-radius: 16px 16px 0 0;
     box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15);
   }
   .mini-player {
-    max-width: 480px;
+    max-width: 560px;
     left: 50%;
     transform: translateX(-50%);
     border-radius: 12px 12px 0 0;
   }
+}
+@media (min-width: 1200px) {
+  .home-feed { max-width: 1280px; }
+  .show-grid-2x2 { gap: 24px; }
 }
 
 /* --- Settings Page --- */
@@ -718,8 +736,11 @@
 .settings-body {
   padding: 16px;
   padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
-  max-width: 480px;
+  width: min(100% - 32px, 960px);
   margin: 0 auto;
+}
+@media (min-width: 768px) {
+  .settings-body { padding: 24px 0 calc(96px + env(safe-area-inset-bottom, 0px)); }
 }
 .settings-profile {
   display: flex;

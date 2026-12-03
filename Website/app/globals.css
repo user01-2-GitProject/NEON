@@ -94,9 +94,12 @@ a:hover {
 }
 
 .container {
-  max-width: 880px;
+  width: min(100% - 32px, 1180px);
   margin: 0 auto;
-  padding: 24px 20px 80px;
+  padding: 24px 0 80px;
+}
+@media (min-width: 1200px) {
+  .container { width: min(100% - 48px, 1280px); }
 }
 
 .home-container { max-width: 1180px; }
@@ -524,8 +527,11 @@ button.linklike {
   align-items: center;
   gap: 10px;
   padding: calc(8px + env(safe-area-inset-top, 0px)) 16px 6px;
-  max-width: 480px;
+  width: min(100%, 1280px);
   margin: 0 auto;
+}
+@media (min-width: 768px) {
+  .site-header-row { padding-left: 24px; padding-right: 24px; }
 }
 .site-brand { display: flex; align-items: center; text-decoration: none; color: var(--heading); }
 .site-brand-mark { width: 38px; height: 38px; object-fit: contain; margin-right: 8px; }
