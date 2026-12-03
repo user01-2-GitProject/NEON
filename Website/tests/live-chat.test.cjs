@@ -41,7 +41,8 @@ test("postChat: subscriber posts with their own user id", async () => {
   assert.equal(msg.id, 9);
   const insert = db.calls[1];
   assert.match(insert.text, /insert into live_chat_messages/);
-  assert.deepEqual(insert.values, [SESSION, USER, "Jo", "hi"]);
+  assert.deepEqual(insert.values, [SESSION, USER, "Jo", "hi", USER, 3]);
+  assert.match(insert.text, /where not exists/);
 });
 
 test("postChat refuses free users, muted users and fast repeats", async () => {
@@ -49,9 +50,13 @@ test("postChat refuses free users, muted users and fast repeats", async () => {
   const status = (row, caller = member) => postChat(scriptedSql([[row]]), caller, SESSION, { name: "Jo", body: "hi" }).catch((e) => e.status);
   const base = { is_subscriber: true, muted: false, cooling_down: false };
   assert.equal(await status({ ...base, is_subscriber: false }), 403);
-  assert.equal(await status({ ...base, is_subscriber: false }, owner), undefined); // owner may post
+  // An owner posts even without the subscriber flag.
+  const ownerDb = scriptedSql([[{ ...base, is_subscriber: false }], [{ id: "5", created_at: "2026-12-03T00:00:00Z" }]]);
+  assert.equal((await postChat(ownerDb, owner, SESSION, { name: "Jo", body: "hi" })).id, 5);
   assert.equal(await status({ ...base, muted: true }), 403);
   assert.equal(await status({ ...base, cooling_down: true }), 429);
+  // Two posts at once: the check passed but the guarded insert wrote nothing.
+  assert.equal(await postChat(scriptedSql([[base], []]), member, SESSION, { name: "Jo", body: "hi" }).catch((e) => e.status), 429);
 });
 
 test("listChat hides hidden and old messages and returns oldest first", async () => {

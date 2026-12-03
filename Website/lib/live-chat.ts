@@ -75,11 +75,18 @@ export async function postChat(db: SqlFn, caller: Caller, sessionId: string, inp
   if (chatAccess(caller, me.is_subscriber) !== "post") throw new LiveError("Chat is for subscribers.", 403);
   if (me.muted) throw new LiveError("You're muted in chat for now.", 403);
   if (me.cooling_down) throw new LiveError(`Wait ${CHAT_COOLDOWN_SECONDS} seconds between messages.`, 429);
+  // Insert only if nothing was posted in the cooldown window, in one statement,
+  // so two requests at once can't both slip past the check above.
   const inserted = (await db`
     insert into live_chat_messages (session_id, user_id, display_name, body)
-    values (${sessionId}, ${caller.userId}, ${name}, ${body})
+    select ${sessionId}, ${caller.userId}, ${name}, ${body}
+    where not exists (
+      select 1 from live_chat_messages c where c.user_id = ${caller.userId}
+        and c.created_at > now() - make_interval(secs => ${CHAT_COOLDOWN_SECONDS})
+    )
     returning id, created_at
   `) as { id: string | number; created_at: string | Date }[];
+  if (!inserted[0]) throw new LiveError(`Wait ${CHAT_COOLDOWN_SECONDS} seconds between messages.`, 429);
   return { id: Number(inserted[0].id), name, body, at: new Date(inserted[0].created_at).toISOString(), on_air: false };
 }
 
