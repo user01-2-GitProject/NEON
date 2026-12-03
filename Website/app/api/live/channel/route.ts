@@ -6,12 +6,17 @@ import { currentCaller } from "@/lib/current-user";
 import { isLiveOwner } from "@/lib/live";
 import { ensureChannel, feed, updateChannel } from "@/lib/live-channel";
 import { runChannel } from "@/lib/live-channel-runtime";
+import { chatAccess, isSubscriber, listChat } from "@/lib/live-chat";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+async function anyCaller(req: Request) {
+  return currentCaller({ session: await auth(), authHeader: req.headers.get("authorization"), db: sql });
+}
+
 async function ownerCaller(req: Request) {
-  const caller = await currentCaller({ session: await auth(), authHeader: req.headers.get("authorization"), db: sql });
+  const caller = await anyCaller(req);
   return caller && isLiveOwner(caller) ? caller : null;
 }
 
@@ -19,9 +24,12 @@ async function ownerCaller(req: Request) {
 export async function GET(req: Request) {
   const after = Number(new URL(req.url).searchParams.get("after") ?? 0);
   const ids = await ensureChannel(sql);
-  const owner = Boolean(await ownerCaller(req));
+  const caller = await anyCaller(req);
+  const owner = Boolean(caller && isLiveOwner(caller));
   const body = await feed(sql, ids, Number.isSafeInteger(after) && after >= 0 ? after : 0, owner);
-  return NextResponse.json(body, { headers: { "Cache-Control": "no-store" } });
+  // Chat rides along with the feed poll: everyone reads; chat_access says who may post.
+  const [chat, subscriber] = await Promise.all([listChat(sql, ids.sessionId), caller ? isSubscriber(sql, caller.userId) : false]);
+  return NextResponse.json({ ...body, chat, chat_access: chatAccess(caller, subscriber) }, { headers: { "Cache-Control": "no-store" } });
 }
 
 // Owners: { genre?, delay_seconds?, enabled?, drop_turn_id?, flush? }
