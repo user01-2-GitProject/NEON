@@ -7,7 +7,7 @@ import UsageMeter from "@/components/UsageMeter";
 import { auth } from "@/auth";
 import { sql } from "@/lib/db";
 import { getHomeRails } from "@/lib/home-rails";
-import { listSessions, type LiveSession } from "@/lib/live";
+import { activeViewers } from "@/lib/live-channel";
 import { subscriberEmail } from "@/lib/subscriptions";
 
 import "./neon-home.css";
@@ -31,12 +31,12 @@ export default async function HomePage() {
   } catch (err) {
     dbError = err instanceof Error ? err.message : String(err);
   }
-  // A session that is on air right now, if any (shown as a slim banner).
-  let liveNow: LiveSession | null = null;
+  // NEON Live runs only while someone is listening; flag it when it is.
+  let listening = 0;
   try {
-    liveNow = (await listSessions(sql)).find((s) => s.status === "live") ?? null;
+    listening = await activeViewers(sql);
   } catch {
-    liveNow = null;
+    listening = 0;
   }
 
   const featured = rails.everything[0] ?? rails.official[0] ?? null;
@@ -63,11 +63,11 @@ export default async function HomePage() {
           </div>
         ) : null}
 
-        {/* Live lives on /live; the home page only flags a session that's on air. */}
-        {liveNow ? (
+        {/* Live lives on /live; the home page only flags it while people are listening. */}
+        {listening > 0 ? (
           <Link href="/live" className="live-strip">
             <span className="live-strip-badge">● LIVE</span>
-            <span className="live-strip-title">{liveNow.title}</span>
+            <span className="live-strip-title">NEON Live · {listening} listening</span>
             <span className="live-strip-go" aria-hidden="true">Watch →</span>
           </Link>
         ) : null}

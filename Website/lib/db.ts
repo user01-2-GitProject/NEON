@@ -5,6 +5,12 @@ import { neon } from "@neondatabase/serverless";
 let client: ReturnType<typeof neon> | null = null;
 
 export function getSql() {
+  if (!client && process.env.PGLITE_DIR && process.env.NODE_ENV !== "production") {
+    // Local test database (lib/db-pglite.ts); never used in production.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { createPgliteClient } = require("./db-pglite") as typeof import("./db-pglite");
+    client = createPgliteClient(process.env.PGLITE_DIR) as unknown as ReturnType<typeof neon>;
+  }
   if (!client) {
     const url = process.env.DATABASE_URL;
     if (!url) throw new Error("DATABASE_URL is not set");

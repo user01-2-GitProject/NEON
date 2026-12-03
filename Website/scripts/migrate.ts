@@ -29,7 +29,7 @@ async function main() {
     // These migrations contain only simple statements; strip line comments first.
     const statements = readFileSync(file, "utf8")
       .replace(/^\s*--.*$/gm, "")
-      .split(/;\s*(?:\n|$)/)
+      .split(/;[ \t]*(?:--[^\n]*)?(?:\n|$)/)
       .map((statement) => statement.trim())
       .filter(Boolean);
 

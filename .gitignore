@@ -31,3 +31,6 @@ Archives/
 *.tar.gz
 *.mp4
 *.mov
+
+# The secrets vault (see SECRETS.env). Never committed.
+SECRETS.env

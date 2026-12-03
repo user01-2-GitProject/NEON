@@ -1,0 +1,82 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const ch = require("../lib/live-channel.ts");
+
+test("estimateSeconds grows with words and never hits zero", () => {
+  assert.ok(ch.estimateSeconds("Hi") > 0.5);
+  assert.ok(ch.estimateSeconds("one two three four five six seven eight nine ten") > ch.estimateSeconds("one two"));
+});
+
+test("scheduleAirTimes plays lines back to back", () => {
+  const times = ch.scheduleAirTimes(1000, [{ text: "one two three" }, { text: "four" }]);
+  assert.equal(times[0].getTime(), 1000);
+  assert.equal(times[1].getTime(), 1000 + ch.estimateSeconds("one two three") * 1000);
+});
+
+test("lead-in: station ID, up to three promos, topic card", () => {
+  const shows = [1, 2, 3, 4].map((n) => ({ title: `Show ${n}`, description: `Pitch ${n}. More words.` }));
+  const lines = ch.leadInScript("sports", shows);
+  assert.equal(lines.length, 5);
+  assert.match(lines[0].text, /NEON Live/);
+  assert.match(lines[1].text, /Catch Show 1, only on NEON\. Pitch 1\./);
+  assert.match(lines.at(-1).text, /Today on NEON Live: Sports/);
+  assert.ok(lines.every((l) => l.speaker === "announcer" && l.segment === "leadin"));
+});
+
+test("parseSegment reads REX/NOVA lines and JSON, ignores the rest", () => {
+  const lines = ch.parseSegment("Sure! Here goes:\nREX: Morning, everyone.\n**NOVA:** Big news day.\nNARRATOR: nope");
+  assert.deepEqual(lines.map((l) => [l.speaker, l.text]), [["rex", "Morning, everyone."], ["nova", "Big news day."]]);
+  const json = ch.parseSegment('[{"speaker":"Nova","text":"Hi"},{"speaker":"Rex","text":"Hey"}]');
+  assert.deepEqual(json.map((l) => l.speaker), ["nova", "rex"]);
+});
+
+test("parseCheck returns 0-based drops, or null when unreadable", () => {
+  assert.deepEqual(ch.parseCheck('{"drop":[2, 9]}', 3), [1]);
+  assert.deepEqual(ch.parseCheck('ok {"drop":[]}', 3), []);
+  assert.equal(ch.parseCheck("looks fine", 3), null);
+});
+
+test("host prompt answers guests and opens the show when nothing was said", () => {
+  const p = ch.buildHostPrompt({ genre: "news", headlines: ["A (Show)"], recent: [], joiners: [{ speaker: "Sam", text: "Hello?" }], opening: true });
+  assert.match(p.system, /REX/);
+  assert.match(p.user, /Sam: Hello\?/);
+  assert.match(p.user, /Open the show/);
+});
+
+test("writeCheckedSegment drops flagged lines and never airs unchecked lines", async () => {
+  const segment = "REX: One.\nNOVA: Two.\nREX: Three.";
+  const calls = [];
+  const chat = async (model, system) => {
+    calls.push(model);
+    return system.includes("review lines") ? '{"drop":[2]}' : segment;
+  };
+  const ok = await ch.writeCheckedSegment(chat, { genre: "news", headlines: [], recent: [], joiners: [], opening: true }, ["a", "b"]);
+  assert.deepEqual(ok.lines.map((l) => l.text), ["One.", "Three."]);
+  assert.equal(ok.dropped, 1);
+  assert.deepEqual(calls, ["a", "b"]); // checked by a different model than the writer
+
+  const noChecker = async (model, system) => (system.includes("review lines") ? "no idea" : segment);
+  const blocked = await ch.writeCheckedSegment(noChecker, { genre: "news", headlines: [], recent: [], joiners: [], opening: true }, ["a"]);
+  assert.ok("error" in blocked);
+
+  const silent = await ch.writeCheckedSegment(async () => null, { genre: "news", headlines: [], recent: [], joiners: [], opening: true }, ["a"]);
+  assert.ok("error" in silent);
+});
+
+test("new segments follow the queue with no dead air; the queue covers the delay", () => {
+  assert.equal(ch.segmentStart(1000, null), 3000);
+  assert.equal(ch.segmentStart(1000, 50_000), 50_000);
+  assert.equal(ch.bufferTarget(90), 120);
+  assert.equal(ch.bufferTarget(300), 330);
+});
+
+test("channel mode: warming during the lead-in, live with hosts, replay when idle", () => {
+  const now = Date.parse("2026-12-03T12:00:00Z");
+  const aired = (segment, secsAgo) => ({ segment, air_at: new Date(now - secsAgo * 1000).toISOString() });
+  assert.equal(ch.channelMode({ enabled: false, lastAired: null, nextQueued: null, nowMs: now }), "off");
+  assert.equal(ch.channelMode({ enabled: true, lastAired: null, nextQueued: { segment: "leadin" }, nowMs: now }), "warming");
+  assert.equal(ch.channelMode({ enabled: true, lastAired: aired("leadin", 3), nextQueued: { segment: "host" }, nowMs: now }), "warming");
+  assert.equal(ch.channelMode({ enabled: true, lastAired: aired("host", 3), nextQueued: null, nowMs: now }), "live");
+  assert.equal(ch.channelMode({ enabled: true, lastAired: aired(null, 5), nextQueued: null, nowMs: now }), "live");
+  assert.equal(ch.channelMode({ enabled: true, lastAired: aired("host", 600), nextQueued: null, nowMs: now }), "episodes");
+});
