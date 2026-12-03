@@ -554,6 +554,8 @@
 /* --- Appearance Settings --- */
 .appearance-settings {
   margin-top: 24px;
+  position: relative;
+  z-index: 1;
 }
 .appearance-heading {
   margin: 0 0 12px;
