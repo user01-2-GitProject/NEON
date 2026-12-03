@@ -12,7 +12,8 @@
     "test:e2e": "playwright test",
     "db:migrate": "node --experimental-strip-types scripts/migrate.ts",
     "seed:examples": "node --import tsx scripts/seed-example-shows.ts",
-    "fact-check:council": "node scripts/fact-check-council.mjs"
+    "fact-check:council": "node scripts/fact-check-council.mjs",
+    "secrets:push": "node --import tsx scripts/push-secrets.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.68.0",

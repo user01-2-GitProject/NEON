@@ -21,11 +21,17 @@ export const VIEWER_TTL_SECONDS = 60;
 export const BUFFER_TARGET_SECONDS = 120;
 export const REPLY_DELAY_SECONDS = 30;
 export const LOCK_SECONDS = 90;
-export const HOST_MODELS = [
+// Free models first; a cheap paid model (the fact-checker's backup) only when
+// none of them answer, e.g. the account's daily free allowance is used up.
+export const FREE_HOST_MODELS = [
   "google/gemma-4-31b-it:free",
+  "nvidia/nemotron-3.5-super-vl:free",
   "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "google/gemma-4-26b-a4b-it:free",
   "baidu/ernie-5.5-flash-preview:free",
 ];
+export const PAID_BACKUP_MODEL = "openai/gpt-4o-mini";
+export const HOST_MODELS = [...FREE_HOST_MODELS, PAID_BACKUP_MODEL];
 export const CHANNEL_TITLE = "NEON Live";
 
 export const VOICES = {
