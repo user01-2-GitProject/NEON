@@ -479,6 +479,9 @@ export type ChannelFeed = {
   notice: string | null;
   episodes: FeedEpisode[];
   queue?: (FeedTurn & { air_in: number })[];
+  // Added by GET /api/live/channel (see lib/live-chat.ts).
+  chat?: import("@/lib/live-chat").ChatMessage[];
+  chat_access?: import("@/lib/live-chat").ChatAccess;
 };
 
 /** What the viewer shows: hosts talking, lead-in, replay of episodes, or switched off. */

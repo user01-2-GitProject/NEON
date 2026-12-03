@@ -36,6 +36,9 @@ export async function runChannel(opts: { wake: boolean; force?: boolean; ids?: C
   try {
     const ids = opts.ids ?? (await ensureChannel(sql));
     if (opts.wake) {
+      // Chat keeps 3 days; tidy up each time the channel starts.
+      const { pruneChat } = await import("@/lib/live-chat");
+      await pruneChat(sql).catch((err) => console.error(`[live-chat] prune: ${err instanceof Error ? err.message : String(err)}`));
       const { getState } = await import("@/lib/live-channel");
       const state = await getState(sql);
       if (state.enabled) {
