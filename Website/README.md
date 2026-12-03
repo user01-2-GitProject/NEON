@@ -20,7 +20,7 @@ and subscriptions.
 
 ## Stack
 
-- **Next.js 15** (App Router, TypeScript) — deploy to Vercel
+- **Next.js 16** (App Router, TypeScript) — deploy to Vercel
 - **Neon Postgres** — `@neondatabase/serverless`
 - **Script LLM** — Claude via `@anthropic-ai/sdk`, **or OpenRouter** (one key for
   Claude + OpenAI + more). Pick with `LLM_PROVIDER`.
@@ -102,8 +102,9 @@ the join by a fraction of a second. The API response includes
 before publishing. A provider that returns word timings can replace the
 word-count estimate without changing the splice.
 
-Neon Auth was considered first, but its current SDK requires Next.js 16 while
-this app is on Next.js 15. Auth.js works with the current stack.
+Neon Auth was considered first, but its SDK required Next.js 16 while the app
+was still on Next.js 15. The app has since moved to Next.js 16; Auth.js
+remains the auth stack.
 
 ### Google sign-in
 
