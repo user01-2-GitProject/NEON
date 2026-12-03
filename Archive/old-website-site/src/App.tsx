@@ -368,10 +368,20 @@ function useEpisodes(feed: string | null, show: string) {
   return state
 }
 
+/* One spelling for "this feed episode as a player track": the
+   latest-track derivation and the episode-row button each built the
+   same five-field literal, so a Track field change — or a change to
+   the show-art fallback — had two places to land. The audio is a
+   separate argument because both call sites already hold it narrowed
+   to a string (latestTrack's find, the row's ep.audio guard). */
+function episodeTrack(ep: Episode, show: Show, audio: string): Track {
+  return { src: audio, title: ep.title, show: show.slug, showName: show.name, art: ep.art ?? show.art }
+}
+
 function latestTrack(eps: Episode[], show: Show): Track | null {
   const ep = eps.find((e) => e.audio)
   if (!ep || !ep.audio) return null
-  return { src: ep.audio, title: ep.title, show: show.slug, showName: show.name, art: ep.art ?? show.art }
+  return episodeTrack(ep, show, ep.audio)
 }
 
 /* "Play latest" for a show: starts its newest episode in the in-site
@@ -476,7 +486,7 @@ function EpisodeList({ show }: { show: Show }): React.ReactElement | null {
                 {ep.descriptionHtml && <p className="episode-desc">{stripHtml(ep.descriptionHtml)}</p>}
                 {ep.audio && (
                   <EpisodePlayButton
-                    track={{ src: ep.audio, title: ep.title, show: show.slug, showName: show.name, art: ep.art ?? show.art }}
+                    track={episodeTrack(ep, show, ep.audio)}
                     label={`episode: ${ep.title}`}
                   />
                 )}
