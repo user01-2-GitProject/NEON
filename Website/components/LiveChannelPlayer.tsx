@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChannelFeed, FeedEpisode, FeedTurn } from "@/lib/live-channel";
 import { GENRES } from "@/lib/genres";
+import LiveChat from "@/components/LiveChat";
 
 const HEARTBEAT_MS = 20_000;
 const POLL_MS = 4_000;
@@ -312,6 +313,18 @@ export default function LiveChannelPlayer({ signedIn, isOwner }: { signedIn: boo
         ) : null}
         <audio ref={audioRef} onEnded={finished} onError={finished} preload="auto" />
       </section>
+
+      {data ? (
+        <LiveChat
+          messages={data.chat ?? []}
+          access={data.chat_access ?? (signedIn ? "subscribe" : "read")}
+          onPosted={(m) => setData((d) => (d ? { ...d, chat: [...(d.chat ?? []).filter((x) => x.id !== m.id), m] } : d))}
+          onModerated={(hidden) => {
+            if (hidden !== null) setData((d) => (d ? { ...d, chat: (d.chat ?? []).filter((x) => x.id !== hidden) } : d));
+            void poll();
+          }}
+        />
+      ) : null}
 
       {isOwner && data ? <ChannelControls data={data} onChange={(next) => setData(next)} /> : null}
     </>

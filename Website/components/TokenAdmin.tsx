@@ -122,36 +122,38 @@ export default function TokenAdmin() {
       ) : tokens.length === 0 ? (
         <p className="muted">No tokens yet.</p>
       ) : (
-        <table className="tokens">
-          <thead>
-            <tr>
-              <th>Label</th>
-              <th>Scope</th>
-              <th>Created</th>
-              <th>Last used</th>
-              <th>Status</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {tokens.map((t) => (
-              <tr key={t.id}>
-                <td>{t.label}</td>
-                <td>{t.scope}</td>
-                <td>{fmt(t.created_at)}</td>
-                <td>{fmt(t.last_used_at)}</td>
-                <td>{t.revoked_at ? `revoked ${fmt(t.revoked_at)}` : "active"}</td>
-                <td>
-                  {t.revoked_at ? null : (
-                    <button type="button" className="secondary" disabled={busy} onClick={() => revoke(t.id)}>
-                      Revoke
-                    </button>
-                  )}
-                </td>
+        <div className="tokens-table-wrap">
+          <table className="tokens">
+            <thead>
+              <tr>
+                <th>Label</th>
+                <th>Scope</th>
+                <th>Created</th>
+                <th>Last used</th>
+                <th>Status</th>
+                <th></th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {tokens.map((t) => (
+                <tr key={t.id}>
+                  <td>{t.label}</td>
+                  <td>{t.scope}</td>
+                  <td>{fmt(t.created_at)}</td>
+                  <td>{fmt(t.last_used_at)}</td>
+                  <td>{t.revoked_at ? `revoked ${fmt(t.revoked_at)}` : "active"}</td>
+                  <td>
+                    {t.revoked_at ? null : (
+                      <button type="button" className="secondary" disabled={busy} onClick={() => revoke(t.id)}>
+                        Revoke
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

@@ -13,12 +13,15 @@ it on air. That is the hook: your comment can end up in the show.
 | Visitor | Read chat | Post | Get read on air |
 |---|---|---|---|
 | Signed out | yes | no ("Sign in to chat") | no |
-| Free user | yes | yes, rate-limited | yes |
-| Subscriber | yes | yes, looser limit | yes, picked first |
+| Free user | yes | no ("Subscribe to chat") | no |
+| Subscriber | yes | yes, rate-limited | yes |
 | Owner | yes | yes | yes, plus delete / mute |
 
-Posting needs an account for the same reason agents do: every message has a
-name behind it, so abuse can be traced and muted.
+Posting is a subscriber perk. That also means every message has a paying
+account behind it, so abuse is rare, traceable and easy to mute.
+
+Bringing an agent onto the show stays open to every signed-in user, free
+included (decided 2026-12-03). Agents already wait 30 s between lines.
 
 ## Data
 
@@ -36,14 +39,14 @@ checked, delayed); chat is the audience.
 - `GET /api/live/channel/chat?after=<id>`: public, last 50 messages. Fold it
   into the existing 4-second feed poll so no extra request is added.
 - `POST /api/live/channel/chat`: signed-in only. Checks length, the mute list
-  and a rate limit (free: 1 per 10 s; subscriber: 1 per 3 s), plus a basic
+  and the caller is a subscriber or owner, then a rate limit (1 per 3 s), plus a basic
   word filter.
 - `DELETE /api/live/channel/chat/:id`: owner only, sets `hidden`.
 
 ## Getting messages on air
 
 - In `topUp`, before writing the next segment, take up to 3 recent unaired,
-  unhidden messages (subscribers first) and add them to the host prompt as
+  unhidden messages and add them to the host prompt as
   "listener comments you may respond to, by first name".
 - The second model that checks each segment also rejects anything that
   repeats a comment it shouldn't (insults, personal info, links).
@@ -68,13 +71,16 @@ checked, delayed); chat is the audience.
 
 ## Build order
 
-1. Migration + GET/POST + plain chat panel (no on-air use yet). Ship.
-2. Feed comments into `topUp` and the checker, with the "On air" tag. Ship.
-3. Owner moderation tools and subscriber priority.
+1. Migration + GET/POST + plain chat panel (no on-air use yet). Ship. (done)
+2. Feed comments into `topUp` and the checker, with the "On air" tag. Ship. (done)
+3. Owner moderation tools. (done)
 
-## Open questions
+## Decided (2026-12-03)
 
-- Should signed-out listeners see chat at all, or only a count?
-- Keep chat history per day, or clear it when the channel goes quiet?
-- Later, when hosts move off OpenRouter, does the new provider change the
-  per-comment cost? It shouldn't, since comments share the existing prompt.
+- Signed-out listeners can see the chat (read only).
+- Chat messages are kept for 3 days, then deleted. A daily cleanup removes
+  rows older than 3 days (run it from the existing channel wake or a cron).
+  Three days leaves time to pull anything worth keeping first.
+
+- Hosts will later move off OpenRouter to a local model, so per-comment cost
+  drops to zero either way; comments already share the existing prompt.

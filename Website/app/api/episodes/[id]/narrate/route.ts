@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
+import { sanitizeError } from "@/lib/errors";
 import { friendlyVoiceError } from "@/lib/generate";
 import { applyPronunciations } from "@/lib/pronounce";
 import { getStorage } from "@/lib/storage";
@@ -43,7 +44,10 @@ export async function POST(req: Request, { params }: Params) {
   try {
     tts = await synthesize(applyPronunciations(ep.script, pronunciations), ep.voice_id, ep.hosts);
   } catch (err) {
-    console.error(`[voice] narrate ${id}: ${err instanceof Error ? err.message : String(err)}`);
+    // Friendly JSON error, so the client surfaces it without a Sentry
+    // capture (readJson only reports non-JSON responses) — report here so
+    // a TTS outage is visible in Sentry, not just the server log.
+    sanitizeError(err, "episode narrate");
     return NextResponse.json({ error: friendlyVoiceError(err) }, { status: 502 });
   }
 
