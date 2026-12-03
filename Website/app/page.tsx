@@ -126,7 +126,7 @@ export default async function HomePage() {
                 <ul className="feature-card-list">
                   <li>{featureShow.show_title}</li>
                   <li>New episode</li>
-                  <li>Tap to listen →</li>
+                  <li>About the show →</li>
                 </ul>
               </div>
             </Link>

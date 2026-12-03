@@ -36,3 +36,9 @@ Critical communication learnings only. Not a log.
 **Learning:** The About page said "each is also on Spotify and YouTube" — true while every launched show had both listings, false the moment Never Hurt a Fly launched with neither and 4 Season Parenting without Spotify. The show table states listings per show; a collective sentence states them for all shows at once, so one launch without a listing breaks it silently. The per-show listening links already say where each show lives, so the collective claim added nothing but the error.
 
 **Action:** Never write "each show is on X" on a network page. Point at the per-show listening links instead; if a platform claim names a platform, name the shows it actually covers.
+
+## 2026-12-03 - The feature card kept the label the grid cards lost
+
+**Learning:** The 2026-11-20 fix removed the misleading "Listen →" label from the home show cards, but the feature card in the same file (Website/app/page.tsx) still said "Tap to listen →" while linking to the show page — the player is one more tap away, behind "Listen to this show →". A label fix that checks only the component it found certifies a page that still misleads in the next section down.
+
+**Action:** When fixing a misleading label, grep the whole file — and the page — for the same promise in other components before calling the fix done. Sibling cards in the same file carry the same label.
