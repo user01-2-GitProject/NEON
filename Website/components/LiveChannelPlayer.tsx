@@ -45,6 +45,9 @@ export default function LiveChannelPlayer({ signedIn, isOwner }: { signedIn: boo
   const [error, setError] = useState<string | null>(null);
   const [asking, setAsking] = useState<number | null>(null); // seconds left to answer
   const [away, setAway] = useState(false); // stopped for lack of an answer
+  const [elsewhere, setElsewhere] = useState(false); // another tab took over
+  const tabChannel = useRef<BroadcastChannel | null>(null);
+  const tabId = useRef("");
   const awayRef = useRef(false);
   const lastActivity = useRef(Date.now());
   const wasTunedIn = useRef(false);
@@ -129,6 +132,23 @@ export default function LiveChannelPlayer({ signedIn, isOwner }: { signedIn: boo
     return () => clearInterval(timer);
   }, []);
 
+  // One tab at a time: when another tab tunes in, this one stops, so the
+  // listener never hears two copies of the show slightly out of step.
+  useEffect(() => {
+    if (typeof BroadcastChannel === "undefined") return;
+    tabId.current = Math.random().toString(36).slice(2);
+    const ch = new BroadcastChannel("neon-live-player");
+    ch.onmessage = (e: MessageEvent<{ type: string; id: string }>) => {
+      if (e.data?.type !== "playing" || e.data.id === tabId.current || !tunedInRef.current) return;
+      audioRef.current?.pause();
+      setTunedIn(false);
+      setPlaying(null);
+      setElsewhere(true);
+    };
+    tabChannel.current = ch;
+    return () => ch.close();
+  }, []);
+
   function stillHere() {
     lastActivity.current = Date.now();
     setAsking(null);
@@ -190,6 +210,8 @@ export default function LiveChannelPlayer({ signedIn, isOwner }: { signedIn: boo
     const recent = turns.filter((t) => t.air_at && Date.now() - new Date(t.air_at).getTime() < 20_000);
     playedSeq.current = recent.length ? recent[0].seq - 1 : turns.at(-1)?.seq ?? 0;
     setTunedIn(true);
+    setElsewhere(false);
+    tabChannel.current?.postMessage({ type: "playing", id: tabId.current });
   }
 
   function tuneOut() {
@@ -260,7 +282,10 @@ export default function LiveChannelPlayer({ signedIn, isOwner }: { signedIn: boo
             {tunedIn ? (
               <button type="button" className="live-stage-cta" onClick={tuneOut}>❚❚ Pause</button>
             ) : (
-              <button type="button" className="live-stage-cta" onClick={tuneIn}>▶ Tune in</button>
+              <>
+                <button type="button" className="live-stage-cta" onClick={tuneIn}>▶ {elsewhere ? "Play here instead" : "Tune in"}</button>
+                {elsewhere ? <p className="live-stage-note" role="status">Playing in another tab.</p> : null}
+              </>
             )}
             {data ? (
               <Link className="live-stage-link" href={signedIn ? `/live/${data.session_id}` : `/login?next=${encodeURIComponent(`/live/${data.session_id}`)}`}>
