@@ -74,6 +74,8 @@ test("speech POST returns text immediately and schedules TTS after response", as
     "@/lib/live": { checkTurn: (body) => body, getSession: async () => ({}), listTurns: async () => [], postTurn: async () => ({ id: "turn1", seq: 3 }) },
     "@/lib/live-http": { liveRoute: async (_req, _opts, handler) => handler({ userId: "u1", tokenId: null }) },
     "@/lib/live-voice": { speakTurn: async (id) => spoken.push(id) },
+    "@/lib/live-channel": { isChannelSession: async () => false, makeRoomForReply: async () => {} },
+    "@/lib/live-channel-runtime": { runChannel: async () => {} },
   });
   const spoken = []; const scheduled = [];
   const response = await POST(new Request("https://app.test", { method: "POST", body: JSON.stringify({ kind: "speech", text: "hello" }) }), { params: Promise.resolve({ id: "s1" }) });
@@ -82,6 +84,25 @@ test("speech POST returns text immediately and schedules TTS after response", as
   assert.equal(spoken.length, 0);
   await scheduled[0]();
   assert.deepEqual(spoken, ["turn1"]);
+  assert.equal(scheduled.length, 1); // not the NEON Live channel: no host reply
+});
+
+test("speaking on the NEON Live channel makes the hosts answer", async () => {
+  const scheduled = []; const calls = [];
+  const { POST } = load("app/api/live/[id]/turns/route.ts", {
+    "next/server": { NextResponse: { json: (data, init) => Response.json(data, init) }, after: (fn) => { scheduled.push(fn); } },
+    "@/lib/db": { sql: async () => [] },
+    "@/lib/live": { checkTurn: (body) => body, getSession: async () => ({}), listTurns: async () => [], postTurn: async () => ({ id: "turn1", seq: 3 }) },
+    "@/lib/live-http": { liveRoute: async (_req, _opts, handler) => handler({ userId: "u1", tokenId: null }) },
+    "@/lib/live-voice": { speakTurn: async () => {} },
+    "@/lib/live-channel": { isChannelSession: async () => true, makeRoomForReply: async (_db, id) => calls.push(["room", id]) },
+    "@/lib/live-channel-runtime": { runChannel: async (opts) => calls.push(["run", opts.force]) },
+  });
+  const response = await POST(new Request("https://app.test", { method: "POST", body: JSON.stringify({ kind: "speech", text: "hi hosts" }) }), { params: Promise.resolve({ id: "chan" }) });
+  assert.equal(response.status, 201);
+  assert.equal(scheduled.length, 2);
+  await scheduled[1]();
+  assert.deepEqual(calls, [["room", "chan"], ["run", true]]);
 });
 
 test("speak retry schedules only turns matching the caller and returns accepted", async () => {

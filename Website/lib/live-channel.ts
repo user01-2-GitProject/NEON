@@ -1,0 +1,583 @@
+// NEON Live channel: one persistent live session that only runs while someone
+// is watching /live.
+//
+//  - A viewer heartbeat wakes an idle channel: a network lead-in (station ID,
+//    show promos, topic card) is queued straight away while the host writes
+//    its first segment behind it.
+//  - Every heartbeat tops up the queue: if less than BUFFER_TARGET_SECONDS of
+//    host lines are waiting, the host (free OpenRouter models) writes the next
+//    segment. No viewers means no heartbeats, so no model calls.
+//  - Host lines are checked by a second model before they are queued, and air
+//    `delay_seconds` later (the broadcast delay). Owners can drop queued lines
+//    or switch the host off (kill switch).
+//  - People and agents in the room speak immediately (air_at null); the host
+//    answers them after a short reply delay.
+import { GENRES } from "@/lib/genres";
+import { artworkPath } from "@/lib/cover";
+
+type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
+
+export const VIEWER_TTL_SECONDS = 60;
+export const BUFFER_TARGET_SECONDS = 120;
+export const REPLY_DELAY_SECONDS = 30;
+export const LOCK_SECONDS = 90;
+export const HOST_MODELS = [
+  "google/gemma-4-31b-it:free",
+  "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "baidu/ernie-5.5-flash-preview:free",
+];
+export const CHANNEL_TITLE = "NEON Live";
+
+export const VOICES = {
+  announcer: "edge:en-US-GuyNeural",
+  rex: "edge:en-US-AndrewNeural",
+  nova: "edge:en-GB-SoniaNeural",
+} as const;
+type Speaker = keyof typeof VOICES;
+const SPEAKER_NAMES: Record<Speaker, string> = { announcer: "NEON", rex: "Rex", nova: "Nova" };
+
+export type ChannelState = {
+  genre: string;
+  delay_seconds: number;
+  enabled: boolean;
+  woke_at: string | null;
+  generating_until: string | null;
+  last_error: string | null;
+};
+
+export type ChannelIds = { sessionId: string; participants: Record<Speaker, string> };
+
+export type ScriptLine = { speaker: Speaker; text: string; segment: "leadin" | "host" };
+
+export type PromoShow = { title: string; description: string };
+
+// ---------- pure helpers (unit-tested) ----------
+
+/** Rough speaking time for a line: ~160 words a minute plus a short pause. */
+export function estimateSeconds(text: string): number {
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  return Math.round((words / 2.7 + 0.6) * 10) / 10;
+}
+
+/** How many seconds of lines to keep queued: the broadcast delay plus headroom. */
+export function bufferTarget(delaySeconds: number): number {
+  return Math.max(BUFFER_TARGET_SECONDS, delaySeconds + 30);
+}
+
+/**
+ * Where a new segment starts: straight after whatever is queued (no dead air),
+ * or in a couple of seconds if nothing is. Lines are already checked by now;
+ * the queue itself is the delay owners get to drop them.
+ */
+export function segmentStart(nowMs: number, queueEndMs: number | null): number {
+  return Math.max(nowMs + 2000, queueEndMs ?? 0);
+}
+
+/** Air times for consecutive lines, back to back from `startMs`. */
+export function scheduleAirTimes(startMs: number, lines: { text: string }[]): Date[] {
+  let t = startMs;
+  return lines.map((line) => {
+    const at = new Date(t);
+    t += estimateSeconds(line.text) * 1000;
+    return at;
+  });
+}
+
+export function genreLabel(slug: string): string {
+  return GENRES.find((g) => g.slug === slug)?.label ?? "News";
+}
+
+function firstSentence(text: string, max = 140): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  const cut = clean.match(/^.+?[.!?](\s|$)/)?.[0]?.trim() ?? clean;
+  return cut.length > max ? `${cut.slice(0, max - 1).trimEnd()}…` : cut;
+}
+
+/** The network lead-in: station ID, up to three show promos, topic card. */
+export function leadInScript(genre: string, shows: PromoShow[]): ScriptLine[] {
+  const label = genreLabel(genre);
+  const lines: ScriptLine[] = [
+    { speaker: "announcer", segment: "leadin", text: "You're tuned to NEON Live, on the Needlessly Engineered Online Network." },
+  ];
+  for (const show of shows.slice(0, 3)) {
+    const pitch = show.description.trim() ? ` ${firstSentence(show.description)}` : "";
+    lines.push({ speaker: "announcer", segment: "leadin", text: `Catch ${show.title}, only on NEON.${pitch}` });
+  }
+  lines.push({ speaker: "announcer", segment: "leadin", text: `Today on NEON Live: ${label}. Here are Rex and Nova.` });
+  return lines;
+}
+
+/** Parse the host's reply: "REX: …" / "NOVA: …" lines, or a JSON array. */
+export function parseSegment(raw: string): ScriptLine[] {
+  const out: ScriptLine[] = [];
+  const push = (who: string, text: string) => {
+    const speaker = who.trim().toLowerCase() === "nova" ? "nova" : who.trim().toLowerCase() === "rex" ? "rex" : null;
+    const clean = text.replace(/\s+/g, " ").replace(/^["“]|["”]$/g, "").trim();
+    if (speaker && clean.length > 0) out.push({ speaker, segment: "host", text: clean.slice(0, 600) });
+  };
+  const json = raw.match(/\[[\s\S]*\]/)?.[0];
+  if (json) {
+    try {
+      const arr = JSON.parse(json) as { speaker?: unknown; text?: unknown }[];
+      for (const item of arr) if (typeof item?.speaker === "string" && typeof item?.text === "string") push(item.speaker, item.text);
+      if (out.length > 0) return out.slice(0, 10);
+    } catch {
+      /* fall through to line parsing */
+    }
+  }
+  for (const line of raw.split(/\r?\n/)) {
+    const m = line.replace(/[*_]/g, "").replace(/^[\s-]+/, "").match(/^(rex|nova)\s*[:：-]\s*(.+)$/i);
+    if (m) push(m[1], m[2]);
+  }
+  return out.slice(0, 10);
+}
+
+export function buildHostPrompt(opts: {
+  genre: string;
+  headlines: string[];
+  recent: { speaker: string; text: string }[];
+  joiners: { speaker: string; text: string }[];
+  opening: boolean;
+}): { system: string; user: string } {
+  const label = genreLabel(opts.genre);
+  const system = [
+    `You write the next part of NEON Live, a live ${label} talk show on the Needlessly Engineered Online Network.`,
+    "Two hosts: REX (dry, curious) and NOVA (quick, warm). Write 6 to 8 short spoken lines, alternating, each under 45 words.",
+    "Format every line exactly as `REX: text` or `NOVA: text`. No stage directions, no markdown, no emojis.",
+    "Talk about the headlines given. Do not invent facts, numbers, quotes, or names that are not in them; if unsure, speak in general terms or ask a question.",
+    "No medical, legal, or financial advice. No insults about real people. Keep it friendly for all ages.",
+    "If listeners or guests have spoken, answer them by name first.",
+  ].join("\n");
+  const parts: string[] = [];
+  parts.push(opts.headlines.length ? `Headlines from NEON shows:\n${opts.headlines.map((h) => `- ${h}`).join("\n")}` : `No headlines today: talk about what makes good ${label} coverage.`);
+  if (opts.recent.length) parts.push(`What was just said:\n${opts.recent.map((r) => `${r.speaker}: ${r.text}`).join("\n")}`);
+  if (opts.joiners.length) parts.push(`Guests in the room just said:\n${opts.joiners.map((r) => `${r.speaker}: ${r.text}`).join("\n")}`);
+  parts.push(opts.opening ? "Open the show: welcome listeners and introduce the first topic." : "Continue the conversation naturally; move to a new headline when one is talked out.");
+  return { system, user: parts.join("\n\n") };
+}
+
+export function buildCheckPrompt(lines: ScriptLine[], headlines: string[]): { system: string; user: string } {
+  return {
+    system: [
+      "You review lines for a live radio show before they air.",
+      "Flag a line if it states a specific fact, number, quote, or name that is not supported by the headlines, gives medical/legal/financial advice, is hateful, sexual, or defamatory, or is unsafe for all ages.",
+      'Reply with JSON only: {"drop":[line numbers to drop]}. Reply {"drop":[]} if every line is fine.',
+    ].join("\n"),
+    user: `Headlines:\n${headlines.map((h) => `- ${h}`).join("\n") || "(none)"}\n\nLines:\n${lines.map((l, i) => `${i + 1}. ${SPEAKER_NAMES[l.speaker]}: ${l.text}`).join("\n")}`,
+  };
+}
+
+/** Indexes (0-based) the checker asked to drop, or null if the reply is unreadable. */
+export function parseCheck(raw: string, count: number): number[] | null {
+  const json = raw.match(/\{[\s\S]*\}/)?.[0];
+  if (!json) return null;
+  try {
+    const drop = (JSON.parse(json) as { drop?: unknown }).drop;
+    if (!Array.isArray(drop)) return null;
+    return drop.map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= count).map((n) => n - 1);
+  } catch {
+    return null;
+  }
+}
+
+// ---------- model calls ----------
+
+export type ChatFn = (model: string, system: string, user: string) => Promise<string | null>;
+
+export function openRouterChat(apiKey: string, doFetch: typeof fetch = fetch): ChatFn {
+  return async (model, system, user) => {
+    try {
+      const res = await doFetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+          "HTTP-Referer": process.env.OPENROUTER_SITE_URL || "https://www.needlesslyengineeredonlinenetwork.com",
+          "X-Title": "NEON Live",
+        },
+        signal: AbortSignal.timeout(25_000),
+        body: JSON.stringify({ model, max_tokens: 900, messages: [{ role: "system", content: system }, { role: "user", content: user }] }),
+      });
+      if (!res.ok) return null;
+      const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+      return data.choices?.[0]?.message?.content ?? null;
+    } catch {
+      return null;
+    }
+  };
+}
+
+/** Write a segment, then have a different model check it. Unchecked lines never air. */
+export async function writeCheckedSegment(
+  chat: ChatFn,
+  prompt: Parameters<typeof buildHostPrompt>[0],
+  models: string[] = HOST_MODELS,
+): Promise<{ lines: ScriptLine[]; dropped: number; writer: string } | { error: string }> {
+  const { system, user } = buildHostPrompt(prompt);
+  let lines: ScriptLine[] = [];
+  let writer = "";
+  for (const model of models) {
+    const raw = await chat(model, system, user);
+    lines = raw ? parseSegment(raw) : [];
+    if (lines.length >= 2) {
+      writer = model;
+      break;
+    }
+  }
+  if (!writer) return { error: "The free host models didn't answer." };
+  const check = buildCheckPrompt(lines, prompt.headlines);
+  for (const model of [...models.filter((m) => m !== writer), writer]) {
+    const raw = await chat(model, check.system, check.user);
+    const drop = raw ? parseCheck(raw, lines.length) : null;
+    if (drop) {
+      const kept = lines.filter((_, i) => !drop.includes(i));
+      return { lines: kept, dropped: lines.length - kept.length, writer };
+    }
+  }
+  return { error: "The line checker didn't answer, so nothing new aired." };
+}
+
+// ---------- database ----------
+
+export async function getState(db: SqlFn): Promise<ChannelState> {
+  const rows = (await db`select genre, delay_seconds, enabled, woke_at, generating_until, last_error from live_channel_state where id`) as ChannelState[];
+  if (rows[0]) return rows[0];
+  await db`insert into live_channel_state (id) values (true) on conflict (id) do nothing`;
+  return { genre: "news", delay_seconds: 90, enabled: true, woke_at: null, generating_until: null, last_error: null };
+}
+
+/** The channel session and its three voices, created on first use. */
+export async function ensureChannel(db: SqlFn): Promise<ChannelIds> {
+  let rows = (await db`select id from live_sessions where is_channel limit 1`) as { id: string }[];
+  if (!rows[0]) {
+    await db`
+      insert into live_sessions (title, status, started_at, max_participants, is_channel)
+      values (${CHANNEL_TITLE}, 'live', now(), 100, true)
+      on conflict do nothing
+    `;
+    rows = (await db`select id from live_sessions where is_channel limit 1`) as { id: string }[];
+  }
+  const sessionId = rows[0].id;
+  // The channel never ends; reopen it if someone ended it from the room page.
+  await db`update live_sessions set status = 'live', ended_at = null where id = ${sessionId} and status <> 'live'`;
+  const participants = {} as Record<Speaker, string>;
+  for (const speaker of Object.keys(VOICES) as Speaker[]) {
+    const name = SPEAKER_NAMES[speaker];
+    let p = (await db`
+      select id from live_participants
+      where session_id = ${sessionId} and user_id is null and via = 'browser' and display_name = ${name}
+      limit 1
+    `) as { id: string }[];
+    if (!p[0]) {
+      p = (await db`
+        insert into live_participants (session_id, via, kind, role, display_name, voice)
+        values (${sessionId}, 'browser', 'agent', 'host', ${name}, ${VOICES[speaker]})
+        returning id
+      `) as { id: string }[];
+    }
+    participants[speaker] = p[0].id;
+  }
+  return { sessionId, participants };
+}
+
+/** Record a viewer; returns whether the channel was idle before they arrived. */
+export async function recordViewer(db: SqlFn, viewerId: string, sessionId: string): Promise<{ wasIdle: boolean; viewers: number }> {
+  const before = (await db`
+    select
+      (select count(*) from live_channel_viewers
+        where viewer_id <> ${viewerId} and last_seen_at > now() - make_interval(secs => ${VIEWER_TTL_SECONDS}))::int as others,
+      (select count(*) from live_turns
+        where session_id = ${sessionId} and not dropped and air_at > now() - interval '15 seconds')::int as queued
+  `) as { others: number; queued: number }[];
+  await db`
+    insert into live_channel_viewers (viewer_id, last_seen_at) values (${viewerId}, now())
+    on conflict (viewer_id) do update set last_seen_at = now()
+  `;
+  const { others, queued } = before[0];
+  return { wasIdle: others === 0 && queued === 0, viewers: others + 1 };
+}
+
+export async function activeViewers(db: SqlFn): Promise<number> {
+  const rows = (await db`
+    select count(*)::int as n from live_channel_viewers where last_seen_at > now() - make_interval(secs => ${VIEWER_TTL_SECONDS})
+  `) as { n: number }[];
+  return rows[0]?.n ?? 0;
+}
+
+/** Queue lines back to back from `startMs`; returns the new turn ids. */
+export async function queueLines(db: SqlFn, ids: ChannelIds, lines: ScriptLine[], startMs: number): Promise<string[]> {
+  const times = scheduleAirTimes(startMs, lines);
+  const created: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const rows = (await db`
+          insert into live_turns (session_id, participant_id, seq, kind, text, audio_status, air_at, segment)
+          select ${ids.sessionId}, ${ids.participants[line.speaker]}, coalesce(max(seq), 0) + 1, 'speech', ${line.text}, 'pending', ${times[i].toISOString()}, ${line.segment}
+          from live_turns where session_id = ${ids.sessionId}
+          returning id
+        `) as { id: string }[];
+        created.push(rows[0].id);
+        break;
+      } catch (err) {
+        if (attempt === 2) throw err; // seq collision with someone speaking at the same moment
+      }
+    }
+  }
+  return created;
+}
+
+/** When the next queued line would end (ms), or null if nothing is queued. */
+export async function queueEndMs(db: SqlFn, sessionId: string): Promise<{ endMs: number | null; bufferedSeconds: number }> {
+  const rows = (await db`
+    select text, air_at from live_turns
+    where session_id = ${sessionId} and not dropped and air_at > now()
+    order by air_at asc
+  `) as { text: string; air_at: string | Date }[];
+  if (rows.length === 0) return { endMs: null, bufferedSeconds: 0 };
+  const last = rows[rows.length - 1];
+  const endMs = new Date(last.air_at).getTime() + estimateSeconds(last.text) * 1000;
+  return { endMs, bufferedSeconds: Math.max(0, (endMs - Date.now()) / 1000) };
+}
+
+export async function promoShows(db: SqlFn, genre: string): Promise<PromoShow[]> {
+  const titles = GENRES.find((g) => g.slug === genre)?.shows ?? [];
+  const rows = (await db`
+    select s.title, s.description, (s.title = any(${titles})) as in_genre
+    from shows s
+    where s.is_active and exists (select 1 from episodes e where e.show_id = s.id and e.status = 'published')
+    order by (s.title = any(${titles})) desc, coalesce(s.is_official, false) desc, random()
+    limit 3
+  `) as PromoShow[];
+  return rows;
+}
+
+export async function headlines(db: SqlFn, genre: string): Promise<string[]> {
+  const titles = GENRES.find((g) => g.slug === genre)?.shows ?? [];
+  const rows = (await db`
+    select e.title, s.title as show_title
+    from episodes e join shows s on s.id = e.show_id
+    where e.status = 'published' and s.is_active
+    order by (s.title = any(${titles})) desc, e.published_at desc nulls last
+    limit 8
+  `) as { title: string; show_title: string }[];
+  return rows.map((r) => `${r.title} (${r.show_title})`);
+}
+
+/** Start the channel for its first viewer: queue the lead-in. Returns turn ids to voice. */
+export async function wake(db: SqlFn, ids: ChannelIds, state: ChannelState): Promise<string[]> {
+  // Only one request may wake the channel (two tabs, or a double heartbeat).
+  const claimed = (await db`
+    update live_channel_state set woke_at = now(), last_error = null
+    where id and (woke_at is null or woke_at < now() - make_interval(secs => ${VIEWER_TTL_SECONDS}))
+    returning woke_at
+  `) as unknown[];
+  if (claimed.length === 0) return [];
+  const script = leadInScript(state.genre, await promoShows(db, state.genre));
+  return queueLines(db, ids, script, Date.now() + 1500);
+}
+
+/**
+ * Write the next host segment if the queue is running low and nobody else is
+ * writing. Returns the new turn ids (to voice), or [] when nothing was needed.
+ */
+export async function topUp(db: SqlFn, ids: ChannelIds, chat: ChatFn | null, opts: { force?: boolean } = {}): Promise<string[]> {
+  const state = await getState(db);
+  if (!state.enabled) return [];
+  if (!chat) {
+    await db`update live_channel_state set last_error = 'No OpenRouter key is set, so the hosts are off. Episodes play instead.' where id`;
+    return [];
+  }
+  const { endMs, bufferedSeconds } = await queueEndMs(db, ids.sessionId);
+  // Keep at least the broadcast delay queued, so owners always have that long
+  // to drop a line before it airs.
+  if (!opts.force && bufferedSeconds >= bufferTarget(state.delay_seconds)) return [];
+
+  const lock = (await db`
+    update live_channel_state set generating_until = now() + make_interval(secs => ${LOCK_SECONDS})
+    where id and (generating_until is null or generating_until < now())
+    returning genre, delay_seconds
+  `) as { genre: string; delay_seconds: number }[];
+  if (!lock[0]) return [];
+  try {
+    const recentRows = (await db`
+      select p.display_name, t.text, (p.user_id is not null or p.token_id is not null) as is_guest, t.air_at
+      from live_turns t join live_participants p on p.id = t.participant_id
+      where t.session_id = ${ids.sessionId} and t.kind = 'speech' and not t.dropped
+        and coalesce(t.segment, '') <> 'leadin' and t.created_at > now() - interval '30 minutes'
+      order by t.seq desc limit 14
+    `) as { display_name: string; text: string; is_guest: boolean; air_at: string | null }[];
+    const ordered = recentRows.reverse();
+    const lastHostIdx = ordered.map((r) => !r.is_guest).lastIndexOf(true);
+    const joiners = ordered.slice(lastHostIdx + 1).filter((r) => r.is_guest).map((r) => ({ speaker: r.display_name, text: r.text }));
+    const recent = ordered.filter((r) => !r.is_guest || ordered.indexOf(r) <= lastHostIdx).map((r) => ({ speaker: r.display_name, text: r.text }));
+
+    const result = await writeCheckedSegment(chat, {
+      genre: lock[0].genre,
+      headlines: await headlines(db, lock[0].genre),
+      recent,
+      joiners,
+      opening: recent.length === 0,
+    });
+    if ("error" in result) {
+      await db`update live_channel_state set last_error = ${result.error} where id`;
+      return [];
+    }
+    const created = await queueLines(db, ids, result.lines, segmentStart(Date.now(), endMs));
+    await db`update live_channel_state set last_error = null where id`;
+    return created;
+  } finally {
+    await db`update live_channel_state set generating_until = null where id`;
+  }
+}
+
+/**
+ * Someone in the room spoke: pull queued host lines that haven't aired yet
+ * (beyond the reply window) so the hosts answer instead of talking past them.
+ */
+export async function makeRoomForReply(db: SqlFn, sessionId: string): Promise<void> {
+  await db`
+    update live_turns set dropped = true
+    where session_id = ${sessionId} and segment = 'host' and not dropped
+      and air_at > now() + make_interval(secs => ${REPLY_DELAY_SECONDS})
+  `;
+}
+
+export async function isChannelSession(db: SqlFn, sessionId: string): Promise<boolean> {
+  const rows = (await db`select is_channel from live_sessions where id = ${sessionId}`) as { is_channel: boolean }[];
+  return rows[0]?.is_channel === true;
+}
+
+export type FeedTurn = {
+  id: string;
+  seq: number;
+  speaker: string;
+  text: string;
+  segment: string | null;
+  audio_url: string | null;
+  audio_status: string;
+  air_at: string | null;
+};
+
+export type FeedEpisode = { id: string; title: string; show_title: string; image_url: string | null; audio_url: string };
+
+export type ChannelFeed = {
+  session_id: string;
+  genre: string;
+  genre_label: string;
+  mode: "warming" | "live" | "episodes" | "off";
+  viewers: number;
+  turns: FeedTurn[];
+  next_air_in: number | null;
+  notice: string | null;
+  episodes: FeedEpisode[];
+  queue?: (FeedTurn & { air_in: number })[];
+};
+
+/** What the viewer shows: hosts talking, lead-in, replay of episodes, or switched off. */
+export function channelMode(opts: {
+  enabled: boolean;
+  lastAired: { segment: string | null; air_at: string | null } | null;
+  nextQueued: { segment: string | null } | null;
+  nowMs: number;
+}): ChannelFeed["mode"] {
+  if (!opts.enabled) return "off";
+  const last = opts.lastAired;
+  const lastIsRecent = Boolean(last?.air_at && opts.nowMs - new Date(last.air_at).getTime() < 60_000);
+  const current = lastIsRecent ? last!.segment : null;
+  if (current === "leadin" || (!current && opts.nextQueued?.segment === "leadin")) return "warming";
+  if (lastIsRecent || opts.nextQueued) return "live";
+  return "episodes";
+}
+
+const turnUrl = (id: string) => `/api/live/turns/${id}/audio`;
+
+export async function feed(db: SqlFn, ids: ChannelIds, after: number, owner: boolean): Promise<ChannelFeed> {
+  const state = await getState(db);
+  const aired = (await db`
+    select t.id, t.seq, p.display_name as speaker, t.text, t.segment, t.audio_status, t.air_at
+    from live_turns t join live_participants p on p.id = t.participant_id
+    where t.session_id = ${ids.sessionId} and t.kind = 'speech' and not t.dropped
+      and (t.air_at is null or t.air_at <= now()) and t.seq > ${after}
+    order by t.seq desc limit 30
+  `) as { id: string; seq: string | number; speaker: string; text: string; segment: string | null; audio_status: string; air_at: string | Date | null }[];
+  const queued = (await db`
+    select t.id, t.seq, p.display_name as speaker, t.text, t.segment, t.audio_status, t.air_at,
+      extract(epoch from (t.air_at - now()))::float as air_in
+    from live_turns t join live_participants p on p.id = t.participant_id
+    where t.session_id = ${ids.sessionId} and not t.dropped and t.air_at > now()
+    order by t.air_at asc limit 40
+  `) as (typeof aired[number] & { air_in: number })[];
+  const toTurn = (r: typeof aired[number]): FeedTurn => ({
+    id: r.id,
+    seq: Number(r.seq),
+    speaker: r.speaker,
+    text: r.text,
+    segment: r.segment,
+    audio_status: r.audio_status,
+    audio_url: r.audio_status === "ready" ? turnUrl(r.id) : null,
+    air_at: r.air_at ? new Date(r.air_at).toISOString() : null,
+  });
+  const turns = aired.reverse().map(toTurn);
+  const viewers = await activeViewers(db);
+  const mode = channelMode({
+    enabled: state.enabled,
+    lastAired: turns.at(-1) ?? null,
+    nextQueued: queued[0] ? { segment: queued[0].segment } : null,
+    nowMs: Date.now(),
+  });
+  const episodes = (await db`
+    select e.id, e.title, s.id as show_id, s.title as show_title, s.rss_token,
+      (select to_jsonb(x) ->> 'image_url' from shows x where x.id = s.id) as image_url
+    from episodes e join shows s on s.id = e.show_id
+    where e.status = 'published' and s.is_active and e.audio_url is not null
+    order by e.published_at desc nulls last limit 6
+  `) as { id: string; title: string; show_id: string; show_title: string; rss_token: string; image_url: string | null }[];
+  return {
+    session_id: ids.sessionId,
+    genre: state.genre,
+    genre_label: genreLabel(state.genre),
+    mode,
+    viewers,
+    turns,
+    next_air_in: queued[0] ? Math.max(0, Math.round(queued[0].air_in)) : null,
+    // Setup problems (no model key, models down) are for owners, not the public.
+    notice: !state.enabled ? "The hosts are switched off right now." : owner ? state.last_error : null,
+    episodes: episodes.map((e) => ({
+      id: e.id,
+      title: e.title,
+      show_title: e.show_title,
+      image_url: artworkPath({ id: e.show_id, title: e.show_title, image_url: e.image_url }),
+      audio_url: `/api/episodes/${e.id}/audio?feed=${encodeURIComponent(e.rss_token)}`,
+    })),
+    ...(owner ? { queue: queued.map((q) => ({ ...toTurn(q), air_in: Math.round(q.air_in) })) } : {}),
+  };
+}
+
+export async function updateChannel(
+  db: SqlFn,
+  sessionId: string,
+  patch: { genre?: unknown; delay_seconds?: unknown; enabled?: unknown; drop_turn_id?: unknown; flush?: unknown },
+): Promise<void> {
+  if (patch.genre !== undefined) {
+    if (typeof patch.genre !== "string" || !GENRES.some((g) => g.slug === patch.genre)) throw new Error("Unknown genre.");
+    await db`update live_channel_state set genre = ${patch.genre}, updated_at = now() where id`;
+  }
+  if (patch.delay_seconds !== undefined) {
+    const d = Number(patch.delay_seconds);
+    if (!Number.isInteger(d) || d < 0 || d > 900) throw new Error("Delay must be 0–900 seconds.");
+    await db`update live_channel_state set delay_seconds = ${d}, updated_at = now() where id`;
+  }
+  if (patch.enabled !== undefined) {
+    if (typeof patch.enabled !== "boolean") throw new Error("enabled must be true or false.");
+    await db`update live_channel_state set enabled = ${patch.enabled}, updated_at = now() where id`;
+    if (!patch.enabled) patch.flush = true;
+  }
+  if (typeof patch.drop_turn_id === "string") {
+    await db`update live_turns set dropped = true where id = ${patch.drop_turn_id} and session_id = ${sessionId} and air_at > now()`;
+  }
+  if (patch.flush === true) {
+    await db`update live_turns set dropped = true where session_id = ${sessionId} and not dropped and air_at > now()`;
+  }
+}

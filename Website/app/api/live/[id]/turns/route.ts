@@ -4,6 +4,8 @@ import { sql } from "@/lib/db";
 import { checkTurn, getSession, listTurns, postTurn } from "@/lib/live";
 import { liveRoute } from "@/lib/live-http";
 import { speakTurn } from "@/lib/live-voice";
+import { isChannelSession, makeRoomForReply } from "@/lib/live-channel";
+import { runChannel } from "@/lib/live-channel-runtime";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,6 +29,13 @@ export async function POST(req: Request, { params }: Params) {
     const turn = checkTurn(await req.json().catch(() => null));
     const posted = await postTurn(sql, caller, id, turn);
     if (turn.kind === "speech") after(() => speakTurn(posted.id));
+    // On the NEON Live channel the hosts answer whoever just spoke.
+    if (await isChannelSession(sql, id)) {
+      after(async () => {
+        await makeRoomForReply(sql, id);
+        await runChannel({ wake: false, force: true });
+      });
+    }
     return NextResponse.json({ seq: posted.seq }, { status: 201 });
   });
 }

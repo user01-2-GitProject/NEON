@@ -21,6 +21,11 @@ export default auth(async (req) => {
   if (PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/"))) return NextResponse.next();
   if (isLegacyPublicPath(pathname)) return NextResponse.next();
   if (isGuestPage(pathname, req.method)) return NextResponse.next();
+  // NEON Live channel: guests can watch, send "I'm here" and play aired audio.
+  // The routes check everything themselves (owner-only PATCH, aired-only audio).
+  if (pathname === "/api/live/channel" || pathname === "/api/live/channel/heartbeat" || /^\/api\/live\/turns\/[^/]+\/audio$/.test(pathname)) {
+    return NextResponse.next();
+  }
   if (req.method === "GET" && /^\/api\/episodes\/[^/]+\/audio$/.test(pathname) && req.nextUrl.searchParams.has("feed")) {
     return NextResponse.next();
   }

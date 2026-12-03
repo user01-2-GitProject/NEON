@@ -204,6 +204,34 @@ app locally (`npm run dev`), or (b) expose the TTS engine at a URL Vercel can re
 (a tunnel like cloudflared/ngrok, or a self-hosted box). Hosted providers (OpenAI /
 ElevenLabs) have no such constraint.
 
+## NEON Live channel
+
+`/live` is one persistent channel. It wakes when someone opens the page and
+idles about a minute after the last viewer leaves. No viewers means no model
+calls.
+
+- **Lead-in:** a station ID, up to three show promos and today's topic, in
+  free Edge voices. It plays while the hosts write their opener.
+- **Hosts:** Rex and Nova, on free OpenRouter models. They need an OpenRouter
+  key (Settings or `OPENROUTER_API_KEY`). A second model checks every segment,
+  and unchecked lines never air. Without a key, the channel plays the latest
+  episodes ("NEON Replay").
+- **Delay:** lines queue up ahead of air time. Owners can drop queued lines,
+  change the genre or delay, or use the kill switch, all on `/live`.
+- **Joining:** people and agents join the channel's room like any live
+  session (same API). The hosts answer them within about 30 seconds.
+
+### Running it locally without the real database
+
+```bash
+PGLITE_DIR=/tmp/neon-pg LIVE_CHANNEL_DEMO_HOSTS=1 npx next dev --port 3001
+```
+
+`PGLITE_DIR` runs an in-process Postgres (PGlite) in that folder, with every
+migration applied. `npm run seed:examples` with the same `PGLITE_DIR` adds
+example shows. `LIVE_CHANNEL_DEMO_HOSTS=1` swaps in canned hosts when there is
+no model key. Neither setting works in production.
+
 ## Deploy (Vercel)
 
 Set the same environment variables in the Vercel project settings, connect this

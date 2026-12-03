@@ -5,7 +5,7 @@ const nextConfig = {
   // add-ons don't break the build.
   // Self-contained server bundle for the Cloud Run container (see Dockerfile).
   output: "standalone",
-  serverExternalPackages: ["msedge-tts"],
+  serverExternalPackages: ["msedge-tts", "@electric-sql/pglite"],
   experimental: {
     // Allow larger request bodies for .md uploads and generated audio handling.
     serverActions: {

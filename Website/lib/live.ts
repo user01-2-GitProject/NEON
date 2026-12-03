@@ -130,7 +130,7 @@ export async function listSessions(db: SqlFn): Promise<LiveSession[]> {
   return (await db`
     select id, show_id, title, status, max_participants, started_at, ended_at, created_at
     from live_sessions
-    where status in ('scheduled', 'live')
+    where status in ('scheduled', 'live') and not is_channel
     order by (status = 'live') desc, created_at desc
     limit 100
   `) as LiveSession[];
@@ -208,6 +208,7 @@ export async function listTurns(db: SqlFn, sessionId: string, after: unknown): P
     from live_turns t
     join live_participants p on p.id = t.participant_id
     where t.session_id = ${sessionId} and t.seq > ${afterSeq}
+      and (t.air_at is null or t.air_at <= now()) and not t.dropped
     order by t.seq asc
     limit ${TURNS_PAGE}
   `) as {
