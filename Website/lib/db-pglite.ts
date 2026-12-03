@@ -22,7 +22,7 @@ export function migrationStatements(root: string): string[] {
   return [join(dbDir, "schema.sql"), ...migrations].flatMap((file) =>
     readFileSync(file, "utf8")
       .replace(/^\s*--.*$/gm, "")
-      .split(/;\s*(?:\n|$)/)
+      .split(/;[ \t]*(?:--[^\n]*)?(?:\n|$)/)
       .map((s) => s.trim())
       .filter(Boolean),
   );
