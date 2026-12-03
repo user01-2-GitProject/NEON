@@ -111,9 +111,18 @@ test("a turn is posted as the caller's own participant with the next seq", async
   const [lookup, insert] = db.calls;
   assert.match(lookup.text, /p\.user_id = \?/);
   assert.match(lookup.text, /p\.token_id is not distinct from \?::uuid/);
-  assert.deepEqual(lookup.values, [3, SESSION, USER, TOKEN, "token"]);
+  assert.deepEqual(lookup.values, [30, 3, SESSION, USER, TOKEN, "token"]);
   assert.match(insert.text, /coalesce\(max\(seq\), 0\) \+ 1/);
   assert.deepEqual(insert.values, [SESSION, "p1", "speech", "hello", "pending", SESSION]);
+});
+
+test("NEON Live guests wait 30 seconds between lines", async () => {
+  const { postTurn, LiveError } = await import("../lib/live.ts");
+  const row = { id: "p1", role: "guest", muted: false, removed: false, left_at: null, status: "live", cooling_down: true, slow_lane: true };
+  const err = await postTurn(scriptedSql([[row]]), agent, SESSION, { kind: "speech", text: "x" }).catch((e) => e);
+  assert.ok(err instanceof LiveError);
+  assert.equal(err.status, 429);
+  assert.match(err.message, /30 seconds/);
 });
 
 test("turns are refused for non-participants, left/removed/muted listeners, ended sessions and spam", async () => {
