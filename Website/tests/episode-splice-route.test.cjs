@@ -31,7 +31,7 @@ const EPISODE = {
 };
 
 function harness({ episode = EPISODE, failVoice = false, failSplice = false } = {}) {
-  const calls = { sql: [], tts: [], put: [], splice: [] };
+  const calls = { sql: [], tts: [], put: [], splice: [], sanitize: [] };
   const sql = async (strings, ...values) => {
     const text = strings.join("?");
     calls.sql.push({ text, values });
@@ -62,7 +62,12 @@ function harness({ episode = EPISODE, failVoice = false, failSplice = false } = 
         return Buffer.from("spliced-audio");
       },
     },
-    "@/lib/errors": { sanitizeError: (err) => `safe: ${err.message}` },
+    "@/lib/errors": {
+      sanitizeError: (err, context) => {
+        calls.sanitize.push({ err, context });
+        return `safe: ${err.message}`;
+      },
+    },
     "@/lib/generate": { friendlyVoiceError: (err) => `voice: ${err.message}` },
     "@/lib/pronounce": { applyPronunciations: (s) => s },
     "@/lib/storage": { getStorage: () => storage },
@@ -158,12 +163,21 @@ test("unknown episodes and episodes without audio are refused", async () => {
 });
 
 test("voice failure and ffmpeg failure leave the stored audio untouched", async () => {
-  for (const options of [{ failVoice: true }, { failSplice: true }]) {
+  for (const [options, context] of [
+    [{ failVoice: true }, "episode splice voice"],
+    [{ failSplice: true }, "episode splice ffmpeg"],
+  ]) {
     const { route, calls } = harness(options);
     const res = await route(jsonPost({ sentenceIndex: 1, text: "A corrected sentence." }), ctx);
     assert.equal(res.status, 502);
     assert.match((await res.json()).error, /voice|spliced/);
     assert.equal(calls.put.length, 0);
     assert.ok(!calls.sql.some((c) => /update episodes set/.test(c.text)));
+    // The failure reaches sanitizeError (which reports to Sentry) — the
+    // friendly 502 alone would leave it invisible on both sides.
+    assert.deepEqual(
+      calls.sanitize.map((c) => c.context),
+      [context],
+    );
   }
 });

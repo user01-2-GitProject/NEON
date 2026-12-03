@@ -125,7 +125,9 @@ export async function POST(req: Request, { params }: Params) {
   try {
     replacement = await synthesize(applyPronunciations(retold, pronunciations), episode.voice_id, episode.hosts);
   } catch (err) {
-    console.error(`[splice] ${id} voice: ${err instanceof Error ? err.message : String(err)}`);
+    // Same friendly-error blind spot as narrate: report the voice failure
+    // here so a dead TTS voice reaches Sentry.
+    sanitizeError(err, "episode splice voice");
     return fail(req, isForm, 502, friendlyVoiceError(err), id);
   }
 
@@ -138,7 +140,9 @@ export async function POST(req: Request, { params }: Params) {
       crossfadeSeconds: DEFAULT_CROSSFADE_SECONDS,
     });
   } catch (err) {
-    console.error(`[splice] ${id} ffmpeg: ${err instanceof Error ? err.message : String(err)}`);
+    // The splice form posts back a friendly error with no Sentry capture
+    // on either side — report the ffmpeg failure here.
+    sanitizeError(err, "episode splice ffmpeg");
     return fail(req, isForm, 502, "The audio couldn't be spliced. Nothing was changed. Check that ffmpeg is installed.", id);
   }
 

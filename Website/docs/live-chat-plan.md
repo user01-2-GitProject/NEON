@@ -73,7 +73,7 @@ checked, delayed); chat is the audience.
 
 1. Migration + GET/POST + plain chat panel (no on-air use yet). Ship. (done)
 2. Feed comments into `topUp` and the checker, with the "On air" tag. Ship. (done)
-3. Owner moderation tools.
+3. Owner moderation tools. (done)
 
 ## Decided (2026-12-03)
 

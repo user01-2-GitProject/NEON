@@ -30,7 +30,7 @@ export async function GET(req: Request) {
   // Chat rides along with the feed poll: everyone reads; chat_access says who may post.
   // If chat fails (say, migration 022 not applied yet), the show still plays.
   const [chat, subscriber] = await Promise.all([
-    listChat(sql, ids.sessionId).catch(() => []),
+    listChat(sql, ids.sessionId, { owner }).catch(() => []),
     caller ? isSubscriber(sql, caller.userId).catch(() => false) : false,
   ]);
   return NextResponse.json({ ...body, chat, chat_access: chatAccess(caller, subscriber) }, { headers: { "Cache-Control": "no-store" } });
