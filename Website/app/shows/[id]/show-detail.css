@@ -71,7 +71,7 @@
   font-size: clamp(30px, 4vw, 52px);
   font-weight: 600;
   line-height: 1.15;
-  color: var(--heading, var(--text, #e7ecf3));
+  color: var(--show-title-color, var(--heading, var(--text, #e7ecf3)));
 }
 
 .show-detail-description {
@@ -79,6 +79,7 @@
   max-width: 62ch;
   font-size: 16px;
   line-height: 1.55;
+  color: var(--description-color, var(--text, #e7ecf3));
 }
 
 .show-detail-meta { margin: 0 0 16px; }

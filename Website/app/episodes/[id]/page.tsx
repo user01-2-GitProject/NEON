@@ -49,14 +49,14 @@ export default async function EpisodePage({ params }: Props) {
   return (
     <main className="container">
       <article className="panel">
-        <Link href={`/shows/${episode.show_id}`}>{episode.show_title}</Link>
-        <h1>{episode.title}</h1>
+        <Link href={`/shows/${episode.show_id}`} className="show-title-text">{episode.show_title}</Link>
+        <h1 className="episode-title-text">{episode.title}</h1>
         {date && <p><time dateTime={date.toISOString()}>{date.toLocaleDateString("en-US", { dateStyle: "long", timeZone: "America/Detroit" })}</time></p>}
         {audio && <audio controls preload="none" src={audio} aria-label={`Play ${episode.title}`} style={{ maxWidth: "100%" }} />}
         {episode.show_notes?.trim() && (
           <section>
             <h2>Show notes</h2>
-            <p style={{ whiteSpace: "pre-wrap" }}>{episode.show_notes}</p>
+            <p className="description-text" style={{ whiteSpace: "pre-wrap" }}>{episode.show_notes}</p>
           </section>
         )}
         {episode.script?.trim() && (

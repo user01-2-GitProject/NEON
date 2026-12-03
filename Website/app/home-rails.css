@@ -90,7 +90,7 @@
   font-size: 17px;
   font-weight: 600;
   line-height: 1.3;
-  color: var(--heading, var(--text, #e7ecf3));
+  color: var(--episode-title-color, var(--heading, var(--text, #e7ecf3)));
 }
 .rail-card-title span {
   display: -webkit-box;
@@ -104,6 +104,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: var(--show-title-color, var(--muted, #55666E));
 }
 
 @media (prefers-reduced-motion: reduce) {

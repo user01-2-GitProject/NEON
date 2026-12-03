@@ -92,12 +92,12 @@ export default async function SubscriptionsPage() {
             episodes.map((episode) => (
               <div className="list-item" key={episode.id}>
                 <div>
-                  <Link href={`/listen/${episode.rss_token}`} style={{ fontWeight: 600 }}>
+                  <Link href={`/listen/${episode.rss_token}`} className="episode-title-text" style={{ fontWeight: 600 }}>
                     {episode.title}
                   </Link>
                   <div className="muted">
                     {episode.show_is_official ? <OfficialBadge size={18} /> : null}
-                    {episode.show_title} · {formatDate(episode.published_at)}
+                    <span className="show-title-text">{episode.show_title}</span> · {formatDate(episode.published_at)}
                   </div>
                 </div>
               </div>
@@ -113,8 +113,8 @@ export default async function SubscriptionsPage() {
             shows.map((show) => (
               <div className="list-item" key={show.id}>
                 <div>
-                  <Link href={`/shows/${show.id}`} style={{ fontWeight: 600 }}>{show.title}</Link>
-                  <div className="muted">{show.description || "No description."}</div>
+                  <Link href={`/shows/${show.id}`} className="show-title-text" style={{ fontWeight: 600 }}>{show.title}</Link>
+                  <div className="muted description-text">{show.description || "No description."}</div>
                 </div>
                 <Link href={`/shows/${show.id}/edit`} className="btn secondary">Edit</Link>
               </div>

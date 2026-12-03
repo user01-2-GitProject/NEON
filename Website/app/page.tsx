@@ -103,8 +103,8 @@ export default async function HomePage() {
                     <Image className="home-tall-art" src={ep.image_url} alt="" width={360} height={640} unoptimized />
                     <span className="home-tall-shade" aria-hidden="true" />
                     <span className="home-tall-body">
-                      <span className="home-tall-title">{ep.title}</span>
-                      <span className="home-tall-meta">
+                      <span className="home-tall-title episode-title-text">{ep.title}</span>
+                      <span className="home-tall-meta show-title-text">
                         {ep.show_title}
                         {ep.published_at ? `, ${shortDate(ep.published_at)}` : ""}
                       </span>
@@ -128,7 +128,7 @@ export default async function HomePage() {
                 {gridShows.map((show) => (
                   <Link href={`/shows/${show.id}`} key={show.id} className="home-card">
                     <Image className="home-card-art" src={show.image_url} alt="" width={360} height={360} unoptimized />
-                    <span className="home-card-title">
+                    <span className="home-card-title show-title-text">
                       {show.is_official ? <OfficialBadge size={16} /> : null}
                       {show.title}
                     </span>
@@ -154,11 +154,11 @@ export default async function HomePage() {
                 {moreEpisodes.map((ep) => (
                   <Link href={`/episodes/${ep.id}`} className="home-card" key={ep.id}>
                     <Image className="home-card-art" src={ep.image_url} alt="" width={360} height={360} unoptimized />
-                    <span className="home-card-title">
+                    <span className="home-card-title episode-title-text">
                       {ep.is_official ? <OfficialBadge size={16} /> : null}
                       {ep.title}
                     </span>
-                    <span className="home-card-meta">
+                    <span className="home-card-meta show-title-text">
                       {ep.show_title}
                       {ep.published_at ? `, ${shortDate(ep.published_at)}` : ""}
                     </span>
@@ -173,8 +173,8 @@ export default async function HomePage() {
         {wordShow ? (
           <section className="blend-slate home-band">
             <div className="home-wrap home-spotlight">
-              <h2 className="home-spotlight-title">{wordShow.title}</h2>
-              <p className="home-spotlight-body">
+              <h2 className="home-spotlight-title show-title-text">{wordShow.title}</h2>
+              <p className="home-spotlight-body description-text">
                 {wordShow.description ??
                   `${cadenceLabel(wordShow.cadence, wordShow.air_days)}, ${wordShow.episode_count} episode${wordShow.episode_count === 1 ? "" : "s"} so far.`}
               </p>

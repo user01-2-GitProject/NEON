@@ -88,12 +88,12 @@ export default async function BrowsePage() {
             shows.map((show) => (
               <div className="list-item" key={show.id}>
                 <div>
-                  <h2>
+                  <h2 className="show-title-text">
                     {show.is_official ? <OfficialBadge /> : null}
                     {show.title}
                     {isExampleShow(show.id) ? <span className="tag example">Example</span> : null}
                   </h2>
-                  <p className="muted">{show.description || "No description."}</p>
+                  <p className="muted description-text">{show.description || "No description."}</p>
                   <p className="muted">
                     {Number(show.published_count)} episodes · {formatDate(show.latest_at)}
                   </p>
