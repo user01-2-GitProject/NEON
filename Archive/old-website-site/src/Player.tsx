@@ -246,7 +246,16 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         }}
         onTimeUpdate={(e) => {
           const t = e.currentTarget.currentTime
-          setTime(t)
+          /* Bolt: the bar shows whole seconds — formatClock floors,
+             and the seek slider steps by 1s — but timeupdate fires
+             ~4x/sec while playing, and every event stored a new float
+             and re-rendered the provider + bar for a time nobody can
+             see change. Only store the new time when its whole second
+             moved; returning the previous value bails out of the
+             re-render, so playback costs ~1 render/sec instead of ~4.
+             The 5-second position save below still uses the raw time,
+             so resume-across-pages keeps sub-second precision. */
+          setTime((prev) => (Math.floor(t) === Math.floor(prev) ? prev : t))
           const now = Date.now()
           if (now - lastSave.current > 5000) {
             lastSave.current = now
