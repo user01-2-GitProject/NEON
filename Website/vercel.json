@@ -4,5 +4,13 @@
       "path": "/api/cron/dispatch",
       "schedule": "0 8 * * *"
     }
+  ],
+  "redirects": [
+    { "source": "/feed-501-diamond-hands.xml", "destination": "/501-diamond-hands/feed.xml", "permanent": true },
+    { "source": "/feed-district-daily-dose.xml", "destination": "/district-daily-dose/feed.xml", "permanent": true },
+    { "source": "/feed-four-season-parenting.xml", "destination": "/four-season-parenting/feed.xml", "permanent": true },
+    { "source": "/feed-never-hurt-a-fly.xml", "destination": "/never-hurt-a-fly/feed.xml", "permanent": true },
+    { "source": "/feed-rarely-make-history.xml", "destination": "/rarely-make-history/feed.xml", "permanent": true },
+    { "source": "/feed-the-going-rate.xml", "destination": "/the-going-rate/feed.xml", "permanent": true }
   ]
 }
