@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { currentCaller } from "@/lib/current-user";
 import { sql } from "@/lib/db";
 import { getStorage } from "@/lib/storage";
 import { sanitizeError } from "@/lib/errors";
@@ -13,15 +15,29 @@ export async function GET(req: Request, { params }: Params) {
   const { id } = await params;
   const feedToken = new URL(req.url).searchParams.get("feed");
   const rows = (await sql`
-    select e.title
+    select e.title, e.status
     from episodes e
     join shows s on s.id = e.show_id
     where e.id = ${id}
       and (${feedToken}::text is null or (e.status = 'published' and s.rss_token = ${feedToken}))
-  `) as { title: string }[];
+  `) as { title: string; status: string }[];
 
   const row = rows[0];
   if (!row) return new Response("Not found", { status: 404 });
+
+  // Without a feed token this is the owner's preview/download path, not the
+  // public feed: a draft streams only to the owner. (With a feed token the
+  // query above already requires published + a matching rss token.)
+  if (!feedToken && row.status !== "published") {
+    const caller = await currentCaller({
+      session: await auth(),
+      authHeader: req.headers.get("authorization"),
+      db: sql,
+    });
+    if (!caller || !(caller.role === "owner" && caller.ownerApproved)) {
+      return new Response("Not found", { status: 404 });
+    }
+  }
 
   const stored = await getStorage().get(id);
   if (!stored) return new Response("Not found", { status: 404 });

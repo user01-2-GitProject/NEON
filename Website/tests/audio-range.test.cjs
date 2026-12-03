@@ -10,7 +10,7 @@ const compiled = ts.transpileModule(source, {
 
 function route() {
   const exports = {};
-  const sql = () => [{ title: "Range test episode" }];
+  const sql = () => [{ title: "Range test episode", status: episodeStatus }];
   const storage = {
     get: async () => ({ bytes: Buffer.from("0123456789"), contentType: "audio/mpeg" }),
   };
@@ -21,10 +21,17 @@ function route() {
     if (name === "next/server") return { NextResponse: { json: Response.json }, after: () => {} };
     if (name === "@/lib/generate-episode-audio") return { generateEpisodeAudio: async () => {} };
     if (name === "@/lib/run-generation") return { runGenerationInBackground: async () => {} };
+    if (name === "@/auth") return { auth: async () => null };
+    if (name === "@/lib/current-user") return { currentCaller: async () => caller };
     throw new Error(`Unexpected import: ${name}`);
   }, exports);
   return exports.GET;
 }
+
+// The range tests stream a published episode. The draft gate below flips
+// these to prove a draft needs the owner (and that the owner gets it).
+let episodeStatus = "published";
+let caller = null;
 
 async function get(headers = {}, url = "https://podcasts.example/api/episodes/episode-1/audio") {
   return route()(new Request(url, { headers }), { params: Promise.resolve({ id: "episode-1" }) });
@@ -73,4 +80,28 @@ test("audio GET keeps the download disposition on ranged responses", async () =>
   );
   assert.equal(response.status, 206);
   assert.equal(response.headers.get("content-disposition"), 'attachment; filename="range-test-episode.mp3"');
+});
+
+test("audio GET refuses a draft to a non-owner when no feed token is present", async () => {
+  episodeStatus = "draft";
+  caller = null;
+  try {
+    const response = await get();
+    assert.equal(response.status, 404);
+  } finally {
+    episodeStatus = "published";
+  }
+});
+
+test("audio GET streams a draft to the owner", async () => {
+  episodeStatus = "draft";
+  caller = { role: "owner", ownerApproved: true };
+  try {
+    const response = await get();
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), "0123456789");
+  } finally {
+    episodeStatus = "published";
+    caller = null;
+  }
 });
