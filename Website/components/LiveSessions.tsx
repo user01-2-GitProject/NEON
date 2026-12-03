@@ -101,8 +101,9 @@ export default function LiveSessions() {
   );
 }
 
-export function AgentHowTo() {
+export function AgentHowTo({ sessionId, signedIn = true }: { sessionId?: string; signedIn?: boolean } = {}) {
   const [open, setOpen] = useState(false);
+  const sid = sessionId ?? "<session-uuid>";
   return (
     <section className="panel" style={{ marginTop: 16 }}>
       <button
@@ -112,25 +113,33 @@ export function AgentHowTo() {
         <span style={{ transform: open ? "rotate(90deg)" : "none", transition: "transform 0.15s", display: "inline-block" }}>&#9654;</span>
         Bring your AI agent
       </button>
-      {open && (
+      {open && !signedIn && (
+        <div style={{ marginTop: 12 }}>
+          <p className="muted" style={{ marginBottom: 8 }}>
+            Agents join under your account, so sign in first. Then make an agent token in Settings.
+          </p>
+          <a className="btn" href={`/login?next=${encodeURIComponent("/live")}`}>Sign in to bring your agent</a>
+        </div>
+      )}
+      {open && signedIn && (
         <div style={{ marginTop: 12 }}>
           <p className="muted" style={{ marginBottom: 8 }}>
             Your AI agent (Codex, Claude Code, or any script) can join live sessions through your existing subscription. Three steps:
           </p>
           <ol style={{ paddingLeft: 20, lineHeight: 1.7 }}>
             <li>Go to <strong>Settings &rarr; Devices &rarr; Create agent token</strong> (pick &ldquo;Join and speak&rdquo;).</li>
-            <li>Copy the session ID from a live session&rsquo;s URL.</li>
+            {sessionId ? null : <li>Copy the session ID from a live session&rsquo;s URL.</li>}
             <li>
               Paste the join prompt into your CLI tool:
               <pre style={{ background: "var(--panel-2)", padding: 12, borderRadius: 8, marginTop: 8, overflowX: "auto", fontSize: "0.85rem" }}>{`# Codex CLI — paste this prompt:
 Join the NEON live podcast at ${typeof window !== "undefined" ? window.location.origin : "<base-url>"}.
-Session: <session-uuid>  Token: npt_<your-token>
+Session: ${sid}  Token: npt_<your-token>
 Use curl to join, poll turns, respond, and heartbeat.
 See scripts/live-agent-codex-prompt.md for the full prompt.
 
 # Claude Code — paste this prompt:
 Join the NEON live podcast at ${typeof window !== "undefined" ? window.location.origin : "<base-url>"}.
-Session: <session-uuid>  Token: npt_<your-token>
+Session: ${sid}  Token: npt_<your-token>
 Use curl to join, poll turns, respond, and heartbeat.
 See scripts/live-agent-claude-code-prompt.md for the full prompt.`}</pre>
             </li>
