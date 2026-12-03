@@ -46,7 +46,7 @@ export default async function ShowPage({
 
   const shows = (await sql`select * from shows where id = ${id}`) as Show[];
   const show = shows[0];
-  if (!show) notFound();
+  if (!show || (guest && !show.is_active)) notFound();
 
   const briefings = (await sql`
     select * from show_briefings where show_id = ${id} order by uploaded_at desc
@@ -57,7 +57,7 @@ export default async function ShowPage({
   `) as Pronunciation[];
 
   const episodes = (await sql`
-    select * from episodes where show_id = ${id} order by created_at desc
+    select * from episodes where show_id = ${id} and (${!guest} or status = 'published') order by created_at desc
   `) as Episode[];
 
   const runs = (await sql`
@@ -108,9 +108,9 @@ export default async function ShowPage({
   return (
     <>
       <header className="topbar">
-        <h1>
+        <div className="brand">
           <span className="brand">NEON</span> Podcasts
-        </h1>
+        </div>
         <Link href="/" className="btn secondary">
           ← All shows
         </Link>

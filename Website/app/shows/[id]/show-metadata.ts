@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { artworkPath } from "@/lib/cover";
+import { normaliseTitle } from "@/lib/show-title";
+export { normaliseTitle } from "@/lib/show-title";
 
 // Descriptions from the archived static site's show pages
 // (Archive/old-website-site/shows/*/index.html), used only when a show row has
@@ -20,15 +22,6 @@ const LEGACY_DESCRIPTIONS: Record<string, string> = {
 };
 
 export const DEFAULT_SHOW_DESCRIPTION = "A podcast on NEON Podcasts.";
-
-export function normaliseTitle(title: string): string {
-  return title
-    .toLowerCase()
-    .replace(/\bfour\b/g, "4")
-    .replace(/[^a-z0-9 ]+/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 export function showDescription(show: { title: string; description?: string | null }): string {
   const own = show.description?.trim();

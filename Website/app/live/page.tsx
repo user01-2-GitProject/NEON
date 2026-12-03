@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { auth } from "@/auth";
@@ -13,6 +14,12 @@ import "./live.css";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "NEON Live | Listen to the Live Channel",
+  description: "Tune in to NEON Live and catch up on recent episodes from the Needlessly Engineered Online Network.",
+  alternates: { canonical: "/live" },
+};
 
 // NEON Live: one persistent channel that starts when someone opens this page
 // and keeps going while at least one person is here. Guests can listen;

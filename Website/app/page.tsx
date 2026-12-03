@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { cadenceLabel } from "@/lib/cadence";
@@ -15,6 +16,12 @@ import "./live/live.css";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "NEON Podcasts | Needlessly Engineered Online Network",
+  description: "Listen to independent podcasts on news, Washington, DC sports, markets, history, and more from the Needlessly Engineered Online Network.",
+  alternates: { canonical: "/" },
+};
 
 export default async function HomePage() {
   const session = await auth();
@@ -76,7 +83,7 @@ export default async function HomePage() {
         <div className="blend-navy neon-branding">
           <span className="neon-branding-logo">NEON</span>
           <span className="neon-branding-dot" />
-          <span>Needlessly Engineered Online Network</span>
+          <h1 className="neon-branding-name">Needlessly Engineered Online Network</h1>
         </div>
 
         {/* 2×2 Show Grid */}
@@ -110,7 +117,7 @@ export default async function HomePage() {
         {featureShow ? (
           <section className="blend-navy feature-section">
             <Link
-              href={`/shows/${featureShow.show_id}`}
+              href={`/episodes/${featureShow.id}`}
               className="feature-card"
             >
               <Image
@@ -138,7 +145,7 @@ export default async function HomePage() {
           <section className="blend-cream thumb-section">
             <div className="thumb-row">
               {thumbEpisodes.map((ep) => (
-                <Link href={`/shows/${ep.show_id}`} key={ep.id} className="thumb-card">
+                <Link href={`/episodes/${ep.id}`} key={ep.id} className="thumb-card">
                   <Image
                     className="thumb-card-art"
                     src={ep.image_url}
@@ -177,7 +184,7 @@ export default async function HomePage() {
             </div>
             <div className="rail-track">
               {rails.fresh_episodes.slice(3).map((ep) => (
-                <Link href={`/shows/${ep.show_id}`} className="rail-card" key={ep.id}>
+                <Link href={`/episodes/${ep.id}`} className="rail-card" key={ep.id}>
                   <Image
                     className="rail-card-art"
                     src={ep.image_url}

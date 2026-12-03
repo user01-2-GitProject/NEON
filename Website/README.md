@@ -9,6 +9,8 @@ Claude → audio via hosted TTS → mp3 + show notes).
 > `MobileApp/` folder. Run the commands below from `Website/`. The Cloud Run service
 > and GCP project keep the `neon-podcasts` name.
 
+For public routes, search metadata, and release checks, see the [Website and SEO maintainer guide](docs/website-seo.md).
+
 See [`docs/PLAN.md`](docs/PLAN.md) for the full plan. The single-user MVP has
 shipped (multiple shows, `.md` upload, script + TTS generation); the **scheduler**
 is the one remaining MVP piece. `docs/PLAN.md` now also lays out the forward
