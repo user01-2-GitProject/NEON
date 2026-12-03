@@ -1,3 +1,5 @@
+import { auth } from "@/auth";
+import { currentCaller } from "@/lib/current-user";
 import { sql } from "@/lib/db";
 
 export const runtime = "nodejs";
@@ -9,11 +11,24 @@ type Params = { params: Promise<{ id: string }> };
 export async function GET(req: Request, { params }: Params) {
   const { id } = await params;
   const rows = (await sql`
-    select title, script, show_notes from episodes where id = ${id}
-  `) as { title: string; script: string; show_notes: string }[];
+    select title, script, show_notes, status from episodes where id = ${id}
+  `) as { title: string; script: string; show_notes: string; status: string }[];
 
   const row = rows[0];
   if (!row) return new Response("Not found", { status: 404 });
+
+  // A draft script is the owner's working copy: only a published episode's
+  // script is public. Anyone else needs the owner's sign-in (or token).
+  if (row.status !== "published") {
+    const caller = await currentCaller({
+      session: await auth(),
+      authHeader: req.headers.get("authorization"),
+      db: sql,
+    });
+    if (!caller || !(caller.role === "owner" && caller.ownerApproved)) {
+      return new Response("Not found", { status: 404 });
+    }
+  }
 
   const md = [
     `# ${row.title}`,

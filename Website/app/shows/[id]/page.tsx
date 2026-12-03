@@ -48,8 +48,13 @@ export default async function ShowPage({
   const show = shows[0];
   if (!show || (guest && !show.is_active)) notFound();
 
+  // This page is both the owner's workbench and the public show page
+  // (guests may read it), so every query below returns only what its viewer
+  // may see: drafts, briefings, and run history are owner-only, and everyone
+  // else sees published episodes only. Owner-gating the buttons in the
+  // panels is not access control — the rows would still ship in the page.
   const briefings = (await sql`
-    select * from show_briefings where show_id = ${id} order by uploaded_at desc
+    select * from show_briefings where show_id = ${id} and ${owner}::boolean order by uploaded_at desc
   `) as Briefing[];
 
   const pronunciations = (await sql`
@@ -57,18 +62,20 @@ export default async function ShowPage({
   `) as Pronunciation[];
 
   const episodes = (await sql`
-    select * from episodes where show_id = ${id} and (${!guest} or status = 'published') order by created_at desc
+    select * from episodes where show_id = ${id}
+      and (${owner}::boolean or status = 'published')
+    order by created_at desc
   `) as Episode[];
 
   const runs = (await sql`
-    select * from runs where show_id = ${id} order by started_at desc limit 10
+    select * from runs where show_id = ${id} and ${owner}::boolean order by started_at desc limit 10
   `) as Run[];
 
   // QA and fact-check notes belong to the episode card, which outlives the
   // run-history limit. The briefing snapshot also feeds the copyable prompts.
   const qaRunRows = (await sql`
     select episode_id, script_qa, fact_check, briefing_snapshot from runs
-    where show_id = ${id} and episode_id is not null
+    where show_id = ${id} and episode_id is not null and ${owner}::boolean
       and (script_qa is not null or fact_check is not null or briefing_snapshot is not null)
     order by started_at desc
   `) as FactCheckRunView[];
