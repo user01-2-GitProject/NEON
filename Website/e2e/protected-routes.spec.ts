@@ -1,6 +1,15 @@
 import { expect, test } from "@playwright/test";
 
-const protectedPaths = ["/", "/browse", "/settings", "/live"];
+// Signing in is optional for listening: guests can browse.
+const guestPaths = ["/", "/browse"];
+const protectedPaths = ["/settings", "/live", "/profile", "/shows/new"];
+
+for (const path of guestPaths) {
+  test(`${path} opens for a guest without sign-in`, async ({ page }) => {
+    await page.goto(path);
+    expect(new URL(page.url()).pathname).toBe(path);
+  });
+}
 
 for (const path of protectedPaths) {
   test(`${path} redirects an unauthenticated visitor to login`, async ({ page }) => {
