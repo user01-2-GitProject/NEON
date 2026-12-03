@@ -70,7 +70,7 @@ export default async function SettingsPage() {
         </section>
 
         <DevicesPanel />
-        <DeleteAccountPanel />
+        {!isOwner ? <DeleteAccountPanel /> : null}
         {isOwner ? <SettingsForm /> : null}
         {isOwner ? <VoiceSettingsPanel /> : null}
         {isOwner ? <LimitsPanel /> : null}
