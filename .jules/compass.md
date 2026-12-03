@@ -110,3 +110,21 @@ next page's `episode_play` for the same episode.
 stop too — the depth distribution behind a rate is what turns it into a decision. And when one
 stop reason can mean two opposite things (left vs. continued elsewhere), name the mechanism in
 the event and document how to join it, or the metric will be misread.
+
+## 2026-12-03 - Friendly errors are invisible on both sides
+
+**Learning:** `readJson` in `components/generation-client.ts` only
+captures to Sentry when an API response is NOT JSON carrying an error
+string — a friendly `{ error }` JSON response throws the message with no
+capture. So a route that only `console.error`s and returns a friendly
+error is invisible in Sentry from the server AND the client: the narrate
+route's TTS failure and the splice route's voice/ffmpeg failures left no
+signal anywhere except Cloud Run stdout. The shared-sanitizer fix covered
+every route that calls `sanitizeError`, but these three catches never
+called it. A client-side capture that only fires on unexpected shapes is
+not coverage for expected-shape failures.
+**Action:** When a route returns a friendly error, check whether either
+side reports it: the server catch must call the reporting helper (not just
+`console.error`), because the client's friendly-error path throws before
+any capture. Audit friendly-error returns the same way as console-only
+catches.
