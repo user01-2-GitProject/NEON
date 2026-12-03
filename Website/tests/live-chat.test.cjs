@@ -69,6 +69,7 @@ test("listChat hides hidden and old messages and returns oldest first", async ()
   assert.deepEqual(out.map((m) => [m.id, m.on_air]), [[1, false], [2, true]]);
   assert.match(db.calls[0].text, /not c\.hidden/);
   assert.equal(out[0].writer, undefined); // the public never sees writer details
+  assert.doesNotMatch(db.calls[0].text, /join users|live_chat_mutes/); // public read stays lean
   assert.match(db.calls[0].text, /make_interval\(days =>/);
 });
 
@@ -85,6 +86,7 @@ test("listChat gives owners each writer's standing", async () => {
   const db = scriptedSql([[{ id: "1", display_name: "A", body: "x", created_at: "2026-12-03T00:00:00Z", aired_turn_id: null,
     is_subscriber: true, is_owner: false, muted: true }]]);
   const [m] = await listChat(db, SESSION, { owner: true });
+  assert.match(db.calls[0].text, /join users/);
   assert.deepEqual(m.writer, { subscriber: true, muted: true, owner: false });
 });
 

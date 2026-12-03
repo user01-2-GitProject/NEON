@@ -55,11 +55,18 @@ export async function isSubscriber(db: SqlFn, userId: string): Promise<boolean> 
 
 /** Newest visible messages, oldest first. Owners also get each writer's standing. */
 export async function listChat(db: SqlFn, sessionId: string, opts: { owner?: boolean } = {}): Promise<ChatMessage[]> {
-  const rows = (await db`
+  // The public polls this every few seconds: skip the writer lookup unless an owner asks.
+  const rows = (opts.owner ? await db`
     select c.id, c.display_name, c.body, c.created_at, c.aired_turn_id,
       u.is_subscriber, (u.role = 'owner' and u.owner_approved) as is_owner,
       exists (select 1 from live_chat_mutes m where m.user_id = c.user_id and (m.muted_until is null or m.muted_until > now())) as muted
     from live_chat_messages c join users u on u.id = c.user_id
+    where c.session_id = ${sessionId} and not c.hidden
+      and c.created_at > now() - make_interval(days => ${CHAT_KEEP_DAYS})
+    order by c.id desc limit ${CHAT_PAGE}
+  ` : await db`
+    select c.id, c.display_name, c.body, c.created_at, c.aired_turn_id
+    from live_chat_messages c
     where c.session_id = ${sessionId} and not c.hidden
       and c.created_at > now() - make_interval(days => ${CHAT_KEEP_DAYS})
     order by c.id desc limit ${CHAT_PAGE}
