@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# NEON's route to the VPS bots. No args = shell; args = one command.
+exec ssh -i ~/.ssh/neon_vps -o StrictHostKeyChecking=accept-new hermes@217.216.89.207 "$@"

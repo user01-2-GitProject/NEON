@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-11-26",
+  "scope": {
+    "vault": {
+      "path": "/home/jimmy/NeedlesslyEngineeredOnlineNetwork",
+      "coverage": "Targeted review of 12 MOA and agent policy documents; not a full review of 7574 files.",
+      "reportable_findings_in_reviewed_documents": 0,
+      "scan_report": "/home/jimmy/.codex/state/plugins/codex-security/scans/NeedlesslyEngineeredOnlineNetwork/e1d9673d3819c234e0e92bf7393e0a456a29dbcf_20261127T021723Z_qbe3rghb/report.md",
+      "follow_up": [
+        "Locate and review the MOA runtime; the kit contains requirements and prompts, not enforcement code.",
+        "Inspect actual tool grants, connector scopes, approval controls, and ticket handoff implementation for iggy and Rockefeller.",
+        "Review remaining vault files, especially active agent configurations, credentials, ingestion pipelines, and service code."
+      ]
+    },
+    "app": {
+      "path": "/home/jimmy/Projects/neon-podcasts",
+      "coverage": "Focused read-only review of auth, prompt construction, generation/publication, settings, TTS, and API handlers; not all 47 source/config files.",
+      "scan_report": "/home/jimmy/.codex/state/plugins/codex-security/scans/neon-podcasts/310edea33c5797da11e2f4a25498b6870e843daa_20261127T021820Z_shluf4_z/report.md",
+      "scan_report_note": "Generated before the code changes below; its scope summary overstates coverage."
+    }
+  },
+  "findings": [
+    {
+      "id": "login-open-redirect",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "fixed_in_source_unverified",
+      "location": "app/api/auth/login/route.ts:19-22",
+      "issue": "The login return path accepted authority-relative URLs such as //attacker.example.",
+      "impact": "A successful login could redirect the browser to an attacker-controlled site.",
+      "fix": "Resolve the destination and allow it only when its origin matches the request origin; otherwise return to the app root.",
+      "verification": "Source review only; no tests or runtime reproducer run."
+    },
+    {
+      "id": "briefing-indirect-prompt-injection",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "mitigated_in_prompt_only",
+      "location": ["lib/claude.ts:42-73", "lib/generate.ts:126-172"],
+      "issue": "Briefings share the model prompt with task instructions and generated output is automatically published.",
+      "impact": "Hostile briefing text can steer public episode content. The model call has no tools; arbitrary tool use or secret access was not demonstrated.",
+      "fix": "Show metadata and briefings are now serialized as JSON data; the system prompt explicitly treats their string values as untrusted content.",
+      "remaining_risk": "Prompt defenses cannot guarantee resistance. Automatic publication still lacks a deterministic fact-check or human review gate.",
+      "verification": "Source review only; no tests or adversarial reproducer run."
+    }
+  ],
+  "moa_readiness": {
+    "runtime_in_app_moa_kit": false,
+    "security_controls_are_requirements_only": true,
+    "prompt_defenses_are_not_enforcement": true,
+    "required_before_hostile_sources": [
+      "HTTPS source allowlist with redirect and resolved-IP SSRF checks",
+      "Strict output schemas, bounded fields, and evidence-to-snapshot verification",
+      "Deterministic fail-closed publication gate and correction verification",
+      "Least-privilege seats without publish or mutation tools",
+      "Prompt-injection regression cases across pages, metadata, OCR, transcripts, and tool output"
+    ]
+  },
+  "agent_policy_review": {
+    "observed": [
+      "iggy's handoff policy permits a fallback episode and publication when no ticket is present.",
+      "Social-media prompts assign publishing to Bumble and rely on prompt/channel handoffs for approval boundaries."
+    ],
+    "enforcement_status": "Unknown; actual agent tool permissions and connector scopes were not inspected."
+  },
+  "credential_review": {
+    "named_secret_files_found": false,
+    "pattern_scan": "Matched archived documentation and saved web assets; no live credential was confirmed or printed.",
+    "conclusion": "Not a proof that the vault contains no secrets."
+  },
+  "limitations": [
+    "The vault review is targeted, not exhaustive; its security scan snapshot changed while the scan was running.",
+    "The app worktree already had user changes in docs/PLAN.md and lib/claude.ts and an untracked package-lock.json; these were preserved.",
+    "No dependencies, tests, live deployment, agent tools, connector scopes, or host-level controls were checked.",
+    "Codex Security Daybreak access was reported unavailable; scan output may have display limitations."
+  ],
+  "source_changes": [
+    "app/api/auth/login/route.ts",
+    "lib/claude.ts"
+  ],
+  "checks": {
+    "json_parse": "passed",
+    "git_diff_check": "passed",
+    "typecheck": "unavailable: ./node_modules/.bin/tsc is not installed in this checkout",
+    "tests": "not run"
+  }
+}

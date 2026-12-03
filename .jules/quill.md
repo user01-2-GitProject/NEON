@@ -30,3 +30,9 @@ Critical communication learnings only. Not a log.
 **Learning:** The home page's lineup sentence — "covering markets, Washington sports, true crime, women's history, and everyday prices" — is written three times in `site/index.html` alone: the `og:description`, the `twitter:description`, and the JSON-LD Organization description, each a separate string. Fixing only the JSON-LD description leaves the two social descriptions naming a five-show network, so a shared link still describes the old lineup even after the page itself is fixed. A share card is a first impression: the sentence a visitor sees in a chat or on social media is the network's pitch, not a footnote.
 
 **Action:** When a show launches, joins, or leaves, grep for the lineup sentence, not the file — the same words in `site/index.html` appear three times (og, twitter, JSON-LD), and the full count across the site is seven places: the About intro count, list, and meta description; the home JSON-LD block; the dashboard meta description; and the home page's `og:description` and `twitter:description`. Keep all three copies of the sentence in `site/index.html` word-identical, so no single fix can leave the others behind.
+
+## 2026-12-01 - A collective platform claim is falsified by the next launch
+
+**Learning:** The About page said "each is also on Spotify and YouTube" — true while every launched show had both listings, false the moment Never Hurt a Fly launched with neither and 4 Season Parenting without Spotify. The show table states listings per show; a collective sentence states them for all shows at once, so one launch without a listing breaks it silently. The per-show listening links already say where each show lives, so the collective claim added nothing but the error.
+
+**Action:** Never write "each show is on X" on a network page. Point at the per-show listening links instead; if a platform claim names a platform, name the shows it actually covers.

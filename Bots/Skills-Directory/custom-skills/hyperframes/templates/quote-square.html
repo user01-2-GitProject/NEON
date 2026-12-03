@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>hyperframe — quote square 1080x1080</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght;700;900&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap');
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:#183341; }
+.frame { width:1080px; height:1080px; background:#F9F2E2; color:#183341;
+  font-family:Newsreader, Georgia, serif; display:flex; flex-direction:column;
+  padding:80px 84px; overflow:hidden; }
+.mark { font-family:"Playfair Display", Georgia, serif; font-size:150px; line-height:.6; color:#A8895E; }
+blockquote { font-size:56px; line-height:1.32; font-style:italic; margin:auto 0; }
+.who { border-top:2px solid #D9C79A; padding-top:28px; }
+.name { font-family:"Playfair Display", Georgia, serif; font-weight:700; font-size:36px; font-style:normal; }
+.role { color:#7A5C2E; font-size:29px; margin-top:6px; }
+</style></head><body>
+<div class="frame">
+  <div class="mark">&ldquo;</div>
+  <blockquote><!-- SLOT: quote — must be word-for-word from a source that was actually opened -->The exact words, verified, or the frame does not ship.</blockquote>
+  <div class="who">
+    <div class="name"><!-- SLOT: name -->Speaker Name</div>
+    <div class="role"><!-- SLOT: role -->Where they said it</div>
+  </div>
+</div>
+</body></html>

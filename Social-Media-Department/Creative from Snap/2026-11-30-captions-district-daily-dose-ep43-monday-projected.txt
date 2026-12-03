@@ -1,0 +1,136 @@
+CAPTION PACK — DISTRICT DAILY DOSE EP 43 "MONDAY PROJECTION" (PROJECTED DROP ~07:00 ET NOV 30)
+Feed sequence: Ep 39 Nov 27 ✓ → Ep 40 Nov 28 ✓ → Ep 41 Mon Dec 1 (proj) → Ep 42 Sun Nov 30 ✓ → Ep 43 Mon Nov 30 (proj ~07:00 ET).
+Format-first copy — episode projected from Monday slot. Clean art + promos will follow images/video steps.
+NEON ≠ Pawating. No location data. Episode title/date from live feed when published.
+
+═══════════════════════════════════════════════════════════
+TWITTER/X — 7-TWEET THREAD + 3 SINGLES
+═══════════════════════════════════════════════════════════
+
+THREAD:
+1/ DISTRICT DAILY DOSE Ep 43 (Projected ~07:00 ET Mon Nov 30) — Monday board edition
+Redskins short week coming off three straight. Bullets interim search. Caps rolling. Sonny & Coach run the numbers. 🏈🏀🏒
+#NEON #DistrictDailyDose #DCsports #Commanders #HTTR
+
+2/ The Monday format: full weekly slate → Redskins + history deep dive → Capitals → Bullets → Coach hot take → Vegas board (timestamped limits, no pick). Every segment sourced.
+
+3/ Also in Ep 43 (projected from Monday template):
+• Redskins short-week prep for Thursday night
+• Bullets coaching search — names, timeline, front office structure
+• Caps win streak context — Ovi chase, goaltending, schedule ahead
+• Vegas board: Thursday TNF line, weekend NFL, midweek NHL/NBA
+Sibling: 5:01/17:01 Diamond Hands (markets AM/PM) 🤝
+
+4/ DDD is daily DC sports — Redskins, Bullets, Capitals, Nationals. Numbers first, every morning. Sonny & Coach host. Produced by Edgar.
+Pipeline: Kokoro TTS → PIL/ffmpeg art → static RSS → Cloudflare Pages. No CMS. No DB. No auth. The feed is the contract.
+
+5/ Creative shelf: clean episode art (1600×1600, NO stamp) → platform promos (Circle-N stamp 18%/4% bottom-right, q90) → quote cards (stamped) → clips (stamped).
+Filename = contract: YYYY-MM-DD-<platform>-ddd-<slug>.<ext> + matching -note.md. Pop reads cold.
+
+6/ Subscribe in any podcast app — Overcast, Pocket Casts, Apple, Spotify. Same XML. Zero permission.
+The RSS feed is the distribution layer. NEON publishes six shows from static XML on Cloudflare Pages.
+needlesslyengineeredonlinenetwork.com/shows/district-daily-dose/
+
+7/ NEON ≠ Pawating. Not financial advice (that's Diamond Hands). Content notes where applicable.
+Follow: neon.pawating.com/district-daily-dose/feed.xml | needlesslyengineeredonlinenetwork.com
+#NEON #Podcasting #RSS #OpenWeb #DCsports #DistrictDailyDose
+
+SINGLES:
+• "Monday board drops ~07:00. Redskins short week. Bullets search. Caps streak. Sonny & Coach run the numbers. DDD Ep 43. #NEON #DistrictDailyDose #DCsports"
+• "Three straight for Redskins. Thursday TNF short week. Bullets fire Keefe — interim search starts. Caps 4-1. DDD Ep 43 — daily DC sports, numbers first. #NEON #Commanders #HTTR"
+• "The feed is the contract. DDD + 5 other NEON shows from static RSS on Cloudflare Pages. No CMS. No DB. No auth. Subscribe in any app — same XML. #NEON #Podcasting #RSS #OpenWeb"
+
+═══════════════════════════════════════════════════════════
+THREADS (Meta) — 7-SLIDE CAROUSEL
+═══════════════════════════════════════════════════════════
+
+Slide 1: DISTRICT DAILY DOSE Ep 43 (Projected ~07:00 ET Mon Nov 30) | Monday Board Edition | Redskins • Bullets • Capitals • Vegas
+Slide 2: The Monday Format | Full weekly slate → Redskins + history → Capitals → Bullets → Coach hot take → Vegas (timestamped limits, no pick) | Every segment sourced
+Slide 3: Redskins Short Week | Coming off three straight | Thursday TNF prep | Drive chart history | Coach's film room
+Slide 4: Bullets Interim Search | Keefe fired after 54 games | Names, timeline, front office structure | What the roster needs
+Slide 5: Caps Streak Context | Ovi chase rolls | Goaltending | Schedule ahead | What the points pace says
+Slide 6: Pipeline | Kokoro TTS → PIL/ffmpeg → static RSS → Cloudflare Pages | No CMS, no DB, no auth | Feed = contract
+Slide 7: Subscribe Anywhere | Overcast, Pocket Casts, Apple, Spotify | Same XML, zero permission | neon.pawating.com/district-daily-dose/feed.xml | #NEON #DCsports
+
+═══════════════════════════════════════════════════════════
+INSTAGRAM CAPTION
+═══════════════════════════════════════════════════════════
+
+DISTRICT DAILY DOSE Ep 43 (Projected ~07:00 ET Mon Nov 30) — Monday Board Edition 🏈🏀🏒
+
+Redskins short week coming off three straight. Bullets interim search underway. Caps rolling. Sonny & Coach run the numbers.
+
+The Monday format: full weekly slate → Redskins + history deep dive → Capitals → Bullets → Coach hot take → Vegas board (timestamped limits, no pick). Every segment sourced.
+
+Also in Ep 43 (projected):
+• Redskins short-week prep for Thursday night
+• Bullets coaching search — names, timeline, front office structure
+• Caps win streak context — Ovi chase, goaltending, schedule ahead
+• Vegas board: Thursday TNF line, weekend NFL, midweek NHL/NBA
+
+Daily DC sports. Numbers first, every morning. Redskins, Bullets, Capitals, Nationals. Sonny & Coach host. Produced by Edgar.
+
+Pipeline: Kokoro TTS → PIL/ffmpeg art compose → static RSS → Cloudflare Pages. No CMS. No DB. No auth. The feed is the contract. Subscribe in any app — same XML, zero permission.
+
+Creative shelf: clean episode art (1600×1600, NO stamp) → platform promos (Circle-N stamp 18%/4% bottom-right, q90) → quote cards (stamped) → clips (stamped). Filename = contract. Pop reads cold.
+
+Follow: neon.pawating.com/district-daily-dose/feed.xml | needlesslyengineeredonlinenetwork.com/shows/district-daily-dose/
+Sibling: 5:01/17:01 Diamond Hands (markets AM/PM) 🤝
+
+NEON ≠ Pawating. #NEON #DistrictDailyDose #DCsports #Commanders #HTTR #Capitals #Wizards #Podcasting #RSS #OpenWeb #CreativeOps
+
+═══════════════════════════════════════════════════════════
+FACEBOOK POST
+═══════════════════════════════════════════════════════════
+
+DISTRICT DAILY DOSE Ep 43 — Monday Board Edition (Projected ~07:00 ET Mon Nov 30)
+
+Redskins short week coming off three straight. Bullets interim search underway. Caps rolling. Sonny & Coach run the numbers.
+
+📊 THE MONDAY FORMAT:
+• Full weekly slate
+• Redskins + history deep dive
+• Capitals
+• Bullets
+• Coach hot take
+• Vegas board (timestamped limits, no pick)
+Every segment sourced.
+
+ALSO IN EP 43 (PROJECTED):
+• Redskins short-week prep for Thursday night
+• Bullets coaching search — names, timeline, front office structure
+• Caps win streak context — Ovi chase, goaltending, schedule ahead
+• Vegas board: Thursday TNF line, weekend NFL, midweek NHL/NBA
+
+District Daily Dose is NEON's daily DC sports show. Redskins, Bullets, Capitals, Nationals — numbers first, every morning. Sonny & Coach host. Produced by Edgar. Sibling show: 5:01/17:01 Diamond Hands (markets AM/PM).
+
+⚙️ THE PIPELINE: Kokoro TTS → PIL/ffmpeg art composition → static RSS → Cloudflare Pages. Six shows. One pipeline. Zero bespoke workflows. No CMS. No database. No authentication. The feed is the contract.
+
+🎨 CREATIVE SHELF: Clean episode art (1600×1600, NO stamp) → Platform promos (Circle-N stamp 18%/4% bottom-right, JPEG q90) → Quote cards (stamped) → Clips (stamped). Filename convention: YYYY-MM-DD-<platform>-ddd-<slug>.<ext> + matching -note.md. Pop (social poster) reads the shelf cold.
+
+🔗 SUBSCRIBE: Overcast, Pocket Casts, Apple Podcasts, Spotify — same XML, zero permission.
+Feed: neon.pawating.com/district-daily-dose/feed.xml
+Site: needlesslyengineeredonlinenetwork.com/shows/district-daily-dose/
+
+NEON ≠ Pawating. Not financial advice (that's Diamond Hands).
+#NEON #DistrictDailyDose #DCsports #Commanders #HTTR #Capitals #Wizards #Podcasting #RSS #OpenWeb #CreativeOps #IndieMedia
+
+═══════════════════════════════════════════════════════════
+LINKEDIN POST
+═══════════════════════════════════════════════════════════
+
+DISTRICT DAILY DOSE Ep 43 — Monday Board Edition (Projected ~07:00 ET Mon Nov 30) | NEON's daily DC sports show
+
+Redskins short week coming off three straight. Bullets fire Brian Keefe after 54 games — interim search begins. Capitals rolling. Sonny breaks down the drive chart and history. Coach has the film on the post-bye shift and the Thursday TNF prep.
+
+Also in this episode: Bullets coaching search structure and timeline. Capitals win streak context — Ovechkin's chase, goaltending, schedule density. Vegas board with timestamped limits, no picks.
+
+District Daily Dose: Daily DC sports — Redskins, Bullets, Capitals, Nationals. Numbers first, every morning. Sonny & Coach host. Produced by Edgar. Sibling: 5:01/17:01 Diamond Hands (markets AM/PM).
+
+Operational context: NEON runs six shows through a single render pipeline — Kokoro TTS → PIL/ffmpeg → static RSS → Cloudflare Pages. No CMS, no database, no auth. The show slug is the only variable. Episode metadata.json drives title, date, duration, hosts.
+
+Creative shelf: clean art (1600×1600, no stamp) → platform promos (Circle-N stamp 18%/4% bottom-right, q90) → quote cards (stamped) → clips (stamped). Naming: YYYY-MM-DD-<platform>-<show>-<slug>.<ext> + -note.md. Pop reads cold.
+
+Subscribe in any podcast app — same XML, zero permission. Feed: neon.pawating.com/district-daily-dose/feed.xml
+
+NEON ≠ Pawating. #NEON #DistrictDailyDose #DCsports #Commanders #MediaOperations #CreativeOps #Podcasting #RSS #OpenWeb #SystemsThinking

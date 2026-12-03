@@ -1,0 +1,130 @@
+{
+  "chart": {
+    "result": [
+      {
+        "meta": {
+          "currency": "USD",
+          "symbol": "^IXIC",
+          "exchangeName": "NIM",
+          "fullExchangeName": "Nasdaq GIDS",
+          "instrumentType": "INDEX",
+          "firstTradeDate": 34612200,
+          "regularMarketTime": 1792790159,
+          "hasPrePostMarketData": false,
+          "gmtoffset": -14400,
+          "timezone": "EDT",
+          "exchangeTimezoneName": "America/New_York",
+          "regularMarketPrice": 25955.342,
+          "regularMarketChangePercent": -0.206,
+          "fulldayPrice": 25955.342,
+          "fulldayChange": -53.518,
+          "fulldayChangePercent": -0.206,
+          "fiftyTwoWeekHigh": 27722.75,
+          "fiftyTwoWeekLow": 20690.25,
+          "regularMarketDayHigh": 26111.623,
+          "regularMarketDayLow": 25866.152,
+          "regularMarketVolume": 5728983000,
+          "longName": "NASDAQ Composite",
+          "shortName": "NASDAQ Composite",
+          "chartPreviousClose": 26140.03,
+          "priceHint": 2,
+          "currentTradingPeriod": {
+            "pre": {
+              "timezone": "EDT",
+              "start": 1792742400,
+              "end": 1792762200,
+              "gmtoffset": -14400
+            },
+            "regular": {
+              "timezone": "EDT",
+              "start": 1792762200,
+              "end": 1792785600,
+              "gmtoffset": -14400
+            },
+            "post": {
+              "timezone": "EDT",
+              "start": 1792785600,
+              "end": 1792800000,
+              "gmtoffset": -14400
+            }
+          },
+          "dataGranularity": "1d",
+          "range": "",
+          "validRanges": [
+            "1d",
+            "5d",
+            "1mo",
+            "3mo",
+            "6mo",
+            "1y",
+            "2y",
+            "5y",
+            "10y",
+            "ytd",
+            "max"
+          ]
+        },
+        "timestamp": [
+          1792416600,
+          1792503000,
+          1792589400,
+          1792675800,
+          1792762200
+        ],
+        "indicators": {
+          "quote": [
+            {
+              "high": [
+                26613.150390625,
+                26601.7109375,
+                26778.900390625,
+                26359.41015625,
+                26111.619140625
+              ],
+              "close": [
+                26430.890625,
+                26424.8203125,
+                26702.859375,
+                26008.859375,
+                25955.33984375
+              ],
+              "open": [
+                26395.2890625,
+                26332.919921875,
+                26601.73046875,
+                26308.41015625,
+                25893.94921875
+              ],
+              "low": [
+                26344.669921875,
+                26179.73046875,
+                26507.0703125,
+                25918.08984375,
+                25866.150390625
+              ],
+              "volume": [
+                7537660000,
+                7660360000,
+                7818990000,
+                9012120000,
+                6554790000
+              ]
+            }
+          ],
+          "adjclose": [
+            {
+              "adjclose": [
+                26430.890625,
+                26424.8203125,
+                26702.859375,
+                26008.859375,
+                25955.33984375
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "error": null
+  }
+}

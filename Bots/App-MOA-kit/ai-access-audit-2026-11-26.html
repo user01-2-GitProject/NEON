@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Access Audit — NEON App MOA Kit</title>
+<style>
+body { background:#F9F2E2; color:#183341; font-family: Newsreader, Georgia, serif; margin:0; padding:2rem 1.25rem 3rem; line-height:1.55; }
+main { max-width: 860px; margin: 0 auto; }
+h1,h2,h3,h4 { font-family: "Playfair Display", Georgia, serif; color:#183341; line-height:1.2; }
+h1 { border-bottom: 3px solid #A8895E; padding-bottom:.4rem; }
+h2 { border-bottom: 1px solid #D9C79A; padding-bottom:.3rem; margin-top:2rem; }
+a { color:#3D5A7E; }
+code { background:#fff8ea; border:1px solid #D9C79A; border-radius:4px; padding:0 .3em; font-size:.92em; }
+pre { background:#183341; color:#F9F2E2; border-radius:8px; padding:1rem; overflow-x:auto; }
+pre code { background:none; border:none; color:inherit; }
+table { border-collapse: collapse; width:100%; margin:1rem 0; font-size:.95em; }
+th,td { border:1px solid #D9C79A; padding:.45rem .6rem; text-align:left; vertical-align:top; }
+th { background:#183341; color:#F9F2E2; }
+blockquote { border-left: 4px solid #A8895E; margin:1rem 0; padding:.2rem 1rem; background:#fff8ea; }
+hr { border:none; border-top:1px solid #D9C79A; }
+.kit-tag { color:#7A5C2E; font-size:.85rem; letter-spacing:.08em; text-transform:uppercase; }
+</style></head><body><main>
+<p class="kit-tag">Needlessly Engineered Online Network — App MOA Kit</p>
+<h1>Company AI Access Audit — Full Report (2026-11-26)</h1>
+<p>Read-only audit of all three boxes (VPS, Rig, Bat) plus iggy's VM. Names, paths, and metadata only — no credential values anywhere in this report. Nothing was changed on any box.</p>
+<p><strong>Headline:</strong> The company's AI access is almost entirely <strong>subscription OAuth</strong>, not raw API keys. There is <strong>no ANTHROPIC_API_KEY and no OPENAI_API_KEY planted anywhere in the estate</strong> (the one OPENAI_API_KEY field that exists, in the Rig's Codex auth.json, is empty/null). Claude and Codex are reached through the Claude Pro and ChatGPT subscriptions via OAuth. The only raw model-API key that live-tested <strong>good</strong> is the Bat's OpenRouter key (plus the Rig's NVIDIA key). Both planted ElevenLabs keys and the Rig's Hugging Face token are <strong>dead (401)</strong>.</p>
+<hr />
+<h2>Form 1 — SKILL files (SKILL.md)</h2>
+<p>Skills don't hold credentials; they name the CLI/provider they drive. The access they exercise lives in Form 3 (JSON) and the env files. Provider-touching skills found:</p>
+<table>
+<thead>
+<tr>
+<th>Skill</th>
+<th>Location</th>
+<th>Touches</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>autonomous-ai-agents/claude-code</td>
+<td>VPS + Rig + Bat <code>~/.hermes/skills/</code></td>
+<td>Drives Claude Code CLI (Claude Pro OAuth)</td>
+</tr>
+<tr>
+<td>autonomous-ai-agents/codex</td>
+<td>VPS + Rig + Bat <code>~/.hermes/skills/</code></td>
+<td>Drives Codex CLI (ChatGPT OAuth)</td>
+</tr>
+<tr>
+<td>autonomous-ai-agents/hermes-agent, computer-use</td>
+<td>VPS + Rig + Bat</td>
+<td>Hermes' own provider pool</td>
+</tr>
+<tr>
+<td>autonomous-ai-agents/grok, antigravity-cli, opencode, agent-merge-conflict-arbiter</td>
+<td>Rig only</td>
+<td>xAI Grok CLI, Google Antigravity, opencode — CLIs present on Rig; no keys found for Grok</td>
+</tr>
+<tr>
+<td>ai-content-engine, generate-all-content-types, geo-citation-writer, research/grounded-citations</td>
+<td>VPS</td>
+<td>Content/research pipelines that call the seat's configured model provider</td>
+</tr>
+<tr>
+<td>acc-provider-adapter, deep-research, mcp-builder</td>
+<td>Rig <code>~/.claude/skills/synced/…</code> (Claude account-synced skill set, ~20 skills incl. morning, learn, pdf, xlsx, skill-creator)</td>
+<td>Provider-adapter plumbing inside Claude Code</td>
+</tr>
+<tr>
+<td>hermes_local_model_setup, model_committee_delegation, rig-access</td>
+<td>Vault <code>Bots/Skills-Directory/custom-skills/</code> + iggy VM <code>~/workspace/custom-skills/</code></td>
+<td>Local-model setup (Ollama/NVIDIA), multi-model delegation patterns</td>
+</tr>
+<tr>
+<td>Full skill trees (no provider access)</td>
+<td>VPS ~75 skills, Bat ~60, Rig ~40 in <code>~/.hermes/skills/</code>; vault Skills Directory (145 catalogued); Rig <code>~/.codex/skills/</code> (13: ponytail, playwright, design set); iggy VM <code>/opt/muse/skills/</code> (~55 system) + <code>~/workspace/custom-skills/</code> (25)</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h2>Form 2 — MD files (docs that name providers/accounts/access)</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Location</th>
+<th>Documents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>account-inventory.csv</td>
+<td>VPS <code>~/neon/social/</code></td>
+<td>The social account inventory of record (FB/IG/Threads/YouTube/X statuses)</td>
+</tr>
+<tr>
+<td>meta-token-NOTE.md</td>
+<td>VPS <code>~/neon/social/</code></td>
+<td>Meta system-user token: owner (Pop), assets, permissions, no-Threads caveat</td>
+</tr>
+<tr>
+<td>bot-notes.md, setup-checklist.md, launch-plan.md, content-schedule.md, hooks.md, weekly-brief-2026-11-26.md</td>
+<td>VPS <code>~/neon/social/</code></td>
+<td>Social-bot operations and platform access notes (partly stale — setup-checklist predates the token work)</td>
+</tr>
+<tr>
+<td>ROCKEFELLER-PLAYBOOK.md, NOTES.md</td>
+<td>VPS <code>~/neon/</code></td>
+<td>Producer playbook incl. publish-path access</td>
+</tr>
+<tr>
+<td>CONNECTOR.md — custom.elevenlabs</td>
+<td>iggy VM <code>~/workspace/custom-connectors/</code></td>
+<td>ElevenLabs via Muse-registered API credential (server-side vault; <strong>no key file on disk</strong> — this is the working ElevenLabs route)</td>
+</tr>
+<tr>
+<td>CONNECTOR.md — custom.agentmail, custom.cloudflare, custom.github</td>
+<td>iggy VM <code>~/workspace/custom-connectors/</code></td>
+<td>AgentMail API, Cloudflare API, GitHub (OAuth) — connector-managed credentials</td>
+</tr>
+</tbody>
+</table>
+<h2>Form 3 — JSON / token files (name + path + provider only)</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Box / path</th>
+<th>Provider</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>auth.json (Hermes credential pool)</td>
+<td>VPS <code>~/.hermes/</code></td>
+<td>anthropic (OAuth, label "NEON business", status ok), openai-codex (OAuth ×2, <strong>active provider</strong>), nous (OAuth), openrouter (points at env key)</td>
+<td>Codex OAuth is what Pop/bees/Jacques actually run on (default model gpt-6-luna via chatgpt.com backend)</td>
+</tr>
+<tr>
+<td>auth.json</td>
+<td>Rig <code>~/.hermes/</code></td>
+<td>anthropic OAuth ×3 (two hermes_pkce + one borrowed from Claude Code; never used via Hermes, request_count 0), openai-codex OAuth (ok), nous OAuth (<strong>active</strong>, 193 requests), openrouter pool entry marked <strong>exhausted / last error 429</strong></td>
+<td>—</td>
+</tr>
+<tr>
+<td>auth.json</td>
+<td>Bat <code>~/.hermes/</code></td>
+<td>openrouter only (env key, status ok)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>.credentials.json + .claude.json</td>
+<td>Rig <code>~/.claude/</code></td>
+<td>Anthropic — Claude Code sign-in; oauthAccount records <strong>jimmy@needlesslyengineeredonlinenetwork.com, organizationType claude_pro</strong></td>
+<td>Claude Code 2.1.332 installed, signed in</td>
+</tr>
+<tr>
+<td>auth.json</td>
+<td>Rig <code>~/.codex/</code></td>
+<td>OpenAI — <strong>auth_mode: chatgpt</strong>; OPENAI_API_KEY field empty/null; tokens refreshed 2026-11-24</td>
+<td>Codex CLI 0.172.0, model gpt-6-luna</td>
+</tr>
+<tr>
+<td>oauth_creds.json + google_accounts.json</td>
+<td>Rig <code>~/.gemini/</code></td>
+<td>Google — Gemini CLI/Antigravity OAuth, type oauth-personal, active account <strong>user01a.dev.project@gmail.com</strong></td>
+<td>gemini CLI installed, signed in</td>
+</tr>
+<tr>
+<td>token.json + client_secret.json</td>
+<td>VPS <code>~/neon/social/youtube/</code></td>
+<td>Google Cloud project <strong>neon-podcasts (#413284685081)</strong> — YouTube Data API OAuth ("NEON Uploads Desktop") for channel UCgFSwTL3MBNvrL9wD2ah5Lw</td>
+<td>Working (verified by Pop's reads 2026-11-26)</td>
+</tr>
+<tr>
+<td>meta-token.txt</td>
+<td>VPS <code>~/neon/social/</code> (chmod 600)</td>
+<td>Meta system-user token, never-expires</td>
+<td><strong>Live-tested good 2026-11-26</strong> (Page + IG reads)</td>
+</tr>
+<tr>
+<td>cloudflare.token</td>
+<td>VPS <code>~/.config/neon-publisher/</code></td>
+<td>Cloudflare Pages deploy token</td>
+<td>In daily use by deploy_vps.py</td>
+</tr>
+<tr>
+<td>webhook-secret.txt</td>
+<td>VPS <code>~/jacques-work/</code> (chmod 600)</td>
+<td>GitHub webhook HMAC for Jacques</td>
+<td>In use</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Env-file keys (names only), by box:</strong>
+- <strong>VPS</strong> <code>~/.hermes/.env</code> (+ all 4 profile envs, same set): OPENROUTER_API_KEY, ELEVENLABS_API_KEY, GITHUB_TOKEN (the regenerated PAT), FIRECRAWL_API_URL (URL only — no key var)
+- <strong>Rig</strong> <code>~/.hermes/.env</code>: NVIDIA_API_KEY, HF_TOKEN, ELEVENLABS_API_KEY, FISH_API_KEY (Fish Audio), AGENTMAIL_API_KEY, PHOTON_* (messaging, not AI)
+- <strong>Bat</strong> <code>~/.hermes/.env</code>: OPENROUTER_API_KEY — the only AI key on the box</p>
+<h2>Form 4 — Subscriptions</h2>
+<table>
+<thead>
+<tr>
+<th>Subscription</th>
+<th>Account</th>
+<th>Tier / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Claude Pro</strong> (+ Duet, restored 2026-11-26)</td>
+<td>jimmy@needlesslyengineeredonlinenetwork.com</td>
+<td><code>organizationType: claude_pro</code> in Rig <code>~/.claude.json</code>; powers Claude Code on the Rig and the Hermes anthropic OAuth seats ("NEON business") on VPS + Rig</td>
+</tr>
+<tr>
+<td><strong>ChatGPT</strong> (Codex)</td>
+<td>NEON business (Codex device-code labels)</td>
+<td>auth_mode chatgpt; tier name not recorded in any config read; powers Codex CLI (Rig) and Hermes openai-codex provider (VPS + Rig)</td>
+</tr>
+<tr>
+<td><strong>Nous Portal</strong> (Hermes)</td>
+<td>liebetraugaming@gmail.com</td>
+<td>OAuth on VPS + Rig; the boxes' workhorse (775 + 193 pooled requests); short-cycle agent keys auto-refresh (current ones expire 2026-11-27 ~01:30–01:50 UTC, status ok)</td>
+</tr>
+<tr>
+<td><strong>Google</strong> (consumer)</td>
+<td>user01a.dev.project@gmail.com</td>
+<td>Gemini CLI/Antigravity OAuth (oauth-personal) on the Rig</td>
+</tr>
+<tr>
+<td><strong>OpenRouter</strong> (metered API, not a subscription)</td>
+<td>key on the Bat</td>
+<td>Paid tier (is_free_tier false), $0.62 used, no spending cap set</td>
+</tr>
+<tr>
+<td>Also evidenced on the Rig (apps/config dirs; sign-in not verified)</td>
+<td>—</td>
+<td>Kiro, VS Code, LM Studio (local models), goose/opencode/crush/amp</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>Live-test results (metadata endpoints only, no content generated)</h2>
+<table>
+<thead>
+<tr>
+<th>Access</th>
+<th>Test</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OpenRouter key — <strong>Bat</strong></td>
+<td>GET openrouter.ai/api/v1/auth/key</td>
+<td>✅ <strong>200 — works</strong></td>
+</tr>
+<tr>
+<td>OpenRouter key — <strong>VPS</strong> (.env copy)</td>
+<td>same</td>
+<td>❌ <strong>401 rejected</strong> (tested twice; the Hermes pool metadata saying "ok" is stale)</td>
+</tr>
+<tr>
+<td>OpenRouter — Rig</td>
+<td>—</td>
+<td>No env key present; pool entry already marked exhausted (429)</td>
+</tr>
+<tr>
+<td>ElevenLabs key — VPS copy</td>
+<td>GET api.elevenlabs.io/v1/user</td>
+<td>❌ <strong>401 rejected</strong></td>
+</tr>
+<tr>
+<td>ElevenLabs key — Rig copy</td>
+<td>same</td>
+<td>❌ <strong>401 rejected</strong></td>
+</tr>
+<tr>
+<td>NVIDIA_API_KEY — Rig</td>
+<td>GET integrate.api.nvidia.com/v1/models</td>
+<td>✅ <strong>200 — works</strong></td>
+</tr>
+<tr>
+<td>HF_TOKEN — Rig</td>
+<td>GET huggingface.co/api/whoami-v2</td>
+<td>❌ <strong>401 rejected</strong></td>
+</tr>
+<tr>
+<td>Anthropic / OpenAI raw APIs</td>
+<td>—</td>
+<td><strong>No keys exist to test</strong> — all access is subscription OAuth (Hermes marks those credentials ok; Codex/Claude CLIs are in daily use)</td>
+</tr>
+<tr>
+<td>FISH_API_KEY — Rig</td>
+<td>—</td>
+<td>Present; not live-tested (no free metadata endpoint used)</td>
+</tr>
+</tbody>
+</table>
+<h2>Who can call what today (for the MOA seats)</h2>
+<ul>
+<li><strong>Claude models:</strong> Rig Claude Code CLI (Pro sub) — full strength. VPS + Rig Hermes seats have anthropic OAuth credentials in the pool and <em>could</em> be pointed at Claude, but no profile defaults to it today. Bat reaches Claude models <strong>through its live OpenRouter key</strong> (OpenRouter routes anthropic/* models).</li>
+<li><strong>OpenAI/Codex models:</strong> VPS + Rig Hermes (openai-codex OAuth, active now), Rig Codex CLI. Bat via OpenRouter.</li>
+<li><strong>Gemini models:</strong> only the Rig's consumer Gemini CLI OAuth. <strong>No Gemini/Vertex API key exists anywhere.</strong></li>
+<li><strong>Open models:</strong> Rig Ollama (local) + NVIDIA NIM API (key works).</li>
+</ul>
+<h2>Gaps flagged plainly</h2>
+<ol>
+<li><strong>No raw Anthropic or OpenAI API keys anywhere.</strong> If the app's MOA plan wants direct API seats (rather than subscription-OAuth seats), keys would have to be created — none exist today.</li>
+<li><strong>Google AI is the thin spot:</strong> GCP project neon-podcasts has only a YouTube OAuth client planted; no Vertex AI / AI Studio key was found on any box, and <strong>no gcloud CLI is installed anywhere</strong>, so which Google AI APIs are enabled on the project cannot be verified from the estate.</li>
+<li><strong>Dead keys still planted:</strong> ElevenLabs (VPS + Rig copies, 401), Hugging Face token (Rig, 401), VPS OpenRouter copy (401), Rig OpenRouter pool entry (exhausted). The working ElevenLabs path is iggy's connector, not the box keys.</li>
+<li><strong>Not found anywhere in the estate:</strong> Tavily, Perplexity, TinyFish keys, Deepgram, AssemblyAI, Replicate, fal, RunPod, xAI/Groq/Mistral/Cohere keys. (TinyFish is used through Muse's own tooling iggy-side; it has no key in the estate.)</li>
+</ol>
+</main></body></html>

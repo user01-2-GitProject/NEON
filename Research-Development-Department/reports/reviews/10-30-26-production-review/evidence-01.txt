@@ -1,0 +1,167 @@
+Investor Bulletin: An Introduction to Short Sales | Investor.gov
+Skip to main content
+An official website of the United States government
+Here’s how you know
+Here’s how you know
+The .gov means it’s official.
+Federal government websites often end in .gov or .mil. Before sharing sensitive information, make sure you’re on a federal government site.
+The site is secure.
+The
+https://
+ensures that you are connecting to the official website and that any information you provide is encrypted and transmitted securely.
+Investor.gov
+U.S. Securities and Exchange Commission
+Auxiliary Header
+About Us
+Contact Us
+Follow Us
+Glossary
+Información en Español
+Search Investor.gov
+Main navigation
+Introduction to Investing
+Getting Started
+Five Questions to Ask Before You Invest
+Understanding Fees
+Asset Allocation and Diversification
+Investing on Your Own
+Working with an Investment Professional
+Researching Investments
+Investing Basics
+Save and Invest
+Invest For Your Goals
+How Stock Markets Work
+Investment Accounts
+Investment Products
+Glossary
+What is Risk?
+Role of the SEC
+General Resources
+Investor Alerts & Bulletins
+Publications and Research
+Financial Tools & Calculators
+Financial Tools
+Investment Professional Background Check
+EDGAR - Search Company Filings
+Fund Analyzer
+Retirement Ballpark E$timate
+Social Security Retirement Estimator
+Calculators
+Compound Interest Calculator
+Savings Goal Calculator
+Required Minimum Distribution Calculator
+College Savings Calculator
+Protect Your Investments
+Fraud
+Types of Fraud
+How to Avoid Fraud
+Resources for Victims
+Get Help
+Submit Questions and Complaints
+Arbitration and Mediation Clinics
+Additional Resources
+Spotlight
+Common Scams
+Crypto Assets
+HoweyTrade
+Never Stop Learning
+Public Service Campaign
+World Investor Week
+Investing Quizzes
+Videos
+Retirement Toolkit
+First Job
+Switching Jobs
+Employer-Sponsored Plans
+Federal Government Plans
+Managing Lifetime Income
+Senior Specialist Designations
+Social Security
+Avoiding Retirement Fraud
+Information For:
+Students
+Military
+Veterans
+Older Investors
+Teachers
+Youth
+Entrepreneurs
+Breadcrumb
+Home
+Introduction to Investing
+Investor Alerts and Bulletins
+Main navigation (Alerts)
+Investor Alerts & Bulletins
+Publications and Research
+Investor Bulletin: An Introduction to Short Sales
+Oct. 29, 2015
+Updated September 9, 2026
+The Securities and Exchange Commission’s (SEC) Office of Investor Education and Assistance is issuing this Investor Bulletin for investors to provide them with the basics, including some of the potential risks, of short sales.
+What is a short sale?
+A
+short sale
+generally involves the sale of a stock you do not own (or that you will borrow for delivery). Short sellers believe the price of the stock will fall, or are seeking to hedge against potential price volatility in securities that they own.
+If the price of the stock drops, short sellers buy the stock at the lower price and make a profit. If the price of the stock rises, short sellers will incur a loss. Investors may use short selling for many purposes, including to profit from an expected drop in a security’s price, to provide liquidity in response to unanticipated buyer demand, or to hedge the risk of a long position in the same security or a related security.
+Example of a short sale.
+An investor believes that there will be a decline in the stock price of Company A. Company A is trading at $60 a share, so the investor borrows shares of Company A stock at $60 a share and immediately sells them in a short sale. Later, Company A’s stock price declines to $40 a share, and the investor buys shares back on the open market to replace the borrowed shares. Since the price is lower, the investor profits on the difference -- in this case $20 a share (minus transaction costs such as commissions and fees). However, if the price goes up from the original price, the investor loses money.  For example, if the stock price increases to $80 a share, and the investor must buy back the shares on the open market to replace the borrowed shares, the investor would suffer a $20 loss per share (plus transactions costs such as commissions and fees).
+Unlike a traditional long position — when risk is limited to the amount invested — shorting a stock leaves an investor open to the possibility of unlimited losses, since a stock can theoretically keep rising indefinitely
+.
+How does short selling work?
+Typically, when you sell short, your brokerage firm loans you the stock. The stock you borrow comes from either the firm’s own inventory, the margin account of other brokerage firm clients, or another lender. As with buying stock on
+margin
+, your brokerage firm will charge you interest on the loan, and you are subject to the margin rules. If the stock you borrow pays a dividend, you must pay the dividend to the person or firm making the loan.
+Are short sales legal?
+Although the vast majority of short sales are legal, abusive short sale practices are illegal.  Short sales used to manipulate the price of a stock are prohibited. Some examples of prohibited manipulation include:
+engaging in a series of transactions to create actual or apparent active trading in a security; or
+depressing the price of a security to induce other investors to purchase or sell the security.
+What are “naked” short sales?
+In a “naked” short sale, the seller does not borrow or arrange to borrow the securities in time to make delivery to the buyer within the standard one-day settlement period. As a result, the seller fails to deliver securities to the buyer when delivery is due (known as a “failure to deliver” or “fail”).
+Failures to deliver may result from either a short or a long sale. There may be legitimate reasons for a failure to deliver.  For example, market makers who sell short thinly traded, illiquid stock in response to customer demand may encounter difficulty in obtaining securities when the time for delivery arrives.
+“Naked” short selling is not necessarily a violation of the federal securities laws or the Commission’s rules. Indeed, in certain circumstances, “naked” short selling contributes to market liquidity.  For additional information on “naked” short sales please read the SEC’s publication “
+Key Points About Regulation SHO
+.”.
+What is Regulation SHO?
+Regulation SHO was adopted to update short sale regulation in light of numerous market developments since short sale regulation was first adopted in 1938 and to address concerns regarding persistent failures to deliver and potentially abusive “naked” short selling.  Compliance with Regulation SHO began on January 3, 2005. For additional information regarding Regulation SHO, please read the final adopting release for Regulation SHO, subsequent amendments to Regulation SHO, and other key documents and information relating to short sale regulation that are available on the SEC’s
+Spotlight on Short Sales webpage
+.
+Who Do I Contact If I Have Questions about Short Sales or Regulation SHO?
+If you have additional questions regarding short sales or Regulation SHO please read the SECs publication “
+Key Points About Regulation SHO
+.”.
+Additional Resources
+Call OIEA at 1-800-732-0330, ask a question
+using this online form
+, or email us at
+Help@SEC.gov
+.
+Visit
+Investor.gov
+, the SEC’s website for individual investors.
+Receive Investor Alerts and Bulletins from the Office of Investor Education and Assistance (“OIEA”) by
+email
+or
+RSS feed
+.
+This Investor Bulletin represents the views of the staff of the Office of Investor Education and Assistance.  It is not a rule, regulation, or statement of the Securities and Exchange Commission (“Commission”).  The Commission has neither approved nor disapproved its content.  This Investor Bulletin, like all staff statements, has no legal force or effect: it does not alter or amend applicable law, and it creates no new or additional obligations for any person.
+Featured Content
+Take This Month's Quiz
+Check your knowledge of compound growth, asset allocation, retirement plans, and more in our October investing quiz!
+Use Financial Tools and Calculators
+Access RMD, compound interest and savings goal calculators plus other financial tools.
+Invest for Your Child's Future
+Learn about Trump Accounts today!
+Never stop learning about investing!
+Stay up to date with Investor Alerts & Bulletins, Quizzes, and more.
+Get Email Updates from Investor.gov
+Sign up for Investor Updates Enter Email Address
+Site Information
+SEC.gov
+MyMoney.gov
+FOIA
+Plain Writing
+Privacy
+Vulnerability Disclosure Policy
+USA.gov
+Disclaimer
+Multilingual Disclaimer
+Return to Top

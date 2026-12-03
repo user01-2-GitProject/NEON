@@ -1,0 +1,134 @@
+[
+  {
+    "url": "https://neon.pawating.com/501-diamond-hands/feed.xml",
+    "retrieved_at": "2026-10-30T21:14:48.062851+00:00",
+    "status": 200,
+    "final_url": "https://neon.pawating.com/501-diamond-hands/feed.xml",
+    "item_count": 9,
+    "items": [
+      {
+        "title": "The Show-Me Session",
+        "pubDate": "Fri, 30 Oct 2026 21:01:48 +0000",
+        "guid": "ep-01945b60-c0b5-41ad-9c70-5c022d40a0ce",
+        "link": null
+      },
+      {
+        "title": "Tokyo Holds While Tech Falls",
+        "pubDate": "Fri, 30 Oct 2026 09:07:31 +0000",
+        "guid": "ep-df15c8b2-6dca-4e07-9a7d-7956de042eec",
+        "link": null
+      },
+      {
+        "title": "The Two Markets",
+        "pubDate": "Thu, 29 Oct 2026 21:01:30 +0000",
+        "guid": "ep-ea2a0b59-7329-49ce-b51d-631cc57aa81c",
+        "link": null
+      },
+      {
+        "title": "The Split Decision",
+        "pubDate": "Thu, 29 Oct 2026 09:09:53 +0000",
+        "guid": "ep-1c34455a-ecc9-4130-8b46-9011bca9244d",
+        "link": null
+      },
+      {
+        "title": "Chips Carry, Boeing Caps",
+        "pubDate": "Wed, 28 Oct 2026 21:02:37 +0000",
+        "guid": "ep-a5f171ca-d5c1-4fdb-a6a2-d2c47d3f26da",
+        "link": null
+      },
+      {
+        "title": "The Narrow Rally",
+        "pubDate": "Tue, 27 Oct 2026 21:09:55 +0000",
+        "guid": "ep-5606b5d4-14bf-4043-9692-b923a35f6e83",
+        "link": null
+      },
+      {
+        "title": "The Ninety Percent",
+        "pubDate": "Mon, 26 Oct 2026 10:17:13 +0000",
+        "guid": "ep-2f0092c5-3c8d-4106-9915-e21b606e3204",
+        "link": null
+      },
+      {
+        "title": "The Five Percent Line",
+        "pubDate": "Sat, 24 Oct 2026 14:48:23 +0000",
+        "guid": "ep-dfb8c25c-d683-4dc9-83be-03377704b9df",
+        "link": null
+      },
+      {
+        "title": "The Royalty Rule",
+        "pubDate": "Thu, 22 Oct 2026 20:45:44 +0000",
+        "guid": "ep-ae34d716-c394-4914-8d3a-c4012ff65a70",
+        "link": null
+      }
+    ]
+  },
+  {
+    "url": "https://neon.pawating.com/district-daily-dose/feed.xml",
+    "retrieved_at": "2026-10-30T21:14:48.520906+00:00",
+    "status": 200,
+    "final_url": "https://neon.pawating.com/district-daily-dose/feed.xml",
+    "item_count": 10,
+    "items": [
+      {
+        "title": "District Daily Dose: Dybantsa Home Debut, Caps Win Third Straight, 2019 Game 7 Anniversary",
+        "pubDate": "Fri, 30 Oct 2026 11:08:24 GMT",
+        "guid": "ep-abcd1e75-76f3-4f36-8700-1dc717d981d6",
+        "link": null
+      },
+      {
+        "title": "District Daily Dose: Brewers Crowned, Dybantsa Debuts, Gartner Birthday",
+        "pubDate": "Thu, 29 Oct 2026 11:08:30 +0000",
+        "guid": "ep-52d52067-b862-429a-a9e4-364b00d9c817",
+        "link": null
+      },
+      {
+        "title": "District Daily Dose: Rays Force Game Five, Bullets Test in Cleveland, Maruk Trivia",
+        "pubDate": "Wed, 28 Oct 2026 11:09:50 +0000",
+        "guid": "ep-9f021d08-d336-482e-abc1-02fcd1907c43",
+        "link": null
+      },
+      {
+        "title": "District Daily Dose: Bullets Lose the Glass, Brewers One Win From a Sweep, Zimmermann Trivia",
+        "pubDate": "Tue, 27 Oct 2026 11:08:17 +0000",
+        "guid": "ep-1a9af7c7-a939-42be-ae75-72f152ae96de",
+        "link": null
+      },
+      {
+        "title": "District Daily Dose: Bullets at Charlotte, World Series Game 3, Sledge Trivia",
+        "pubDate": "Mon, 26 Oct 2026 11:08:13 +0000",
+        "guid": "ep-5867bed6-856c-4904-95d1-7ccce6a765e1",
+        "link": null
+      },
+      {
+        "title": "District Daily Dose: Bullets Survive Chicago, Caps Win in OT, Pedro's Birthday",
+        "pubDate": "Sun, 25 Oct 2026 11:07:04 +0000",
+        "guid": "ep-fceaf579-dd27-46bf-bc37-4ef376fe9f4e",
+        "link": null
+      },
+      {
+        "title": "District Daily Dose: World Series Game 2, Bullets Bounce-Back Test in Chicago, Tuch Faces Buffalo",
+        "pubDate": "Sat, 24 Oct 2026 11:07:19 +0000",
+        "guid": "ep-4f2d4170-6c51-488f-909e-557e1209c4c7",
+        "link": null
+      },
+      {
+        "title": "District Daily Dose: World Series Game 1, Bullets Host Raptors, Bye-Week Audit",
+        "pubDate": "Fri, 23 Oct 2026 11:22:37 +0000",
+        "guid": "ep-dd4144f9-654f-41a4-ab10-0e26f2201c3d",
+        "link": null
+      },
+      {
+        "title": "District Daily Dose: AD's 34-Point Debut Powers Bullets Past Bucks",
+        "pubDate": "Thu, 22 Oct 2026 11:10:02 +0000",
+        "guid": "ep-eda2e21b-6036-4e58-9073-16c31482da1e",
+        "link": null
+      },
+      {
+        "title": "District Daily Dose: Terry's Season Ends, Bullets Tip Off, Doink Anniversary",
+        "pubDate": "Wed, 21 Oct 2026 11:11:19 +0000",
+        "guid": "ep-7382fa2a-676a-4e4f-9d3b-cd6c42456dcc",
+        "link": null
+      }
+    ]
+  }
+]

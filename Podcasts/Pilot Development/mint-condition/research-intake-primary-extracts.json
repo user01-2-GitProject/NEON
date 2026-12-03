@@ -1,0 +1,7 @@
+{
+  "retrieved_at": "2026-11-01T04:16:10.270023+00:00",
+  "result": {
+    "success": false,
+    "error": "OpenAI Native Web Search (Codex Responses) is a search-only backend and cannot extract URL content. Set web.extract_backend to firecrawl, tavily, keenable, exa, or parallel."
+  }
+}

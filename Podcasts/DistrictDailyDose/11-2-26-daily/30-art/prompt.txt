@@ -1,0 +1,30 @@
+District Daily Dose — 2026-11-02 daily cover
+
+Producer cover-topic line:
+A Redskins quarterback beneath the Capitol dome places a 27–10 scoreboard card into a tray marked “WHAT HAPPENED,” while the adjacent “WHY” tray remains visibly empty.
+
+Asset class and status:
+Topic-specific episode cover staged for Jimmy’s review. This is not the permanent show cover and is not claimed as published.
+
+Generation prompt:
+Create a square editorial political-cartoon illustration for the Washington, DC sports podcast District Daily Dose. Pen-and-ink caricature with restrained watercolor washes on warm cream paper, authored crosshatching, witty New Yorker-style observation, one clear visual idea, not photorealistic, not a glossy sports poster, not a team collage.
+
+Scene: beneath and in front of the unmistakable United States Capitol dome, a generic Washington Redskins quarterback (not a real player likeness) in the official classic Washington Redskins uniform places a large blank white scoreboard card into a government-style wooden in-tray on a clerk's desk. The uniform must be historically accurate and official-looking: burgundy jersey with white-and-gold sleeve striping, gold pants, burgundy helmet bearing the classic circular Native American profile-and-feathers Washington Redskins mark; no invented logo, no look-alike mark, no Washington Commanders branding. Beside the first tray is a second clearly empty wooden in-tray. The quarterback is calm and matter-of-fact, as if filing evidence. The empty tray is conspicuously lit and visually important. Include subtle DC details: Capitol steps, a few press notebooks, faint Washington street-map lines in the paper texture.
+
+Composition: strong central diagonal from quarterback to the filled tray; Capitol dome in upper background; two trays large and readable in lower-middle foreground; leave clean cream space at the very top for a later masthead. Keep the card face blank and both tray label plates blank so exact words and score can be added later. Thumbnail-readable silhouettes and strong value contrast. Palette restrained to burgundy, antique gold, navy-black ink, cream, and muted gray-blue. No other teams, no basketball, no hockey, no extra athletes.
+
+Absolutely no generated words, letters, numbers, captions, watermarks, signatures, borders, or fake typography anywhere in the image. The only emblem permitted is the official classic Redskins helmet mark described above.
+
+Generation backend:
+OpenAI gpt-image-2-high via Hermes image_generate
+
+Generated source:
+/home/jimmy/.hermes/profiles/images-001/cache/generated/images/openai_codex_gpt-image-2-high_20261102_051719_8c250ce7.png
+Source dimensions: 1254x1254
+
+Deterministic finishing:
+Resized to 3000x3000 RGB PNG with Pillow/LANCZOS. Added exact masthead, crimson rule, score card, tray labels and date with DejaVu Serif Bold and Noto Sans Bold. Displayed text: “DISTRICT DAILY DOSE”; “27–10”; “WHAT HAPPENED”; “WHY”; “NOVEMBER 2, 2026”. Palette: cream #F8F0DF, navy #0A192F, crimson #5A1414, gold #FFB612. Full-size visual QA and exact 50x50 thumbnail QA passed.
+
+Final file:
+cover.png — 3000x3000, RGB PNG
+SHA-256: d8f2dbbc55e91c89e21baf203662c93674dc36736122d4e36e9bc8845823a134

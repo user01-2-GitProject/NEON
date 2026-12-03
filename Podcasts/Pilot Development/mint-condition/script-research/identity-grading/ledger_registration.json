@@ -1,0 +1,26 @@
+[
+  {
+    "url": "https://ripped.topps.com/best-topps-series-1-rookie-cards/",
+    "returncode": 0,
+    "stdout": "[1] https://ripped.topps.com/best-topps-series-1-rookie-cards\n",
+    "stderr": ""
+  },
+  {
+    "url": "https://www.topps.com/media/pdf/MLB2501-2025ToppsSeries1BBChecklist.pdf",
+    "returncode": 0,
+    "stdout": "[2] https://www.topps.com/media/pdf/MLB2501-2025ToppsSeries1BBChecklist.pdf\n",
+    "stderr": ""
+  },
+  {
+    "url": "https://www.psacard.com/gradingstandards",
+    "returncode": 0,
+    "stdout": "[3] https://www.psacard.com/gradingstandards\n",
+    "stderr": ""
+  },
+  {
+    "url": "https://www.psacard.com/info/get-started",
+    "returncode": 0,
+    "stdout": "[4] https://www.psacard.com/info/get-started\n",
+    "stderr": ""
+  }
+]

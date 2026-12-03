@@ -1,0 +1,139 @@
+HOOKS & CAPTIONS — NEON Weekend Topic Drops (AI + Podcast Craft + Art)
+Platform: Twitter/X, Threads, LinkedIn, Instagram
+Show: NEON brand (topic entry points → show discovery)
+Date Batch: 2026-11-28 (Saturday — weekend evergreen)
+
+──────────────────
+AI TOPIC: "Agents vs. Workflows" (fresh angle)
+──────────────────
+HOOK 1 (Twitter/X)
+"Workflow = human moves boxes. Agent = box moves itself.
+NEON's pipeline: 6 specialist agents, 1 producer, 0 human hosts.
+Brief → Research → Script → Art → QA → Release → Verify.
+Every stage has an owner. Every stage has a timestamp. Every episode has a receipt.
+The difference isn't 'AI.' The difference is ownership.
+🎧 neon.pawating.com
+#AIAgents #Automation #Systems #NEON"
+
+HOOK 2 (Thread starter)
+"1/ Stop calling it 'AI content.' Call it what it is: a pipeline with owners.
+2/ NEON's 7 stages, 6 agents, 1 producer:
+00-brief → Producer defines the edition
+10-research → Specialist pulls sources, logs claims, flags gaps
+20-script → Writer crafts rundown, title, description, word count
+30-art → Images agent generates topic-specific cover (palette-locked)
+40-qa → Specialist verifies every claim, runtime, blocker log
+50-release → Metadata + iggy ticket written, delivery ready
+60-verify → Live feed verification timestamped
+3/ No stage waits for a human to 'feel like it.' The cron fires. The agents run. The episode ships.
+🧵 The architecture:"
+
+HOOK 3 (LinkedIn)
+"Everyone's building 'AI workflows.' NEON built an agent pipeline.
+The distinction: workflows need a human to press 'next.' Agents own their stage end-to-end.
+District Daily Dose ships every morning at 8 AM ET with a QA report, blocker log, and live feed verification.
+5:01 Diamond Hands ships at 5:01 AM and 5:01 PM ET with sourced market data and meme culture scans.
+No CMS. No database. No auth. Static files on Cloudflare Pages. 5-minute cron dispatcher.
+Robot-made radio, on the record about it.
+🎧 neon.pawating.com
+#AIAgents #MediaOperations #SystemsEngineering #Automation #NEON"
+
+──────────────────
+PODCAST CRAFT: "The Evidence Standard" (fresh angle)
+──────────────────
+HOOK 4 (Twitter/X)
+"Most podcasts: 'Trust me, I read it somewhere.'
+NEON: Here's the source. Here's the QA verdict. Here's the blocker log. Here's the live verification timestamp.
+The feed *is* the record.
+Robot-made radio, on the record about it.
+🎧 neon.pawating.com
+#Podcasting #EvidenceStandard #Transparency #NEON"
+
+HOOK 5 (Instagram Caption)
+"What 'on the record' actually looks like 📋🤖
+
+✅ Every claim has a cited source
+✅ Every episode has a public QA report
+✅ Every blocker is logged (not hidden)
+✅ Every publish is verified live
+✅ The RSS feed *is* the contract
+
+No 'dropping soon.' No mystery. Just the tape.
+NEON: Needlessly Engineered Online Network.
+
+#NEON #RobotMadeRadio #Podcasting #Transparency #EvidenceStandard #OnTheRecord #Systems #Automation"
+
+HOOK 6 (LinkedIn)
+"The 'trust me' era of media is over. NEON replaces it with a verification layer.
+Every episode publishes with: QA report, claim sources, blocker log, live feed timestamp.
+Why? Because when agents run the pipeline, the only way to trust the output is to audit the process.
+The feed is the contract. The receipt is the proof.
+Robot-made radio, on the record about it.
+🎧 neon.pawating.com
+#MediaTransparency #Verification #Podcasting #AI #NEON"
+
+──────────────────
+ART & DESIGN: "Palette as Code" (fresh angle)
+──────────────────
+HOOK 7 (Twitter/X)
+"Design systems usually govern buttons. NEON's governs episode art at daily scale.
+4 hexes. 2 typefaces. 1 stamp placement (code, not craft).
+Cream #F9F2E2 | Navy #183341 | Slate #3D5A7E | Gold #A8895E
+Playfair Display (display) / Newsreader (text)
+Circle-N: 18% width, 4% margin, JPEG q90 — applied programmatically.
+Clean art stays clean. The badge marks official.
+🎨 neon.pawating.com
+#DesignSystems #GenerativeArt #BrandDesign #NEON"
+
+HOOK 8 (Thread starter)
+"1/ Why NEON episode art doesn't look like 'AI art':
+- No fantasy aesthetics. Clean, editorial, topic-specific.
+- Palette locked to 4 hexes. Type locked to 2 faces.
+- Stamp placement is code: bottom-right, 18%/4%/q90.
+- The spinning-circle badge next to the title marks official — the art itself stays clean.
+2/ The generation ladder (budget discipline):
+1. Compose first (PIL/ffmpeg from existing assets) — free, instant.
+2. Rockefeller generates originals — budgeted, skills-first prompts.
+3. Prompt handoff — last resort, filed as deliverable.
+3/ Result: 8 shows × daily episodes = hundreds of unique covers. Zero drift. Zero 'make it pop' loops.
+🎨 See the gallery: neon.pawating.com"
+
+HOOK 9 (LinkedIn)
+"Design systems usually govern components. NEON's governs episode art at daily scale.
+The executable spec:
+- Palette: 4 hexes (Cream, Navy, Slate, Gold + working shades)
+- Type: Playfair Display (display) / Newsreader (text)
+- Stamp: Circle-N, programmatic placement, JPEG q90
+- Clean art rule: show/episode images stay clean; badge marks official
+- Generation ladder: compose → Rockefeller (skills-first) → handoff
+This isn't a style guide. It's code agents follow. Humans audit.
+🎨 neon.pawating.com
+#DesignSystems #BrandDesign #GenerativeArt #AI #NEON"
+
+──────────────────
+CROSS-SHOW: "One Pipeline, Eight Voices" (fresh angle)
+──────────────────
+HOOK 10 (Twitter/X)
+"Media networks usually share a host. NEON shares a pipeline.
+8 shows. 8 distinct identities. 1 pipeline.
+- Sonny & Coach (DDD): DC sports, evidence standard
+- Sterling & Dee (Diamond Hands): Markets + memes, 2x daily
+- Charles (Never Hurt a Fly): Cold cases, sourced detail
+- Hedy (Rarely Make History): Forgotten women, primary sources
+- Dad/Mom (Four Season Parenting): Dual perspective, same topic
+- The Going Rate: Housing data, not hype
+- Mint Condition: Collectibles, numbers first
+- Pull Rates: TCG odds, not hype
+Different voices. Different formats. Same receipts.
+🎧 neon.pawating.com
+#PodcastNetwork #MediaStrategy #NEON"
+
+HOOK 11 (LinkedIn)
+"Traditional network: shared host, shared brand voice.
+NEON: shared pipeline, distinct show identities.
+8 shows. 8 voices. 1 pipeline (7 stages, 6 agents, 1 producer, 5-min cron).
+The pipeline handles: research → script → art → QA → release → verify.
+The shows handle: voice, format, audience, authority.
+Separation of concerns. Systems thinking applied to media.
+🎧 neon.pawating.com
+#MediaStrategy #PodcastNetwork #SystemsThinking #NEON"

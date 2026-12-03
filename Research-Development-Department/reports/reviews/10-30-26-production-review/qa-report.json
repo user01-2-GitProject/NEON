@@ -1,0 +1,42 @@
+{
+  "generated_at": "2026-10-30T17:09:02.546671-04:00",
+  "status": "INTERNAL HISTORICAL CANDIDATE; NOT RELEASE READY",
+  "spoken_words": 2255,
+  "words_per_minute_assumption": 135,
+  "estimated_duration_seconds": 1021,
+  "estimated_clock": "17:01",
+  "third_words": {
+    "Business and investing education": 741,
+    "The markets \u2014 historical evidence": 755,
+    "Meme culture, Watch and history": 759
+  },
+  "third_seconds": {
+    "Business and investing education": 336,
+    "The markets \u2014 historical evidence": 342,
+    "Meme culture, Watch and history": 343
+  },
+  "checks": {
+    "nine_complete_modules": true,
+    "three_thirds": true,
+    "thirds_word_spread_under_five_percent": true,
+    "estimated_runtime_15_to_30_minutes": true,
+    "game_stop_watch_present": true,
+    "house_promo_present": true,
+    "call_sign_spelled": true,
+    "historical_dates_present": true,
+    "not_financial_advice_present": true,
+    "citation_evidence_gate": true,
+    "hypothetical_sale_proceeds": true,
+    "hypothetical_repurchase_lower": true,
+    "hypothetical_repurchase_higher": true,
+    "historical_timezone_est": true
+  },
+  "all_automated_checks_pass": true,
+  "citation_verifier_stdout": "info: stats: 224 prose sentence(s), 11 with declared provenance (5%) \u2014 11 cited, 0 marked [unverified] (a sentence may be both); 9 distinct source(s) cited, 15 in ledger (9 with evidence quotes)\nwarn: registered in the ledger but not cited in this draft: [4], [6], [9], [10], [12], [13]\ncitations OK\n",
+  "citation_verifier_stderr": "",
+  "script_sha256": "9e0e14a35a9b30bd96c48e2a3e08dc7dda35803d9c254e628fdc4e919f9c2140",
+  "audio_produced": false,
+  "video_produced": false,
+  "listening_and_master_qc": "NOT RUN: no approved voices/private production route or master",
+  "release_gate": "BLOCKED: canon/numbering/date/cast/voices/historical exception/current format/publishing approval"
+}

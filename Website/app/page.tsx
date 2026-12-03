@@ -1,0 +1,194 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { cadenceLabel } from "@/lib/cadence";
+import OfficialBadge from "@/components/OfficialBadge";
+import MiniPlayer from "@/components/MiniPlayer";
+import UsageMeter from "@/components/UsageMeter";
+import { auth } from "@/auth";
+import { sql } from "@/lib/db";
+import { getHomeRails } from "@/lib/home-rails";
+import { activeViewers } from "@/lib/live-channel";
+import { subscriberEmail } from "@/lib/subscriptions";
+
+import "./neon-home.css";
+import "./live/live.css";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "NEON Podcasts | Needlessly Engineered Online Network",
+  description: "Listen to independent podcasts on news, Washington, DC sports, markets, history, and more from the Needlessly Engineered Online Network.",
+  alternates: { canonical: "/" },
+};
+
+function shortDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
+}
+
+export default async function HomePage() {
+  const session = await auth();
+  const email = subscriberEmail(session);
+  let rails = {
+    your_shows: [],
+    official: [],
+    fresh_episodes: [],
+    everything: [],
+  } as Awaited<ReturnType<typeof getHomeRails>>;
+  let dbError: string | null = null;
+  try {
+    rails = await getHomeRails(sql, email);
+  } catch (err) {
+    dbError = err instanceof Error ? err.message : String(err);
+  }
+  // NEON Live runs only while someone is listening; flag it when it is.
+  let listening = 0;
+  try {
+    listening = await activeViewers(sql);
+  } catch {
+    listening = 0;
+  }
+
+  const featured = rails.everything[0] ?? rails.official[0] ?? null;
+  const gridShows = rails.official.length >= 4
+    ? rails.official.slice(0, 4)
+    : rails.everything.slice(0, 4);
+  const carouselEpisodes = rails.fresh_episodes.slice(0, 4);
+  const moreEpisodes = rails.fresh_episodes.slice(4, 12);
+  const wordShow = rails.your_shows[0] ?? rails.official[0] ?? null;
+
+  return (
+    <div className="app-shell">
+
+      <main className="home-feed">
+        <UsageMeter />
+
+        {dbError ? (
+          <div className="blend-cream" style={{ padding: 20 }}>
+            <div className="panel">
+              <h2>Database not reachable</h2>
+              <p className="muted">Set <code>DATABASE_URL</code> and run <code>npm run db:migrate</code>.</p>
+              <p className="error">{dbError}</p>
+            </div>
+          </div>
+        ) : null}
+
+        {/* Live lives on /live; the home page only flags it while people are listening. */}
+        {listening > 0 ? (
+          <Link href="/live" className="live-strip">
+            <span className="live-strip-badge">● LIVE</span>
+            <span className="live-strip-title">NEON Live · {listening} listening</span>
+            <span className="live-strip-go" aria-hidden="true">Watch →</span>
+          </Link>
+        ) : null}
+
+        {/* Masthead */}
+        <section className="blend-navy home-band home-masthead">
+          <div className="home-wrap home-masthead-row">
+            <h1 className="home-masthead-name">Needlessly Engineered Online Network</h1>
+            <p className="home-masthead-sub">
+              Independent shows on news, sports, markets, history and more. New episodes every week.
+            </p>
+          </div>
+        </section>
+
+        {/* The four newest episodes: a horizontal carousel of 9:16 cards. */}
+        {carouselEpisodes.length > 0 ? (
+          <section className="blend-navy home-band home-band-tight" aria-label="Newest episodes">
+            <div className="home-wrap">
+              <div className="home-carousel">
+                {carouselEpisodes.map((ep) => (
+                  <Link href={`/episodes/${ep.id}`} key={ep.id} className="home-tall">
+                    <Image className="home-tall-art" src={ep.image_url} alt="" width={360} height={640} unoptimized />
+                    <span className="home-tall-shade" aria-hidden="true" />
+                    <span className="home-tall-body">
+                      <span className="home-tall-title">{ep.title}</span>
+                      <span className="home-tall-meta">
+                        {ep.show_title}
+                        {ep.published_at ? `, ${shortDate(ep.published_at)}` : ""}
+                      </span>
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </section>
+        ) : null}
+
+        {/* Featured shows: static 1:1 squares, directly under the carousel. */}
+        {gridShows.length > 0 ? (
+          <section className="blend-navy home-band home-band-tight">
+            <div className="home-wrap">
+              <div className="home-section-head">
+                <h2>Featured shows</h2>
+                <Link href="/browse" className="home-section-more">All shows</Link>
+              </div>
+              <div className="home-grid">
+                {gridShows.map((show) => (
+                  <Link href={`/shows/${show.id}`} key={show.id} className="home-card">
+                    <Image className="home-card-art" src={show.image_url} alt="" width={360} height={360} unoptimized />
+                    <span className="home-card-title">
+                      {show.is_official ? <OfficialBadge size={16} /> : null}
+                      {show.title}
+                    </span>
+                    <span className="home-card-meta">
+                      {show.episode_count} episode{show.episode_count === 1 ? "" : "s"}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </section>
+        ) : null}
+
+        {/* More new episodes */}
+        {moreEpisodes.length > 0 ? (
+          <section className="blend-cream home-band">
+            <div className="home-wrap">
+              <div className="home-section-head">
+                <h2>More new episodes</h2>
+                <Link href="/browse" className="home-section-more">See all</Link>
+              </div>
+              <div className="home-grid">
+                {moreEpisodes.map((ep) => (
+                  <Link href={`/episodes/${ep.id}`} className="home-card" key={ep.id}>
+                    <Image className="home-card-art" src={ep.image_url} alt="" width={360} height={360} unoptimized />
+                    <span className="home-card-title">
+                      {ep.is_official ? <OfficialBadge size={16} /> : null}
+                      {ep.title}
+                    </span>
+                    <span className="home-card-meta">
+                      {ep.show_title}
+                      {ep.published_at ? `, ${shortDate(ep.published_at)}` : ""}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </section>
+        ) : null}
+
+        {/* A closer look at one show */}
+        {wordShow ? (
+          <section className="blend-slate home-band">
+            <div className="home-wrap home-spotlight">
+              <h2 className="home-spotlight-title">{wordShow.title}</h2>
+              <p className="home-spotlight-body">
+                {wordShow.description ??
+                  `${cadenceLabel(wordShow.cadence, wordShow.air_days)}, ${wordShow.episode_count} episode${wordShow.episode_count === 1 ? "" : "s"} so far.`}
+              </p>
+              <Link href={`/shows/${wordShow.id}`} className="home-btn">Open {wordShow.title}</Link>
+            </div>
+          </section>
+        ) : null}
+      </main>
+
+      <MiniPlayer
+        title={featured?.title}
+        subtitle={featured ? "NEON" : undefined}
+        imageUrl={featured?.image_url}
+      />
+    </div>
+  );
+}

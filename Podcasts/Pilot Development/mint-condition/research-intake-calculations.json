@@ -1,0 +1,23 @@
+{
+  "source_sha256": "d477c98965decf86094289e7181abfa16b474f4bbaedffe5d831fee07961a196",
+  "status": "RECEIVED; NOT CLEARED",
+  "checks": {
+    "psa_grade_row_sum_including_authentic": 27655,
+    "psa_total_declared": 26656,
+    "cgc_grade_row_sum": 174,
+    "cgc_total_declared": 174,
+    "psa8_primary_field": 9311,
+    "psa8_combined_field": 9348,
+    "psa10_percent_of_declared_psa": 1.256752701080432,
+    "window_days_inclusive": 92,
+    "lots_received": 5,
+    "auction_records": 3,
+    "fixed_price_records": 2,
+    "proposed_psa8_benchmark_records": 0,
+    "premium_assumption_rows": [
+      "395aa9f8-8c40-11f1-9330-02ffe44e7cf3",
+      "b3eabe82-8b97-11f1-924b-0a75b240a311",
+      "77339684-a704-11f1-827c-06edde5aae57"
+    ]
+  }
+}

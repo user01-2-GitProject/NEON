@@ -1,0 +1,26 @@
+5:01 Diamond Hands — 2026-11-02 AM — Episode 10
+Title: The Correction Line
+
+SOURCE BRIEF
+Sterling stands at a glowing ten-percent correction line across a collapsing wall of semiconductor chips, inspecting a market receipt while the unnamed junior upstart ape silently measures the rebound just above the line.
+
+GENERATION PROMPT
+Create one complete square podcast episode-cover illustration for 5:01 Diamond Hands, using the supplied permanent show cover only as a character and world reference, not as the composition to copy. Two recurring chimpanzee characters only, inside the same rich wood-and-glass financial radio studio world. Foreground: Sterling, the senior British ape host, recognizably matching the reference—mature brown chimpanzee, broad pale muzzle, neatly groomed fur, navy pinstripe three-piece suit, white shirt, restrained burgundy paisley tie and pocket square, tiny Union Jack lapel pin, black broadcast headset. Sterling stands perfectly composed at the senior desk with a very serious, controlled, educated expression of quiet disdain: almost Frasier-like superiority but much more reserved, no smile, no shouting, no theatrical pose. He calmly inspects a long printed market receipt in one hand. Across the scene, a precise glowing crimson ten-percent correction line cuts horizontally through a collapsing architectural wall made from recognizable black semiconductor microchips, silicon wafers, circuit boards and gold contacts—not potato chips. A falling market trace touches the correction line intraday, then rebounds and ends visibly just above it. At a smaller, less prestigious side desk behind Sterling, the unnamed junior upstart ape—young, slimmer, eager, recognizably lower status, wearing a slightly rumpled deep-green suit—silently measures the tiny rebound above the line with a ruler and drafting calipers. He looks intensely ambitious and lucky to have a desk at all, but he does not speak and does not dominate the composition. Strong hierarchy: Sterling large and calm in the foreground; junior smaller and busy in the background. One clear visual idea, readable at podcast-thumbnail size. Sophisticated cinematic editorial illustration with tactile fur, tailored fabric, warm wood, broadcast equipment and controlled dramatic lighting. Palette: deep navy, forest green, crimson, antique gold and warm cream. Keep a clean dark area across the top and a clean navy band across the bottom for typography to be added later. No words, letters, numbers, logos or watermark in the generated art. No Dee, no female ape, no humans, no robots, no unrelated mascots, no extra apes, no bananas, no generic happy stock-photo energy. Sterling must never grin, mug, panic or look confused. Square outer edges, full-bleed composition.
+
+REFERENCE IMAGE
+/home/jimmy/.hermes/profiles/images-001/assets/monkey-dj-show-cover-ape.jpg
+
+GENERATION
+Backend: OpenAI GPT Image 2 High
+Generated source: /home/jimmy/.hermes/profiles/images-001/cache/generated/images/openai_codex_gpt-image-2-high_20261102_040924_53c89801.png
+Source dimensions: 1254 × 1254
+
+FINISHING
+Upscaled to 3000 × 3000 using Lanczos resampling. Typography added programmatically with Noto Serif Display Bold over the generator's reserved navy bands:
+- Top: 5:01 DIAMOND HANDS
+- Bottom: CORRECTION / LINE (the article is omitted from the typography for stronger 50-pixel readability; the official episode title remains “The Correction Line”)
+- Gold #FFB612, cream #F8F0DF, crimson rule and navy field
+
+FINAL
+cover.png
+SHA-256: 042bb724b5426d7c921d1909d51fc936b73a3db9c9e90592d57ceec46bd4268c

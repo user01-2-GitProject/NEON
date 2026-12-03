@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Usage: task-bot <profile> <slug> < brief.txt  — plants a pipeline task on the VPS.
+set -euo pipefail
+PROFILE="${1:?profile}"; SLUG="${2:?slug}"
+NAME="$(date +%F)-${SLUG}.md"
+TMP="$(mktemp)"
+{ printf "PROFILE: %s\nBRIEF:\n" "$PROFILE"; cat; } > "$TMP"
+scp -i ~/.ssh/neon_vps -o StrictHostKeyChecking=accept-new "$TMP" "hermes@217.216.89.207:~/neon/pipeline/inbox/${NAME}"
+rm -f "$TMP"
+echo "planted ~/neon/pipeline/inbox/${NAME} (profile: ${PROFILE})"

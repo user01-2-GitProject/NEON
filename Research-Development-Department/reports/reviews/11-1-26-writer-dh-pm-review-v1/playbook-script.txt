@@ -1,0 +1,46 @@
+5:01 Diamond Hands — banked Playbook module v1
+Title: The Number Is Real. The Label Is Wrong.
+Status: producer review only; not an episode master or Sunday edition.
+Promise: distinguish a short-sale trading-volume file from a short-position report.
+Speaker: Sterling throughout. Bracketed citations, headings and this preamble are not spoken.
+Placement: the existing Playbook slot, only if selected by the producer. No extra station ID or disclaimer; preserve the episode's once-only opening disclaimer.
+
+BEGIN SPOKEN
+
+STERLING: The Playbook. A number can be accurate and still be answering the wrong question.
+
+Today, the distinction between short-sale volume and short interest. Similar words. Different jobs. FINRA explicitly says its short-sale volume data are not intended to equal short-interest position information.[1]
+
+Short-sale volume is about trading activity. Short interest is about positions. Per FINRA's published guidance, firms are required to report the quantity of shares held short in customer and firm accounts twice a month. Calling a daily volume file short interest does not turn it into that report.[1]
+
+The spreadsheet does not become more informative because the caption gets more excited.
+
+Here is an illustration, not a reported trade. Imagine a transaction marked as a short sale occurring while a firm handles a customer's order, with an offsetting purchase attached to the process. A short-sale entry can appear in the published volume without telling the reader about that offsetting purchase. FINRA describes that kind of customer-order handling in its explanation of the files.[1]
+
+The point is not that every short sale has that explanation. It is that the file alone cannot do the work of a position report.
+
+A transaction label tells us something about the transaction. It does not, by itself, establish the position somebody still holds. The distinction is the lesson. It is not a theory about what a particular trader secretly believes.
+
+Then there is the perimeter of the data. FINRA says its published files are separate from exchange data, not a consolidated picture of all trading. It also says the short-sale files include publicly disseminated trades, rather than every trade reported for regulatory purposes.[1]
+
+So before discussing a percentage, the desk needs the name of the file, the trading date, what activity it covers, and the denominator. A percentage of the activity inside a file is not automatically a percentage of every trade in the stock. A volume measure does not become a share of outstanding stock because both have shares somewhere in the description.
+
+That is an editorial test, not an accusation. A chart may be accurately copied. The claim attached to it still needs checking.
+
+This matters to GameStop coverage without requiring a fresh GameStop claim. Nothing in this lesson supplies today's GameStop short interest, predicts a squeeze, or establishes unlawful trading. We have explained a reporting distinction. We have not produced a verdict about a company or its shareholders.
+
+And the distinction cuts both ways. A dramatic reading of the volume file does not prove a hidden position. Finding that reading unreliable does not prove every concern about the market is false. Rejecting an unsupported inference is not the same as establishing its opposite.
+
+For the next chart, the useful question is modest: does the label match the measurement?
+
+If the claim is about positions, the evidence needs to address positions. If the claim is about trading activity, the coverage of that activity needs to stay visible. If somebody switches from one to the other halfway through the sentence, the sentence needs repair.
+
+A real number. A named source. A defined window. Then a conclusion no larger than the evidence can carry.
+
+That is the Playbook. Count the thing the file counts. Do not promote it.
+
+END SPOKEN
+
+## Sources
+
+[1] https://www.finra.org/rules-guidance/notices/information-notice-051019

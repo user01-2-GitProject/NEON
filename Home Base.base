@@ -1,0 +1,20 @@
+views:
+  - type: table
+    name: View
+    groupBy:
+      property: tags
+      direction: ASC
+    order:
+      - file.name
+      - tags
+      - tag
+    sort:
+      - property: tags
+        direction: DESC
+  - type: kanban
+    name: View 2
+    groupBy:
+      property: tags
+      direction: ASC
+  - type: table
+    name: View 3

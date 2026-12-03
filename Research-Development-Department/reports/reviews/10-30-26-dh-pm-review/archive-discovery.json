@@ -1,0 +1,16 @@
+[
+  {
+    "source_id": 3,
+    "discovery": {
+      "url": "https://chevroncorp.gcs-web.com/news-releases/news-release-details/chevron-reports-third-quarter-2026-results",
+      "archived_snapshots": {}
+    }
+  },
+  {
+    "source_id": 6,
+    "discovery": {
+      "url": "https://www.sec.gov/Archives/edgar/data/1326380/000132638026000064/pressrelease-warrantexpira.htm",
+      "archived_snapshots": {}
+    }
+  }
+]

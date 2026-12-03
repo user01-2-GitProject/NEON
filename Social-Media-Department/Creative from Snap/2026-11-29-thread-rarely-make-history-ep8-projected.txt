@@ -1,0 +1,135 @@
+THREAD — RARELY MAKE HISTORY EP 8 (PROJECTED SUN NOV 30, 12:00 ET)
+Format-first copy — episode not yet in feed. Schedule from feed: Saturdays & Sundays 12:00 ET. Ep 5 Nov 22 ✓, Ep 4 Nov 14 ✓, Ep 3 Nov 15 ✓, Ep 1 Nov 10 ✓, Ep 7 Nov 29 ✓ (today), Ep 6 Sat Nov 28 (proj), Ep 8 Sun Nov 30 (proj). Subject TBD. Clean art + promos + quote card + clip NEEDED (images/video steps).
+
+═══════════════════════════════════════════════════════════
+TWITTER/X THREAD (8 tweets)
+═══════════════════════════════════════════════════════════
+
+1/ RARELY MAKE HISTORY Ep 8 (proj Sun Nov 30, 12:00 ET)
+New episode drops tomorrow at noon. Cleo tells the story from the record. Sabrina asks the questions you're thinking. What the sources say, what the legend added, why she still matters.
+#NEON #RarelyMakeHistory #WomensHistory
+
+2/ "Well-behaved women seldom make history." — Laurel Thatcher Ulrich
+These are the other ones. Queens, scientists, warriors, artists, spies, troublemakers. One woman per episode. Told from the record. The legend audit separates myth from evidence.
+
+3/ Season so far (feed-verified):
+Ep 1 ✓ Cleopatra VII (69–30 BC) — linguist queen of 9 languages, the barge at Tarsus, Actium, the death the sources refuse to settle. Legend audit: the carpet, the pearl, the asp, the witch Rome invented.
+Ep 3 ✓ Mata Hari (1876–1917) — invented eastern origin, closed military trial, disputed espionage, legend larger than record. Content note: domestic abuse, children's deaths, execution.
+Ep 4 ✓ Joan of Arc (c. 1412–1431) — peasant teenager, French succession crisis, Orléans, hostile accounts vs surviving record. Content note: war, battlefield violence, imprisonment, execution, coercive religious prosecution.
+Ep 5 ✓ Hedy Lamarr (1914–2000) — Hollywood's "most beautiful woman," frequency-hopping patent with George Antheil, Navy shelved it for decades, foundation of modern wireless.
+Ep 7 ✓ TODAY Sun Nov 29 12 ET — subject TBD in feed
+Ep 6 (proj) Sat Nov 28 12 ET
+
+4/ Ep 8 (proj Sun Nov 30 12 ET) — next woman from the record. Cleo narrates. Sabrina interrogates. The legend audit runs on every episode: what the sources say, what the storytellers added, why the gap persists.
+
+5/ Pipeline: Kokoro TTS → PIL/ffmpeg art → static RSS → Cloudflare Pages. Six NEON shows. One pipeline. Zero bespoke workflows. Show slug = only variable. Episode metadata.json drives title, date, duration, hosts.
+Creative shelf: clean art (no stamp) → promos (Circle-N stamp 18%/4% bottom-right, q90) → quote cards (stamped) → clips (stamped). Filename = contract. -note.md = brief. Pop reads cold.
+
+6/ Subscribe in any podcast app — Overcast, Pocket Casts, Apple, Spotify. Same XML. Zero permission. The feed is the contract. NEON publishes six shows from static XML on Cloudflare Pages. No CMS. No DB. No auth.
+neon.pawating.com/rarely-make-history/feed.xml
+
+7/ Content notes apply per episode (war, violence, imprisonment, execution, abuse, coercive prosecution — noted in feed). NEON ≠ Pawating. NEON is the Needlessly Engineered Online Network.
+needlesslyengineeredonlinenetwork.com/shows/rarely-make-history/
+
+8/ FOLLOW: Cleo tells. Sabrina asks. The record speaks. The legend gets audited. New episodes Saturdays & Sundays 12:00 ET.
+#NEON #RarelyMakeHistory #WomensHistory #HistoryPodcast #Podcasting #RSS #OpenWeb
+
+═══════════════════════════════════════════════════════════
+THREADS CAROUSEL (7 slides)
+═══════════════════════════════════════════════════════════
+
+Slide 1: RARELY MAKE HISTORY Ep 8 (proj Sun Nov 30, 12:00 ET) | New episode tomorrow at noon | Cleo tells, Sabrina asks
+Slide 2: "Well-behaved women seldom make history." — Laurel Thatcher Ulrich | These are the other ones | Queens, scientists, warriors, artists, spies, troublemakers
+Slide 3: Season so far | Ep 1 Cleopatra ✓ | Ep 3 Mata Hari ✓ | Ep 4 Joan of Arc ✓ | Ep 5 Hedy Lamarr ✓ | Ep 7 TODAY ✓ | Ep 6 Sat (proj)
+Slide 4: Every episode: The record | The legend | The audit | What sources say vs what storytellers added | Why the gap persists
+Slide 5: Pipeline | Kokoro TTS → PIL/ffmpeg → static RSS → Cloudflare | 6 shows, 1 pipeline, 0 bespoke workflows | Feed = contract
+Slide 6: Creative shelf | Clean art (no stamp) → Promos (stamped) → Quote cards (stamped) → Clips (stamped) | Filename = contract
+Slide 7: Subscribe anywhere | Same XML, zero permission | neon.pawating.com/rarely-make-history/feed.xml | Content notes per episode | #NEON
+
+═══════════════════════════════════════════════════════════
+INSTAGRAM CAPTION
+═══════════════════════════════════════════════════════════
+
+RARELY MAKE HISTORY Ep 8 — PROJECTED Sun Nov 30, 12:00 ET 👑
+
+New episode drops tomorrow at noon. Cleo tells the story from the record. Sabrina asks the questions you're thinking. What the sources say, what the legend added, why she still matters.
+
+"Well-behaved women seldom make history." — Laurel Thatcher Ulrich
+
+These are the other ones: queens, scientists, warriors, artists, spies, troublemakers. One woman per episode. The legend audit runs every time: what the sources say, what the storytellers added, why the gap persists.
+
+Season so far (feed-verified):
+✓ Ep 1 Cleopatra VII — 9 languages, the barge at Tarsus, the death sources won't settle
+✓ Ep 3 Mata Hari — invented origin, closed trial, legend > record
+✓ Ep 4 Joan of Arc — peasant teenager, Orléans, hostile accounts vs record
+✓ Ep 5 Hedy Lamarr — "most beautiful woman," frequency-hopping patent, Navy shelved it
+✓ Ep 7 TODAY Sun Nov 29 12 ET — subject TBD
+📍 Ep 6 Sat Nov 28 (proj) 12 ET
+
+Pipeline: Kokoro TTS → PIL/ffmpeg → static RSS → Cloudflare Pages. 6 shows, 1 pipeline, 0 bespoke workflows. Feed = contract. Subscribe anywhere — same XML, zero permission.
+
+Content notes per episode (war, violence, imprisonment, execution, abuse, coercive prosecution — noted in feed). NEON ≠ Pawating.
+
+Follow: neon.pawating.com/rarely-make-history/feed.xml | needlesslyengineeredonlinenetwork.com/shows/rarely-make-history/
+New episodes Saturdays & Sundays 12:00 ET.
+
+#NEON #RarelyMakeHistory #WomensHistory #HistoryPodcast #Podcasting #RSS #OpenWeb #CleoAndSabrina #LegendAudit
+
+═══════════════════════════════════════════════════════════
+FACEBOOK POST
+═══════════════════════════════════════════════════════════
+
+RARELY MAKE HISTORY Ep 8 — Projected Sunday Nov 30, 12:00 ET
+
+New episode drops tomorrow at noon Eastern. Cleo tells the story from the record. Sabrina asks the questions you're thinking. What the sources say, what the legend added, and why she still matters.
+
+"Well-behaved women seldom make history." — Laurel Thatcher Ulrich
+
+These are the other ones: queens, scientists, warriors, artists, spies, and troublemakers. One woman per episode. The legend audit runs on every episode: separating the surviving record from what the storytellers added, and asking why the gap persists.
+
+SEASON SO FAR (feed-verified ✓ | projected labeled proj):
+✓ Ep 1 — Cleopatra VII (69–30 BC): Linguist queen of nine languages, the bed-sack meeting with Caesar, the barge at Tarsus, Actium, and a death the ancient sources themselves refuse to settle. Legend audit: the carpet, the pearl, the asp, the witch Rome invented.
+✓ Ep 3 — Mata Hari (1876–1917): Born Margaretha Geertruida Zelle in Leeuwarden. Built a famous stage persona around an invented eastern origin story. France executed her in 1917 after a closed military trial. The evidence for useful espionage remains disputed, and the legend is much larger than the settled record. Content note: domestic abuse, children's deaths, imprisonment, death sentence, execution.
+✓ Ep 4 — Joan of Arc (c. 1412–1431): Peasant teenager entered a fractured French succession crisis, won royal trust, helped change the momentum at Orléans. This bonus episode separates the surviving record from hostile accounts and later legend. Content note: war, battlefield violence, imprisonment, execution, coercive religious prosecution.
+✓ Ep 5 — Hedy Lamarr (1914–2000): Hollywood sold her as the most beautiful woman in the world. The record also shows an inventor: with composer George Antheil she patented frequency hopping, the idea underneath modern wireless, and the Navy shelved it for decades.
+✓ Ep 7 — TODAY Sun Nov 29 at 12:00 ET (subject TBD in feed)
+📍 Ep 6 — Sat Nov 28 (proj) at 12:00 ET
+📍 Ep 8 — Sun Nov 30 (proj) at 12:00 ET — TOMORROW
+
+⚙️ THE PIPELINE: Kokoro TTS → PIL/ffmpeg art composition → static RSS → Cloudflare Pages. Six NEON shows. One pipeline. Zero bespoke workflows. The show slug is the only variable. Episode metadata.json drives title, date, duration, hosts. No CMS. No database. No authentication.
+
+🎨 CREATIVE SHELF: Clean episode art (1600×1600, NO stamp) → Platform promos (Circle-N stamp 18%/4% bottom-right, JPEG q90) → Quote cards (stamped) → Clips (stamped). Filename convention: YYYY-MM-DD-<platform>-rmh-<slug>.<ext> + matching -note.md. Pop reads cold.
+
+🔗 SUBSCRIBE: Overcast, Pocket Casts, Apple Podcasts, Spotify — same XML, zero permission.
+Feed: neon.pawating.com/rarely-make-history/feed.xml
+Site: needlesslyengineeredonlinenetwork.com/shows/rarely-make-history/
+
+Content notes apply per episode (noted in feed). NEON ≠ Pawating.
+NEON = Needlessly Engineered Online Network.
+
+#NEON #RarelyMakeHistory #WomensHistory #HistoryPodcast #Podcasting #RSS #OpenWeb #CleoAndSabrina #LegendAudit #IndieMedia
+
+═══════════════════════════════════════════════════════════
+LINKEDIN POST
+═══════════════════════════════════════════════════════════
+
+RARELY MAKE HISTORY Ep 8 — Projected Sun Nov 30, 12:00 ET | NEON's women's history show
+
+"Well-behaved women seldom make history." — Laurel Thatcher Ulrich. These are the other ones.
+
+Rarely Make History: One woman per episode — queens, scientists, warriors, artists, spies, troublemakers. Cleo tells the story from the record. Sabrina asks the questions you're thinking. The legend audit separates what the sources say from what the storytellers added, and asks why the gap persists.
+
+Season so far (feed-verified):
+• Ep 1 Cleopatra VII — linguist queen, 9 languages, sources won't settle the death
+• Ep 3 Mata Hari — invented persona, closed trial, legend > record
+• Ep 4 Joan of Arc — peasant teenager, Orléans, hostile accounts vs record
+• Ep 5 Hedy Lamarr — Hollywood icon + frequency-hopping patent (basis of modern wireless)
+• Ep 7 TODAY Nov 29 12 ET
+• Ep 6 Sat Nov 28 (proj)
+• Ep 8 Sun Nov 30 (proj) — TOMORROW
+
+Operational: NEON runs 6 shows through 1 pipeline — Kokoro TTS → PIL/ffmpeg → static RSS → Cloudflare Pages. No CMS, no DB, no auth. Show slug = only variable. Creative shelf: clean art (no stamp) → promos (stamped) → quote cards (stamped) → clips (stamped). Filename = contract. Pop reads cold.
+
+Subscribe in any podcast app — same XML, zero permission. Feed: neon.pawating.com/rarely-make-history/feed.xml
+
+Content notes per episode. NEON ≠ Pawating. #NEON #RarelyMakeHistory #WomensHistory #MediaOperations #CreativeOps #Podcasting #RSS #OpenWeb

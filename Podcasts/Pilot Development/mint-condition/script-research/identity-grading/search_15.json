@@ -1,0 +1,21 @@
+{
+  "query": "site:ripped.topps.com/2025-topps-baseball-series-1-checklist-spotlight-product-2/ \"181\"",
+  "retrieved_at": "2026-11-01T00:32:17.160285-04:00",
+  "capture_type": "search_result_snippets_not_full_page",
+  "result": {
+    "success": true,
+    "data": {
+      "web": [
+        {
+          "url": "https://ripped.topps.com/2025-topps-baseball-series-1-checklist-spotlight-product-2/",
+          "title": "Checklist Spotlight: 2025 Topps Baseball Series 1 | Checklist Spotlight",
+          "description": "# 2025 Topps Baseball Series 1 | Checklist Spotlight ## Flagship Gets the Spotlight Date: Jan 17, 2025 Length: 890 Words Reading Time: ~5 Minutes Celebrate the unofficial beginning of the 2025 baseball season when Topps Baseball Series 1 hits shelves in February 2025. Collectors will find the league\u2019s current stars, greats from the past, and rising rookies featured on base cards, inserts, and autograph and relic cards. Check out the complete 2025 Topps Series 1 Baseball Checklist and Odds. ### Release February 12, 2025 ### Hobby 12 Cards Per Pack 20 packs per box + 1 Bonus Silver Pack 12 boxes per case ### Jumbo 40 cards per pack 10 packs per box + 2 Bonus Silver Pack 6 boxes per case ## 2025 Topps Baseball Series 1 Base Set The 350-card base set includes MLB\u00ae stars, rookies, Future Stars, League Leaders, Team Cards, and more. ... Retail Exclusive Gold Parallel \u2013 #\u2019d to 2025 Rainbow ... Retail Exclusive Black Rainbow Foil \u2013 #\u2019d to 10. Hobby Exclusive Red Rainbow Foil \u2013 #\u2019d to 5. Hobby Exclusive Red Holo Foil \u2013 #\u2019d to 5. ... ## 2025 Topps Baseball Series 1 Insert Cards 2025 Topps Baseball Series 1 offers an assortment of all-new variation themes and collectible insert sets. 2024 All Topps Team Pink Foil \u2013 limited Blue Foil \u2013 #\u2019d to 150 Green Foil \u2013 #\u2019d to 99 Gold Foil \u2013 #\u2019d to 50 Orange Foil \u2013 #\u2019d to 25 Black Foil \u2013 #\u2019d to 10 Red Foil \u2013 #\u2019d to 5 Foilfractor \u2013 #\u2019d 1/1 ... ## 2025 Topps Baseball Series 1 Autograph Relics 2025 Topps Baseball Series 1 only hits home runs with this year\u2019s selection of auto relics. City Connect Swatch Collection Auto Relics Gold Parallel \u2013 #\u2019d to 50 Orange Parallel \u2013 #\u2019d to 25 Black Parallel \u2013 #\u2019d to 10 Red Parallel \u2013 #\u2019d to 5 Platinum Parallel \u2013 #\u2019d 1/1 Rickwood Auto Relic Collection Orange Parallel \u2013 #\u2019d to 25 Black Parallel \u2013 #\u2019d to 10 Red Parallel \u2013 #\u2019d to 5 Platinum Parallel \u2013 #\u2019d 1/1 Heavy Lumber Autograph Relics Sequentially #\u2019d to 10 or less ## 2025 Topps Baseball Series 1 Autographs 2025 Topps Baseball Series 1 offers up a bounty of autos for the novice and veteran collector to chase. From Baseball Stars Autos and Flagship Real Ones to Baseball Stars Dual Autos and more, Series 1 brings the signature heat. ... ## 2025 Topps Baseball Series 1 Golden Mirror Short Prints 2025 Topps Baseball Series 1 welcomes back Golden Mirror Image Variations. The Golden Mirror Image Variations will feature all 350 base cards with a new image and all gold card backs. Get ready to chase all 350 cards!",
+          "position": 1
+        }
+      ],
+      "served_by": "exa",
+      "rescued_from": "openai-native",
+      "backend_error": "Configured backend 'openai-native' failed this call (openai-native declares OpenAI's server-side web_search tool; it cannot run as a client-side search and requires the Codex Responses transport (provider openai-codex). For client-side search use firecrawl (default) or another backend.); result served by the keyless free tier. The next call will use 'openai-native' again."
+    }
+  }
+}

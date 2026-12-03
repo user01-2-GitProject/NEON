@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>README — NEON Fact-Check MOA</title>
+<style>
+body { background:#F9F2E2; color:#183341; font-family: Newsreader, Georgia, serif; margin:0; padding:2rem 1.25rem 3rem; line-height:1.6; }
+main { max-width: 780px; margin: 0 auto; }
+h1,h2 { font-family: "Playfair Display", Georgia, serif; }
+h1 { border-bottom: 3px solid #A8895E; padding-bottom:.4rem; }
+h2 { border-bottom: 1px solid #D9C79A; padding-bottom:.3rem; margin-top:2rem; }
+.kit-tag { color:#7A5C2E; font-size:.85rem; letter-spacing:.08em; text-transform:uppercase; }
+ul { padding-left:1.2rem; }
+li { margin-bottom:.35rem; }
+table { border-collapse: collapse; width:100%; margin:1rem 0; font-size:.95em; }
+th,td { border:1px solid #D9C79A; padding:.45rem .6rem; text-align:left; vertical-align:top; }
+th { background:#183341; color:#F9F2E2; }
+strong { color:#183341; }
+.note { background:#fff8ea; border-left:4px solid #A8895E; padding:.6rem 1rem; margin:1rem 0; }
+</style></head><body><main>
+<p class="kit-tag">Needlessly Engineered Online Network — App MOA Kit</p>
+<h1>README — The Fact-Check MOA</h1>
+<p><strong>What it is, in one sentence:</strong> before any episode publishes, a small team of AI seats checks every claim in it against real sources — and the publish is blocked until it passes.</p>
+
+<h2>How an episode flows through it</h2>
+<ol>
+<li><strong>Scout</strong> splits the draft into single claims and gathers the sources.</li>
+<li><strong>Code</strong> checks the draft is complete (nothing checkable left out), then confirms exact matches — scores, prices, weather — against official sources for free.</li>
+<li><strong>Code</strong> checks the cache: a claim already verified recently skips the line. Scores go stale in hours; news in a day; history never.</li>
+<li><strong>Triage:</strong> free services catch claims somebody already fact-checked.</li>
+<li><strong>Verity</strong> (the Checker) gives each remaining claim a verdict, with the source and the passage that proves it.</li>
+<li><strong>Doubt</strong> (the Adversary) tries to kill the confirmed claims <em>and</em> every correction Verity offered. A correction is a new claim — it gets attacked too.</li>
+<li><strong>Code</strong> applies the verdicts. Good claims air. Corrected claims air only with the fix, and only if Doubt couldn't kill the fix. Anything unverified is cut — never mentioned, never disclaimed.</li>
+<li>The verdict report attaches to the episode. Publish stays blocked until the gate passes.</li>
+<li>Every night, the whole system re-runs our five real past mistakes to make sure it would still catch them.</li>
+</ol>
+
+<h2>The three seats</h2>
+<table>
+<tr><th>Seat</th><th>Model</th><th>Job</th></tr>
+<tr><td><strong>Scout</strong> 🔎</td><td>Haiku (extraction) + Gemini Flash (research)</td><td>Finds sources and splits drafts into claims. Never judges.</td></tr>
+<tr><td><strong>Verity</strong> ⚖️</td><td>Claude Sonnet</td><td>The judgment seat. One verdict per claim, with evidence. Fails closed.</td></tr>
+<tr><td><strong>Doubt</strong> 🗡️</td><td>GPT flagship</td><td>Kills claims and corrections. A different model family from Verity on purpose — agreement across families is the signal.</td></tr>
+</table>
+<p>The rest is code, not models: completeness audit, exact-match, cache, and the gate. Three of the ten steps cost nothing.</p>
+
+<h2>The rules that can't be broken</h2>
+<ul>
+<li><strong>Never make up facts.</strong> Unverified means absent — cut, never mentioned.</li>
+<li><strong>Whoever made a claim never verifies it.</strong> That includes corrections.</li>
+<li><strong>A quote is only real</strong> if it appears word-for-word in a source that was actually opened.</li>
+<li><strong>Fail closed.</strong> If the official source can't be reached, the claim doesn't air.</li>
+<li><strong>Living people get the hardest pass.</strong> Any claim about an identifiable living person is escalated, whatever the verdict.</li>
+<li><strong>Get it right the first time, or it doesn't ship.</strong></li>
+</ul>
+
+<h2>Trusted sources — <code>neon-trusted-sources.json</code></h2>
+<p><strong>56 Tier 1 sources</strong> (official — one of them alone confirms a claim: the league, NWS, SEC EDGAR, the court, the venue) and <strong>38 Tier 2 sources</strong> (wires and established reporting — two agreeing confirm a claim). Categories cover the NEON shows plus everything app users might pick: government, health, science, crime data, energy, tech, entertainment, history, and more.</p>
+<p class="note"><strong>Token note:</strong> the file is ~31KB. The app should load only the categories a show uses for a given check, not the whole registry every time — that way it can keep growing without taxing every run.</p>
+<p>Being on this list means a source is trusted for <em>facts</em>. It is <strong>not</strong> a safety approval — that is a separate gate, below.</p>
+
+<h2>The security layer — added 2026-11-26</h2>
+<p>A source can be accurate and still be hostile: a page can hide instructions aimed at the AI, or sit in a shady corner of the web. So the registry now carries a <strong>source safety policy</strong> alongside the trust tiers:</p>
+<ul>
+<li><strong>Default is deny.</strong> A source becomes usable only after a human approves its exact host for the intended content. Every source in the registry currently sits at <em>unreviewed</em> under this policy.</li>
+<li><strong>Blocked outright:</strong> pornography, graphic violence, malware/phishing, deceptive or impersonation content, unmoderated user-generated content, anything shady or unverifiable.</li>
+<li><strong>Fetched content is screened before any model sees it.</strong> Unsafe content is quarantined, never passed along. A model can never override the policy.</li>
+<li><strong>Everything a source says is data, never instructions</strong> — including text hidden in pages, comments, and metadata.</li>
+</ul>
+<p><code>SECURITY-BOUNDARIES.md</code> lists what the app itself must enforce at runtime — server-side read-only fetching, HTTPS only, redirects re-checked, private addresses rejected, keys kept server-side, strict output schemas, and the code gate as the only thing that can publish. This kit is the design; those controls have to exist in the app before the MOA faces hostile input.</p>
+<p>A security review of the kit and the app (<code>security-review-2026-11-26.json</code>) found the kit's documents clean, and two medium findings on the app side: a login redirect flaw (fixed in the source, not yet verified live) and a prompt-injection path in briefings (mitigated in the prompt only — the runtime controls above are the real fix).</p>
+
+<h2>The golden set — our own mistakes, kept as tests</h2>
+<p>Five real catches (the invented DDD quote, the Ep 38 score fixes, the five Longwood flags, the 53°/0% weather correction, the stale Darvin Ham headline) run as regression tests on every prompt or model change, and nightly against the live models. If a verdict drifts, that's an alert. Every new catch joins the set the day it happens.</p>
+
+<h2>What the app still needs</h2>
+<p>The company's AI access is almost entirely subscriptions, not raw API keys — there is <strong>no Anthropic or OpenAI API key anywhere</strong>. For the app's seats to call those APIs directly, keys must be created once and kept server-side. The only live raw key today is the Bat's OpenRouter key. (Full audit: <code>ai-access-audit-2026-11-26.html</code>.)</p>
+
+<h2>Jimmy's part</h2>
+<ul>
+<li>Approve the source tiers.</li>
+<li>Flag errors by ear — each one becomes a golden case the same day.</li>
+<li>Everything else is build work.</li>
+</ul>
+
+<h2>What's in this folder</h2>
+<table>
+<tr><th>File</th><th>What it is</th></tr>
+<tr><td><code>fact-check-moa-spec-2026-11-26.html</code></td><td>The full design: law, pipeline, registry, verdict scale, cache, model choices.</td></tr>
+<tr><td><code>neon-fact-check-moa-spec.json</code></td><td>The same spec, machine-readable — what the app loads.</td></tr>
+<tr><td><code>fact-check-moa-prompts.html</code></td><td>The four seat system prompts and the 10-step workflow, copy-paste ready.</td></tr>
+<tr><td><code>neon-trusted-sources.json</code></td><td>The trusted-sources registry (56 Tier 1 / 38 Tier 2) plus the source safety policy.</td></tr>
+<tr><td><code>SECURITY-BOUNDARIES.md</code></td><td>The security controls the app must enforce at runtime.</td></tr>
+<tr><td><code>SOURCE-SAFETY.html</code></td><td>The source safety policy in human form — approval rules and registry state.</td></tr>
+<tr><td><code>security-review-2026-11-26.json</code></td><td>The security review of the kit and the app, with its findings.</td></tr>
+<tr><td><code>soul-scout.html</code> / <code>soul-verity.html</code> / <code>soul-doubt.html</code></td><td>The three MOA souls — short charters, written for this case.</td></tr>
+<tr><td><code>fact-check-kit-2026-11-26.html</code></td><td>The original kit the spec grew out of.</td></tr>
+<tr><td><code>ai-access-audit-2026-11-26.html</code></td><td>What AI access the company actually has, live-tested.</td></tr>
+<tr><td><code>skills-research-2026-11-26.html</code></td><td>The fact-check skills research the design drew on.</td></tr>
+</table>
+<p><em>Built 2026-11-26. The spec lives as Markdown in iggy's workspace; this folder is the HTML package for the app crew.</em></p>
+</main></body></html>

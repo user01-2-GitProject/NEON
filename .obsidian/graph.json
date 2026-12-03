@@ -1,0 +1,79 @@
+{
+  "collapse-filter": false,
+  "search": "",
+  "showTags": false,
+  "showAttachments": true,
+  "hideUnresolved": true,
+  "showOrphans": false,
+  "collapse-color-groups": false,
+  "colorGroups": [
+    {
+      "query": "tag:#diamond-hands  ",
+      "color": {
+        "a": 1,
+        "rgb": 2332163
+      }
+    },
+    {
+      "query": "tag:#district-daily-dose  ",
+      "color": {
+        "a": 1,
+        "rgb": 5308673
+      }
+    },
+    {
+      "query": "tag:#ReadMe  ",
+      "color": {
+        "a": 1,
+        "rgb": 16711914
+      }
+    },
+    {
+      "query": "tag:#template  ",
+      "color": {
+        "a": 1,
+        "rgb": 16418048
+      }
+    },
+    {
+      "query": "tag:#iggy  ",
+      "color": {
+        "a": 1,
+        "rgb": 0
+      }
+    },
+    {
+      "query": "tag:#neon  ",
+      "color": {
+        "a": 1,
+        "rgb": 16766208
+      }
+    },
+    {
+      "query": "tag:#bot  ",
+      "color": {
+        "a": 1,
+        "rgb": 184
+      }
+    },
+    {
+      "query": "tag:#bots  ",
+      "color": {
+        "a": 1,
+        "rgb": 184
+      }
+    }
+  ],
+  "collapse-display": true,
+  "showArrow": true,
+  "textFadeMultiplier": 0,
+  "nodeSizeMultiplier": 1,
+  "lineSizeMultiplier": 1,
+  "collapse-forces": true,
+  "centerStrength": 0.518713248970312,
+  "repelStrength": 10,
+  "linkStrength": 1,
+  "linkDistance": 250,
+  "scale": 0.13348388671875,
+  "close": false
+}

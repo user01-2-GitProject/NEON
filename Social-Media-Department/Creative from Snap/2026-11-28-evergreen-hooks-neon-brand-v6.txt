@@ -1,0 +1,101 @@
+NEON BRAND — EVERGREEN TOPIC HOOKS (AI / PODCAST / ART)
+Date: 2026-11-28 | Rotation step: hooks-copy
+Use: Standalone brand posts, weekend filler, cross-show promotion
+No episode tie-in — pure topic hooks with NEON voice
+
+──────────────────
+AI TOPIC HOOKS (5 hooks)
+──────────────────
+
+AI-1 | The "agents vs workflows" distinction
+Most "AI agents" shipped today are workflows with better marketing. 
+A workflow executes steps you defined. An agent decides the steps.
+NEON runs both — and labels them honestly.
+Robot-made radio, stated openly. #NEON #AIagents
+
+AI-2 | The evidence standard
+"Trust me" doesn't scale. NEON shows cite sources or they don't air. 
+Every price on The Going Rate is sourced. Every case on Never Hurt a Fly is from the record. 
+Every market close on Diamond Hands is verified tape. 
+Evidence > authority. #NEON #evidencebased
+
+AI-3 | The palette as code
+Cream #F9F2E2. Needlessly Navy #183341. Slate #3D5A7E. Antique Gold #A8895E. 
+These aren't brand guidelines — they're CSS variables. 
+Design tokens that compile. The circle-N stamp at 18% width, 4% margin, JPEG q90. 
+Code the brand, don't just deck it. #NEON #designsystems
+
+AI-4 | The one-pipeline rule
+One pipeline. Station → shows → episodes → feeds → social. 
+No bespoke paths. No "special" episodes that break the render. 
+If it doesn't fit the pipeline, it doesn't ship. 
+Boring infrastructure enables weird creativity. #NEON #systemsthinking
+
+AI-5 | The podcast evidence standard
+RSS is the contract. Enclosure URL, duration, GUID, pubDate — if the feed validates, the episode exists. 
+If it doesn't, it's a draft. NEON treats podcasting as engineering, not content marketing. 
+Static feeds on Cloudflare Pages. Zero auth, zero DB, zero billing. #NEON #podcasting
+
+──────────────────
+PODCAST TOPIC HOOKS (5 hooks)
+──────────────────
+
+POD-1 | The twice-daily markets show
+5:01 AM. 5:01 PM. Sterling hosts. Dee scans the meme desk. 
+Market data parsed, meme chaos reported. Not financial advice — ever. 
+Sibling to District Daily Dose (DC sports, numbers first). 
+Two shows, one pipeline, zero hand-off errors. #NEON #DiamondHands #markets
+
+POD-2 | The true-crime show that leads with the victim
+Never Hurt a Fly. Charles hosts. 
+Each episode: the victim's life first, then the crime and investigation in order, then the turn nobody saw coming — the killer was someone who wouldn't hurt a fly. 
+Calm, deliberate, documentary storytelling. Told straight. #NEON #truecrime
+
+POD-3 | The history show about the other women
+Rarely Make History. Cleo tells, Sabrina asks. 
+Queens, scientists, warriors, artists, spies, troublemakers. 
+"Well-behaved women seldom make history." These are the other ones. 
+Saturdays and Sundays at noon ET. #NEON #history #womeninhistory
+
+POD-4 | The price-comparison show that sources every number
+The Going Rate. Rusty hosts. 
+Same basket of common items in city after city. NYC, Chicago, LA as the yardstick. 
+Deep dive into one tight cluster of neighboring states. Three regional purchases to close. 
+Every price sourced, or it doesn't air. #NEON #prices #data
+
+POD-5 | The field-trip show planned twice
+4 Season Parenting. The dad (Russ) and the mom (Ellen). 
+Every trip: start, finish, cost, rain plan, emergency backup — all in one listen. 
+The dad's version: frank and fast. The mom's version: every worry named and answered. 
+Two plans, one trip, zero surprises. #NEON #parenting #familytravel
+
+──────────────────
+ART / DESIGN TOPIC HOOKS (5 hooks)
+──────────────────
+
+ART-1 | The circle-N stamp spec
+Bottom right. 18% of image width. 4% margin. JPEG quality 90. 
+Check the corner first — some art already has it baked in. Never double-stamp. 
+Clean art stays clean when the spec says clean. 
+The spinning badge next to the title marks official/featured. #NEON #branddesign
+
+ART-2 | The type system
+Playfair Display for display. Newsreader for text. 
+Two fonts. One hierarchy. No "let's try this new font" in production. 
+Type is infrastructure. #NEON #typography
+
+ART-3 | The motion shelf (12 Emil skills)
+animate, animate-expo, animation-performance, animation-vocabulary, choreograph, emil-design-eng, find-animation-opportunities, gestures, improve-animations, mobile-native, remove-animations, review-animations. 
+Motion is a budget. Every frame earned. #NEON #motiondesign #EmilKowalski
+
+ART-4 | The generation ladder (budget discipline)
+1. Compose first (PIL/ffmpeg from existing art — free)
+2. Rockefeller generates (original imagery only, handed off via task file)
+3. Prompt handoff to iggy/Jimmy (last resort)
+Quota: a few finished assets/day. Quality over volume. #NEON #AIart #budget
+
+ART-5 | The vault as creative source
+Show art, episode art, quote cards, promo variants — all live in the vault. 
+Pop reads cold from the VPS copy. 
+Every deliverable: YYYY-MM-DD-<platform>-<show>-<slug>.<ext> + -note.md 
+Naming is the contract. #NEON #vault #workflow

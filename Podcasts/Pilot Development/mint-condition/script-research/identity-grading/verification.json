@@ -1,0 +1,29 @@
+{
+  "verified_at": "2026-11-01T00:33:36.251171-04:00",
+  "checks": [
+    {
+      "url": "https://ripped.topps.com/best-topps-series-1-rookie-cards/",
+      "offset_valid": true,
+      "excerpt_matches": true
+    },
+    {
+      "url": "https://www.topps.com/media/pdf/MLB2501-2025ToppsSeries1BBChecklist.pdf",
+      "offset_valid": true,
+      "excerpt_matches": true
+    },
+    {
+      "url": "https://www.psacard.com/gradingstandards",
+      "offset_valid": true,
+      "excerpt_matches": true
+    },
+    {
+      "url": "https://www.psacard.com/info/get-started",
+      "offset_valid": true,
+      "excerpt_matches": true
+    }
+  ],
+  "artifact_count": 40,
+  "all_artifacts_exist": true,
+  "json_valid": true,
+  "scope": "File integrity, excerpt offsets and honest evidence gating only; NOT live-source factual verification."
+}

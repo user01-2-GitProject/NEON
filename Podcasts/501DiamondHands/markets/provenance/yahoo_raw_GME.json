@@ -1,0 +1,130 @@
+{
+  "chart": {
+    "result": [
+      {
+        "meta": {
+          "currency": "USD",
+          "symbol": "GME",
+          "exchangeName": "NYQ",
+          "fullExchangeName": "NYSE",
+          "instrumentType": "EQUITY",
+          "firstTradeDate": 1013610600,
+          "regularMarketTime": 1792785603,
+          "hasPrePostMarketData": true,
+          "gmtoffset": -14400,
+          "timezone": "EDT",
+          "exchangeTimezoneName": "America/New_York",
+          "regularMarketPrice": 24.82,
+          "regularMarketChangePercent": -2.245,
+          "fulldayPrice": 24.82,
+          "fulldayChange": -0.59,
+          "fulldayChangePercent": -2.324,
+          "fiftyTwoWeekHigh": 28.3,
+          "fiftyTwoWeekLow": 17.79,
+          "regularMarketDayHigh": 25.61,
+          "regularMarketDayLow": 24.685,
+          "regularMarketVolume": 8323275,
+          "longName": "GameStop Corp.",
+          "shortName": "GameStop Corporation",
+          "chartPreviousClose": 26.81,
+          "priceHint": 2,
+          "currentTradingPeriod": {
+            "pre": {
+              "timezone": "EDT",
+              "end": 1792762200,
+              "start": 1792742400,
+              "gmtoffset": -14400
+            },
+            "regular": {
+              "timezone": "EDT",
+              "end": 1792785600,
+              "start": 1792762200,
+              "gmtoffset": -14400
+            },
+            "post": {
+              "timezone": "EDT",
+              "end": 1792800000,
+              "start": 1792785600,
+              "gmtoffset": -14400
+            }
+          },
+          "dataGranularity": "1d",
+          "range": "",
+          "validRanges": [
+            "1d",
+            "5d",
+            "1mo",
+            "3mo",
+            "6mo",
+            "1y",
+            "2y",
+            "5y",
+            "10y",
+            "ytd",
+            "max"
+          ]
+        },
+        "timestamp": [
+          1792416600,
+          1792503000,
+          1792589400,
+          1792675800,
+          1792762200
+        ],
+        "indicators": {
+          "quote": [
+            {
+              "high": [
+                27.15999984741211,
+                26.479999542236328,
+                26.860000610351562,
+                26.25,
+                25.610000610351562
+              ],
+              "low": [
+                26.149999618530273,
+                25.299999237060547,
+                25.950000762939453,
+                24.6200008392334,
+                24.68000030517578
+              ],
+              "close": [
+                26.440000534057617,
+                26.469999313354492,
+                26.290000915527344,
+                25.389999389648438,
+                24.81999969482422
+              ],
+              "volume": [
+                6777200,
+                9140600,
+                6488300,
+                11843100,
+                8345900
+              ],
+              "open": [
+                26.649999618530273,
+                25.729999542236328,
+                26.389999389648438,
+                26.0,
+                25.34000015258789
+              ]
+            }
+          ],
+          "adjclose": [
+            {
+              "adjclose": [
+                26.440000534057617,
+                26.469999313354492,
+                26.290000915527344,
+                25.389999389648438,
+                24.81999969482422
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "error": null
+  }
+}
