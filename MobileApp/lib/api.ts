@@ -15,7 +15,8 @@ export type BrowseShow = {
 
 export type ShowSummary = Pick<BrowseShow, "id" | "title" | "description" | "rss_token" | "image_url" | "is_official">;
 
-export type Me = { id: string; email: string; role: string };
+export type ViewAs = "admin" | "free" | "subscriber";
+export type Me = { id: string; email: string; role: string; realRole?: string; viewAs?: ViewAs; plan?: string };
 
 export type FeedEpisode = {
   id: string;

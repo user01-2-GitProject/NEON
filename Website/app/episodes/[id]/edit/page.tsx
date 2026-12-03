@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { viewingAsOwner } from "@/lib/view-as-server";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { splitIntoSentences } from "@/lib/audio-splice";
@@ -30,7 +31,7 @@ export default async function EditEpisodePage({
   searchParams: Promise<{ saved?: string; error?: string; fixed?: string; stubbed?: string }>;
 }) {
   const session = await auth();
-  const owner = (session?.user as { role?: string } | undefined)?.role === "owner";
+  const owner = await viewingAsOwner(session);
   const { id } = await params;
   const query = await searchParams;
 

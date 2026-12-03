@@ -9,7 +9,7 @@ const middleware = readFileSync("middleware.ts", "utf8");
 const readme = readFileSync("README.md", "utf8");
 
 test("the editor is owner-gated and splits the transcript into editable sentences", () => {
-  assert.match(page, /role === "owner"/);
+  assert.match(page, /viewingAsOwner\(session\)/);
   assert.match(page, /redirect\(`\/shows\/\$\{episode\.show_id\}`\)/);
   assert.match(page, /splitIntoSentences\(episode\.script/);
   assert.match(page, /sentences\.map\(/);

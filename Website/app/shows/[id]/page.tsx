@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { viewingAsOwner } from "@/lib/view-as-server";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { sql } from "@/lib/db";
@@ -38,7 +39,7 @@ export default async function ShowPage({
   searchParams: Promise<{ saved?: string }>;
 }) {
   const session = await auth();
-  const owner = (session?.user as { role?: string } | undefined)?.role === "owner";
+  const owner = await viewingAsOwner(session);
   const guest = !session?.user;
   const { id } = await params;
   const justSaved = (await searchParams).saved === "1";

@@ -1,10 +1,13 @@
 import { Link } from "expo-router";
+import { useEffect, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { LegalLinks } from "../components";
 import { useAuth } from "../lib/auth";
 import { API_URL } from "../lib/config";
 import { useTheme } from "../lib/theme-context";
 import type { ThemePreference } from "../lib/theme";
+import { api, type ViewAs } from "../lib/api";
+import { useViewAs } from "../lib/view-as";
 
 const THEME_CHOICES: { value: ThemePreference; label: string }[] = [
   { value: "light", label: "Light" },
@@ -15,6 +18,37 @@ const THEME_CHOICES: { value: ThemePreference; label: string }[] = [
 export default function Settings() {
   const { signOut, token } = useAuth();
   const { colors: c, preference, setPreference } = useTheme();
+  const [realRole, setRealRole] = useState<string | null>(null);
+  const { viewAs, isRealAdmin, setViewAs } = useViewAs(realRole);
+
+  useEffect(() => {
+    if (!token) return;
+    api.me(token).then((me) => setRealRole(me.realRole ?? me.role)).catch(() => {});
+  }, [token]);
+
+  async function chooseView(next: ViewAs) {
+    await setViewAs(next);
+    if (!token) return;
+    // Keep the website's switch in step (best effort).
+    fetch(`${API_URL}/api/me/view-as`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ viewAs: next }),
+    }).catch(() => {});
+  }
+
+  const toggle = (label: string, active: boolean, onPress: () => void) => (
+    <Pressable
+      key={label}
+      onPress={onPress}
+      style={[styles.themeBtn, { borderColor: active ? c.accent : c.border, backgroundColor: active ? c.card : "transparent" }]}
+      accessibilityRole="button"
+      accessibilityLabel={`View as ${label}`}
+      accessibilityState={{ selected: active }}
+    >
+      <Text style={[styles.themeText, { color: active ? c.accent : c.muted }]}>{label}</Text>
+    </Pressable>
+  );
 
   function deleteAccount() {
     Alert.alert(
@@ -49,7 +83,24 @@ export default function Settings() {
 
   return (
     <View style={[styles.wrap, { backgroundColor: c.bg }]}>
-      <Text style={[styles.label, { color: c.muted }]}>Appearance</Text>
+      {isRealAdmin ? (
+        <>
+          <Text style={[styles.label, { color: c.muted }]}>Test view</Text>
+          <View style={styles.themeRow}>
+            {toggle("Admin", viewAs === "admin", () => chooseView("admin"))}
+            {toggle("User", viewAs !== "admin", () => chooseView(viewAs === "admin" ? "free" : viewAs))}
+          </View>
+          {viewAs !== "admin" ? (
+            <View style={styles.themeRow}>
+              {toggle("Free user", viewAs === "free", () => chooseView("free"))}
+              {toggle("Subscriber", viewAs === "subscriber", () => chooseView("subscriber"))}
+            </View>
+          ) : null}
+          <Text style={[styles.section, { color: c.muted, marginTop: 0 }]}>Your real admin role is unchanged.</Text>
+        </>
+      ) : null}
+
+      <Text style={[styles.label, styles.section, { color: c.muted }]}>Appearance</Text>
       <View style={styles.themeRow}>
         {THEME_CHOICES.map((choice) => {
           const active = preference === choice.value;

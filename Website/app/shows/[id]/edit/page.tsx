@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { viewingAsOwner } from "@/lib/view-as-server";
 import { sql } from "@/lib/db";
 import { auth } from "@/auth";
 import ShowSpecForm from "@/components/ShowSpecForm";
@@ -12,7 +13,7 @@ export const dynamic = "force-dynamic";
 // which is owner-only (middleware) and validates like create.
 export default async function EditShowPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
-  const owner = (session?.user as { role?: string } | undefined)?.role === "owner";
+  const owner = await viewingAsOwner(session);
   const { id } = await params;
   if (!owner) redirect(`/shows/${id}`);
   const rows = (await sql`select id, title from shows where id = ${id}`) as { id: string; title: string }[];
