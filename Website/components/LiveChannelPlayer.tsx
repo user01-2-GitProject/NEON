@@ -319,6 +319,10 @@ export default function LiveChannelPlayer({ signedIn, isOwner }: { signedIn: boo
           messages={data.chat ?? []}
           access={data.chat_access ?? (signedIn ? "subscribe" : "read")}
           onPosted={(m) => setData((d) => (d ? { ...d, chat: [...(d.chat ?? []).filter((x) => x.id !== m.id), m] } : d))}
+          onModerated={(hidden) => {
+            if (hidden !== null) setData((d) => (d ? { ...d, chat: (d.chat ?? []).filter((x) => x.id !== hidden) } : d));
+            void poll();
+          }}
         />
       ) : null}
 

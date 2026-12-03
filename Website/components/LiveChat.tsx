@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import type { ChatAccess, ChatMessage } from "@/lib/live-chat";
+import type { ChatAccess, ChatMessage, ModAction } from "@/lib/live-chat";
 
 const NAME_KEY = "neon_chat_name";
 
@@ -12,10 +12,13 @@ export default function LiveChat({
   messages,
   access,
   onPosted,
+  onModerated,
 }: {
   messages: ChatMessage[];
   access: ChatAccess;
   onPosted: (m: ChatMessage) => void;
+  /** Owners: a moderation change was saved; refresh. `hidden` is the message to drop now. */
+  onModerated?: (hidden: number | null) => void;
 }) {
   const [name, setName] = useState("");
   const [body, setBody] = useState("");
@@ -80,6 +83,7 @@ export default function LiveChat({
             <span className="live-chat-name">{m.name}</span>
             {m.on_air ? <span className="live-chat-onair">On air</span> : null}
             <span className="live-chat-body">{m.body}</span>
+            {m.writer ? <ModMenu message={m} onDone={(hidden) => onModerated?.(hidden)} /> : null}
           </li>
         ))}
       </ol>
@@ -116,5 +120,59 @@ export default function LiveChat({
         </p>
       )}
     </section>
+  );
+}
+
+const LABELS: Record<ModAction, string> = {
+  hide: "Hide message",
+  mute_hour: "Mute 1 hour",
+  mute: "Mute for good",
+  unmute: "Unmute",
+  subscriber_on: "Make subscriber",
+  subscriber_off: "Remove subscriber",
+};
+
+// Owners' menu on a message. Mute and subscriber choices act on the writer.
+function ModMenu({ message, onDone }: { message: ChatMessage; onDone: (hidden: number | null) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const w = message.writer!;
+  const actions: ModAction[] = ["hide"];
+  if (!w.owner) actions.push(...(w.muted ? (["unmute"] as const) : (["mute_hour", "mute"] as const)));
+  if (!w.owner) actions.push(w.subscriber ? "subscriber_off" : "subscriber_on");
+
+  async function act(action: ModAction) {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/live/channel/chat/moderate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message_id: message.id, action }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(json.error ?? "That didn't work.");
+      onDone(action === "hide" ? message.id : null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <details className="live-chat-mod">
+      <summary aria-label={`Moderate ${message.name}'s message`}>⋯</summary>
+      <div className="live-chat-mod-menu" role="menu">
+        {w.muted ? <span className="live-chat-mod-tag">Muted</span> : null}
+        {w.subscriber ? <span className="live-chat-mod-tag">Subscriber</span> : null}
+        {actions.map((a) => (
+          <button key={a} type="button" role="menuitem" disabled={busy} onClick={() => act(a)}>
+            {LABELS[a]}
+          </button>
+        ))}
+        {error ? <span role="alert" className="live-chat-error">{error}</span> : null}
+      </div>
+    </details>
   );
 }

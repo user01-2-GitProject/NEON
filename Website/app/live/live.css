@@ -127,3 +127,11 @@
 .live-chat-input { flex: 1 1 220px; min-width: 0; }
 .live-chat-hint { width: 100%; }
 .live-chat-error { width: 100%; margin: 0; font-size: 13px; color: var(--danger); }
+.live-chat-msg { position: relative; }
+.live-chat-mod { display: inline-block; margin-left: 6px; }
+.live-chat-mod > summary { list-style: none; cursor: pointer; padding: 0 6px; color: var(--muted); border-radius: 4px; }
+.live-chat-mod > summary::-webkit-details-marker { display: none; }
+.live-chat-mod[open] > summary { background: var(--panel-2); color: var(--text); }
+.live-chat-mod-menu { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.live-chat-mod-menu button { font-size: 12px; padding: 4px 8px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); border-radius: 6px; cursor: pointer; }
+.live-chat-mod-tag { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
