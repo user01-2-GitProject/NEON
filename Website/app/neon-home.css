@@ -86,6 +86,7 @@
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+  text-decoration: none;
   transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 :root[data-theme="dark"] .genre-chip {
@@ -808,3 +809,5 @@
   line-height: 1.15;
 }
 .live-box-meta { font-size: 14px; color: #B9C3C5; }
+
+.neon-branding-name { font: inherit; margin: 0; }

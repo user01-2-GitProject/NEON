@@ -1,0 +1,46 @@
+.genre-page {
+  --genre-paper: #fdfaf1;
+  --genre-cream: #f6efdd;
+  --genre-navy: #10233b;
+  --genre-gold: #b98f2e;
+  background: var(--genre-paper);
+  color: var(--genre-navy);
+  border-top: 4px double var(--genre-gold);
+  padding-bottom: 5rem;
+}
+
+.genre-page h1,
+.genre-page h2,
+.genre-page h3 {
+  color: inherit;
+  font-family: var(--font-display, Cinzel, Georgia, serif);
+  overflow-wrap: anywhere;
+}
+
+.genre-page a { color: inherit; text-decoration: underline; }
+
+.genre-hero {
+  text-align: center;
+  padding: 2.5rem 1rem;
+  background:
+    repeating-conic-gradient(from -8deg at 50% 115%, transparent 0deg 13deg, #b98f2e22 13deg 14deg),
+    var(--genre-cream);
+}
+
+.genre-hero h1 { font-size: clamp(2rem, 6vw, 4rem); margin: 0; }
+.genre-hero .genre-card { max-width: 36rem; margin: 1.25rem auto 0; }
+.genre-content { width: min(100% - 2rem, 52rem); margin: 1.75rem auto 0; }
+.genre-episodes { display: grid; gap: .75rem; list-style: none; padding: 0; }
+
+.genre-card {
+  border: 1px solid var(--genre-gold);
+  background: var(--genre-paper);
+  padding: 1rem;
+  min-width: 0;
+}
+
+.genre-card h3 { margin: .25rem 0 .75rem; }
+.genre-show-name { margin: 0; color: #5c6b7a; overflow-wrap: anywhere; }
+.genre-card audio { display: block; width: min(100%, 32rem); margin-inline: auto; }
+.genre-teams { border-top: 1px solid var(--genre-gold); margin-top: 1.5rem; }
+.genre-footer { border-top: 4px double var(--genre-gold); padding-top: 1rem; margin-top: 1.5rem; }

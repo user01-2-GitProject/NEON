@@ -14,6 +14,12 @@ const nextConfig = {
   // add-ons don't break the build.
   // Self-contained server bundle for the Cloud Run container (see Dockerfile).
   output: "standalone",
+  async redirects() {
+    return [
+      { source: "/business", destination: "/money", permanent: true },
+      { source: "/culture", destination: "/parenting", permanent: true },
+    ];
+  },
   serverExternalPackages: ["msedge-tts", "@electric-sql/pglite"],
   experimental: {
     // Allow larger request bodies for .md uploads and generated audio handling.

@@ -62,10 +62,10 @@ export default function ShowHero({
 
       <div className="show-detail-main">
         <p className="eyebrow">NEON Podcast</p>
-        <h2 id="show-detail-title" className="show-detail-title">
+        <h1 id="show-detail-title" className="show-detail-title">
           {show.is_official ? <OfficialBadge size={32} /> : null}
           {show.title}
-        </h2>
+        </h1>
         <p className="show-detail-description">{show.description || "No description."}</p>
         <p className="muted show-detail-meta">{meta.join(" · ")}</p>
         {owner && justSaved ? (
