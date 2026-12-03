@@ -50,8 +50,7 @@ export default async function HomePage() {
   const gridShows = rails.official.length >= 4
     ? rails.official.slice(0, 4)
     : rails.everything.slice(0, 4);
-  const featureShow = rails.fresh_episodes[0] ?? null;
-  const thumbEpisodes = rails.fresh_episodes.slice(1, 3);
+  const carouselEpisodes = rails.fresh_episodes.slice(0, 4);
   const wordShow = rails.your_shows[0] ?? rails.official[0] ?? null;
 
   return (
@@ -86,7 +85,31 @@ export default async function HomePage() {
           <h1 className="neon-branding-name">Needlessly Engineered Online Network</h1>
         </div>
 
-        {/* 2×2 Show Grid */}
+        {/* Four-up episode carousel */}
+        {carouselEpisodes.length > 0 ? (
+          <section className="blend-navy feature-section">
+            <div className="feature-carousel">
+              {carouselEpisodes.map((episode) => (
+                <Link href={`/episodes/${episode.id}`} key={episode.id} className="feature-card">
+                  <Image
+                    className="feature-card-art"
+                    src={episode.image_url}
+                    alt={episode.title}
+                    width={360}
+                    height={640}
+                    unoptimized
+                  />
+                  <div className="feature-card-body">
+                    <h3 className="feature-card-title">{episode.title}</h3>
+                    <p className="feature-card-meta">{episode.show_title}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        {/* Featured shows */}
         {gridShows.length > 0 ? (
           <section className="blend-cream show-grid-section">
             <div className="show-grid-2x2">
@@ -107,55 +130,6 @@ export default async function HomePage() {
                   <p className="muted grid-card-meta">
                     {show.episode_count} ep{show.episode_count === 1 ? "" : "s"}
                   </p>
-                </Link>
-              ))}
-            </div>
-          </section>
-        ) : null}
-
-        {/* Feature Card */}
-        {featureShow ? (
-          <section className="blend-navy feature-section">
-            <Link
-              href={`/episodes/${featureShow.id}`}
-              className="feature-card"
-            >
-              <Image
-                className="feature-card-art"
-                src={featureShow.image_url}
-                alt={featureShow.title}
-                width={800}
-                height={450}
-                unoptimized
-              />
-              <div className="feature-card-body">
-                <h3 className="feature-card-title">{featureShow.title}</h3>
-                <ul className="feature-card-list">
-                  <li>{featureShow.show_title}</li>
-                  <li>New episode</li>
-                  <li>Tap to listen →</li>
-                </ul>
-              </div>
-            </Link>
-          </section>
-        ) : null}
-
-        {/* Two-up Thumbnails */}
-        {thumbEpisodes.length > 0 ? (
-          <section className="blend-cream thumb-section">
-            <div className="thumb-row">
-              {thumbEpisodes.map((ep) => (
-                <Link href={`/episodes/${ep.id}`} key={ep.id} className="thumb-card">
-                  <Image
-                    className="thumb-card-art"
-                    src={ep.image_url}
-                    alt={ep.title}
-                    width={400}
-                    height={300}
-                    unoptimized
-                  />
-                  <h3 className="thumb-card-title">{ep.title}</h3>
-                  <p className="muted">{ep.show_title}</p>
                 </Link>
               ))}
             </div>
