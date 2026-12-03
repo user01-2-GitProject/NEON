@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { Directory, File, Paths } from "expo-file-system";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { absoluteUrl, type FeedEpisode } from "./api";
@@ -20,14 +21,18 @@ type DownloadsState = {
   remove: (episodeId: string) => void;
 };
 
-const dir = new Directory(Paths.document, "downloads");
-const indexFile = new File(dir, "index.json");
-const fileFor = (episodeId: string) => new File(dir, `${episodeId.replace(/[^A-Za-z0-9_-]/g, "_")}.mp3`);
+// Built on first use: the file system has no web version, so the browser
+// preview just runs without downloads instead of crashing at import.
+const canStore = Platform.OS !== "web";
+let downloadsDir: Directory | null = null;
+const dir = () => (downloadsDir ??= new Directory(Paths.document, "downloads"));
+const indexFile = () => new File(dir(), "index.json");
+const fileFor = (episodeId: string) => new File(dir(), `${episodeId.replace(/[^A-Za-z0-9_-]/g, "_")}.mp3`);
 
 function readIndex(): Record<string, DownloadedEpisode> {
-  if (!indexFile.exists) return {};
+  if (!canStore || !indexFile().exists) return {};
   try {
-    const parsed = JSON.parse(indexFile.textSync()) as Record<string, DownloadedEpisode>;
+    const parsed = JSON.parse(indexFile().textSync()) as Record<string, DownloadedEpisode>;
     // Drop entries whose file vanished (e.g. cleared by the OS or a reinstall).
     return Object.fromEntries(Object.entries(parsed).filter(([id]) => fileFor(id).exists));
   } catch {
@@ -36,8 +41,9 @@ function readIndex(): Record<string, DownloadedEpisode> {
 }
 
 function writeIndex(index: Record<string, DownloadedEpisode>) {
-  if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
-  indexFile.writeSync(JSON.stringify(index));
+  if (!canStore) return;
+  if (!dir().exists) dir().create({ intermediates: true, idempotent: true });
+  indexFile().writeSync(JSON.stringify(index));
 }
 
 const DownloadsContext = createContext<DownloadsState | null>(null);
@@ -64,7 +70,7 @@ export function DownloadsProvider({ children }: { children: ReactNode }) {
       if (!episode.audio_url || indexRef.current[episode.id]) return;
       setProgress((p) => (episode.id in p ? p : { ...p, [episode.id]: null }));
       try {
-        if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
+        if (!dir().exists) dir().create({ intermediates: true, idempotent: true });
         const file = await File.downloadFileAsync(absoluteUrl(episode.audio_url), fileFor(episode.id), {
           idempotent: true,
           onProgress: ({ bytesWritten, totalBytes }) =>
