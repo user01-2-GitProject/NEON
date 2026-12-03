@@ -10,7 +10,7 @@ const PUBLIC_PREFIXES = ["/login", "/art", "/privacy", "/terms", "/api/auth", "/
 // listening). Creating, editing, profile and settings still need an account.
 function isGuestPage(pathname: string, method: string): boolean {
   if (method !== "GET" && method !== "HEAD") return false;
-  if (pathname === "/" || pathname === "/browse") return true;
+  if (pathname === "/" || pathname === "/browse" || pathname === "/live") return true;
   return /^\/shows\/[^/]+$/.test(pathname) && pathname !== "/shows/new";
 }
 // Decode the v5 session with Auth.js while keeping Node-only password code out of Edge.

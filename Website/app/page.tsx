@@ -11,6 +11,7 @@ import { listSessions, type LiveSession } from "@/lib/live";
 import { subscriberEmail } from "@/lib/subscriptions";
 
 import "./neon-home.css";
+import "./live/live.css";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,11 +31,10 @@ export default async function HomePage() {
   } catch (err) {
     dbError = err instanceof Error ? err.message : String(err);
   }
-  // The top spot is always the LIVE box: the session on air, else the next
-  // scheduled one, else "nothing live right now".
+  // A session that is on air right now, if any (shown as a slim banner).
   let liveNow: LiveSession | null = null;
   try {
-    liveNow = (await listSessions(sql))[0] ?? null;
+    liveNow = (await listSessions(sql)).find((s) => s.status === "live") ?? null;
   } catch {
     liveNow = null;
   }
@@ -63,18 +63,14 @@ export default async function HomePage() {
           </div>
         ) : null}
 
-        {/* LIVE box: always the top spot. */}
-        <section className="blend-navy">
-          <Link href={liveNow ? `/live/${liveNow.id}` : "/live"} className="live-box">
-            <span className="live-box-badge">LIVE</span>
-            <span className="live-box-title">
-              {liveNow ? liveNow.title : "Nothing live right now"}
-            </span>
-            <span className="live-box-meta">
-              {liveNow?.status === "live" ? "On air now · tap to join" : liveNow ? "Up next · tap for details" : "See scheduled sessions"}
-            </span>
+        {/* Live lives on /live; the home page only flags a session that's on air. */}
+        {liveNow ? (
+          <Link href="/live" className="live-strip">
+            <span className="live-strip-badge">● LIVE</span>
+            <span className="live-strip-title">{liveNow.title}</span>
+            <span className="live-strip-go" aria-hidden="true">Watch →</span>
           </Link>
-        </section>
+        ) : null}
 
         {/* NEON Branding Bar */}
         <div className="blend-navy neon-branding">

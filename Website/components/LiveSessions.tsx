@@ -101,7 +101,7 @@ export default function LiveSessions() {
   );
 }
 
-function AgentHowTo() {
+export function AgentHowTo() {
   const [open, setOpen] = useState(false);
   return (
     <section className="panel" style={{ marginTop: 16 }}>
