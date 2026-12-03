@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { viewingAsOwner } from "@/lib/view-as-server";
 import { redirect } from "next/navigation";
 import ShowWizard from "@/components/ShowWizard";
 import { auth } from "@/auth";
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 // and follow, but only owners make shows.
 export default async function NewShowPage() {
   const session = await auth();
-  const owner = (session?.user as { role?: string } | undefined)?.role === "owner";
+  const owner = await viewingAsOwner(session);
   if (!owner) redirect("/");
   return (
     <>

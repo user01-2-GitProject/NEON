@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { viewForSession } from "@/lib/view-as-server";
 import SettingsForm from "@/components/SettingsForm";
 import LimitsPanel from "@/components/LimitsPanel";
 import VoiceSettingsPanel from "@/components/VoiceSettingsPanel";
@@ -6,6 +7,7 @@ import DevicesPanel from "@/components/DevicesPanel";
 import TokenAdmin from "@/components/TokenAdmin";
 import DeleteAccountPanel from "@/components/DeleteAccountPanel";
 import AppearanceSettings from "@/components/AppearanceSettings";
+import ViewAsSwitcher from "@/components/ViewAsSwitcher";
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 
@@ -17,9 +19,10 @@ export const dynamic = "force-dynamic";
 export default async function SettingsPage() {
   const session = await auth();
   if (!session?.user) redirect("/login?next=/settings");
-  const isOwner = (session.user as { role?: string } | undefined)?.role === "owner";
+  const view = await viewForSession(session);
+  const isOwner = view.role === "owner";
   const name = session.user.name ?? session.user.email ?? "NEON Listener";
-  const plan = "Free plan";
+  const plan = view.plan === "admin" ? "Admin" : view.plan === "subscriber" ? "Subscriber" : "Free plan";
 
   return (
     <div className="app-shell">
@@ -37,6 +40,8 @@ export default async function SettingsPage() {
             <p className="muted">{plan} · Your agent is offstage</p>
           </div>
         </div>
+
+        {view.realRole === "owner" ? <ViewAsSwitcher current={view.viewAs} /> : null}
 
         <AppearanceSettings />
 

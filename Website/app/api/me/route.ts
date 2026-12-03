@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { sql, getSql } from "@/lib/db";
 import { accountDeletionBlock, deleteAccount } from "@/lib/account";
 import { currentCaller } from "@/lib/current-user";
+import { resolveViewAs, VIEW_AS_COOKIE } from "@/lib/view-as";
+import { cookies } from "next/headers";
 
 export const runtime = "nodejs";
 
@@ -13,8 +15,11 @@ export async function GET(req: Request) {
     db: sql,
   });
   if (!caller) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
+  // The app sends its switch as a header; the website uses the cookie.
+  const requested = req.headers.get("x-neon-view-as") ?? (await cookies()).get(VIEW_AS_COOKIE)?.value;
+  const view = resolveViewAs(caller.role, requested);
   return NextResponse.json(
-    { user: { id: caller.userId, email: caller.email, role: caller.role } },
+    { user: { id: caller.userId, email: caller.email, role: view.role, realRole: view.realRole, viewAs: view.viewAs, plan: view.plan } },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

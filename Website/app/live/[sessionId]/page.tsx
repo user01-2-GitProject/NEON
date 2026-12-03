@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { viewingAsOwner } from "@/lib/view-as-server";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { sql } from "@/lib/db";
@@ -15,7 +16,7 @@ export default async function LiveSessionPage({ params }: { params: Promise<{ se
 
   // Match the API's isLiveOwner(): role owner AND owner_approved. The routes
   // still enforce this independently; this only decides what the UI shows.
-  let isOwner = (session.user as { role?: string } | undefined)?.role === "owner";
+  let isOwner = await viewingAsOwner(session);
   const email = session.user.email?.toLowerCase();
   if (isOwner && email) {
     try {
