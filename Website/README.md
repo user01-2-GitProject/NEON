@@ -9,6 +9,8 @@ Claude → audio via hosted TTS → mp3 + show notes).
 > `MobileApp/` folder. Run the commands below from `Website/`. The Cloud Run service
 > and GCP project keep the `neon-podcasts` name.
 
+For public routes, search metadata, and release checks, see the [Website and SEO maintainer guide](docs/website-seo.md).
+
 See [`docs/PLAN.md`](docs/PLAN.md) for the full plan. The single-user MVP has
 shipped (multiple shows, `.md` upload, script + TTS generation); the **scheduler**
 is the one remaining MVP piece. `docs/PLAN.md` now also lays out the forward
@@ -18,7 +20,7 @@ and subscriptions.
 
 ## Stack
 
-- **Next.js 15** (App Router, TypeScript) — deploy to Vercel
+- **Next.js 16** (App Router, TypeScript) — deploy to Vercel
 - **Neon Postgres** — `@neondatabase/serverless`
 - **Script LLM** — Claude via `@anthropic-ai/sdk`, **or OpenRouter** (one key for
   Claude + OpenAI + more). Pick with `LLM_PROVIDER`.
@@ -100,8 +102,9 @@ the join by a fraction of a second. The API response includes
 before publishing. A provider that returns word timings can replace the
 word-count estimate without changing the splice.
 
-Neon Auth was considered first, but its current SDK requires Next.js 16 while
-this app is on Next.js 15. Auth.js works with the current stack.
+Neon Auth was considered first, but its SDK required Next.js 16 while the app
+was still on Next.js 15. The app has since moved to Next.js 16; Auth.js
+remains the auth stack.
 
 ### Google sign-in
 
@@ -203,6 +206,34 @@ OpenAI-compatible API) and set `LOCAL_TTS_URL` to its `/v1/audio/speech` URL.
 app locally (`npm run dev`), or (b) expose the TTS engine at a URL Vercel can reach
 (a tunnel like cloudflared/ngrok, or a self-hosted box). Hosted providers (OpenAI /
 ElevenLabs) have no such constraint.
+
+## NEON Live channel
+
+`/live` is one persistent channel. It wakes when someone opens the page and
+idles about a minute after the last viewer leaves. No viewers means no model
+calls.
+
+- **Lead-in:** a station ID, up to three show promos and today's topic, in
+  free Edge voices. It plays while the hosts write their opener.
+- **Hosts:** Rex and Nova, on free OpenRouter models. They need an OpenRouter
+  key (Settings or `OPENROUTER_API_KEY`). A second model checks every segment,
+  and unchecked lines never air. Without a key, the channel plays the latest
+  episodes ("NEON Replay").
+- **Delay:** lines queue up ahead of air time. Owners can drop queued lines,
+  change the genre or delay, or use the kill switch, all on `/live`.
+- **Joining:** people and agents join the channel's room like any live
+  session (same API). The hosts answer them within about 30 seconds.
+
+### Running it locally without the real database
+
+```bash
+PGLITE_DIR=/tmp/neon-pg LIVE_CHANNEL_DEMO_HOSTS=1 npx next dev --port 3001
+```
+
+`PGLITE_DIR` runs an in-process Postgres (PGlite) in that folder, with every
+migration applied. `npm run seed:examples` with the same `PGLITE_DIR` adds
+example shows. `LIVE_CHANNEL_DEMO_HOSTS=1` swaps in canned hosts when there is
+no model key. Neither setting works in production.
 
 ## Deploy (Vercel)
 

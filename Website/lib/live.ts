@@ -18,6 +18,8 @@ export const TURN_TEXT_MAX = 4000;
 export const LIVE_SPEECH_MAX = 600;
 export const TURNS_PAGE = 200;
 export const TURN_COOLDOWN_SECONDS = 3;
+// On NEON Live every guest line wakes the hosts (a model call), so guests there wait longer.
+export const CHANNEL_GUEST_COOLDOWN_SECONDS = 30;
 export const AWAY_AFTER_SECONDS = 60;
 
 export type LiveSession = {
@@ -130,7 +132,7 @@ export async function listSessions(db: SqlFn): Promise<LiveSession[]> {
   return (await db`
     select id, show_id, title, status, max_participants, started_at, ended_at, created_at
     from live_sessions
-    where status in ('scheduled', 'live')
+    where status in ('scheduled', 'live') and not is_channel
     order by (status = 'live') desc, created_at desc
     limit 100
   `) as LiveSession[];
@@ -208,6 +210,7 @@ export async function listTurns(db: SqlFn, sessionId: string, after: unknown): P
     from live_turns t
     join live_participants p on p.id = t.participant_id
     where t.session_id = ${sessionId} and t.seq > ${afterSeq}
+      and (t.air_at is null or t.air_at <= now()) and not t.dropped
     order by t.seq asc
     limit ${TURNS_PAGE}
   `) as {
@@ -248,21 +251,24 @@ export async function joinSession(
 ): Promise<LiveParticipant> {
   await markDepartedTokens(db, sessionId);
   const sessions = (await db`
-    select s.status, s.max_participants, s.created_by,
+    select s.status, s.max_participants, s.created_by, s.is_channel,
            (select count(*) from live_participants p
              where p.session_id = s.id and p.left_at is null and not p.removed
                and not (p.user_id is not distinct from ${caller.userId}::uuid
                         and p.token_id is not distinct from ${caller.tokenId}::uuid
                         and p.via = ${caller.tokenId ? "token" : "browser"})) as others
     from live_sessions s where s.id = ${sessionId} limit 1
-  `) as { status: SessionStatus; max_participants: number; created_by: string | null; others: string | number }[];
+  `) as { status: SessionStatus; max_participants: number; created_by: string | null; is_channel?: boolean; others: string | number }[];
   const session = sessions[0];
   if (!session) throw new LiveError("session not found", 404);
   if (session.status !== "live") throw new LiveError("session is not live", 409);
   if (Number(session.others) >= session.max_participants) throw new LiveError("session is full", 409);
 
   const kind = participantKind(caller.tokenLabel);
-  const role: ParticipantRole = session.created_by === caller.userId ? "host" : "listener";
+  // NEON Live is an open call-in show: anyone signed in joins as a guest and
+  // may speak (owners can still mute or remove). Other sessions stay host-led.
+  const role: ParticipantRole =
+    session.created_by === caller.userId ? "host" : session.is_channel ? "guest" : "listener";
   const rows = (caller.tokenId
     ? await db`
         insert into live_participants (session_id, user_id, token_id, via, kind, role, display_name)
@@ -323,8 +329,10 @@ export async function postTurn(
     select p.id, p.role, p.muted, p.removed, p.left_at, s.status,
            exists (
              select 1 from live_turns t
-             where t.participant_id = p.id and t.created_at > now() - make_interval(secs => ${TURN_COOLDOWN_SECONDS})
-           ) as cooling_down
+             where t.participant_id = p.id and t.created_at > now() - make_interval(secs =>
+               case when s.is_channel and p.role <> 'host' then ${CHANNEL_GUEST_COOLDOWN_SECONDS} else ${TURN_COOLDOWN_SECONDS} end)
+           ) as cooling_down,
+           (s.is_channel and p.role <> 'host') as slow_lane
     from live_participants p
     join live_sessions s on s.id = p.session_id
     where p.session_id = ${sessionId} and p.user_id = ${caller.userId}
@@ -338,13 +346,17 @@ export async function postTurn(
     left_at: string | null;
     status: SessionStatus;
     cooling_down: boolean;
+    slow_lane?: boolean;
   }[];
   const me = rows[0];
   if (!me || me.left_at || me.removed) throw new LiveError("join the session first", 403);
   if (me.status !== "live") throw new LiveError("session is not live", 409);
   if (turn.kind === "speech" && me.role === "listener") throw new LiveError("only the host and guests can speak", 403);
   if (turn.kind === "speech" && me.muted) throw new LiveError("you are muted", 403);
-  if (me.cooling_down) throw new LiveError(`wait ${TURN_COOLDOWN_SECONDS} seconds between turns`, 429);
+  if (me.cooling_down) {
+    const wait = me.slow_lane ? CHANNEL_GUEST_COOLDOWN_SECONDS : TURN_COOLDOWN_SECONDS;
+    throw new LiveError(`wait ${wait} seconds between turns`, 429);
+  }
 
   for (let attempt = 0; ; attempt += 1) {
     try {

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { cadenceLabel } from "@/lib/cadence";
@@ -7,7 +8,7 @@ import UsageMeter from "@/components/UsageMeter";
 import { auth } from "@/auth";
 import { sql } from "@/lib/db";
 import { getHomeRails } from "@/lib/home-rails";
-import { listSessions, type LiveSession } from "@/lib/live";
+import { activeViewers } from "@/lib/live-channel";
 import { subscriberEmail } from "@/lib/subscriptions";
 
 import "./neon-home.css";
@@ -15,6 +16,16 @@ import "./live/live.css";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "NEON Podcasts | Needlessly Engineered Online Network",
+  description: "Listen to independent podcasts on news, Washington, DC sports, markets, history, and more from the Needlessly Engineered Online Network.",
+  alternates: { canonical: "/" },
+};
+
+function shortDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
+}
 
 export default async function HomePage() {
   const session = await auth();
@@ -31,20 +42,20 @@ export default async function HomePage() {
   } catch (err) {
     dbError = err instanceof Error ? err.message : String(err);
   }
-  // A session that is on air right now, if any (shown as a slim banner).
-  let liveNow: LiveSession | null = null;
+  // NEON Live runs only while someone is listening; flag it when it is.
+  let listening = 0;
   try {
-    liveNow = (await listSessions(sql)).find((s) => s.status === "live") ?? null;
+    listening = await activeViewers(sql);
   } catch {
-    liveNow = null;
+    listening = 0;
   }
 
   const featured = rails.everything[0] ?? rails.official[0] ?? null;
   const gridShows = rails.official.length >= 4
     ? rails.official.slice(0, 4)
     : rails.everything.slice(0, 4);
-  const featureShow = rails.fresh_episodes[0] ?? null;
-  const thumbEpisodes = rails.fresh_episodes.slice(1, 3);
+  const carouselEpisodes = rails.fresh_episodes.slice(0, 4);
+  const moreEpisodes = rails.fresh_episodes.slice(4, 12);
   const wordShow = rails.your_shows[0] ?? rails.official[0] ?? null;
 
   return (
@@ -63,136 +74,111 @@ export default async function HomePage() {
           </div>
         ) : null}
 
-        {/* Live lives on /live; the home page only flags a session that's on air. */}
-        {liveNow ? (
+        {/* Live lives on /live; the home page only flags it while people are listening. */}
+        {listening > 0 ? (
           <Link href="/live" className="live-strip">
             <span className="live-strip-badge">● LIVE</span>
-            <span className="live-strip-title">{liveNow.title}</span>
+            <span className="live-strip-title">NEON Live · {listening} listening</span>
             <span className="live-strip-go" aria-hidden="true">Watch →</span>
           </Link>
         ) : null}
 
-        {/* NEON Branding Bar */}
-        <div className="blend-navy neon-branding">
-          <span className="neon-branding-logo">NEON</span>
-          <span className="neon-branding-dot" />
-          <span>Needlessly Engineered Online Network</span>
-        </div>
+        {/* Masthead */}
+        <section className="blend-navy home-band home-masthead">
+          <div className="home-wrap home-masthead-row">
+            <h1 className="home-masthead-name">Needlessly Engineered Online Network</h1>
+            <p className="home-masthead-sub">
+              Independent shows on news, sports, markets, history and more. New episodes every week.
+            </p>
+          </div>
+        </section>
 
-        {/* 2×2 Show Grid */}
-        {gridShows.length > 0 ? (
-          <section className="blend-cream show-grid-section">
-            <div className="show-grid-2x2">
-              {gridShows.map((show) => (
-                <Link href={`/shows/${show.id}`} key={show.id} className="grid-card">
-                  <Image
-                    className="grid-card-art"
-                    src={show.image_url}
-                    alt={show.title}
-                    width={320}
-                    height={320}
-                    unoptimized
-                  />
-                  <h3 className="grid-card-title">
-                    {show.is_official ? <OfficialBadge size={16} /> : null}
-                    {show.title}
-                  </h3>
-                  <p className="muted grid-card-meta">
-                    {show.episode_count} ep{show.episode_count === 1 ? "" : "s"}
-                  </p>
-                </Link>
-              ))}
-            </div>
-          </section>
-        ) : null}
-
-        {/* Feature Card */}
-        {featureShow ? (
-          <section className="blend-navy feature-section">
-            <Link
-              href={`/shows/${featureShow.show_id}`}
-              className="feature-card"
-            >
-              <Image
-                className="feature-card-art"
-                src={featureShow.image_url}
-                alt={featureShow.title}
-                width={800}
-                height={450}
-                unoptimized
-              />
-              <div className="feature-card-body">
-                <h3 className="feature-card-title">{featureShow.title}</h3>
-                <ul className="feature-card-list">
-                  <li>{featureShow.show_title}</li>
-                  <li>New episode</li>
-                  <li>Tap to listen →</li>
-                </ul>
+        {/* The four newest episodes: a horizontal carousel of 9:16 cards. */}
+        {carouselEpisodes.length > 0 ? (
+          <section className="blend-navy home-band home-band-tight" aria-label="Newest episodes">
+            <div className="home-wrap">
+              <div className="home-carousel">
+                {carouselEpisodes.map((ep) => (
+                  <Link href={`/episodes/${ep.id}`} key={ep.id} className="home-tall">
+                    <Image className="home-tall-art" src={ep.image_url} alt="" width={360} height={640} unoptimized />
+                    <span className="home-tall-shade" aria-hidden="true" />
+                    <span className="home-tall-body">
+                      <span className="home-tall-title">{ep.title}</span>
+                      <span className="home-tall-meta">
+                        {ep.show_title}
+                        {ep.published_at ? `, ${shortDate(ep.published_at)}` : ""}
+                      </span>
+                    </span>
+                  </Link>
+                ))}
               </div>
-            </Link>
-          </section>
-        ) : null}
-
-        {/* Two-up Thumbnails */}
-        {thumbEpisodes.length > 0 ? (
-          <section className="blend-cream thumb-section">
-            <div className="thumb-row">
-              {thumbEpisodes.map((ep) => (
-                <Link href={`/shows/${ep.show_id}`} key={ep.id} className="thumb-card">
-                  <Image
-                    className="thumb-card-art"
-                    src={ep.image_url}
-                    alt={ep.title}
-                    width={400}
-                    height={300}
-                    unoptimized
-                  />
-                  <h3 className="thumb-card-title">{ep.title}</h3>
-                  <p className="muted">{ep.show_title}</p>
-                </Link>
-              ))}
             </div>
           </section>
         ) : null}
 
-        {/* Word Card */}
+        {/* Featured shows: static 1:1 squares, directly under the carousel. */}
+        {gridShows.length > 0 ? (
+          <section className="blend-navy home-band home-band-tight">
+            <div className="home-wrap">
+              <div className="home-section-head">
+                <h2>Featured shows</h2>
+                <Link href="/browse" className="home-section-more">All shows</Link>
+              </div>
+              <div className="home-grid">
+                {gridShows.map((show) => (
+                  <Link href={`/shows/${show.id}`} key={show.id} className="home-card">
+                    <Image className="home-card-art" src={show.image_url} alt="" width={360} height={360} unoptimized />
+                    <span className="home-card-title">
+                      {show.is_official ? <OfficialBadge size={16} /> : null}
+                      {show.title}
+                    </span>
+                    <span className="home-card-meta">
+                      {show.episode_count} episode{show.episode_count === 1 ? "" : "s"}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </section>
+        ) : null}
+
+        {/* More new episodes */}
+        {moreEpisodes.length > 0 ? (
+          <section className="blend-cream home-band">
+            <div className="home-wrap">
+              <div className="home-section-head">
+                <h2>More new episodes</h2>
+                <Link href="/browse" className="home-section-more">See all</Link>
+              </div>
+              <div className="home-grid">
+                {moreEpisodes.map((ep) => (
+                  <Link href={`/episodes/${ep.id}`} className="home-card" key={ep.id}>
+                    <Image className="home-card-art" src={ep.image_url} alt="" width={360} height={360} unoptimized />
+                    <span className="home-card-title">
+                      {ep.is_official ? <OfficialBadge size={16} /> : null}
+                      {ep.title}
+                    </span>
+                    <span className="home-card-meta">
+                      {ep.show_title}
+                      {ep.published_at ? `, ${shortDate(ep.published_at)}` : ""}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </section>
+        ) : null}
+
+        {/* A closer look at one show */}
         {wordShow ? (
-          <section className="blend-slate word-section">
-            <div className="word-card">
-              <h3 className="word-card-title">{wordShow.title}</h3>
-              <p className="word-card-body">
+          <section className="blend-slate home-band">
+            <div className="home-wrap home-spotlight">
+              <h2 className="home-spotlight-title">{wordShow.title}</h2>
+              <p className="home-spotlight-body">
                 {wordShow.description ??
-                  `${cadenceLabel(wordShow.cadence, wordShow.air_days)} · ${wordShow.episode_count} episode${wordShow.episode_count === 1 ? "" : "s"}. Tap to explore the full catalog.`}
+                  `${cadenceLabel(wordShow.cadence, wordShow.air_days)}, ${wordShow.episode_count} episode${wordShow.episode_count === 1 ? "" : "s"} so far.`}
               </p>
-            </div>
-          </section>
-        ) : null}
-
-        {/* Fresh Episodes rail — keeps the existing horizontal scroll for overflow */}
-        {rails.fresh_episodes.length > 3 ? (
-          <section className="blend-navy" style={{ padding: "20px 16px" }}>
-            <div className="rail-heading rail-heading-on-navy">
-              <h2>New episodes</h2>
-              <Link href="/browse" className="rail-more">See all →</Link>
-            </div>
-            <div className="rail-track">
-              {rails.fresh_episodes.slice(3).map((ep) => (
-                <Link href={`/shows/${ep.show_id}`} className="rail-card" key={ep.id}>
-                  <Image
-                    className="rail-card-art"
-                    src={ep.image_url}
-                    alt=""
-                    width={320}
-                    height={320}
-                    unoptimized
-                  />
-                  <h3 className="rail-card-title">
-                    {ep.is_official ? <OfficialBadge size={16} /> : null}
-                    <span>{ep.title}</span>
-                  </h3>
-                  <p className="muted rail-card-meta">{ep.show_title}</p>
-                </Link>
-              ))}
+              <Link href={`/shows/${wordShow.id}`} className="home-btn">Open {wordShow.title}</Link>
             </div>
           </section>
         ) : null}

@@ -6,10 +6,19 @@ export const runtime = "nodejs";
 
 export async function GET(req: Request, { params }: { params: Promise<{ turnId: string }> }) {
   const { turnId } = await params;
-  const rows = (await sql`select session_id from live_turns where id = ${turnId}`) as { session_id: string }[];
+  if (!/^[0-9a-f-]{36}$/i.test(turnId)) return new Response("Not found", { status: 404 });
+  const rows = (await sql`
+    select t.session_id, (s.is_channel and not t.dropped and (t.air_at is null or t.air_at <= now() + interval '5 seconds')) as public_channel
+    from live_turns t join live_sessions s on s.id = t.session_id where t.id = ${turnId}
+  `) as { session_id: string; public_channel: boolean }[];
   if (!rows[0]) return new Response("Not found", { status: 404 });
-  return liveRoute(req, { sessionId: rows[0].session_id }, async () => {
-    const stored = await getStorage().getLiveTurn(turnId);
+  // NEON Live channel audio is public once it airs; other rooms need sign-in.
+  if (rows[0].public_channel) return serve(turnId);
+  return liveRoute(req, { sessionId: rows[0].session_id }, () => serve(turnId));
+}
+
+async function serve(turnId: string): Promise<Response> {
+  const stored = await getStorage().getLiveTurn(turnId);
     if (!stored) return new Response("Not found", { status: 404 });
     return new Response(new Uint8Array(stored.bytes), {
       headers: {
@@ -19,5 +28,4 @@ export async function GET(req: Request, { params }: { params: Promise<{ turnId: 
         "Accept-Ranges": "bytes",
       },
     });
-  });
 }

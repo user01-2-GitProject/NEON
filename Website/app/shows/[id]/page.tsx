@@ -46,7 +46,7 @@ export default async function ShowPage({
 
   const shows = (await sql`select * from shows where id = ${id}`) as Show[];
   const show = shows[0];
-  if (!show) notFound();
+  if (!show || (guest && !show.is_active)) notFound();
 
   // This page is both the owner's workbench and the public show page
   // (guests may read it), so every query below returns only what its viewer
@@ -115,9 +115,9 @@ export default async function ShowPage({
   return (
     <>
       <header className="topbar">
-        <h1>
+        <div className="brand">
           <span className="brand">NEON</span> Podcasts
-        </h1>
+        </div>
         <Link href="/" className="btn secondary">
           ← All shows
         </Link>

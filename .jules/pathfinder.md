@@ -110,3 +110,30 @@ PR number the week it merges.
 **Learning:** `src/data/feed-preload.test.ts` landed 2026-11-28 (Inspector, PR #184) and pins a real eighth file for a new show — the feed preload lines in `index.html` and `dashboard/index.html` — but the README's "Adding a show" checklist still said "six places" and named no preload step. A developer following the checklist would add the show, then hit a red suite on a contract the checklist never mentioned. The 2026-11-18 lesson was "pin checklists with a test"; the mirror image is that a new pin must land in the checklist in the same PR, or the checklist under-describes what the suite enforces and the test reads as a surprise instead of a guard.
 
 **Action:** When a test pins a new step in a multi-file workflow, update the README checklist that describes that workflow in the same PR — count the files again, name the test in the pin list. And when re-reading a checklist, check it against the suite's pins, not just the code: the suite is the checklist's other author now.
+
+---
+
+## 2026-12-03 - The "one home" move retired this persona's site/ (Vite) tree
+
+**Learning:** PR #203 (2026-12-01) consolidated the repo: the live app is
+now `Website/` (Next.js 16, `next build`, `npm run typecheck` / `lint` /
+`test` from `Website/package.json`), the Expo app is `MobileApp/`, and the
+old Vite site this task's context still names (`site/`, `tsc -b && vite
+build`) is archived under `Archive/old-website-site/`. The task body's
+"code under site/", and the journal's `site/README.md` / `src/...` paths,
+are all stale — working from them means editing the archived tree, and open
+PRs #169 and #206 still reference `site/` and pre-consolidation main. Same
+round, second instance of the journal's README-drift pattern:
+`Website/README.md` still said "Next.js 15" and claimed Neon Auth was
+blocked because "this app is on Next.js 15", false since the move to
+Next.js 16.4.6. Also: `npm run lint` (`next lint`) is a dead script —
+Next.js 16 removed `next lint` — so fixing lint needs ESLint tooling, an
+ask-first item; it was logged, not silently deleted.
+
+**Action:** Before starting, verify the code home from the live tree (root
+listing + `Website/package.json`), never from the task context. Treat any
+`site/` path in an old PR, journal entry, or the task body as the archived
+tree. When a README version number disagrees with `package.json`,
+`package.json` wins. When a `lint`/`test` script name looks inherited from
+the old stack, check it actually runs on the current framework before
+documenting or relying on it.

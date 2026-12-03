@@ -1,52 +1,36 @@
 "use client";
 
-import { useState, useRef } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { GENRES } from "@/lib/genres";
 
-const genres = [
-  "All",
-  "News",
-  "LIVE",
-  "Sports",
-  "Comedy",
-  "Tech",
-  "Entertainment",
-  "True Crime",
-  "Global",
-  "H&G",
-  "History",
-  "Business",
-  "Culture",
-  "Opinion",
+const [news, ...otherGenres] = GENRES;
+const links = [
+  { label: "All", href: "/", style: " genre-chip-all" },
+  { label: news.label, href: `/${news.slug}`, style: "" },
+  { label: "LIVE", href: "/live", style: " genre-chip-live" },
+  ...otherGenres.map(({ label, slug }) => ({ label, href: `/${slug}`, style: "" })),
 ];
 
-export default function GenreCarousel({
-  onSelect,
-}: {
-  onSelect?: (genre: string) => void;
-}) {
-  const [selected, setSelected] = useState("All");
-  const trackRef = useRef<HTMLDivElement>(null);
-
-  function pick(genre: string) {
-    setSelected(genre);
-    onSelect?.(genre);
-  }
-
+export default function GenreCarousel() {
+  const pathname = usePathname();
   return (
-    <div className="genre-carousel" role="tablist" aria-label="Genre filter">
-      <div className="genre-track" ref={trackRef}>
-        {genres.map((g) => (
-          <button
-            key={g}
-            role="tab"
-            aria-selected={selected === g}
-            className={`genre-chip${selected === g ? " genre-chip-active" : ""}${g === "LIVE" ? " genre-chip-live" : ""}${g === "All" ? " genre-chip-all" : ""}`}
-            onClick={() => pick(g)}
-          >
-            {g}
-          </button>
-        ))}
+    <nav className="genre-carousel" aria-label="Podcast genres">
+      <div className="genre-track">
+        {links.map(({ label, href, style }) => {
+          const active = pathname === href || (href === "/live" && pathname?.startsWith("/live/"));
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className={`genre-chip${active ? " genre-chip-active" : ""}${style}`}
+            >
+              {label}
+            </Link>
+          );
+        })}
       </div>
-    </div>
+    </nav>
   );
 }

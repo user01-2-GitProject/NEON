@@ -2,15 +2,18 @@ import { NextResponse } from "next/server";
 import NextAuth from "next-auth";
 import authConfig from "@/auth.config";
 import { sql } from "@/lib/db";
+import { GENRES } from "@/lib/genres";
 import { isLegacyPublicPath } from "@/lib/legacy-feeds";
 import { bearerForbiddenPath, bearerToken, bearerRequestAllowed, isSelfServicePath, tokenHash, type ApiTokenScope } from "@/lib/api-tokens";
 
+const GENRE_PATHS = new Set(GENRES.map(({ slug }) => `/${slug}`));
 const PUBLIC_PREFIXES = ["/login", "/art", "/privacy", "/terms", "/api/auth", "/api/cron", "/feed", "/listen", "/_next", "/favicon.ico", "/sw.js", "/manifest.webmanifest", "/brand", "/icon-192.png", "/icon-512.png", "/about", "/robots.txt", "/sitemap.xml", "/og-image.png", "/apple-touch-icon.png"];
 // Pages anyone can read without signing in (signing in is optional for
 // listening). Creating, editing, profile and settings still need an account.
 function isGuestPage(pathname: string, method: string): boolean {
   if (method !== "GET" && method !== "HEAD") return false;
-  if (pathname === "/" || pathname === "/browse" || pathname === "/live") return true;
+  if (pathname === "/" || pathname === "/browse" || pathname === "/live" || GENRE_PATHS.has(pathname)) return true;
+  if (/^\/episodes\/[0-9a-f-]{36}$/i.test(pathname)) return true;
   return /^\/shows\/[^/]+$/.test(pathname) && pathname !== "/shows/new";
 }
 // Decode the v5 session with Auth.js while keeping Node-only password code out of Edge.
@@ -21,6 +24,11 @@ export default auth(async (req) => {
   if (PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/"))) return NextResponse.next();
   if (isLegacyPublicPath(pathname)) return NextResponse.next();
   if (isGuestPage(pathname, req.method)) return NextResponse.next();
+  // NEON Live channel: guests can watch, send "I'm here" and play aired audio.
+  // The routes check everything themselves (owner-only PATCH, aired-only audio).
+  if (pathname === "/api/live/channel" || pathname === "/api/live/channel/heartbeat" || /^\/api\/live\/turns\/[^/]+\/audio$/.test(pathname)) {
+    return NextResponse.next();
+  }
   if (req.method === "GET" && /^\/api\/episodes\/[^/]+\/audio$/.test(pathname) && req.nextUrl.searchParams.has("feed")) {
     return NextResponse.next();
   }

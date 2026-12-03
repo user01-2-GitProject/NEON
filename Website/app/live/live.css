@@ -86,3 +86,52 @@
 .live-strip-badge { padding: 2px 8px; background: #c0392b; color: #fff; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; }
 .live-strip-title { flex: 1; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .live-strip-go { color: #D9C79A; font-weight: 700; font-size: 14px; }
+
+/* Channel player */
+.live-stage-viewers { position: absolute; top: 18px; right: 16px; font-size: 13px; color: #B9C3C5; }
+.live-stage-actions { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.live-stage-cta { border: 0; cursor: pointer; font-size: 15px; }
+.live-stage-link { color: #D9C79A; font-weight: 700; }
+.live-stage-note { margin: 0; font-size: 13px; color: #B9C3C5; }
+.live-caption.speaking { border-left: 3px solid #D9C79A; }
+.live-leadin-art { display: flex; gap: 10px; }
+.live-leadin-art img { width: 72px; height: 72px; object-fit: cover; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); animation: live-float 3s ease-in-out infinite; }
+.live-leadin-art img:nth-child(2) { animation-delay: -1s; }
+.live-leadin-art img:nth-child(3) { animation-delay: -2s; }
+@keyframes live-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .live-leadin-art img { animation: none; } }
+.live-controls { margin: 0 16px; }
+.live-controls-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.live-queue { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.live-queue li { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+
+/* "Still listening?" prompt over the player */
+.live-still {
+  position: absolute; inset: 0; z-index: 2;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  padding: 24px; text-align: center; background: rgba(24, 51, 65, 0.94);
+}
+.live-still-title { margin: 0; font-family: var(--font-display); font-size: clamp(24px, 6vw, 36px); color: #F9F2E2; }
+.live-still-sub { margin: 0; color: #B9C3C5; font-size: 15px; }
+
+/* NEON Live chat */
+.live-chat { display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; }
+.live-chat-title { margin: 0; font-size: 16px; color: var(--heading); }
+.live-chat-list { list-style: none; margin: 0; padding: 0; max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.live-chat-msg { font-size: 14px; line-height: 1.4; color: var(--text); overflow-wrap: anywhere; }
+.live-chat-name { font-weight: 700; margin-right: 6px; color: var(--accent); }
+.live-chat-onair { margin-right: 6px; padding: 0 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; background: var(--accent); color: var(--on-accent); border-radius: 4px; }
+.live-chat-empty, .live-chat-gate, .live-chat-hint { margin: 0; font-size: 13px; color: var(--muted); }
+.live-chat-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.live-chat-name-input { flex: 0 1 130px; min-width: 0; }
+.live-chat-input { flex: 1 1 220px; min-width: 0; }
+.live-chat-hint { width: 100%; }
+.live-chat-error { width: 100%; margin: 0; font-size: 13px; color: var(--danger); }
+.live-chat-msg { position: relative; }
+.live-chat-mod { display: inline-block; margin-left: 6px; }
+.live-chat-mod > summary { list-style: none; cursor: pointer; padding: 0 6px; color: var(--muted); border-radius: 4px; }
+.live-chat-mod > summary::-webkit-details-marker { display: none; }
+.live-chat-mod[open] > summary { background: var(--panel-2); color: var(--text); }
+.live-chat-mod-menu { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.live-chat-mod-menu button { font-size: 12px; padding: 4px 8px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); border-radius: 6px; cursor: pointer; }
+.live-chat-mod-tag { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }

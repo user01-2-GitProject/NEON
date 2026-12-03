@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { auth } from "@/auth";
 import FollowButton from "@/components/FollowButton";
@@ -9,6 +10,12 @@ import ThemeToggle from "@/components/ThemeToggle";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Browse Podcasts | NEON",
+  description: "Explore NEON’s podcast lineup and find the latest episodes in news, sports, markets, true crime, and more.",
+  alternates: { canonical: "/browse" },
+};
 
 type BrowseShow = {
   id: string;
@@ -60,9 +67,9 @@ export default async function BrowsePage() {
   return (
     <>
       <header className="topbar">
-        <h1>
+        <div className="brand">
           <Link href="/"><span className="brand">NEON</span> Podcasts</Link>
-        </h1>
+        </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <Link href="/browse" className="btn secondary">Browse</Link>
           <Link href="/subscriptions" className="btn secondary">Following</Link>
@@ -72,7 +79,7 @@ export default async function BrowsePage() {
 
       <div className="container">
         <div className="panel">
-          <h2>Browse shows</h2>
+          <h1>Browse shows</h1>
           {dbError ? (
             <p className="error">{dbError}</p>
           ) : shows.length === 0 ? (
