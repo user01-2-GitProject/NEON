@@ -67,7 +67,8 @@ test("listChat hides hidden and old messages and returns oldest first", async ()
   ]]);
   const out = await listChat(db, SESSION);
   assert.deepEqual(out.map((m) => [m.id, m.on_air]), [[1, false], [2, true]]);
-  assert.match(db.calls[0].text, /not hidden/);
+  assert.match(db.calls[0].text, /not c\.hidden/);
+  assert.equal(out[0].writer, undefined); // the public never sees writer details
   assert.match(db.calls[0].text, /make_interval\(days =>/);
 });
 
@@ -77,4 +78,40 @@ test("pruneChat deletes messages older than 3 days", async () => {
   await pruneChat(db);
   assert.match(db.calls[0].text, /delete from live_chat_messages where created_at </);
   assert.deepEqual(db.calls[0].values, [3]);
+});
+
+test("listChat gives owners each writer's standing", async () => {
+  const { listChat } = await import("../lib/live-chat.ts");
+  const db = scriptedSql([[{ id: "1", display_name: "A", body: "x", created_at: "2026-12-03T00:00:00Z", aired_turn_id: null,
+    is_subscriber: true, is_owner: false, muted: true }]]);
+  const [m] = await listChat(db, SESSION, { owner: true });
+  assert.deepEqual(m.writer, { subscriber: true, muted: true, owner: false });
+});
+
+test("moderateChat: owners only, valid actions, owners can't be muted", async () => {
+  const { moderateChat } = await import("../lib/live-chat.ts");
+  const writer = [{ user_id: "u9", is_owner: false }];
+  const status = (caller, input, rows = writer) => moderateChat(scriptedSql([rows]), caller, input).then(() => 200, (e) => e.status);
+  assert.equal(await status(member, { message_id: 1, action: "hide" }), 403);
+  assert.equal(await status(owner, { message_id: "x", action: "hide" }), 400);
+  assert.equal(await status(owner, { message_id: 1, action: "ban_forever" }), 400);
+  assert.equal(await status(owner, { message_id: 1, action: "hide" }, []), 404);
+  assert.equal(await status(owner, { message_id: 1, action: "mute" }, [{ user_id: "u1", is_owner: true }]), 400);
+  assert.equal(await status(owner, { message_id: 1, action: "hide" }), 200);
+});
+
+test("moderateChat runs the right change for each action", async () => {
+  const { moderateChat } = await import("../lib/live-chat.ts");
+  const run = async (action) => {
+    const db = scriptedSql([[{ user_id: "u9", is_owner: false }]]);
+    await moderateChat(db, owner, { message_id: 7, action });
+    return db.calls[1];
+  };
+  assert.match((await run("hide")).text, /update live_chat_messages set hidden = true where id = \?/);
+  assert.match((await run("mute_hour")).text, /interval '1 hour'/);
+  assert.match((await run("mute")).text, /muted_until = null/);
+  assert.match((await run("unmute")).text, /delete from live_chat_mutes where user_id = \?/);
+  const on = await run("subscriber_on");
+  assert.deepEqual(on.values, [true, "u9"]);
+  assert.deepEqual((await run("subscriber_off")).values, [false, "u9"]);
 });
