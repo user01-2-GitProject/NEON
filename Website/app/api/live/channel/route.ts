@@ -28,7 +28,11 @@ export async function GET(req: Request) {
   const owner = Boolean(caller && isLiveOwner(caller));
   const body = await feed(sql, ids, Number.isSafeInteger(after) && after >= 0 ? after : 0, owner);
   // Chat rides along with the feed poll: everyone reads; chat_access says who may post.
-  const [chat, subscriber] = await Promise.all([listChat(sql, ids.sessionId), caller ? isSubscriber(sql, caller.userId) : false]);
+  // If chat fails (say, migration 022 not applied yet), the show still plays.
+  const [chat, subscriber] = await Promise.all([
+    listChat(sql, ids.sessionId).catch(() => []),
+    caller ? isSubscriber(sql, caller.userId).catch(() => false) : false,
+  ]);
   return NextResponse.json({ ...body, chat, chat_access: chatAccess(caller, subscriber) }, { headers: { "Cache-Control": "no-store" } });
 }
 
