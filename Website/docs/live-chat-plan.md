@@ -71,8 +71,8 @@ checked, delayed); chat is the audience.
 
 ## Build order
 
-1. Migration + GET/POST + plain chat panel (no on-air use yet). Ship.
-2. Feed comments into `topUp` and the checker, with the "On air" tag. Ship.
+1. Migration + GET/POST + plain chat panel (no on-air use yet). Ship. (done)
+2. Feed comments into `topUp` and the checker, with the "On air" tag. Ship. (done)
 3. Owner moderation tools.
 
 ## Decided (2026-12-03)
