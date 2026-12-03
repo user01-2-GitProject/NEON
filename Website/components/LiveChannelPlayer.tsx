@@ -8,6 +8,18 @@ import { GENRES } from "@/lib/genres";
 const HEARTBEAT_MS = 20_000;
 const POLL_MS = 4_000;
 const MAX_BACKLOG = 6;
+// "Still listening?": after this long with no clicks, taps or keys, ask; if
+// nobody answers in ANSWER_SECONDS, pause and stop the heartbeat so the
+// channel idles and stops calling the model.
+const STILL_LISTENING_MS = 30 * 60_000;
+const ANSWER_SECONDS = 60;
+
+/** Dev-only override for testing: /live?still_listening=15 asks after 15 s. */
+function stillListeningMs(): number {
+  if (process.env.NODE_ENV === "production" || typeof window === "undefined") return STILL_LISTENING_MS;
+  const secs = Number(new URLSearchParams(window.location.search).get("still_listening"));
+  return Number.isFinite(secs) && secs >= 5 ? secs * 1000 : STILL_LISTENING_MS;
+}
 
 type QueueItem = FeedTurn & { air_in: number };
 type Playing = { kind: "turn"; turn: FeedTurn } | { kind: "episode"; episode: FeedEpisode } | null;
@@ -31,6 +43,13 @@ export default function LiveChannelPlayer({ signedIn, isOwner }: { signedIn: boo
   const [tunedIn, setTunedIn] = useState(false);
   const [playing, setPlaying] = useState<Playing>(null);
   const [error, setError] = useState<string | null>(null);
+  const [asking, setAsking] = useState<number | null>(null); // seconds left to answer
+  const [away, setAway] = useState(false); // stopped for lack of an answer
+  const awayRef = useRef(false);
+  const lastActivity = useRef(Date.now());
+  const wasTunedIn = useRef(false);
+  const tunedInRef = useRef(false);
+  tunedInRef.current = tunedIn;
   const playedSeq = useRef(0);
   const episodeIdx = useRef(0);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -38,7 +57,7 @@ export default function LiveChannelPlayer({ signedIn, isOwner }: { signedIn: boo
   const id = useMemo(() => (typeof window === "undefined" ? "" : viewerId()), []);
 
   const beat = useCallback(async () => {
-    if (!id || document.visibilityState !== "visible") return;
+    if (!id || awayRef.current || document.visibilityState !== "visible") return;
     await fetch("/api/live/channel/heartbeat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -71,13 +90,57 @@ export default function LiveChannelPlayer({ signedIn, isOwner }: { signedIn: boo
     void beat().then(poll);
     const hb = setInterval(beat, HEARTBEAT_MS);
     const pl = setInterval(() => {
-      if (document.visibilityState === "visible") void poll();
+      if (!awayRef.current && document.visibilityState === "visible") void poll();
     }, POLL_MS);
     return () => {
       clearInterval(hb);
       clearInterval(pl);
     };
   }, [beat, poll]);
+
+  // Any click, tap or key press counts as "still here".
+  useEffect(() => {
+    const touch = () => {
+      lastActivity.current = Date.now();
+    };
+    const events = ["pointerdown", "keydown", "touchstart"] as const;
+    events.forEach((e) => window.addEventListener(e, touch, { passive: true }));
+    return () => events.forEach((e) => window.removeEventListener(e, touch));
+  }, []);
+
+  // Ask "Still listening?" after a long quiet spell; stop if nobody answers.
+  useEffect(() => {
+    const limit = stillListeningMs();
+    const timer = setInterval(() => {
+      if (awayRef.current) return;
+      setAsking((left) => {
+        if (left === null) return Date.now() - lastActivity.current >= limit ? ANSWER_SECONDS : null;
+        if (left > 1) return left - 1;
+        // No answer: pause and go quiet. The server idles the channel once heartbeats stop.
+        wasTunedIn.current = tunedInRef.current;
+        audioRef.current?.pause();
+        awayRef.current = true;
+        setAway(true);
+        setTunedIn(false);
+        setPlaying(null);
+        return null;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  function stillHere() {
+    lastActivity.current = Date.now();
+    setAsking(null);
+  }
+
+  function comeBack() {
+    lastActivity.current = Date.now();
+    awayRef.current = false;
+    setAway(false);
+    void beat().then(poll);
+    if (wasTunedIn.current) tuneIn();
+  }
 
   // Pick what to play next whenever the player is free.
   useEffect(() => {
@@ -122,6 +185,7 @@ export default function LiveChannelPlayer({ signedIn, isOwner }: { signedIn: boo
   }
 
   function tuneIn() {
+    lastActivity.current = Date.now();
     // Start from what's airing now, not the whole history.
     const recent = turns.filter((t) => t.air_at && Date.now() - new Date(t.air_at).getTime() < 20_000);
     playedSeq.current = recent.length ? recent[0].seq - 1 : turns.at(-1)?.seq ?? 0;
@@ -207,6 +271,20 @@ export default function LiveChannelPlayer({ signedIn, isOwner }: { signedIn: boo
           {data?.notice && mode !== "live" ? <p className="live-stage-note">{data.notice}</p> : null}
           {error ? <p className="live-stage-note">{error}</p> : null}
         </div>
+        {asking !== null ? (
+          <div className="live-still" role="alertdialog" aria-modal="true" aria-labelledby="live-still-title">
+            <p id="live-still-title" className="live-still-title">Still listening?</p>
+            <p className="live-still-sub">NEON Live pauses in {asking}s to save energy.</p>
+            <button type="button" className="live-stage-cta" onClick={stillHere} autoFocus>Yes, keep playing</button>
+          </div>
+        ) : null}
+        {away ? (
+          <div className="live-still" role="dialog" aria-labelledby="live-away-title">
+            <p id="live-away-title" className="live-still-title">Paused</p>
+            <p className="live-still-sub">We paused NEON Live because nobody answered. Pick up where it is now.</p>
+            <button type="button" className="live-stage-cta" onClick={comeBack} autoFocus>I&apos;m back</button>
+          </div>
+        ) : null}
         <audio ref={audioRef} onEnded={finished} onError={finished} preload="auto" />
       </section>
 
