@@ -1,0 +1,119 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { publicAudioPath } from "@/lib/catalog";
+import { sql } from "@/lib/db";
+import { findGenre, genreIncludesShow } from "@/lib/genres";
+import "./genre.css";
+
+export const dynamic = "force-dynamic";
+
+type Props = { params: Promise<{ show: string }> };
+type Episode = {
+  id: string;
+  title: string;
+  show_id: string;
+  show_title: string;
+  audio_url: string | null;
+  rss_token: string;
+};
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const genre = findGenre((await params).show);
+  if (!genre) notFound();
+  const name = genre.heading ?? genre.label;
+
+  return {
+    title: `${name} · NEON Podcasts`,
+    description: genre.slug === "news"
+      ? "The NEON network bulletin, with the latest podcast releases and DC sports."
+      : `Browse ${name} podcast episodes from NEON.`,
+    alternates: { canonical: `/${genre.slug}` },
+  };
+}
+
+function EpisodeCard({ episode }: { episode: Episode }) {
+  const audio = publicAudioPath(episode.audio_url, episode.rss_token);
+
+  return (
+    <>
+      <p className="genre-show-name"><Link href={`/shows/${episode.show_id}`}>{episode.show_title}</Link></p>
+      <h3><Link href={`/episodes/${episode.id}`}>{episode.title}</Link></h3>
+      {audio && <audio controls preload="none" src={audio} aria-label={`Play ${episode.title}`} />}
+    </>
+  );
+}
+
+export default async function GenrePage({ params }: Props) {
+  const genre = findGenre((await params).show);
+  if (!genre) notFound();
+  const isNews = genre.slug === "news";
+  const matchesGenre = (episode: Episode) => genreIncludesShow(genre, { id: episode.show_id, title: episode.show_title });
+
+  let episodes: Episode[] = [];
+  let unavailable = false;
+  if (isNews || genre.shows.length || genre.showIds?.length) {
+    try {
+      const latest = (await sql`
+        select s.id as show_id, s.title as show_title, s.rss_token,
+               e.id, e.title, e.audio_url
+        from shows s
+        cross join lateral (
+          select id, title, audio_url, published_at, created_at
+          from episodes
+          where show_id = s.id and status = 'published'
+          order by published_at desc nulls last, created_at desc, id desc
+          limit 1
+        ) e
+        where s.is_active
+        order by e.published_at desc nulls last, e.created_at desc, e.id desc
+      `) as Episode[];
+      episodes = isNews ? latest : latest.filter(matchesGenre);
+    } catch {
+      unavailable = true;
+    }
+  }
+
+  const lead = isNews
+    ? episodes.find((episode) => episode.audio_url && matchesGenre(episode))
+    : undefined;
+
+  return (
+    <main className="genre-page">
+      <header className="genre-hero">
+        <h1>{genre.heading ?? genre.label}</h1>
+        {isNews && <p>The network bulletin</p>}
+        {lead && (
+          <section className="genre-card">
+            <h2>Top story</h2>
+            <EpisodeCard episode={lead} />
+          </section>
+        )}
+      </header>
+      <section className="genre-content">
+        <h2>Latest drops</h2>
+        {unavailable ? (
+          <p>Episodes are temporarily unavailable. Please try again later.</p>
+        ) : episodes.length ? (
+          <ul className="genre-episodes">
+            {episodes.map((episode) => (
+              <li className="genre-card" key={episode.id}><EpisodeCard episode={episode} /></li>
+            ))}
+          </ul>
+        ) : (
+          <p>No published episodes in this genre yet.</p>
+        )}
+        {isNews && (
+          <section className="genre-teams">
+            <h2>DC teams</h2>
+            <p>Wizards · Capitals · Nationals · Commanders</p>
+            <Link href="/sports">Browse sports shows</Link>
+          </section>
+        )}
+        <footer className="genre-footer">
+          <Link href="/browse">Browse all shows</Link>
+        </footer>
+      </section>
+    </main>
+  );
+}

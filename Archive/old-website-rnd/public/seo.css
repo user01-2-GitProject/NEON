@@ -1,0 +1,23 @@
+* { box-sizing: border-box; }
+:root { color-scheme: light; --bg: #f7f3ea; --surface: #fff; --text: #33475e; --slate: #3d5a7e; --gold: #c9a227; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.65 system-ui, sans-serif; }
+a { color: var(--slate); }
+.site-header, .site-footer { padding: 1rem max(1rem, calc((100% - 56rem) / 2)); background: var(--surface); }
+.site-header { border-bottom: 1px solid #ded8ca; font-weight: 700; }
+.site-header a, .site-footer a { color: inherit; text-decoration: none; }
+.page { max-width: 56rem; margin: 0 auto; padding: 2rem 1rem 4rem; }
+.page nav[aria-label="Breadcrumb"] { margin-bottom: 1.5rem; color: #586777; font-size: .9rem; }
+.cover { display: block; width: min(100%, 16rem); height: auto; border-radius: .75rem; }
+h1 { margin: 1rem 0 .5rem; line-height: 1.15; }
+h2 { margin-top: 2rem; line-height: 1.25; }
+.lede { max-width: 48rem; font-size: 1.15rem; }
+.episode-meta { color: #586777; }
+audio { display: block; width: 100%; margin: 1.5rem 0; }
+.episode-list, .network-shows ul { padding-left: 1.5rem; }
+.episode-list li { margin: 0 0 1.5rem; padding: 1rem; background: var(--surface); border-left: 3px solid var(--gold); }
+.episode-list li > a { font-weight: 700; }
+.episode-list time { display: block; color: #586777; font-size: .9rem; }
+.episode-list p { margin-bottom: 0; }
+.adjacent-episodes { margin-top: 1.5rem; }
+.site-footer { border-top: 1px solid #ded8ca; color: #586777; font-size: .9rem; }
+@media (max-width: 40rem) { .page { padding-top: 1.25rem; } .cover { width: min(100%, 12rem); } }

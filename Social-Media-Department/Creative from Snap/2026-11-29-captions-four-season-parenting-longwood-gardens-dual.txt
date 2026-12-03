@@ -1,0 +1,200 @@
+FOUR SEASON PARENTING — LONGWOOD GARDENS DUAL EDITION
+Ep 11 (Dad's show) / Ep 12 (Mom's show) — Trip day: Saturday, November 28, 2026
+Hosts: Russ (Dad) / Ellen (Mom)
+Show: Four Season Parenting — NEON's field-trip show for families with kids 6–8
+Format: Same destination, two plans — Dad's (frank, fast, safety first, every cost, bathroom/backup nailed) + Mom's (same plan, every worry named and answered)
+Feed: neon.pawating.com/four-season-parenting/feed.xml
+
+──────────────────
+TWITTER / X THREAD (7 tweets)
+──────────────────
+
+1/ Same destination. Two plans. Zero guesswork.
+Four Season Parenting: Longwood Gardens — Dad's show (Ep 11) + Mom's show (Ep 12).
+Trip day: Saturday Nov 28. A Longwood Christmas in the Conservatory, Meadow Garden, half-million lights after sunset.
+🎧 neon.pawating.com/four-season-parenting
+#Parenting #FieldTrips #NEON
+
+2/ The Dad's plan (Ep 11): Russ maps it start to finish.
+• Conservatory Christmas show — timed entry, best viewing spots
+• Meadow Garden loop — stroller-friendly, bird ID sheet for the 6yo
+• Lights after sunset — where to stand for the fountain show, hot cocoa logistics
+• Cost breakdown: tickets, parking, snacks, tolls — every dollar
+• Rain/backup: indoor Conservatory first, gift shop last, home by dark
+• Bathroom map: every facility on route, including the "emergency only" ones
+
+3/ The Mom's plan (Ep 12): Ellen runs the same day with every worry named.
+• "What if the 6yo melts down at the light show?" → quiet corner identified, exit route timed
+• "What if grandma comes?" → pace adjusted, seating at every stop, shorter Meadow loop
+• "What if a friend brings their kids?" → group ticket logic, meeting point, contact tree
+• "What if the forecast flips?" → indoor-first sequence, Disney's FROZEN at Walnut St Theatre as Plan B
+• "What if we're hungry at 4pm?" → Creek Side Diner brunch reservation + Chuck E. Cheese Wilmington as kid-bribe backup
+• Cost: same dollars, peace of mind itemized
+
+4/ Two shows. One trip. The destination doesn't change — the lens does.
+Dad: "Here's the plan. Here's the cost. Here's the backup. Go."
+Mom: "Here's the plan. Here's what could go wrong. Here's the fix for each. Go confident."
+Same facts. Different confidence. Both in the feed.
+📡 neon.pawating.com/four-season-parenting/feed.xml
+
+5/ NEON pipeline: per-trip dual drops. Config → render → feed → deploy. All in git.
+The feed IS the schedule. No CMS. 7 shows. 1 pipeline. Static RSS.
+Sibling shows: District Daily Dose (daily 6am sports), Diamond Hands (5:01am/pm markets), Rarely Make History (weekend noon history), The Going Rate (monthly prices).
+neon.pawating.com
+
+6/ Longwood alternate days in the same drop:
+• Disney's FROZEN at Walnut Street Theatre (Philly)
+• Brunch at Creek Side Diner + Chuck E. Cheese (Wilmington)
+Three ways to spend the day. One listen covers all.
+Dad's show + Mom's show = the full decision packet.
+
+7/ Episode 11 (Dad) + Episode 12 (Mom) — both live in the feed.
+Subscribe: neon.pawating.com/four-season-parenting/feed.xml
+Watch: youtube.com/@N.E.O.Network
+Listen: Apple Podcasts / any RSS reader
+The feed travels with you. 🗺️ #Parenting #FieldTrips #LongwoodGardens #NEON #RSS #FamilyTravel
+
+──────────────────
+THREADS (META) — CAROUSEL (7 slides)
+────────────────__
+
+Slide 1 (hook)
+Same destination. Two plans. Zero guesswork.
+Longwood Gardens — Dad's show + Mom's show.
+Trip day: Sat Nov 28.
+
+Slide 2 (Dad's lens)
+Russ: frank, fast, safety first.
+• Conservatory timed entry + best spots
+• Meadow loop — stroller-friendly + bird ID
+• Lights: fountain show position + cocoa logistics
+• Every dollar: tickets, parking, snacks, tolls
+• Bathroom map — every facility on route
+• Rain/backup: indoor-first, home by dark
+
+Slide 3 (Mom's lens)
+Ellen: same plan, every worry answered.
+• Meltdown at lights? → quiet corner + timed exit
+• Grandma comes? → pace adjusted, seating, shorter loop
+• Friends bring kids? → group tickets, meeting point, contact tree
+• Forecast flips? → indoor-first, FROZEN at Walnut St = Plan B
+• Hungry at 4pm? → Creek Side brunch + Chuck E. Cheese backup
+• Same dollars. Peace of mind itemized.
+
+Slide 4 (the insight)
+Two shows. One trip.
+Dad: "Here's the plan. Here's the backup. Go."
+Mom: "Here's what could go wrong. Here's the fix. Go confident."
+Same facts. Different confidence. Both in the feed.
+
+Slide 5 (alternate days)
+Same drop includes two more ways to spend the day:
+• Disney's FROZEN at Walnut Street Theatre
+• Brunch at Creek Side Diner + Chuck E. Cheese Wilmington
+Three options. One listen.
+
+Slide 6 (pipeline)
+Per-trip dual drops. Config → render → feed → deploy.
+All in git. The feed IS the schedule.
+7 shows. 1 pipeline. Static RSS. neon.pawating.com
+
+Slide 7 (CTA)
+Ep 11 (Dad) + Ep 12 (Mom) — both live.
+📡 neon.pawating.com/four-season-parenting/feed.xml
+🎧 neon.pawating.com/four-season-parenting
+📺 youtube.com/@N.E.O.Network
+The feed travels with you. 🗺️
+
+──────────────────
+MULTI-PLATFORM CAPTIONS
+────────────────__
+
+TWITTER / X — Singles (launch posts)
+
+Dad's Show (Ep 11)
+Same destination. Two plans. Zero guesswork. 🗺️
+Four Season Parenting Ep 11 — Dad's Longwood Gardens plan (Sat Nov 28). Conservatory Christmas, Meadow Garden, half-million lights. Every cost. Every bathroom. Every backup.
+🎧 neon.pawating.com/four-season-parenting
+#Parenting #FieldTrips #LongwoodGardens #NEON
+
+Mom's Show (Ep 12)
+Same trip. Every worry named. Every fix ready. 🗺️
+Four Season Parenting Ep 12 — Mom's Longwood Gardens plan (Sat Nov 28). Meltdown plan? Grandma? Friends? Forecast flip? Hunger at 4pm? Ellen answers all of it.
+🎧 neon.pawating.com/four-season-parenting
+#Parenting #FieldTrips #LongwoodGardens #NEON
+
+Dual Launch (both)
+Longwood Gardens — planned twice. Dad's show (Ep 11) + Mom's show (Ep 12). Same Saturday. Two lenses. Zero guesswork.
+Conservatory Christmas. Meadow Garden. Lights after sunset. Plus FROZEN at Walnut St / Creek Side + Chuck E. Cheese as alternates.
+Both episodes live in the feed. 📡 neon.pawating.com/four-season-parenting/feed.xml
+#Parenting #FieldTrips #LongwoodGardens #NEON
+
+INSTAGRAM — Caption
+
+Same destination. Two plans. Zero guesswork. 🗺️
+
+Four Season Parenting: Longwood Gardens dual edition — Dad's show (Ep 11) + Mom's show (Ep 12). Trip day: Saturday, November 28.
+
+🎄 A Longwood Christmas in the Conservatory
+🌾 Meadow Garden loop (stroller-friendly, bird ID for the 6yo)
+✨ Half-million lights after sunset — fountain show position + hot cocoa logistics
+
+**Dad's lens (Ep 11 — Russ):** Frank, fast, safety first. Every cost itemized (tickets, parking, snacks, tolls). Bathroom map — every facility on route. Rain/backup: indoor-first sequence, home by dark.
+
+**Mom's lens (Ep 12 — Ellen):** Same plan, every worry answered. Meltdown at lights? Quiet corner + timed exit. Grandma comes? Pace adjusted, seating, shorter loop. Friends bring kids? Group tickets, meeting point, contact tree. Forecast flips? Indoor-first + Disney's FROZEN at Walnut St Theatre as Plan B. Hungry at 4pm? Creek Side Diner brunch + Chuck E. Cheese Wilmington backup.
+
+Two shows. One trip. Dad: "Here's the plan. Here's the backup. Go." Mom: "Here's what could go wrong. Here's the fix. Go confident."
+
+🎧 Both episodes live: neon.pawating.com/four-season-parenting
+📡 Feed: neon.pawating.com/four-season-parenting/feed.xml
+📺 YouTube: youtube.com/@N.E.O.Network
+
+#FourSeasonParenting #Parenting #FieldTrips #LongwoodGardens #LongwoodChristmas #NEON #NeedlesslyEngineeredOnlineNetwork #RSS #FamilyTravel #DadPlan #MomPlan #SaturdayTrip
+
+FACEBOOK — Post
+
+Same destination. Two plans. Zero guesswork. 🗺️
+
+Four Season Parenting drops the Longwood Gardens dual edition — Dad's show (Episode 11) and Mom's show (Episode 12) — for trip day Saturday, November 28.
+
+**The plan:** A Longwood Christmas in the Conservatory, the Meadow Garden loop, and the half-million lights after sunset.
+
+**Dad's show (Russ):** Frank, fast, safety first. Conservatory timed entry + best viewing spots. Meadow Garden — stroller-friendly with bird ID sheet for the 6-year-old. Lights — fountain show position and hot cocoa logistics. Every dollar: tickets, parking, snacks, tolls. Bathroom map — every facility on route. Rain/backup: indoor-first, home by dark.
+
+**Mom's show (Ellen):** Same plan, every worry named and answered. Meltdown at the light show? Quiet corner identified, exit route timed. Grandma comes? Pace adjusted, seating at every stop, shorter Meadow loop. Friend brings their kids? Group ticket logic, meeting point, contact tree. Forecast flips? Indoor-first sequence, Disney's FROZEN at Walnut Street Theatre as Plan B. Hungry at 4pm? Creek Side Diner brunch reservation + Chuck E. Cheese Wilmington as kid-bribe backup.
+
+Two shows. One trip. The destination doesn't change — the lens does.
+Dad: "Here's the plan. Here's the cost. Here's the backup. Go."
+Mom: "Here's the plan. Here's what could go wrong. Here's the fix for each. Go confident."
+
+🎧 Both episodes: neon.pawating.com/four-season-parenting
+📡 Subscribe via RSS: neon.pawating.com/four-season-parenting/feed.xml
+📺 YouTube: youtube.com/@N.E.O.Network
+
+#FourSeasonParenting #Parenting #FieldTrips #LongwoodGardens #LongwoodChristmas #NEON #RSS #FamilyTravel #SaturdayTrip
+
+LINKEDIN — Post
+
+Field-trip planning, engineered. Four Season Parenting (NEON's show for families with kids 6–8) publishes the Longwood Gardens dual edition: Dad's show (Episode 11) and Mom's show (Episode 12), both for Saturday, November 28.
+
+The format: same destination, two plans. Dad's version — frank, fast, safety first, every cost, every bathroom, every backup nailed down. Mom's version — the same plan with every worry named and answered before you leave the house.
+
+Longwood Gardens: Conservatory Christmas show, Meadow Garden, half-million lights after sunset. Plus two alternate days in the same drop: Disney's FROZEN at Walnut Street Theatre, or brunch at Creek Side Diner + Chuck E. Cheese Wilmington.
+
+Distributed via static RSS — no platform gatekeeper. Config → render → feed → deploy. All in git. The feed IS the schedule. 7 shows. 1 pipeline. neon.pawating.com
+
+#Parenting #FieldTrips #FamilyTravel #NEON #RSS #LongwoodGardens #ProductThinking
+
+──────────────────
+NOTES
+────────────────--
+- Episodes confirmed in feed: "Longwood Gardens — The Dad's Show" / "Longwood Gardens — The Mom's Show" (trip day Saturday Nov 28)
+- Hosts confirmed: Russ (Dad) / Ellen (Mom) — show config
+- Feed source: neon.pawating.com/four-season-parenting/feed.xml (extracted 2026-11-29)
+- Clips exist: 2026-11-29-instagram-four-season-parenting-ep11-longwood-gardens-dad-clip.mp4 + ep12-mom-clip.mp4 (created in video step 2026-11-29 04:00)
+- Clean episode art: NOT YET ON SHELF (needed for images step)
+- Promo variants + quote cards: NOT YET ON SHELF (needed for images step)
+- NEON ≠ Pawating. No location data (specific addresses omitted — "Walnut Street Theatre" / "Creek Side Diner" / "Chuck E. Cheese Wilmington" are public venues, not private locations)
+- Palette: Cream #F9F2E2, Needlessly Navy #183341, Antique Gold #A8895E
+- Circle-N stamp on promo assets only (handled in images step)
+- This caption pack + thread completes the copy set; images step will need to produce clean art, promos, quote cards

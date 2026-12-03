@@ -1,0 +1,131 @@
+Amazon Q3 2026 earnings report: Read the release
+News
+Stores and Shopping
+AWS
+Devices
+Entertainment
+Artificial Intelligence
+Workplace
+Sustainability
+Community
+International
+Featured Topics
+Amazon Leo
+Our Data Center Approach
+About Us
+What We Do
+Working at Amazon
+Leadership Principles
+Shareholder Letters
+Reports
+Featured Topics
+Artificial Intelligence
+Amazon's Custom Chips
+Our Impact
+Jobs and Economic Impact
+Community
+Sustainability
+Small Businesses
+Featured Topics
+Affordability
+Building Skills for the Future
+Building Strong Communities
+Data Center Commitments
+Subscribe
+News
+Company news
+Amazon.com announces third quarter results
+Share
+Written by
+Amazon Staff
+5 min read
+Operating income was $28.1 billion and operating margin was 13.9%—Amazon’s highest operating margin ever
+AWS net sales increased 39.3%—its fastest growth in nearly five years—to a $184 billion annualized revenue run rate
+Amazon.com, Inc. today announced financial results for its third quarter ended September 30, 2026.
+Net sales
+increased 12% to $201.9 billion in the third quarter, compared with $180.2 billion in third quarter 2025. Excluding the $0.9 billion unfavorable impact from year-over-year changes in foreign exchange rates throughout the quarter, net sales increased 13% compared with third quarter 2025. As a reminder, Prime Day timing shifted this year, with the event occurring in Q2 for most large countries. In 2025, Prime Day occurred entirely in Q3. Excluding this shift, third quarter year-over-year growth would have been approximately 400 basis points higher.
+North America segment sales increased 6% year-over-year to $112.9 billion.
+International segment sales increased 5% year-over-year to $43.1 billion, or increased 8% excluding changes in foreign exchange rates.
+AWS segment sales increased 39% year-over-year to $46.0 billion.
+Operating
+income
+increased to $28.1 billion in the third quarter, compared with $17.4 billion in third quarter 2025.
+North America segment operating income was $8.7 billion, compared with $4.8 billion in third quarter 2025.
+International segment operating income was $1.6 billion, compared with $1.2 billion in third quarter 2025.
+AWS segment operating income was $17.8 billion, compared with $11.4 billion in third quarter 2025.
+Net income
+decreased to $20.7 billion in the third quarter, or $1.89 per diluted share, compared with $21.2 billion, or $1.95 per diluted share, in third quarter 2025. This decrease is driven primarily by pre-tax gains of $9.5 billion in third quarter 2025 included in non-operating income (expense) from our investments in Anthropic.
+Operating cash flow
+increased 29% to $168.3 billion for the trailing twelve months, compared with $130.7 billion for the trailing twelve months ended September 30, 2025.
+Free cash flow
+decreased to an outflow of $42.4 billion for the trailing twelve months, driven primarily by a year-over-year increase of $94.8 billion in purchases of property and equipment, net of proceeds from sales and incentives. This increase primarily reflects investments in artificial intelligence. This compares to free cash flow inflow of $14.8 billion for the trailing twelve months ended September 30, 2025.
+“Our AWS investment in functionality and infrastructure is working, with over 39% year-over-year revenue growth in Q3 ($184 billion revenue run rate) and projected revenue growth rates of over 40% both in 2027 and in 2028,” said Andy Jassy, President and CEO, Amazon. “Our broader selection and speedier delivery are helping us capture more retail market segment share with improving margins, and our newer businesses, ranging from Grocery to Pharmacy to Amazon Leo to Zoox are progressing encouragingly. There has never been a trillion dollar revenue business, and we may have two of them in the next 5-10 years.”
+Read some other
+highlights since the company’s last earnings announcement
+.
+Financial Guidance
+The following forward-looking statements reflect Amazon.com’s expectations as of October 29, 2026, and are subject to substantial uncertainty. Our results are inherently unpredictable and may be materially affected by many factors, such as fluctuations in foreign exchange rates and energy prices, changes in global economic and geopolitical conditions, tariff and trade policies, resource and supply volatility, including for memory chips, and customer demand and spending (including the impact of recessionary fears), inflation, interest rates, regional labor market constraints, world events, the rate of growth of the internet, online commerce, cloud services, and new and emerging technologies, and the various factors detailed below.
+Fourth Quarter 2026 Guidance
+Net sales are expected to be between $240.0 billion and $247.0 billion, or to grow between 12% and 16% compared with fourth quarter 2025. This guidance anticipates an unfavorable impact of approximately 60 basis points from foreign exchange rates. Advertising revenue grew 12% year-over-year excluding changes in foreign exchange rates in the third quarter 2026 impacted by timing anomalies primarily related to Prime Day (and a couple other timing factors). We expect year-over-year advertising revenue to grow in the high teens in fourth quarter 2026.
+Operating income is expected to be between $28.5 billion and $33.5 billion, compared with $25.0 billion in fourth quarter 2025.
+We continue to expect 2026 cash capital expenditures to be approximately $220 billion.
+This guidance assumes, among other things, no impact from energy derivative contract remeasurements, and that no additional business acquisitions, restructurings, or legal settlements are concluded.
+Conference Call Information
+A conference call will be webcast live today at 2:00 p.m. PT/5:00 p.m. ET, and will be available for at least three months at amazon.com/ir. This call will contain forward-looking statements and other material information regarding the Company’s financial and operating results.
+Forward-Looking Statements
+These forward-looking statements are inherently difficult to predict. Actual results and outcomes could differ materially for a variety of reasons, including, in addition to the factors discussed above, the amount that Amazon.com invests in new business opportunities and the timing of those investments, the mix of products and services sold to customers, the mix of net sales derived from products as compared with services, the extent to which we owe income or other taxes, competition, management of growth, potential fluctuations in operating results, international growth and expansion, the outcomes of claims, litigation, government investigations, and other proceedings, fulfillment, sortation, delivery, and data center optimization, risks of inventory management, variability in demand, the degree to which the Company enters into, maintains, and develops commercial agreements, proposed and completed acquisitions and strategic transactions, payments risks, and risks of fulfillment throughput and productivity. Other risks and uncertainties include, among others, risks related to new products, services, and technologies, security incidents, system interruptions, government regulation and taxation, and fraud. In addition, global economic and geopolitical conditions and additional or unforeseen circumstances, developments, or events may give rise to or amplify many of these risks. More information about factors that potentially could affect Amazon.com’s financial results is included in Amazon.com’s filings with the Securities and Exchange Commission (“SEC”), including its most recent Annual Report on Form 10-K and subsequent filings.
+Additional Information
+Our investor relations website is amazon.com/ir and we encourage investors to use it as a way of easily finding information about us. We promptly make available on this website, free of charge, the reports that we file or furnish with the SEC, corporate governance information (including our Code of Business Conduct and Ethics), and select press releases, which may contain material information about us, and you may subscribe to be notified of new information posted to this site.
+About Amazon
+Amazon is guided by four principles: customer obsession rather than competitor focus, passion for invention, commitment to operational excellence, and long-term thinking. Amazon strives to be Earth’s Most Customer-Centric Company, Earth’s Best Employer, and Earth’s Safest Place to Work. Customer reviews, 1-Click shopping, personalized recommendations, Prime, Fulfillment by Amazon, AWS, Kindle Direct Publishing, Kindle, Career Choice, Fire tablets, Fire TV, Amazon Echo, Alexa, Just Walk Out technology, Amazon Studios, and The Climate Pledge are some of the things pioneered by Amazon. For more information, visit amazon.com/about and follow @AmazonNews.
+For more information, read the full
+press release
+on our
+investor relations site
+.
+Trending news and stories
+An update from Amazon engineering leadership on the role of the developer in the age of AI
+Amazon unveils its newest lineup of Alexa devices
+Amazon introduces Echo Time, a smarter way to start and end your day
+Amazon introduces Alexa Photo Frame—the smartest way to bring your photos into the home
+Related Tags
+Quarterly earnings
+Company news
+Andy Jassy
+Share
+More Amazon News
+Previous slide
+1 / 1
+Next slide
+Highlights from Amazon's third quarter
+Company news
+Amazon commits 30,000 jobs to young people in the UK by 2030—no experience required
+Company news
+Amazon announces plan to invest €16 billion in Germany in 2027
+Company news
+The race our nation can’t afford to lose, plus a new commitment from us and a fresh set of community investments
+Company news
+Get a behind-the-scenes look at Amazon's innovations with the 'Learn and Be Curious' podcast
+Company news
+Cybersecurity expert Kevin Mandia joins Amazon's Board of Directors
+Company news
+Amazon and Wiwynn announce expansion of advanced manufacturing facility in Texas, creating nearly 1,000 jobs and boosting the US supply chain
+Company news
+AWS to acquire DuckLabs, the Amsterdam-based company behind DuckDB
+Company news
+Scroll to top button
+Amazon News
+Press Center
+Amazon.com
+Investor Resources
+Country & Language:
+EN
+Careers
+Site Map
+More from Amazon
+Amazon.com
+Conditions of Use
+Amazon Privacy Policy
+© 1996-
+2026
+Amazon.com, Inc. or its affiliates

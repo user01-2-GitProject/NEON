@@ -1,0 +1,241 @@
+{
+  "__typename": "CollectListing",
+  "id": "c8e2038e-cb45-11f1-9234-0affc8ad4933",
+  "title": "1986 Fleer Basketball Michael Jordan ROOKIE #57 PSA 8 NM-MT",
+  "listingType": "WEEKLY",
+  "isManageable": false,
+  "certifiedSeller": "Fanatics Collect",
+  "currentBid": {
+    "__typename": "Money",
+    "amountInCents": 1400000,
+    "currency": "USD"
+  },
+  "auction": {
+    "__typename": "CollectWeeklyAuction",
+    "id": "f39e79a8-38b1-11f1-84df-0a58a9feac02",
+    "auctionIntegerId": 285,
+    "integerId": 429,
+    "name": "Weekly Auction #249",
+    "shortName": "WA249",
+    "payoutDate": null,
+    "startsAt": "2026-10-16T02:00:00Z",
+    "endsAt": "2026-10-26T02:00:00Z",
+    "status": "CLOSED",
+    "collectListingTimer": {
+      "__typename": "CollectListingTimer",
+      "auctionEndsAt": "2026-10-26T02:00:00Z",
+      "auctionStartsAt": "2026-10-16T02:00:00Z",
+      "windowEndsAt": "2026-11-01T04:33:00Z",
+      "windowOrdinal": 8740,
+      "windowDurationSeconds": 60
+    }
+  },
+  "states": {
+    "__typename": "CollectListingStates",
+    "userMaxBid": {
+      "__typename": "Money",
+      "amountInCents": 0,
+      "currency": "USD"
+    },
+    "userCanBuy": false,
+    "userBidStatus": "NO_BIDS",
+    "isClosed": true,
+    "isFanaticsAuthentic": false,
+    "isGreatPrice": false,
+    "lastWindowWhenBidWasReceived": null,
+    "isWatching": false
+  },
+  "productDetail": "",
+  "integerId": 6742073,
+  "insertedAt": "2026-10-18T22:46:40Z",
+  "updatedAt": "2026-10-26T12:17:55Z",
+  "soldDate": null,
+  "lotString": "WA249 Lot: 3463F1",
+  "imageSets": [
+    {
+      "__typename": "CollectImageSet",
+      "large": "https://dilxwvfkfup17.cloudfront.net/eyJ0YWciOiIiLCJ2YWx1ZSI6IkgvY3JNQ3cwMGcwNWcrazd2RnFGNFRsaGRVcHpESmo5S0JpZEpFUjM1SDNLQVpORjFrTG9rNlhURTI1TEl2Vy9keC9oR2ZlNXVGaHpRWnphdmVyaHRnPT0iLCJtYWMiOiJiZmM2MmU0ZDJjOTkxNzcwYTkzM2E0OTA0N2MzMDdjYWEzNWVmMTdmYWQ4ODkyNmMwNTI3MTJmODQ0Mzg2NDA0IiwiaXYiOiJwT2NzM1JMV0Z4dG91aWFmM0FHUjhBPT0ifQ==",
+      "medium": "https://dilxwvfkfup17.cloudfront.net/eyJ0YWciOiIiLCJ2YWx1ZSI6IkgvY3JNQ3cwMGcwNWcrazd2RnFGNFM5SCtxdnZyZFlpeVhOQ2cwWDlXd3lMREwwcWNTOEF0a3hBTlo3dkh0dmpNYWZqdTlmYjNYUTl3VXJZWCtDSkNnPT0iLCJtYWMiOiIxNTllMmNkZWZiYmM1MjIyODU0NWQwZmE5ZjUyZGU3NmQ2ZjlhZDZmZmJhODcwOGZjNWNiY2UxMTk4NjY0MDk2IiwiaXYiOiJwT2NzM1JMV0Z4dG91aWFmM0FHUjhBPT0ifQ==",
+      "small": "https://dilxwvfkfup17.cloudfront.net/eyJ0YWciOiIiLCJ2YWx1ZSI6IkgvY3JNQ3cwMGcwNWcrazd2RnFGNGJCVzlmYUNFdjE0MVpIdFNvUjNxZ3NQajdoRFhkNzI4R2pkM1NBYUZzdThHMGxKWnhjMWV0SDZDdFlKOU03eUhBPT0iLCJtYWMiOiI1NTgyMDJlYzNiN2Q3ODRmNDU3NjcyZGYxNmMwZTAxZDk4ZWNjZjgzYjdjMWY5ZjY4YWI0MWJjNDIwMWFkNmZkIiwiaXYiOiJwT2NzM1JMV0Z4dG91aWFmM0FHUjhBPT0ifQ==",
+      "thumbnail": "https://dilxwvfkfup17.cloudfront.net/eyJ0YWciOiIiLCJ2YWx1ZSI6IkgvY3JNQ3cwMGcwNWcrazd2RnFGNGUreFpwNm1uUzhLZXBHVWxFSlNoRkVPQ21XcUdNN3prS2ZmSmFjT1pTY2FUS2VDV0l4Yk05SEdQNktCdWhnYjh3PT0iLCJtYWMiOiIzYjQ1MjAwMmI2YTc5NjZjYjZkMzM4ZmI4OGFkNzJkZWY4ODI3MjhlMmMwZWM4YzMxOTUxNGRlYjI1MjlhNGZkIiwiaXYiOiJwT2NzM1JMV0Z4dG91aWFmM0FHUjhBPT0ifQ=="
+    },
+    {
+      "__typename": "CollectImageSet",
+      "large": "https://dilxwvfkfup17.cloudfront.net/eyJ0YWciOiIiLCJ2YWx1ZSI6IkgvY3JNQ3cwMGcwNWcrazd2RnFGNFRsaGRVcHpESmo5S0JpZEpFUjM1SDB2bE1TOFJDNFM1SW9VbWJOUU1id3BnYlRKS1ZxWFdRS0Qyd3dhWlBYWmdnPT0iLCJtYWMiOiI3NTRiZmU0YzIzZTI2NDU3YmMyYWJjZGFlZjNmYWM0OTkzZDQ4MzVlNWQwOTFlODA3OTdlMDIwMTk5YzRlNDVhIiwiaXYiOiJwT2NzM1JMV0Z4dG91aWFmM0FHUjhBPT0ifQ==",
+      "medium": "https://dilxwvfkfup17.cloudfront.net/eyJ0YWciOiIiLCJ2YWx1ZSI6IkgvY3JNQ3cwMGcwNWcrazd2RnFGNFM5SCtxdnZyZFlpeVhOQ2cwWDlXd3pPOE1xVjFqOURaSGRNM2xiZ3ZaWXJPRUg3T3FpOFc5WVMweUtDYzBKRGd3PT0iLCJtYWMiOiJkNWU0Y2Y1MjEwMjUwYjI0YjdkODk5M2YxYTA4NGNkMTNlYTNkOWIxOGM1MTE5ZmQ4MTJlYjJiMjI3ZjVkMmVjIiwiaXYiOiJwT2NzM1JMV0Z4dG91aWFmM0FHUjhBPT0ifQ==",
+      "small": "https://dilxwvfkfup17.cloudfront.net/eyJ0YWciOiIiLCJ2YWx1ZSI6IkgvY3JNQ3cwMGcwNWcrazd2RnFGNGJCVzlmYUNFdjE0MVpIdFNvUjNxZ3NhVEhYcDEvcnhGbTFaU2JScDByUy9ES0NxK0ZWaTRaTUJ2MFhyRHFIUy93PT0iLCJtYWMiOiIwMzAzYzc0MDYxYTM2ODQ2OTNlYTU5ZWJlZDAzMGEwMmNlNDg2Y2IzZmM2NmViNzEwZWU4ODQ3MDIwYzgxY2UxIiwiaXYiOiJwT2NzM1JMV0Z4dG91aWFmM0FHUjhBPT0ifQ==",
+      "thumbnail": "https://dilxwvfkfup17.cloudfront.net/eyJ0YWciOiIiLCJ2YWx1ZSI6IkgvY3JNQ3cwMGcwNWcrazd2RnFGNGUreFpwNm1uUzhLZXBHVWxFSlNoRkVPQ21XcUdNN3prS2ZmSmFjT1pTY2FNZ053TkFXL2FDbnExZ1pyZEt0N2V3PT0iLCJtYWMiOiIzNmVmYWUxMGI1OGE1Zjk0MGIxYTM4OTQxZDEzNmRiMWMwZDBmYmY4YzU0YTQyODI1OWU2YjU3M2MzMjgzZTU4IiwiaXYiOiJwT2NzM1JMV0Z4dG91aWFmM0FHUjhBPT0ifQ=="
+    }
+  ],
+  "images": [
+    "https://dilxwvfkfup17.cloudfront.net/eyJ0YWciOiIiLCJ2YWx1ZSI6InRaSEhPWTFPS3ZQRG41TG51Vm1IN3I5Q0N1NzFZVVdQUm9XSWpYSG1NTVkxbFo2YnU1WWlCU3JxZ0JlNC9JK0tMZ0JnbFA3akRzSGJzbExnd0FyMWpnPT0iLCJtYWMiOiI2MWM3Y2RjMmRlNjRiMGYxNDA2OTk0MThhMDM2YWEzNDE2ZTJiMWNiYmRjYjNkMzhhNDYxODYzNmQwMjNjZTI0IiwiaXYiOiJQTTMzemJWOG1XbERZQlRUOEFTdEJRPT0ifQ==",
+    "https://dilxwvfkfup17.cloudfront.net/eyJ0YWciOiIiLCJ2YWx1ZSI6InRaSEhPWTFPS3ZQRG41TG51Vm1IN3I5Q0N1NzFZVVdQUm9XSWpYSG1NTWJYWHZlYTRIOUZNc3pZQ1FiNDY3WmFlb3ZtSE13MkM5ZWkvQWUydlIwRjdBPT0iLCJtYWMiOiIwYzk3NWZmNTE3NDRiMjIzZjQ0OTdmZmY1YTFlNzJlZTdlYmRkNWUwMWMwNzQ4MmRlZjRhMzUwMjM4YzM2NzY2IiwiaXYiOiJQTTMzemJWOG1XbERZQlRUOEFTdEJRPT0ifQ=="
+  ],
+  "slug": "1986-fleer-basketball-michael-jordan-rookie-57-psa-8-nm-mt",
+  "subtitle": null,
+  "marketplaceEyeAppeal": null,
+  "soldFor": null,
+  "startingPrice": {
+    "__typename": "Money",
+    "amountInCents": 500,
+    "currency": "USD"
+  },
+  "description": null,
+  "defaultItemDescription": "You are viewing one of the thousands of items in our 249th Weekly Sunday Auction, spanning all sports and genres, closing on the evening of October 25th 2026. Extended bidding starts at 7:00PM PT.",
+  "cardBrand": "Michael Jordan",
+  "status": "STATUS_SOLD",
+  "isFlash": true,
+  "bidCount": 17,
+  "highestBidder": false,
+  "isOwner": false,
+  "favoritedCount": 46,
+  "collectSales": [
+    {
+      "__typename": "CollectSale",
+      "soldDate": "2026-10-26T03:22:19Z",
+      "soldFor": {
+        "__typename": "Money",
+        "amountInCents": 1680000,
+        "currency": "USD"
+      }
+    }
+  ],
+  "vaultItem": {
+    "__typename": "CollectVaultItem",
+    "id": "5ad9b592-c980-11f1-a69f-0a58a9feac02",
+    "integerId": 17722143,
+    "cardMetadata": {
+      "__typename": "CollectProductMetadata",
+      "category": null,
+      "subcategory": null,
+      "year": "1986",
+      "brand": "Fleer",
+      "set": "Fleer",
+      "parallel": null,
+      "subject": "Michael Jordan",
+      "team": null,
+      "cardNumber": "57"
+    },
+    "video": null,
+    "safeMarketValue": {
+      "__typename": "Money",
+      "amountInCents": 1464000,
+      "currency": "USD"
+    },
+    "suggestedAskingPrice": {
+      "__typename": "Money",
+      "amountInCents": 1464000,
+      "currency": "USD"
+    },
+    "similarItemTransactions": [
+      {
+        "__typename": "CollectSale",
+        "soldDate": "2026-10-26T19:39:30.000Z",
+        "soldFor": {
+          "__typename": "Money",
+          "amountInCents": 1610000,
+          "currency": "USD"
+        }
+      },
+      {
+        "__typename": "CollectSale",
+        "soldDate": "2026-10-26T03:22:19.000Z",
+        "soldFor": {
+          "__typename": "Money",
+          "amountInCents": 1680000,
+          "currency": "USD"
+        }
+      },
+      {
+        "__typename": "CollectSale",
+        "soldDate": "2026-10-21T10:46:02.000Z",
+        "soldFor": {
+          "__typename": "Money",
+          "amountInCents": 1620000,
+          "currency": "USD"
+        }
+      },
+      {
+        "__typename": "CollectSale",
+        "soldDate": "2026-10-19T03:33:26.000Z",
+        "soldFor": {
+          "__typename": "Money",
+          "amountInCents": 1620000,
+          "currency": "USD"
+        }
+      },
+      {
+        "__typename": "CollectSale",
+        "soldDate": "2026-10-19T03:26:35.000Z",
+        "soldFor": {
+          "__typename": "Money",
+          "amountInCents": 1620000,
+          "currency": "USD"
+        }
+      },
+      {
+        "__typename": "CollectSale",
+        "soldDate": "2026-10-15T01:04:21.000Z",
+        "soldFor": {
+          "__typename": "Money",
+          "amountInCents": 1600000,
+          "currency": "USD"
+        }
+      },
+      {
+        "__typename": "CollectSale",
+        "soldDate": "2026-10-12T03:32:06.000Z",
+        "soldFor": {
+          "__typename": "Money",
+          "amountInCents": 1620000,
+          "currency": "USD"
+        }
+      },
+      {
+        "__typename": "CollectSale",
+        "soldDate": "2026-10-12T03:31:00.000Z",
+        "soldFor": {
+          "__typename": "Money",
+          "amountInCents": 1620000,
+          "currency": "USD"
+        }
+      },
+      {
+        "__typename": "CollectSale",
+        "soldDate": "2026-10-05T03:37:11.000Z",
+        "soldFor": {
+          "__typename": "Money",
+          "amountInCents": 1620000,
+          "currency": "USD"
+        }
+      },
+      {
+        "__typename": "CollectSale",
+        "soldDate": "2026-09-28T03:24:23.000Z",
+        "soldFor": {
+          "__typename": "Money",
+          "amountInCents": 1860000,
+          "currency": "USD"
+        }
+      }
+    ],
+    "gradingServiceUrl": "https://www.psacard.com/cert/154461862/psa",
+    "origin": {
+      "__typename": "CollectVaultItemOrigin",
+      "type": "VAULT_SUBMISSION",
+      "label": "Vault Submission"
+    },
+    "gradingStatus": "GRADED",
+    "gradeCert": "154461862",
+    "cardGrade": {
+      "__typename": "CollectCardGrade",
+      "grade": 8,
+      "population": 9443
+    },
+    "gradingService": {
+      "__typename": "CollectGradingService",
+      "name": "PSA"
+    }
+  },
+  "payoutMethod": "ACCOUNT_FUNDS"
+}

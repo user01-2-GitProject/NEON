@@ -1,0 +1,22 @@
+{
+  "status": "PILOT CONCEPT BRIEF FOR EDITORIAL REVIEW, NOT EPISODE DATA/LAUNCH APPROVAL",
+  "checks": {
+    "24_minute_sum": true,
+    "within_20_to_30": true,
+    "contiguous_clock": true,
+    "window_90_days": true,
+    "disclaimer_once": true,
+    "all_required_sections": true,
+    "concept_only_no_audio": true,
+    "citation_evidence_gate": true
+  },
+  "sha256": "6d5570123cbdf0cadbdb07cf205aaa81ccb73f53dd2a6c6e6ba712a1de0c11e2",
+  "verifier_output": "info: stats: 91 prose sentence(s), 2 with declared provenance (2%) \u2014 2 cited, 0 marked [unverified] (a sentence may be both); 2 distinct source(s) cited, 7 in ledger (2 with evidence quotes)\nwarn: registered in the ledger but not cited in this draft: [1], [2], [4], [5], [6]\ncitations OK\n",
+  "retrieval_gaps": [
+    "PSA standards/pop/CardFacts HTTP403",
+    "Topps rookie/checklist pages HTTP403",
+    "Official Fanatics free REST access not verified"
+  ],
+  "market_numbers_filled": false,
+  "audio_created": false
+}

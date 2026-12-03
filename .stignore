@@ -1,0 +1,7 @@
+(?d).obsidian/plugins/agent-sync/data.json
+(?d).obsidian/workspace.json
+(?d).obsidian/workspace-mobile.json
+node_modules
+.next
+dist
+.git

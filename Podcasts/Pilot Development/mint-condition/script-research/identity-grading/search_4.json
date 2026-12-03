@@ -1,0 +1,21 @@
+{
+  "query": "site:topps.com/media/pdf/MLB2501-2025ToppsSeries1BBChecklist.pdf \"181\" \"James Wood\"",
+  "retrieved_at": "2026-11-01T00:31:25.930547-04:00",
+  "capture_type": "search_result_snippets_not_full_page",
+  "result": {
+    "success": true,
+    "data": {
+      "web": [
+        {
+          "url": "https://www.topps.com/media/pdf/MLB2501-2025ToppsSeries1BBChecklist.pdf",
+          "title": "N/A",
+          "description": "Cedric Mullins Baltimore Orioles\u00ae Charlie Blackmon Colorado Rockies\u2122 ... Chris Bassitt Toronto Blue Jays\u00ae ... Chris Taylor Los Angeles Dodgers\u00ae Christian Encarnacion-StrandCincinnati Reds\u00ae ... Marcus Stroman New York Yankees\u00ae Mark Vientos New York Mets\u00ae Masataka Yoshida Boston Red Sox\u00ae ... Louis Cardinals\u00ae Matt Chapman San Francisco Giants\u00ae Matt Olson Atlanta Braves\u2122 Matt Vierling Detroit Tigers\u00ae Mauricio Dub\u00f3n Houston Astros\u00ae Max Schuemann Athletics\u2122 Miami Marlins\u00ae Miami Marlins\u00ae Team Card Michael Busch Chicago Cubs\u00ae Michael King San Diego Padres\u2122 Michael McGreevy St. Louis Cardinals\u00ae Rookie Michael Siani St. Louis Cardinals\u00ae Michael Toglia Colorado Rockies\u2122 Miguel Vargas Chicago White Sox\u00ae Mike Tauchman Chicago Cubs\u00ae Mike Trout Angels\u00ae Mike Yastrzemski San Francisco Giants\u00ae Miles Mikolas St. Louis Cardinals\u00ae Mitch Garver Seattle Mariners\u2122 Mitch Haniger Seattle Mariners\u2122 Mitch Keller Pittsburgh Pirates\u00ae Nacho Alvarez Jr. Atlanta Braves\u2122 Rookie Nathan Eovaldi Texas Rangers\u00ae Nathaniel Lowe Texas Rangers\u00ae New York Yankees\u00ae New York Yankees\u00ae Team Card Nick Gordon Miami Marlins\u00ae Nick Lodolo Cincinnati Reds\u00ae Nick Sogard Boston Red Sox\u00ae Rookie Nico Hoerner Chicago Cubs\u00ae Niko Kavadas Angels\u00ae Rookie Nolan Arenado St. Louis Cardinals\u00ae Nolan Schanuel Angels\u00ae Future Stars Oneil Cruz Pittsburgh Pirates\u00ae Orelvis Martinez Toronto Blue Jays\u00ae Rookie Orlando Arcia Atlanta Braves\u2122 Otto Lopez Miami Marlins\u00ae Patrick Bailey San Francisco Giants\u00ae Paul Blackburn New York Mets\u00ae Paul Skenes Pittsburgh Pirates\u00ae Pedro Le\u00f3n Houston Astros\u00ae Rookie Pedro Pag\u00e9s St. Louis Cardinals\u00ae Pete Crow-Armstrong Chicago Cubs\u00ae Future Stars Pete Fairbanks Tampa Bay Rays\u2122 Philadelphia Phillies\u00ae Philadelphia Phillies\u00ae Team Card ... Rece Hinds Cincinnati Reds\u00ae Rookie ... 90A-AP Andy Pettitte New York Yankees\u00ae 90A-AR Anthony Rizzo New York Yankees\u00ae ... 90A-AV Anthony Volpe New York Yankees\u00ae ... 90A-BB Bert Blyleven California Angels\u2122 90A-BN Brandon Nimmo New York Mets\u00ae 90A-BR Bryan Reynolds Pittsburgh Pirates\u00ae 90A-BW Bernie Williams New York Yankees\u00ae ... 90A-CRA Cal Raleigh Seattle Mariners\u2122 90A-CS Christian Scott New York Mets\u00ae 90A-DJ David Justice Atlanta Braves\u2122 ... Atlanta Braves\u2122 ... 90AU-RCL Roger Clemens Boston Red Sox\u00ae ... 90AU-RH Rickey Henderson Oakland Athletics\u2122 90AU-RJ Randy Johnson Seattle Mariners\u2122 90AU-RJA Reggie Jackson New York Yankees\u00ae 90AU-RJN Reggie Jackson Oakland Athletics\u2122 90AU-ROH Randy Johnson Arizona Diamondbacks\u00ae 90AU-RS Ryne Sandberg Chicago Cubs\u00ae",
+          "position": 1
+        }
+      ],
+      "served_by": "exa",
+      "rescued_from": "openai-native",
+      "backend_error": "Configured backend 'openai-native' failed this call (openai-native declares OpenAI's server-side web_search tool; it cannot run as a client-side search and requires the Codex Responses transport (provider openai-codex). For client-side search use firecrawl (default) or another backend.); result served by the keyless free tier. The next call will use 'openai-native' again."
+    }
+  }
+}

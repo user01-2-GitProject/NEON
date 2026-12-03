@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"
+  xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"
+  xmlns:podcast="https://podcastindex.org/namespace/1.0"
+  xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>5:01 Diamond Hands</title>
+    <link>https://neon.pawating.com/501-diamond-hands/</link>
+    <description>5:01 Diamond Hands is the markets show on NEON, the Needlessly Engineered Online Network. Market data parsed, meme chaos reported. Sterling hosts; Dee scans the culture. Produced by Edgar. Not financial advice. Sibling show: District Daily Dose, NEON's daily DC sports show.</description>
+    <language>en-us</language>
+    <copyright>Copyright 2026 Needlessly Engineered Online Network</copyright>
+    <itunes:author>NEON</itunes:author>
+    <itunes:owner>
+      <itunes:name>Needlessly Engineered Online Network</itunes:name>
+      <itunes:email>jimmy@pawating.com</itunes:email>
+    </itunes:owner>
+    <itunes:image href="https://neon.pawating.com/501-diamond-hands/show-cover-ape.jpg"/>
+    <itunes:category text="Business">
+      <itunes:category text="Investing"/>
+    </itunes:category>
+    <itunes:explicit>false</itunes:explicit>
+    <itunes:type>episodic</itunes:type>
+    <podcast:guid>7d3b1f52-9c04-4f6a-a1d3-501d1a5e0001</podcast:guid>
+    <podcast:locked owner="jimmy@pawating.com">yes</podcast:locked>
+    <item>
+      <title>The Show-Me Session</title>
+      <description>Episode 9. Friday, October 30, 2026. The market stops paying for the story and asks for the receipt: Intel falls about twenty-nine percent on guidance, Amazon slides on spending, and the Nasdaq closes its worst month since March 2025. Sterling teaches free cash flow, explains Chevron in plain English, and marks the oil majors' refining windfall. GameStop Watch: GME 24.23, second straight up session, warrants expire, crown holds. Market data parsed, meme chaos reported. Not financial advice.</description>
+      <pubDate>Fri, 30 Oct 2026 21:01:48 +0000</pubDate>
+      <enclosure url="https://neon.pawating.com/501-diamond-hands/episodes/2026-10-30-the-show-me-session.mp3" length="9043237" type="audio/mpeg"/>
+      <guid isPermaLink="false">ep-01945b60-c0b5-41ad-9c70-5c022d40a0ce</guid>
+      <itunes:duration>1130</itunes:duration>
+      <itunes:episode>9</itunes:episode>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:image href="https://neon.pawating.com/501-diamond-hands/art/2026-10-30-the-show-me-session.jpg"/>
+    </item>
+    <item>
+      <title>Tokyo Holds While Tech Falls</title>
+      <description>Episode 8. Friday October 30, 2026, the morning edition: Thursday's close, Amazon and Intel fall after the bell, the Bank of Japan holds at 1.25 percent and declares its inflation target reached, and the GameStop warrants stop trading. Sterling teaches after-hours and premarket trading, explains ExxonMobil in plain English ahead of its Friday print, and marks the October 30, 1929 rebound. GameStop Watch: GME 23.90, warrants expire Friday, crown holds. Market data parsed, meme chaos reported. Not financial advice.</description>
+      <pubDate>Fri, 30 Oct 2026 09:07:31 +0000</pubDate>
+      <enclosure url="https://neon.pawating.com/501-diamond-hands/episodes/2026-10-30-tokyo-holds-while-tech-falls.mp3" length="12809317" type="audio/mpeg"/>
+      <guid isPermaLink="false">ep-df15c8b2-6dca-4e07-9a7d-7956de042eec</guid>
+      <itunes:duration>1601</itunes:duration>
+      <itunes:episode>8</itunes:episode>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:image href="https://neon.pawating.com/501-diamond-hands/art/2026-10-30-tokyo-holds-while-tech-falls.jpg"/>
+    </item>
+    <item>
+      <title>The Two Markets</title>
+      <description>Episode 7. Thursday, October 29, 2026. The indexes fall but the average stock rises: Alphabet drops more than twelve percent, small caps gain, Eli Lilly hits a record, and Amazon misses after the close. Sterling teaches dividends, explains Amazon in plain English, and marks the Hurricane Sandy market shutdown. GameStop Watch: GME 23.90, first up session after six down, warrants expire Friday, crown holds. Market data parsed, meme chaos reported. Not financial advice.</description>
+      <pubDate>Thu, 29 Oct 2026 21:01:30 +0000</pubDate>
+      <enclosure url="https://neon.pawating.com/501-diamond-hands/episodes/2026-10-29-the-two-markets.mp3" length="11966245" type="audio/mpeg"/>
+      <guid isPermaLink="false">ep-ea2a0b59-7329-49ce-b51d-631cc57aa81c</guid>
+      <itunes:duration>1495</itunes:duration>
+      <itunes:episode>7</itunes:episode>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:image href="https://neon.pawating.com/501-diamond-hands/art/2026-10-29-the-two-markets.jpg"/>
+    </item>
+    <item>
+      <title>The Split Decision</title>
+      <description>Episode 6. Thursday, October 29, 2026 — the show's first 5:01 AM edition; Diamond Hands now runs at both 5:01s. Wednesday's close: the Federal Reserve holds at 3.75 to 4.00 percent in a 10-2 vote with two dissents for a hike; Microsoft beats and rises after hours while Alphabet misses and falls about ten percent; and a correction — Meta reported on October 21, not last night. Sterling teaches circuit breakers, explains Apple ahead of its November 2 print, and marks the Black Tuesday anniversary, ninety-seven years on. GameStop Watch: GME 23.33, sixth straight down session, warrants expire Friday, crown holds. Market data parsed, meme chaos reported. Not financial advice.</description>
+      <pubDate>Thu, 29 Oct 2026 09:09:53 +0000</pubDate>
+      <enclosure url="https://neon.pawating.com/501-diamond-hands/episodes/2026-10-29-the-split-decision.mp3" length="12987685" type="audio/mpeg"/>
+      <guid isPermaLink="false">ep-1c34455a-ecc9-4130-8b46-9011bca9244d</guid>
+      <itunes:duration>1623</itunes:duration>
+      <itunes:episode>6</itunes:episode>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:image href="https://neon.pawating.com/501-diamond-hands/art/2026-10-29-the-split-decision.jpg"/>
+    </item>
+    <item>
+      <title>Chips Carry, Boeing Caps</title>
+      <description>Episode 5. Wednesday, October 28, 2026. Tuesday's close: chips rise a third straight session, Boeing caps the Dow with a ten percent fall, and the Fed decides today. Sterling teaches the price-to-earnings ratio, explains Meta in plain English, and marks the October 28, 1929 Black Monday anniversary. GameStop Watch: GME 23.36, fifth straight down session, crown holds. Market data parsed, meme chaos reported. Not financial advice.</description>
+      <pubDate>Wed, 28 Oct 2026 21:02:37 +0000</pubDate>
+      <enclosure url="https://neon.pawating.com/501-diamond-hands/episodes/2026-10-28-chips-carry-boeing-caps.mp3" length="10912933" type="audio/mpeg"/>
+      <guid isPermaLink="false">ep-a5f171ca-d5c1-4fdb-a6a2-d2c47d3f26da</guid>
+      <itunes:duration>1364</itunes:duration>
+      <itunes:episode>5</itunes:episode>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:image href="https://neon.pawating.com/501-diamond-hands/art/2026-10-28-chips-carry-boeing-caps.jpg"/>
+    </item>
+    <item>
+      <title>The Narrow Rally</title>
+      <description>Episode 4. Tuesday, October 27, 2026. Monday's rebound was real but narrow: an Anthropic S-1 filing and the chips carried the index while oil eased and Fed week began. Sterling teaches market-cap weighting, explains Alphabet ahead of its Wednesday print, and marks the October 27, 1997 mini-crash anniversary. GameStop Watch: GME 23.90, fourth straight down session, crown holds. Market data parsed, meme chaos reported. Not financial advice.</description>
+      <pubDate>Tue, 27 Oct 2026 21:09:55 +0000</pubDate>
+      <enclosure url="https://neon.pawating.com/501-diamond-hands/episodes/2026-10-27-the-narrow-rally.mp3" length="9503461" type="audio/mpeg"/>
+      <guid isPermaLink="false">ep-5606b5d4-14bf-4043-9692-b923a35f6e83</guid>
+      <itunes:duration>1187</itunes:duration>
+      <itunes:episode>4</itunes:episode>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:image href="https://neon.pawating.com/501-diamond-hands/art/2026-10-27-the-narrow-rally.jpg"/>
+    </item>
+    <item>
+      <title>The Ninety Percent</title>
+      <description>Episode 3. Monday, October 26, 2026. Sterling anchors on Friday's verified close, teaches how to read an earnings report in four lines, and explains Microsoft in plain English ahead of its Wednesday print. Black Monday enters Winners and Losers on its anniversary week. GameStop Watch: Cohen's October purchases from the filings, ninety million dollars of them, and a close below the king's own prices. Market data parsed, meme chaos reported. Not financial advice.</description>
+      <pubDate>Mon, 26 Oct 2026 10:17:13 +0000</pubDate>
+      <enclosure url="https://neon.pawating.com/501-diamond-hands/episodes/2026-10-26-the-ninety-percent.mp3" length="7812133" type="audio/mpeg"/>
+      <guid isPermaLink="false">ep-2f0092c5-3c8d-4106-9915-e21b606e3204</guid>
+      <itunes:duration>976</itunes:duration>
+      <itunes:episode>3</itunes:episode>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:image href="https://neon.pawating.com/501-diamond-hands/art/2026-10-26-the-ninety-percent.jpg"/>
+    </item>
+    <item>
+      <title>The Five Percent Line</title>
+      <description>Episode 2. Friday October 23, 2026 close: oil spikes, the Dow drops 652, the ten-year yield returns to five percent. Sterling runs the verified numbers, explains American Express in plain English, and reopens the Long-Term Capital Management file. Dee scans Wall Street Bets. GameStop Watch: GME 24.82, crown holds. Market data parsed, meme chaos reported. Not financial advice.</description>
+      <pubDate>Sat, 24 Oct 2026 14:48:23 +0000</pubDate>
+      <enclosure url="https://neon.pawating.com/501-diamond-hands/episodes/2026-10-24-the-five-percent-line.mp3" length="7056421" type="audio/mpeg"/>
+      <guid isPermaLink="false">ep-dfb8c25c-d683-4dc9-83be-03377704b9df</guid>
+      <itunes:duration>882</itunes:duration>
+      <itunes:episode>2</itunes:episode>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:image href="https://neon.pawating.com/501-diamond-hands/art/2026-10-24-the-five-percent-line.jpg"/>
+    </item>
+    <item>
+      <title>The Royalty Rule</title>
+      <description>The premiere of 5:01 Diamond Hands on NEON. Sterling hosts a format specimen built from the January 2021 GameStop record: short interest and gamma mechanics taught, never prescribed; the January 29, 2021 close read in words; wallstreetbets reported as culture; GameStop Watch with Ryan Cohen and Deep Fucking Value, the king nerds of Meme Mountain; and Knight Capital in Winners and Losers. Produced by Edgar. Not financial advice.</description>
+      <pubDate>Thu, 22 Oct 2026 20:45:44 +0000</pubDate>
+      <enclosure url="https://neon.pawating.com/501-diamond-hands/episodes/2026-10-22-the-royalty-rule.mp3" length="4027045" type="audio/mpeg"/>
+      <guid isPermaLink="false">ep-ae34d716-c394-4914-8d3a-c4012ff65a70</guid>
+      <itunes:duration>503</itunes:duration>
+      <itunes:episode>1</itunes:episode>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:image href="https://neon.pawating.com/501-diamond-hands/art/2026-10-22-the-royalty-rule.jpg"/>
+    </item>
+  </channel>
+</rss>

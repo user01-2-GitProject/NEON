@@ -1,0 +1,45 @@
+{
+  "query": "site:psacard.com \"PSA 8\" \"slightest\"",
+  "retrieved_at": "2026-11-01T00:31:49.451146-04:00",
+  "capture_type": "search_result_snippets_not_full_page",
+  "result": {
+    "success": true,
+    "data": {
+      "web": [
+        {
+          "url": "https://www.psacard.com/info/get-started",
+          "title": "PSA | Getting Started With Grading",
+          "description": "PSA has established recognized and respected universal grading standards for trading card collectors using our 10-point grading scale. You\u2019ll want to examine everything from the card surface to its edges. Is the image centered on the card? Are there any folds or creases? Is it stained or damaged? These are all factors that will affect your card\u2019s grade. ... Since 2018, PSA has graded tens of millions of cards. Grades for various card types have been distributed as follows: - 90% of Ultra-Modern Sport cards (2017-present) and Modern trading card games (TCG)(2003-present) have graded at a PSA 8 or higher. - 80% of Modern Sport cards (1986-2016) have graded at a PSA 8 or higher. - 80% of Vintage TCG cards (pre-2003) have graded at a PSA 7 or higher. IMPORTANT: All percentages are approximate. PSA grades each card individually, without regard to these stats or other population-level results. ... Looking at these cards, you might not be able to tell the differences, but our expert graders can. They assess every detail of every card, including those not visible to the naked eye. ... ### PSA 10 vs 9 vs 8 A PSA 10 is essentially a perfect card\u2014extremely well-centered, pristine corners, and no surface damage, blemishes, or imperfections. A PSA 9 is nearly perfect with only one minor flaw, such as a minor printing imperfection or very slight off-centering. A PSA 8 may look like a PSA 9 at first glance and is in excellent condition, but may show the slightest fraying on one or two corners or a minor printing imperfection or be very slightly off-center. ### PSA 7 vs 6 vs 5 vs 4 A PSA 7 may have surface wear like minor fraying or a small printing blemish and might be off-centered. A PSA 6 may have more visible surface wear or a printing defect that doesn\u2019t detract from the overall appeal\u2014more visible fraying, rounding of corners, or a light scratch. PSA 5 cards show minor rounding of the corners, more visible surface wear or printing defects. A PSA 4 has more visible surface wear, or several light scratches, and may be more noticeably off-center.",
+          "position": 1
+        },
+        {
+          "url": "https://www.psacard.com/gradingstandards",
+          "title": "Grading Standards - PSA",
+          "description": "A PSA Gem Mint 10 card is a virtually perfect card. Attributes include four perfectly sharp corners, sharp focus and full original gloss. A PSA Gem Mint 10 card must be free of staining of any kind, but an allowance may be made for a slight printing imperfection, if it doesn't impair the overall appeal of the card. The image must be centered on the card within a tolerance not to exceed approximately 55/45 percent on the front, and 75/25 percent on the reverse.",
+          "position": 2
+        },
+        {
+          "url": "https://www.psacard.com/articles/articleview/5705/do-your-cards-suffer-from-pd",
+          "title": "Do Your Cards Suffer from ''PD''? - PSA",
+          "description": "Well, your PSA 9 may be the victim of a print defect or \"PD\". \"PD\" is the flaw in the printing process that causes a card to have some degree of \"snow\", a possible print dot (some print dots come in the form of the well-known \"fish eye\"), or a print line of some sort on the surface of the card. Often times, these little pests may be the only flaw keeping your prized rookie card from that elite status of PSA 10. As you can imagine, print defects can be quite frustrating for collectors. Many collectors consider each card a tiny work of art and the slightest imperfection may detract from the overall appeal or beauty of the card. Since eye appeal is such a large part of the final grade, the position of the print defect may be the determining factor. For instance, if the print defect is located in the background among the scattered colors of the bleachers, the grader may choose not to downgrade the card. On the other hand, if the print dot is on the player's face or another obvious area, the flaw cannot hide and the card will often be downgraded. There are also many degrees of \"PD\" that a grader may take into consideration when assigning a grade. Some \"PD\" may cause a Mint card to receive the \"PD\" qualifier if the grader feels the print defect is so extreme that the card could not be accepted in a particular grade. ... You will often find a PSA 9 copy of this card with the \"PD\" designator. As a result, PSA 10 copies sell for a premium. Sometimes, a card may exhibit a minor printing imperfection that will not affect its grade. If a card has a printing flaw that every known copy exhibits, then the flaw is accepted in the collecting community as simply part of the card. The 1984 Topps #8 Don Mattingly is a perfect example of this. Just above the number 4 on Mattingly's uniform is a 3/8\" squiggly print line that is seen on every known example. Many cards with this flaw reside in PSA 10 holders. In addition, the 1983 Donruss #598 Tony Gwynn has a light circle that looks like it is attached to the end of Gwynn's nose. This printing flaw is well known in the hobby as being present on every card and will not keep the card from achieving a PSA 10.",
+          "position": 3
+        },
+        {
+          "url": "https://support.psacard.com/s/article/grade-explanation",
+          "title": "Grade Explanation - support.psacard.com",
+          "description": "PSA Help Center Loading PSA Help Center Loading [\u00d7](#)Sorry to interrupt CSS Error [Refresh](?)",
+          "position": 4
+        },
+        {
+          "url": "https://www.psacard.com/articles/articleview/4563/bright-color-classic-design-look-1963-topps-baseball-card-set",
+          "title": "Bright Color, Classic Design: A look at the 1963 Topps Baseball Card Set",
+          "description": "Little did we know the quality of the cards that we were waiting for. Most would agree that the 1963 set is one of Topps' best efforts. The bright colors and vivid photography make it attractive to both beginning and advanced collectors. Patterned after the classic 1953 Topps design, its distinguishing feature is the name panel that extends all the way to the bottom so that the lower border is completely covered. It gives each card two colored corners that show even the slightest bit of wear. Inside the name panel is a photo circle with a black and white action shot of the player. Topps issued the set in seven different series and each one features slightly different color combinations.",
+          "position": 5
+        }
+      ],
+      "served_by": "exa",
+      "rescued_from": "openai-native",
+      "backend_error": "Configured backend 'openai-native' failed this call (openai-native declares OpenAI's server-side web_search tool; it cannot run as a client-side search and requires the Codex Responses transport (provider openai-codex). For client-side search use firecrawl (default) or another backend.); result served by the keyless free tier. The next call will use 'openai-native' again."
+    }
+  }
+}

@@ -1,0 +1,8 @@
+0 3 * * 0 /home/hermes/neon/circuit1/tools/clear_caches.sh
+15 3 * * 0 /usr/bin/python3 /home/hermes/neon/data/schedules/refresh_schedules.py >> /home/hermes/neon/data/schedules/refresh.log 2>&1
+
+CRON_TZ=America/New_York
+#8 5 * * 1-5 /home/hermes/neon/failsafe/failsafe.sh dh am
+#8 17 * * 1-5 /home/hermes/neon/failsafe/failsafe.sh dh pm
+#7 8 * * * /home/hermes/neon/failsafe/failsafe.sh ddd
+*/5 * * * * /home/hermes/neon/pipeline/dispatch.sh >> /home/hermes/neon/pipeline/logs/cron.log 2>&1

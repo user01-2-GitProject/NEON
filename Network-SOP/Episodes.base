@@ -1,0 +1,43 @@
+filters:
+  and:
+    - file.hasTag("neon/episode")
+views:
+  - type: table
+    name: Production board
+    groupBy:
+      property: status
+      direction: ASC
+    order:
+      - file.name
+      - show
+      - date
+      - drop
+      - next_stage
+      - research
+      - script
+      - art
+      - qa
+      - verify
+    sort:
+      - property: date
+        direction: DESC
+  - type: table
+    name: By show
+    groupBy:
+      property: show
+      direction: ASC
+    order:
+      - date
+      - edition
+      - status
+      - drop
+    sort:
+      - property: date
+        direction: DESC
+  - type: cards
+    name: Cards
+    order:
+      - show
+      - date
+      - status
+      - next_stage

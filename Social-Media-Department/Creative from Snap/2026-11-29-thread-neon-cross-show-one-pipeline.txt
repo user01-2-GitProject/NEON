@@ -1,0 +1,180 @@
+THREAD — NEON Cross-Show: One Pipeline, Six Voices
+Evergreen brand thread. Zero episode dependency. Highlights pipeline unity across all six NEON shows.
+Feed hub: https://neon.pawating.com/ (all show feeds linked)
+
+═══════════════════════════════════════════
+TWITTER/X — 9-tweet thread
+═══════════════════════════════════════════
+
+1/9 Six shows. One pipeline. Zero bespoke workflows.
+District Daily Dose. Diamond Hands. Never Hurt a Fly. Rarely Make History. The Going Rate. Four Season Parenting.
+Different domains. Same machine. 🧵
+
+2/9 The pipeline doesn't care about topic. It cares about structure.
+brief → research → script → art → QA → release → verify
+Same stages. Same specialists. Same tools.
+Sports? Markets? True crime? History? Prices? Family trips?
+The template holds. The specialists swap. 🔧
+
+3/9 Audio: Kokoro TTS on Rig/VPS.
+`render_segments.py` reads script JSON → WAV segments → concatenated MP3.
+District Daily Dose: Sonny + Coach voices.
+Diamond Hands: Sterling + Dee voices.
+Never Hurt a Fly: Charles voice.
+Rarely Make History: Cleo + Sabrina voices.
+The Going Rate: Rusty voice.
+Four Season Parenting: Russ + Ellen voices.
+One render script. Six voice configs. ⚙️
+
+4/9 Art: PIL + ffmpeg. One source → every platform.
+Clean episode art (1600x1600, NO STAMP) → platform promos (Circle-N stamp 18%/4% bottom-right) → quote cards → clips.
+Palette: Cream #F9F2E2, Navy #183341, Slate #3D5A7E, Gold #A8895E.
+Every hex compiles. No manual resizing. 🎨
+
+5/9 Feeds are the contract. `feed.xml` per show. Cloudflare Pages → neon.pawating.com/<show>/feed.xml
+RSS-first means the feed *is* the source of truth.
+Episode title, date, duration, description — all from feed.
+No invented facts. No "coming soon" in public copy.
+Ship the feed, the rest follows. 📡
+
+6/9 Social: Creative from Snap shelf → Pop posts.
+Hooks, captions, threads, promos, clips — all staged in the vault.
+Pop reads cold from VPS copy. No manual uploads.
+No human bottleneck. The shelf is the interface. 📦
+
+7/9 The constraint isn't creativity. It's the discipline to *not* fork the process.
+Every "just this one custom thing" is technical debt.
+NEON chooses: fix the template, not the exception.
+One pipeline. Six shows. Sustainable velocity. ⚡
+
+8/9 This week on NEON:
+• District Daily Dose: Ep 41 Mon Dec 1 (Redskins/Bullets/Caps/Nats)
+• Diamond Hands: Ep 49/50 Mon Nov 30 double edition (AM/PM)
+• Never Hurt a Fly: Ep 1 Kristin Smart (live Nov 25)
+• Rarely Make History: Ep 6 Sat Nov 28, Ep 7 Sun Nov 29 (today)
+• The Going Rate: Ep 1 Mississippi/AL/LA, Ep 2 Ohio/IN/KY (live)
+• Four Season Parenting: Ep 11/12 Longwood Gardens (trip day Nov 28)
+All from the same machine. 🎙️
+
+9/9 One pipeline. Six voices. Zero exceptions.
+The feed is the contract. The shelf is the interface. The stamp marks it official.
+NEON — Needlessly Engineered Online Network.
+neon.pawating.com
+#NEON #Podcasting #SystemsThinking #CreativePipeline #RSSFirst
+
+═══════════════════════════════════════════
+THREADS (Meta) — 8-slide carousel
+═══════════════════════════════════════════
+
+Slide 1: "Six Shows. One Pipeline." + Circle-N stamp + "NEON — Needlessly Engineered Online Network"
+Slide 2: The 6-show grid — logos/titles + host names + domains (Sports, Markets, True Crime, History, Prices, Family)
+Slide 3: "The pipeline doesn't care about topic. brief → research → script → art → QA → release → verify"
+Slide 4: "Audio: One render script. Six voice configs. Kokoro TTS on Rig/VPS."
+Slide 5: "Art: One source → every platform. Palette compiles. Stamp at 18%/4%."
+Slide 6: "Feeds are the contract. RSS-first. No invented facts. Ship the feed."
+Slide 7: "Social: Shelf → Pop. No manual uploads. No bottleneck."
+Slide 8: "One pipeline. Six voices. Zero exceptions." + neon.pawating.com + Circle-N stamp
+
+Caption: "Six shows. One pipeline. The constraint isn't creativity — it's the discipline to not fork the process. 🎙️⚙️ neon.pawating.com #NEON #Podcasting #SystemsThinking #CreativePipeline"
+
+═══════════════════════════════════════════
+INSTAGRAM — Feed post caption
+═══════════════════════════════════════════
+
+Six shows. One pipeline. Zero bespoke workflows. 🎙️⚙️
+
+District Daily Dose — Sonny & Coach — DC sports, numbers first
+Diamond Hands — Sterling & Dee — markets, 5:01 AM/PM weekdays
+Never Hurt a Fly — Charles — true crime, unexpected monsters
+Rarely Make History — Cleo & Sabrina — history, one woman per episode
+The Going Rate — Rusty — price comparison, every price sourced
+Four Season Parenting — Russ & Ellen — family trips, planned twice
+
+Different domains. Same machine.
+brief → research → script → art → QA → release → verify
+
+Audio: Kokoro TTS. One render script. Six voice configs.
+Art: PIL + ffmpeg. Clean art (no stamp) → promos (Circle-N stamp 18%/4%) → quotes → clips.
+Palette: Cream #F9F2E2, Navy #183341, Slate #3D5A7E, Gold #A8895E. Every hex compiles.
+
+Feeds: RSS-first. neon.pawating.com/<show>/feed.xml. The feed is the contract.
+Social: Creative from Snap shelf → Pop posts. No manual uploads.
+
+The constraint isn't creativity. It's the discipline to not fork the process.
+One pipeline. Six voices. Zero exceptions. ⚡
+
+This week: DDD Ep 41 Mon, DH Ep 49/50 Mon double, NHAF Ep 1 live, RMH Ep 6/7 weekend, TGR Ep 1/2 live, FSP Ep 11/12 Longwood.
+
+neon.pawating.com
+
+#NEON #Podcasting #SystemsThinking #CreativePipeline #RSSFirst #DistrictDailyDose #DiamondHands #NeverHurtAFly #RarelyMakeHistory #TheGoingRate #FourSeasonParenting
+
+═══════════════════════════════════════════
+FACEBOOK — Post text
+═══════════════════════════════════════════
+
+Six shows. One pipeline. Zero bespoke workflows.
+
+NEON — the Needlessly Engineered Online Network — runs six shows through a single production pipeline:
+
+🏈 District Daily Dose — Sonny & Coach — DC sports (Redskins, Bullets, Capitals, Nationals), numbers first, every morning
+📈 Diamond Hands — Sterling & Dee — markets, 5:01 AM/PM weekdays, meme chaos reported
+🕵️ Never Hurt a Fly — Charles — true crime about unexpected monsters hiding in plain sight
+📜 Rarely Make History — Cleo & Sabrina — history, one woman per episode, from the record
+💰 The Going Rate — Rusty — price comparison, same basket every city, every price sourced
+👨‍👩‍👧‍👦 Four Season Parenting — Russ & Ellen — family field trips, planned twice (dad's version / mom's version)
+
+The pipeline doesn't care about topic. It cares about structure:
+brief → research → script → art → QA → release → verify
+
+Audio: Kokoro TTS on Rig/VPS. One render script (`render_segments.py`), six voice configs.
+Art: PIL + ffmpeg. One source art → clean episode art (no stamp) → platform promos (Circle-N stamp at 18%/4% bottom-right) → quote cards → clips. Palette: Cream #F9F2E2, Navy #183341, Slate #3D5A7E, Gold #A8895E. Every hex compiles.
+Feeds: RSS-first. Cloudflare Pages at neon.pawating.com/<show>/feed.xml. The feed is the contract — episode title, date, duration, description all from feed. No invented facts.
+Social: Creative from Snap shelf → Pop posts. No manual uploads. No human bottleneck.
+
+The constraint isn't creativity. It's the discipline to *not* fork the process. Every "just this one custom thing" is technical debt. NEON chooses: fix the template, not the exception.
+
+One pipeline. Six voices. Zero exceptions. ⚡
+
+neon.pawating.com
+
+#NEON #Podcasting #SystemsThinking #CreativePipeline #RSSFirst #DistrictDailyDose #DiamondHands #NeverHurtAFly #RarelyMakeHistory #TheGoingRate #FourSeasonParenting
+
+═══════════════════════════════════════════
+LINKEDIN — Post text
+═══════════════════════════════════════════
+
+Six shows. One pipeline. Zero bespoke workflows.
+
+NEON (Needlessly Engineered Online Network) operates six podcasts through a single, shared production pipeline. The constraint isn't creativity — it's the discipline to not fork the process.
+
+The shows:
+- District Daily Dose: Daily DC sports (Sonny & Coach)
+- Diamond Hands: Weekday markets AM/PM (Sterling & Dee)
+- Never Hurt a Fly: True crime, documentary storytelling (Charles)
+- Rarely Make History: Women's history, record-first (Cleo & Sabrina)
+- The Going Rate: Price comparison, methodology-first (Rusty)
+- Four Season Parenting: Family field trips, dual-host (Russ & Ellen)
+
+The pipeline stages are identical across all six:
+brief → research → script → art → QA → release → verify
+
+Technical implementation:
+- Audio: Kokoro TTS on dedicated render hardware. Single `render_segments.py` script, six voice configurations. Script JSON → WAV segments → concatenated MP3.
+- Visual: PIL + ffmpeg. Single source art per episode → clean episode art (no stamp) → platform-sized promos (Circle-N stamp at 18% width, 4% margin, bottom-right) → quote cards → short-form clips. Brand palette (Cream #F9F2E2, Navy #183341, Slate #3D5A7E, Gold #A8895E) compiles from tokens — no manual hex entry.
+- Distribution: RSS-first. Each show publishes `feed.xml` to Cloudflare Pages (neon.pawating.com/<show>/feed.xml). The feed is the contract — episode metadata (title, date, duration, description) sourced from RSS, not marketing copy.
+- Social: Creative assets staged in version-controlled vault (Creative from Snap shelf) → Pop (social agent) reads cold from VPS sync → posts. No manual uploads. No human bottleneck.
+
+The strategic choice: every "just this one custom thing" is technical debt. Fix the template, not the exception. One pipeline. Six voices. Zero exceptions. Sustainable velocity.
+
+This week's output (all from the same machine):
+- District Daily Dose Ep 41 (Mon Dec 1)
+- Diamond Hands Ep 49/50 double edition (Mon Nov 30)
+- Never Hurt a Fly Ep 1 "Kristin Smart" (live Nov 25)
+- Rarely Make History Ep 6 (Sat Nov 28) + Ep 7 (Sun Nov 29)
+- The Going Rate Ep 1 "Mississippi/AL/LA" + Ep 2 "Ohio/IN/KY" (live)
+- Four Season Parenting Ep 11/12 "Longwood Gardens" (trip day Nov 28)
+
+Listen: neon.pawating.com
+
+#NEON #Podcasting #SystemsThinking #CreativePipeline #RSS #Operations #MediaProduction #Automation

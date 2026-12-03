@@ -1,0 +1,34 @@
+{
+  "retrieved_at": "2026-10-30T21:28:15.519902+00:00",
+  "url": "https://neon.pawating.com/501-diamond-hands/feed.xml",
+  "status": 200,
+  "items_today": [
+    {
+      "title": "The Show-Me Session",
+      "date": "Fri, 30 Oct 2026 21:01:48 +0000",
+      "episode": "9",
+      "guid": "ep-01945b60-c0b5-41ad-9c70-5c022d40a0ce",
+      "description": "Episode 9. Friday, October 30, 2026. The market stops paying for the story and asks for the receipt: Intel falls about twenty-nine percent on guidance, Amazon slides on spending, and the Nasdaq closes its worst month since March 2025. Sterling teaches free cash flow, explains Chevron in plain English, and marks the oil majors' refining windfall. GameStop Watch: GME 24.23, second straight up session, warrants expire, crown holds. Market data parsed, meme chaos reported. Not financial advice.",
+      "duration": "1130",
+      "enclosure": {
+        "url": "https://neon.pawating.com/501-diamond-hands/episodes/2026-10-30-the-show-me-session.mp3",
+        "length": "9043237",
+        "type": "audio/mpeg"
+      }
+    },
+    {
+      "title": "Tokyo Holds While Tech Falls",
+      "date": "Fri, 30 Oct 2026 09:07:31 +0000",
+      "episode": "8",
+      "guid": "ep-df15c8b2-6dca-4e07-9a7d-7956de042eec",
+      "description": "Episode 8. Friday October 30, 2026, the morning edition: Thursday's close, Amazon and Intel fall after the bell, the Bank of Japan holds at 1.25 percent and declares its inflation target reached, and the GameStop warrants stop trading. Sterling teaches after-hours and premarket trading, explains ExxonMobil in plain English ahead of its Friday print, and marks the October 30, 1929 rebound. GameStop Watch: GME 23.90, warrants expire Friday, crown holds. Market data parsed, meme chaos reported. Not financial advice.",
+      "duration": "1601",
+      "enclosure": {
+        "url": "https://neon.pawating.com/501-diamond-hands/episodes/2026-10-30-tokyo-holds-while-tech-falls.mp3",
+        "length": "12809317",
+        "type": "audio/mpeg"
+      }
+    }
+  ],
+  "feed_total": 9
+}

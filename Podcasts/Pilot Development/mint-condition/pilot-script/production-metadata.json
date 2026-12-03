@@ -1,0 +1,52 @@
+{
+  "show_name": "Mint Condition",
+  "cadence": "weekly",
+  "recurring_drop": {
+    "weekday": "Monday",
+    "local_time": "08:00:00",
+    "time_zone": "America/New_York",
+    "display": "Monday 8 AM ET (locked)",
+    "status": "locked_by_Jimmy",
+    "identity": "post-auction recap",
+    "timing_research_source": "/home/jimmy/.hermes/profiles/specialist-001/cache/scratch/neon_pilot_timing_research.md",
+    "rationale_citations": "Fanatics Collect closes Sunday 7 PM PT (documented); Heritage Auctions closes Sunday 10 PM CT (documented); 10 AM–2 PM is general peak (29% daily listening per Spotify/Edison Research); Monday morning aligns with post-auction trader engagement window",
+    "production_feasibility": "Requires Sunday-night auction verification workflow: platform monitoring (Fanatics/Heritage closures), data compilation (final lot results), and script assembly for Monday 8 AM ET drop. Live editorial decisions on market-changing overnight results must clear before recording."
+  },
+  "pilot_title": "One Card, Several Markets",
+  "episode_number": null,
+  "first_publication_date": null,
+  "host_count": 1,
+  "host_style": "early-robotics; deadpan market-desk gravity",
+  "voice_family": "Kokoro",
+  "voice_id": null,
+  "planning_duration_seconds": 1440,
+  "runtime_status": "planning_clock_not_measured_audio",
+  "approval_scope": {
+    "reviewed_brief": "pilot-brief-v2.md; greenlight explicitly extended to v2 by Editorial",
+    "concept": "greenlit_by_Editorial",
+    "segment_structure": "greenlit_by_Editorial",
+    "jordan_cohort": "1986-87 Fleer Jordan #57, PSA 9, no qualifier; latest Editorial pilot pivot (PSA 8 is future case study)",
+    "psa8_status": "no 180-day expansion commissioned; future case study when wider window yields evidence",
+    "dc_candidate": {
+      "player": "James Wood",
+      "issue": "2025 Topps Baseball Series 1 base",
+      "card_number": 181,
+      "rookie_designation": "RC",
+      "card_number_verified_against_issuer": "ripped.topps.com snippet identifies #181 RC; full checklist and card image not verified in this pass",
+      "status": "scripable at snippet level; issuer website source identified"
+    },
+    "dc_alternative": "Brady House (2026 Topps Baseball Series 1 base) — no Topps-sourced identity evidence in this pass; future episode candidate pending Topps verification",
+    "psa8_production_decision": "pending corrected specialist packet. If PSA-8 completed auctions cannot be supplied, return to Editorial before scripting Market Desk on absence alone.",
+    "numeric_copy": "all population counts, auction prices, and percentage claims HELD pending corrected specialist packet clearance",
+    "non_data_sections_approved": true,
+    "script_writing": "authorized_for_Editorial_review; non-data modules can proceed now",
+    "audio": false,
+    "feed_creation": false,
+    "publication": false,
+    "launch": "requires_Jimmy_explicit_approval"
+  },
+  "source_cutoff": null,
+  "source_cutoff_status": "to_be_set_after_primary_source_checks",
+  "source_window_basis": "historical pilot window; not assumed to be live Monday coverage",
+  "status": "partial_non_data_script_drafted; PSA9_data_capsules_and_dc_issuer_gates_held"
+}

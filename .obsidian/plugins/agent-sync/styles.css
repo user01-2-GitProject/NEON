@@ -1,0 +1,9 @@
+.agent-sync-view { padding: var(--size-4-4); }
+.agent-sync-toolbar { display: flex; flex-wrap: wrap; gap: var(--size-4-2); margin-bottom: var(--size-4-4); }
+.agent-sync-card { border-top: 1px solid var(--background-modifier-border); padding: var(--size-4-3) 0; }
+.agent-sync-card h3, .agent-sync-card p { margin: 0 0 var(--size-4-2); }
+.agent-sync-state { font-weight: var(--font-semibold); }
+.agent-sync-state--conflict, .agent-sync-alert--refused { color: var(--text-error); }
+.agent-sync-state--syncing { color: var(--text-accent); }
+.agent-sync-muted { color: var(--text-muted); }
+.agent-sync-folder-row { border-top: 1px solid var(--background-modifier-border); margin-top: var(--size-4-3); padding-top: var(--size-4-3); }

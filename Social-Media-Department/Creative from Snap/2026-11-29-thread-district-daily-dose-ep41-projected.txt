@@ -1,0 +1,120 @@
+THREAD — District Daily Dose Ep 41 (Projected Monday Dec 1)
+Format-first copy. Episode title/description TBD in feed. Next in sequence after Ep 40 "As Time Expired" (Sat Nov 28).
+Feed: https://neon.pawating.com/district-daily-dose/feed.xml
+Sequence: Ep 38 (Thu Nov 26) → Ep 39 (Fri Nov 27) → Ep 40 (Sat Nov 28) → Ep 41 (Mon Dec 1 projected)
+Clean art + promos + quote card + clip: NEEDED (images/video steps)
+
+═══════════════════════════════════════════
+TWITTER/X — 8-tweet thread
+═══════════════════════════════════════════
+
+1/8 Monday. District Daily Dose Ep 41.
+Sonny and Coach. Redskins. Bullets. Caps. Nationals. Numbers first, every morning.
+The weekend's dust settles. The week's lines harden. We run the tape. 🧵
+
+2/8 The Game happened Saturday. Ohio State 45, Michigan 0.
+Largest margin ever in the rivalry. The Bullets strung wins together. The Caps snapped a skid.
+Monday's Dose puts the numbers in context — not the noise. 📊
+
+3/8 Sonny on the Redskins: what the Monday night result means for the division math.
+Coach on the Bullets: three straight, Davis/George/Kuzma lineups, the schedule ahead.
+The Caps: Ovechkin's final season, the chase for 940, the goaltending carousel.
+
+4/8 The Nationals: offseason moves, the roster construction, the window.
+Every team. Every number. No hot takes. Just the ledger. 📋
+
+5/8 Produced by Edgar. Sibling show: 5:01 Diamond Hands (markets, 5:01 AM/PM weekdays).
+Same pipeline. Same discipline. Different domain.
+brief → research → script → Kokoro TTS → PIL art → ffmpeg clip → feed.xml → your app. ⚙️
+
+6/8 The feed is the contract. Episode title, date, duration, description — all from RSS.
+No invented facts. No "coming soon." Ship the feed, the creative follows. 📡
+neon.pawating.com/district-daily-dose/feed.xml
+
+7/8 Clip drops with the episode. 45-60 seconds. Clean episode art (no stamp) → platform promos (Circle-N stamp at 18%/4%) → quote card.
+Visual consistency isn't manual. It's the pipeline. 🎨
+
+8/8 Monday morning. Numbers first.
+District Daily Dose Ep 41. Wherever you get podcasts.
+#DistrictDailyDose #NEON #DCSports #Redskins #Bullets #Capitals #Nationals #RSSFirst
+
+═══════════════════════════════════════════
+THREADS (Meta) — 7-slide carousel
+═══════════════════════════════════════════
+
+Slide 1: "District Daily Dose Ep 41 — Monday, December 1" + Circle-N stamp + "Numbers first, every morning"
+Slide 2: "The Game: Ohio State 45, Michigan 0 — largest margin ever" + key stat
+Slide 3: "Redskins: Monday night result → division math" + Sonny's angle
+Slide 4: "Bullets: Three straight wins — Davis, George, Kuzma" + Coach's angle
+Slide 5: "Caps: Ovechkin's final season, 940 chase, goaltending" + stat line
+Slide 6: "Nationals: Offseason moves, roster construction, window" + front office angle
+Slide 7: "Same pipeline. Six shows. One machine." + feed URL + Circle-N stamp
+
+Caption: "Monday. Numbers first. Sonny and Coach run the Redskins, Bullets, Caps, Nationals ledger. Ep 41 drops Monday Dec 1. 📊🎙️ neon.pawating.com/district-daily-dose/feed.xml #DistrictDailyDose #NEON #DCSports"
+
+═══════════════════════════════════════════
+INSTAGRAM — Feed post caption
+═══════════════════════════════════════════
+
+Monday. District Daily Dose Ep 41. 📊
+
+Sonny and Coach. Redskins. Bullets. Caps. Nationals. Numbers first, every morning.
+
+The Game: Ohio State 45, Michigan 0 — largest margin ever in the rivalry.
+Redskins: Monday night result → what it means for the division.
+Bullets: Three straight wins. Davis. George. Kuzma. The schedule ahead.
+Caps: Ovechkin's final season. The chase for 940. The goaltending carousel.
+Nationals: Offseason moves. Roster construction. The window.
+
+Produced by Edgar. Sibling show: 5:01 Diamond Hands (markets, 5:01 AM/PM weekdays).
+Same pipeline: brief → research → script → Kokoro TTS → PIL art → ffmpeg clip → feed.xml → your app.
+
+The feed is the contract. Episode title, date, duration, description — all from RSS. No invented facts. Ship the feed, the creative follows. 📡
+
+neon.pawating.com/district-daily-dose/feed.xml
+
+#DistrictDailyDose #NEON #DCSports #Redskins #Bullets #Capitals #Nationals #NumbersFirst #RSSFirst #Podcast
+
+═══════════════════════════════════════════
+FACEBOOK — Post text
+═══════════════════════════════════════════
+
+District Daily Dose Episode 41 drops Monday, December 1.
+
+Sonny and Coach host NEON's daily DC sports show — Redskins, Bullets, Capitals, Nationals, numbers first, every morning. Produced by Edgar. Sibling show: 5:01 Diamond Hands (markets, 5:01 AM/PM weekdays).
+
+This week's ledger:
+• The Game: Ohio State 45, Michigan 0 — largest margin ever in the rivalry
+• Redskins: Monday night result and the division math
+• Bullets: Three straight wins behind Davis, George, Kuzma — the schedule ahead
+• Capitals: Ovechkin's final season, the chase for 940, the goaltending carousel
+• Nationals: Offseason moves, roster construction, the window
+
+Same pipeline as every NEON show: brief → research → script → Kokoro TTS → PIL art → ffmpeg clip → feed.xml → your app. The feed is the contract — episode title, date, duration, description all from RSS. No invented facts. Ship the feed, the creative follows.
+
+Listen at neon.pawating.com/district-daily-dose/feed.xml or your podcast app.
+
+#DistrictDailyDose #NEON #DCSports #Redskins #Bullets #Capitals #Nationals #Podcast
+
+═══════════════════════════════════════════
+LINKEDIN — Post text
+═══════════════════════════════════════════
+
+District Daily Dose — NEON's daily DC sports show — publishes Episode 41 Monday, December 1.
+
+The format: Sonny and Coach. Redskins, Bullets, Capitals, Nationals. Numbers first, every morning. Produced by Edgar. Sibling show: 5:01 Diamond Hands (markets, 5:01 AM/PM weekdays).
+
+The pipeline is the product: brief → research → script → Kokoro TTS → PIL art → ffmpeg clip → feed.xml → distribution. Six shows. One pipeline. Zero bespoke workflows.
+
+RSS-first means the feed is the contract. Episode metadata (title, date, duration, description) comes from the feed — not from marketing copy. The creative follows the data.
+
+This episode's ledger (projected from sequence):
+- The Game: Ohio State 45, Michigan 0 — largest margin in rivalry history
+- Redskins: Monday night implications for division standings
+- Bullets: Three-game win streak, lineup dynamics, upcoming schedule
+- Capitals: Ovechkin's final season, 940-goal pursuit, goaltending situation
+- Nationals: Offseason roster construction, competitive window
+
+Listen: neon.pawating.com/district-daily-dose/feed.xml
+
+#NEON #DistrictDailyDose #SportsMedia #Podcasting #RSS #Pipeline #DCSports

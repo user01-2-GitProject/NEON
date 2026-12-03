@@ -1,0 +1,331 @@
+{
+  "scenario_date": "2026-10-23",
+  "real_clock": "2026-10-24",
+  "window_period1_utc": 1792368000,
+  "window_period2_utc": 1792800000,
+  "trading_days": [
+    "2026-10-19",
+    "2026-10-20",
+    "2026-10-21",
+    "2026-10-22",
+    "2026-10-23"
+  ],
+  "yahoo": {
+    "^GSPC": {
+      "n_bars": 5,
+      "label_mode": "positional(mismatch expect 5 got 5)",
+      "last_bar_date": "2026-10-23",
+      "last_close": 7623.68017578125,
+      "prev_close": 7663.43017578125,
+      "first_close": 7690.72998046875,
+      "daily_move_pct": -0.5187,
+      "week_move_pct": -0.8718,
+      "last_volume": 5062330000,
+      "meta_az": 7623.68,
+      "meta_prevClose": null,
+      "meta_vol": 2749563000,
+      "tz_sanity": true,
+      "http": 200,
+      "name": "S&P 500",
+      "verified_oct23": true,
+      "bars": [
+        {
+          "date": "2026-10-19",
+          "close": 7690.72998046875,
+          "open": 7702.77001953125,
+          "high": 7731.18017578125,
+          "low": 7684.7900390625,
+          "volume": 4587260000
+        },
+        {
+          "date": "2026-10-20",
+          "close": 7712.56982421875,
+          "open": 7679.009765625,
+          "high": 7748.419921875,
+          "low": 7668.02978515625,
+          "volume": 5004770000
+        },
+        {
+          "date": "2026-10-21",
+          "close": 7757.169921875,
+          "open": 7736.43017578125,
+          "high": 7770.39990234375,
+          "low": 7709.33984375,
+          "volume": 4921480000
+        },
+        {
+          "date": "2026-10-22",
+          "close": 7663.43017578125,
+          "open": 7694.6201171875,
+          "high": 7702.93994140625,
+          "low": 7637.35986328125,
+          "volume": 5972620000
+        },
+        {
+          "date": "2026-10-23",
+          "close": 7623.68017578125,
+          "open": 7637.18017578125,
+          "high": 7660.14990234375,
+          "low": 7612.06982421875,
+          "volume": 5062330000
+        }
+      ]
+    },
+    "^DJI": {
+      "n_bars": 5,
+      "label_mode": "positional(mismatch expect 5 got 5)",
+      "last_bar_date": "2026-10-23",
+      "last_close": 52215.16015625,
+      "prev_close": 52867.98046875,
+      "first_close": 51966.03125,
+      "daily_move_pct": -1.2348,
+      "week_move_pct": 0.4794,
+      "last_volume": 348500000,
+      "meta_az": 52215.16,
+      "meta_prevClose": null,
+      "meta_vol": 348502492,
+      "tz_sanity": true,
+      "http": 200,
+      "name": "Dow Jones IA",
+      "verified_oct23": true,
+      "bars": [
+        {
+          "date": "2026-10-19",
+          "close": 51966.03125,
+          "open": 51978.578125,
+          "high": 52134.578125,
+          "low": 51863.80078125,
+          "volume": 394060000
+        },
+        {
+          "date": "2026-10-20",
+          "close": 52495.87890625,
+          "open": 51959.2109375,
+          "high": 52689.80859375,
+          "low": 51910.921875,
+          "volume": 368640000
+        },
+        {
+          "date": "2026-10-21",
+          "close": 52856.08984375,
+          "open": 52652.8515625,
+          "high": 52860.109375,
+          "low": 52392.28125,
+          "volume": 359380000
+        },
+        {
+          "date": "2026-10-22",
+          "close": 52867.98046875,
+          "open": 52788.41015625,
+          "high": 52927.87890625,
+          "low": 52508.37890625,
+          "volume": 506190000
+        },
+        {
+          "date": "2026-10-23",
+          "close": 52215.16015625,
+          "open": 52696.69921875,
+          "high": 52696.69921875,
+          "low": 52055.1015625,
+          "volume": 348500000
+        }
+      ]
+    },
+    "^IXIC": {
+      "n_bars": 5,
+      "label_mode": "positional(mismatch expect 5 got 5)",
+      "last_bar_date": "2026-10-23",
+      "last_close": 25955.33984375,
+      "prev_close": 26008.859375,
+      "first_close": 26430.890625,
+      "daily_move_pct": -0.2058,
+      "week_move_pct": -1.7992,
+      "last_volume": 6554790000,
+      "meta_az": 25955.342,
+      "meta_prevClose": null,
+      "meta_vol": 5728983000,
+      "tz_sanity": true,
+      "http": 200,
+      "name": "Nasdaq",
+      "verified_oct23": true,
+      "bars": [
+        {
+          "date": "2026-10-19",
+          "close": 26430.890625,
+          "open": 26395.2890625,
+          "high": 26613.150390625,
+          "low": 26344.669921875,
+          "volume": 7537660000
+        },
+        {
+          "date": "2026-10-20",
+          "close": 26424.8203125,
+          "open": 26332.919921875,
+          "high": 26601.7109375,
+          "low": 26179.73046875,
+          "volume": 7660360000
+        },
+        {
+          "date": "2026-10-21",
+          "close": 26702.859375,
+          "open": 26601.73046875,
+          "high": 26778.900390625,
+          "low": 26507.0703125,
+          "volume": 7818990000
+        },
+        {
+          "date": "2026-10-22",
+          "close": 26008.859375,
+          "open": 26308.41015625,
+          "high": 26359.41015625,
+          "low": 25918.08984375,
+          "volume": 9012120000
+        },
+        {
+          "date": "2026-10-23",
+          "close": 25955.33984375,
+          "open": 25893.94921875,
+          "high": 26111.619140625,
+          "low": 25866.150390625,
+          "volume": 6554790000
+        }
+      ]
+    },
+    "IWM": {
+      "n_bars": 5,
+      "label_mode": "positional(mismatch expect 5 got 5)",
+      "last_bar_date": "2026-10-23",
+      "last_close": 275.75,
+      "prev_close": 276.6700134277344,
+      "first_close": 271.2799987792969,
+      "daily_move_pct": -0.3325,
+      "week_move_pct": 1.6477,
+      "last_volume": 20768600,
+      "meta_az": 275.75,
+      "meta_prevClose": null,
+      "meta_vol": 20640183,
+      "tz_sanity": true,
+      "http": 200,
+      "name": "Russell 2000",
+      "verified_oct23": true,
+      "bars": [
+        {
+          "date": "2026-10-19",
+          "close": 271.2799987792969,
+          "open": 271.82000732421875,
+          "high": 272.6600036621094,
+          "low": 270.7099914550781,
+          "volume": 19578600
+        },
+        {
+          "date": "2026-10-20",
+          "close": 275.7799987792969,
+          "open": 271.5299987792969,
+          "high": 276.8999938964844,
+          "low": 271.2900085449219,
+          "volume": 26433600
+        },
+        {
+          "date": "2026-10-21",
+          "close": 276.4800109863281,
+          "open": 276.8599853515625,
+          "high": 277.70001220703125,
+          "low": 275.29998779296875,
+          "volume": 15941400
+        },
+        {
+          "date": "2026-10-22",
+          "close": 276.6700134277344,
+          "open": 274.80999755859375,
+          "high": 277.2799987792969,
+          "low": 274.489990234375,
+          "volume": 25750400
+        },
+        {
+          "date": "2026-10-23",
+          "close": 275.75,
+          "open": 274.8500061035156,
+          "high": 276.239990234375,
+          "low": 273.3500061035156,
+          "volume": 20768600
+        }
+      ]
+    },
+    "GME": {
+      "n_bars": 5,
+      "label_mode": "positional(mismatch expect 5 got 5)",
+      "last_bar_date": "2026-10-23",
+      "last_close": 24.81999969482422,
+      "prev_close": 25.389999389648438,
+      "first_close": 26.440000534057617,
+      "daily_move_pct": -2.245,
+      "week_move_pct": -6.1271,
+      "last_volume": 8345900,
+      "meta_az": 24.82,
+      "meta_prevClose": null,
+      "meta_vol": 8323275,
+      "tz_sanity": true,
+      "http": 200,
+      "name": "GameStop",
+      "verified_oct23": true,
+      "bars": [
+        {
+          "date": "2026-10-19",
+          "close": 26.440000534057617,
+          "open": 26.649999618530273,
+          "high": 27.15999984741211,
+          "low": 26.149999618530273,
+          "volume": 6777200
+        },
+        {
+          "date": "2026-10-20",
+          "close": 26.469999313354492,
+          "open": 25.729999542236328,
+          "high": 26.479999542236328,
+          "low": 25.299999237060547,
+          "volume": 9140600
+        },
+        {
+          "date": "2026-10-21",
+          "close": 26.290000915527344,
+          "open": 26.389999389648438,
+          "high": 26.860000610351562,
+          "low": 25.950000762939453,
+          "volume": 6488300
+        },
+        {
+          "date": "2026-10-22",
+          "close": 25.389999389648438,
+          "open": 26.0,
+          "high": 26.25,
+          "low": 24.6200008392334,
+          "volume": 11843100
+        },
+        {
+          "date": "2026-10-23",
+          "close": 24.81999969482422,
+          "open": 25.34000015258789,
+          "high": 25.610000610351562,
+          "low": 24.68000030517578,
+          "volume": 8345900
+        }
+      ]
+    }
+  },
+  "gme_vol6mo": {
+    "http": 200,
+    "n_bars": 131,
+    "oct23_volume": 8345900,
+    "median_6mo": 6019500.0,
+    "ratio_oct23_over_median": 1.39,
+    "last_bar": "positional"
+  },
+  "wsb": {
+    "http": 200,
+    "count": 0,
+    "titles": []
+  },
+  "sec_filings": [],
+  "wiki_extract": "In January 2021, a short squeeze of the stock of the American video game retailer GameStop and other securities took place, causing major financial consequences for certain hedge funds and large losses for short sellers. Approximately 140 percent of GameStop's public float had been sold short, and the rush to buy shares to cover those positions as the price rose caused it to rise even further.",
+  "timeline_hits": []
+}

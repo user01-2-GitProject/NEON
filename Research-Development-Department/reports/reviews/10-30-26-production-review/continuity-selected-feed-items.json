@@ -1,0 +1,53 @@
+[
+  {
+    "title": "The Show-Me Session",
+    "guid": "ep-01945b60-c0b5-41ad-9c70-5c022d40a0ce",
+    "pubDate_raw": "Fri, 30 Oct 2026 21:01:48 +0000",
+    "pubDate_new_york": "2026-10-30T17:01:48-04:00",
+    "episode": "9",
+    "duration": "1130",
+    "summary": "Episode 9. Friday, October 30, 2026. The market stops paying for the story and asks for the receipt: Intel falls about twenty-nine percent on guidance, Amazon slides on spending, and the Nasdaq closes its worst month since March 2025. Sterling teaches free cash flow, explains Chevron in plain English, and marks the oil majors' refining windfall. GameStop Watch: GME 24.23, second straight up session, warrants expire, crown holds. Market data parsed, meme chaos reported. Not financial advice.",
+    "enclosure": {
+      "url": "https://neon.pawating.com/501-diamond-hands/episodes/2026-10-30-the-show-me-session.mp3",
+      "length": "9043237",
+      "type": "audio/mpeg"
+    },
+    "image": {
+      "href": "https://neon.pawating.com/501-diamond-hands/art/2026-10-30-the-show-me-session.jpg"
+    }
+  },
+  {
+    "title": "Tokyo Holds While Tech Falls",
+    "guid": "ep-df15c8b2-6dca-4e07-9a7d-7956de042eec",
+    "pubDate_raw": "Fri, 30 Oct 2026 09:07:31 +0000",
+    "pubDate_new_york": "2026-10-30T05:07:31-04:00",
+    "episode": "8",
+    "duration": "1601",
+    "summary": "Episode 8. Friday October 30, 2026, the morning edition: Thursday's close, Amazon and Intel fall after the bell, the Bank of Japan holds at 1.25 percent and declares its inflation target reached, and the GameStop warrants stop trading. Sterling teaches after-hours and premarket trading, explains ExxonMobil in plain English ahead of its Friday print, and marks the October 30, 1929 rebound. GameStop Watch: GME 23.90, warrants expire Friday, crown holds. Market data parsed, meme chaos reported. Not financial advice.",
+    "enclosure": {
+      "url": "https://neon.pawating.com/501-diamond-hands/episodes/2026-10-30-tokyo-holds-while-tech-falls.mp3",
+      "length": "12809317",
+      "type": "audio/mpeg"
+    },
+    "image": {
+      "href": "https://neon.pawating.com/501-diamond-hands/art/2026-10-30-tokyo-holds-while-tech-falls.jpg"
+    }
+  },
+  {
+    "title": "The Royalty Rule",
+    "guid": "ep-ae34d716-c394-4914-8d3a-c4012ff65a70",
+    "pubDate_raw": "Thu, 22 Oct 2026 20:45:44 +0000",
+    "pubDate_new_york": "2026-10-22T16:45:44-04:00",
+    "episode": "1",
+    "duration": "503",
+    "summary": "The premiere of 5:01 Diamond Hands on NEON. Sterling hosts a format specimen built from the January 2021 GameStop record: short interest and gamma mechanics taught, never prescribed; the January 29, 2021 close read in words; wallstreetbets reported as culture; GameStop Watch with Ryan Cohen and Deep Fucking Value, the king nerds of Meme Mountain; and Knight Capital in Winners and Losers. Produced by Edgar. Not financial advice.",
+    "enclosure": {
+      "url": "https://neon.pawating.com/501-diamond-hands/episodes/2026-10-22-the-royalty-rule.mp3",
+      "length": "4027045",
+      "type": "audio/mpeg"
+    },
+    "image": {
+      "href": "https://neon.pawating.com/501-diamond-hands/art/2026-10-22-the-royalty-rule.jpg"
+    }
+  }
+]

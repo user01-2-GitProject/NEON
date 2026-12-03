@@ -1,0 +1,21 @@
+{
+  "query": "site:psacard.com/gradingstandards \"VG-EX 4\" \"VG 3\" \"GOOD 2\" \"PR 1\"",
+  "retrieved_at": "2026-11-01T00:31:31.575652-04:00",
+  "capture_type": "search_result_snippets_not_full_page",
+  "result": {
+    "success": true,
+    "data": {
+      "web": [
+        {
+          "url": "https://www.psacard.com/gradingstandards",
+          "title": "PSA | Grading Standards",
+          "description": "GEM-MT PSA 10 A PSA Gem Mint 10 card is a virtually perfect card. Attributes include four perfectly sharp corners, sharp focus and full original gloss. A PSA Gem Mint 10 card must be free of staining of any kind, but an allowance may be made for a slight printing imperfection, if it doesn't impair the overall appeal of the card. The image must be centered on the card within a tolerance not to exceed approximately 55/45 percent on the front, and 75/25 percent on the reverse. ... Qualifiers MK Marks Any and all cards with writing, ink marks, pencil marks, etc. or evidence of the impression left from the act of writing will be designated \"MK.\" ... PSA will not grade cards that bear evidence of trimming, re-coloring, restoration, or any other forms of tampering, or are of questionable authenticity. ... In order for PSA to actually assign a grade to any of the cards that possess visible/defined borders on all four sides, evidence of that border must be present or the card must exhibit virtually-full borders based on the design of the specific issue. If the cut exceeds the visible border for the card in question, PSA will encapsulate the card as \"Authentic\" only. If the card is severely undersized and suffers in overall eye appeal, the graders may deem the card not suitable for authentication or reject the card as minimum-sized altogether. ... While it's true that a large part of grading is objective (locating print defects, staining, surface wrinkles, measuring centering, etc.), the other component of grading is somewhat subjective. The best way to define the subjective element is to do so by posing a question: What will the market accept for this particular issue? Again, the vast majority of grading is applied with a basic, objective standard but no one can ignore the small (yet sometimes significant) subjective element. This issue will usually arise when centering and/or eye appeal are in question. For example, while most cards fall clearly within the centering guidelines for a particular grade, some cards fall either just within or just outside the printed centering standards. The key point to remember is that the graders reserve the right, based on the strength or weakness of the eye appeal, to make a judgment call on the grade of a particular card. ... The bottom line is that there are times when a PSA grader must make a call on a card that falls on the line between two grades and that final determination is made based on experience, eye",
+          "position": 1
+        }
+      ],
+      "served_by": "exa",
+      "rescued_from": "openai-native",
+      "backend_error": "Configured backend 'openai-native' failed this call (openai-native declares OpenAI's server-side web_search tool; it cannot run as a client-side search and requires the Codex Responses transport (provider openai-codex). For client-side search use firecrawl (default) or another backend.); result served by the keyless free tier. The next call will use 'openai-native' again."
+    }
+  }
+}

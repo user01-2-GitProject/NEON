@@ -1,0 +1,81 @@
+[
+  {
+    "id": "topps_rookies",
+    "url": "https://ripped.topps.com/2025-topps-baseball-series-1-rookies-to-collect-product/",
+    "final_url": "https://ripped.topps.com/2025-topps-baseball-series-1-rookies-to-collect-product/",
+    "retrieved_at": "2026-11-01T00:29:34.387583-04:00",
+    "status": 403,
+    "raw_path": "/home/jimmy/NeedlesslyEngineeredOnlineNetwork/sports-cards-concept/script-research/identity-grading/topps_rookies.html",
+    "headers": {
+      "Date": "Sun, 01 Nov 2026 04:29:34 GMT",
+      "Content-Type": "text/html",
+      "Transfer-Encoding": "chunked",
+      "Connection": "keep-alive",
+      "Nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.01,\"max_age\":604800}",
+      "ki-edge": "v=28.6.1;mv=99.9.9",
+      "set-cookie": "__cf_bm=L5dcRj_Aog9JNsD0K3nrMhsgs.pNsV_CVJgdfV4Zl.w-1793507374.4802246-1.0.1.1-a3QqNVwvyDzo.tl2yUmJIw2uKFbCH.o3M0Nb7cZ63rijEcDyEscWj_q6yPefUEyAtjTpep.VY_ZAyEg1NnzUTuGf2wv9QgwW9qSdU7P70kAqmqOgKxMOO_oKlHK_HHIf; HttpOnly; SameSite=None; Secure; Path=/; Domain=ripped.topps.com; Expires=Sun, 01 Nov 2026 04:59:34 GMT",
+      "Report-To": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=jpThSxJ4BO1yRce7OBp1hzgQy9nxzgebW%2FYIqG9UmCFLaZnn4WJ4DD7cozUeQCF1x13iuoFhFOSS3m%2BIDLpc13j7Tkh%2FYtXn3tsku8tBEmr%2B0onzfA1zuj%2B22DxuUoH6evcPTzmZDHtE1ONatp0%3D\"}]}",
+      "Content-Encoding": "gzip",
+      "Server": "cloudflare",
+      "CF-RAY": "a53828c27c017ce0-ORD",
+      "alt-svc": "h3=\":443\"; ma=86400"
+    }
+  },
+  {
+    "id": "topps_spotlight",
+    "url": "https://ripped.topps.com/2025-topps-baseball-series-1-checklist-spotlight-product-2/",
+    "final_url": "https://ripped.topps.com/2025-topps-baseball-series-1-checklist-spotlight-product-2/",
+    "retrieved_at": "2026-11-01T00:29:34.495370-04:00",
+    "status": 403,
+    "raw_path": "/home/jimmy/NeedlesslyEngineeredOnlineNetwork/sports-cards-concept/script-research/identity-grading/topps_spotlight.html",
+    "headers": {
+      "Date": "Sun, 01 Nov 2026 04:29:34 GMT",
+      "Content-Type": "text/html",
+      "Transfer-Encoding": "chunked",
+      "Connection": "keep-alive",
+      "Nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.01,\"max_age\":604800}",
+      "ki-edge": "v=28.6.1;mv=99.9.9",
+      "set-cookie": "__cf_bm=OU_Fv19EaV.t4upCuoY2YBd6cF5XAG0fv1iZwxoGwVg-1793507374.5664084-1.0.1.1-Yl8nq.IeywrZ4sqxx8RbP_JUtPHS3R_UlXf0d8fmecB96LtshUzyC_3BvlhUVXzX1wFSncwE_Kgm4WNyvpyZkOkLSjTbcldQtkRBo6y54r8Gw5MltVKCuLLZxrkAd0PQ; HttpOnly; SameSite=None; Secure; Path=/; Domain=ripped.topps.com; Expires=Sun, 01 Nov 2026 04:59:34 GMT",
+      "Report-To": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=Ivt6De87ea7ZQSb44Caqu8rBbk1sONUgAfkJEk2%2FrzKyzlwsNWQKEcpdE4r1niN6sC2ZeuQwQUA8NvBzG3Ij8iRPWlXFJoG%2Fi%2BcT77jsGRr%2FYOh4VyTPQfiV1swQQ9slHWULjpDjW93e6UkUx6g%3D\"}]}",
+      "Content-Encoding": "gzip",
+      "Server": "cloudflare",
+      "CF-RAY": "a53828c30acb34d9-ORD",
+      "alt-svc": "h3=\":443\"; ma=86400"
+    }
+  },
+  {
+    "id": "psa_standards",
+    "url": "https://www.psacard.com/gradingstandards",
+    "final_url": "https://www.psacard.com/gradingstandards",
+    "retrieved_at": "2026-11-01T00:29:34.581456-04:00",
+    "status": 403,
+    "raw_path": "/home/jimmy/NeedlesslyEngineeredOnlineNetwork/sports-cards-concept/script-research/identity-grading/psa_standards.html",
+    "headers": {
+      "Date": "Sun, 01 Nov 2026 04:29:34 GMT",
+      "Content-Type": "text/html; charset=UTF-8",
+      "Transfer-Encoding": "chunked",
+      "Connection": "close",
+      "Accept-Ch": "Sec-CH-UA-Bitness, Sec-CH-UA-Arch, Sec-CH-UA-Full-Version, Sec-CH-UA-Mobile, Sec-CH-UA-Model, Sec-CH-UA-Platform-Version, Sec-CH-UA-Full-Version-List, Sec-CH-UA-Platform, Sec-CH-UA, UA-Bitness, UA-Arch, UA-Full-Version, UA-Mobile, UA-Model, UA-Platform-Version, UA-Platform, UA",
+      "Cf-Mitigated": "challenge",
+      "Content-Security-Policy": "default-src 'none'; script-src 'nonce-ygAPNQfeWZ7E8SzsXABJEL' 'unsafe-eval' https://challenges.cloudflare.com; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' https://challenges.cloudflare.com; connect-src 'self' https://challenges.cloudflare.com; frame-src 'self' https://challenges.cloudflare.com blob:; child-src 'self' https://challenges.cloudflare.com blob:; worker-src blob:; form-action http: https:; base-uri 'self'",
+      "Server": "cloudflare",
+      "Critical-Ch": "Sec-CH-UA-Bitness, Sec-CH-UA-Arch, Sec-CH-UA-Full-Version, Sec-CH-UA-Mobile, Sec-CH-UA-Model, Sec-CH-UA-Platform-Version, Sec-CH-UA-Full-Version-List, Sec-CH-UA-Platform, Sec-CH-UA, UA-Bitness, UA-Arch, UA-Full-Version, UA-Mobile, UA-Model, UA-Platform-Version, UA-Platform, UA",
+      "Cross-Origin-Embedder-Policy": "require-corp",
+      "Cross-Origin-Opener-Policy": "same-origin",
+      "Cross-Origin-Resource-Policy": "same-origin",
+      "Origin-Agent-Cluster": "?1",
+      "Permissions-Policy": "accelerometer=(),camera=(),clipboard-read=(),clipboard-write=(),geolocation=(),gyroscope=(),hid=(),magnetometer=(),microphone=(),payment=(),publickey-credentials-get=(),screen-wake-lock=(),serial=(),sync-xhr=(),usb=(),xr-spatial-tracking=*",
+      "Referrer-Policy": "same-origin",
+      "Server-Timing": "chlray;desc=\"a53828c39d4b3eb5\"",
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "SAMEORIGIN",
+      "Strict-Transport-Security": "max-age=0; includeSubDomains; preload",
+      "Speculation-Rules": "\"/cdn-cgi/speculation\"",
+      "Vary": "accept-encoding",
+      "set-cookie": "__cf_bm=L.bovlyTtZDbMyDYe39TsAGilytLzHPFo2ecZEQiuyI-1793507374.6603725-1.0.1.1-CVFRalUDFZREXAhxhILynMMbAXitAmtbFqUx6cRSkx87lALlmnCwZgRzjK74gP5QM_Zr424TQgJkFVxswsBrstrblBBy4nW_49LoArnI1oiJWJ8d_0dF5h9wMAv8Q.JmgG62wu0BKfs6TTdwPXr4SQ; HttpOnly; SameSite=None; Secure; Path=/; Domain=psacard.com; Expires=Sun, 01 Nov 2026 04:59:34 GMT",
+      "Content-Encoding": "gzip",
+      "CF-RAY": "a53828c39d4b3eb5-ORD",
+      "alt-svc": "h3=\":443\"; ma=86400"
+    }
+  }
+]
