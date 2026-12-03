@@ -104,3 +104,12 @@
 .live-controls-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
 .live-queue { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .live-queue li { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+
+/* "Still listening?" prompt over the player */
+.live-still {
+  position: absolute; inset: 0; z-index: 2;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  padding: 24px; text-align: center; background: rgba(24, 51, 65, 0.94);
+}
+.live-still-title { margin: 0; font-family: var(--font-display); font-size: clamp(24px, 6vw, 36px); color: #F9F2E2; }
+.live-still-sub { margin: 0; color: #B9C3C5; font-size: 15px; }

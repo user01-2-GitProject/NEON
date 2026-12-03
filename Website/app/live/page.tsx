@@ -41,6 +41,13 @@ export default async function LivePage() {
   } catch {
     episodes = [];
   }
+  let channelId: string | undefined;
+  try {
+    const rows = (await sql`select id from live_sessions where is_channel limit 1`) as { id: string }[];
+    channelId = rows[0]?.id;
+  } catch {
+    channelId = undefined;
+  }
   const roomHref = (id: string) => (signedIn ? `/live/${id}` : `/login?next=${encodeURIComponent(`/live/${id}`)}`);
 
   return (
@@ -79,7 +86,7 @@ export default async function LivePage() {
           </section>
         ) : null}
 
-        {signedIn ? <AgentHowTo /> : null}
+        <AgentHowTo sessionId={channelId} signedIn={signedIn} />
       </main>
     </div>
   );
