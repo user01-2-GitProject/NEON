@@ -97,7 +97,8 @@ test("the app shell matches the mockup", () => {
   assert.match(root, /<AppHeader/);
   assert.match(read("../MobileApp/app/(tabs)/_layout.tsx"), /header: \(\) => <AppHeader \/>/);
   assert.ok(!existsSync("../MobileApp/app/(tabs)/settings.tsx"));
-  assert.match(tabs, /accessibilityLabel="Settings"/);
+  // The gear lives on the Profile page now, not in the header.
+  assert.doesNotMatch(tabs, /accessibilityLabel="Settings"/);
   assert.ok(existsSync("../MobileApp/app/(tabs)/create.tsx"));
   const home = read("../MobileApp/app/(tabs)/index.tsx");
   assert.match(home, /NEONspelledout\.png/);

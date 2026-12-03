@@ -39,6 +39,7 @@ export default async function ShowPage({
 }) {
   const session = await auth();
   const owner = (session?.user as { role?: string } | undefined)?.role === "owner";
+  const guest = !session?.user;
   const { id } = await params;
   const justSaved = (await searchParams).saved === "1";
 
@@ -118,13 +119,13 @@ export default async function ShowPage({
       <div className="container">
         <ShowHero show={show} owner={owner} justSaved={justSaved}>
           <ShareButton rssToken={show.rss_token} title={show.title} />
-          <BriefingsPanel showId={id} initialBriefings={briefings} owner={owner} />
+          {guest ? null : <BriefingsPanel showId={id} initialBriefings={briefings} owner={owner} />}
 
           {/* Make an episode now: always visible to owners; also shown when the
               show's cadence is manual, so a non-owner reading a manual show
               sees the "generate now" option (jimmy, 2026-11-26). The API still
               owner-gates the POST at middleware. */}
-          {owner || show.cadence === "manual" ? <GeneratePanel
+          {owner || (!guest && show.cadence === "manual") ? <GeneratePanel
             showId={id}
             activeBriefings={activeBriefings}
             narrationMode={show.narration_mode === "external" ? "external" : "auto"}

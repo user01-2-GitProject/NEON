@@ -6,6 +6,13 @@ import { isLegacyPublicPath } from "@/lib/legacy-feeds";
 import { bearerForbiddenPath, bearerToken, bearerRequestAllowed, isSelfServicePath, tokenHash, type ApiTokenScope } from "@/lib/api-tokens";
 
 const PUBLIC_PREFIXES = ["/login", "/art", "/privacy", "/terms", "/api/auth", "/api/cron", "/feed", "/listen", "/_next", "/favicon.ico", "/sw.js", "/manifest.webmanifest", "/brand", "/icon-192.png", "/icon-512.png", "/about", "/robots.txt", "/sitemap.xml", "/og-image.png", "/apple-touch-icon.png"];
+// Pages anyone can read without signing in (signing in is optional for
+// listening). Creating, editing, profile and settings still need an account.
+function isGuestPage(pathname: string, method: string): boolean {
+  if (method !== "GET" && method !== "HEAD") return false;
+  if (pathname === "/" || pathname === "/browse") return true;
+  return /^\/shows\/[^/]+$/.test(pathname) && pathname !== "/shows/new";
+}
 // Decode the v5 session with Auth.js while keeping Node-only password code out of Edge.
 const { auth } = NextAuth(authConfig);
 
@@ -13,6 +20,7 @@ export default auth(async (req) => {
   const { pathname } = req.nextUrl;
   if (PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/"))) return NextResponse.next();
   if (isLegacyPublicPath(pathname)) return NextResponse.next();
+  if (isGuestPage(pathname, req.method)) return NextResponse.next();
   if (req.method === "GET" && /^\/api\/episodes\/[^/]+\/audio$/.test(pathname) && req.nextUrl.searchParams.has("feed")) {
     return NextResponse.next();
   }

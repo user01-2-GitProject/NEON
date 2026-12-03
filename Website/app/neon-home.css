@@ -779,3 +779,32 @@
   font-size: 14px;
   cursor: pointer;
 }
+
+/* --- LIVE box (always the top spot) --- */
+.live-box {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  aspect-ratio: 16 / 9;
+  padding: 24px;
+  text-decoration: none;
+  background: radial-gradient(circle at 80% 20%, rgba(192, 57, 43, 0.35), transparent 60%), #183341;
+}
+.live-box-badge {
+  align-self: flex-start;
+  padding: 4px 10px;
+  background: #c0392b;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+.live-box-title {
+  font-family: var(--font-display);
+  font-size: clamp(22px, 6vw, 34px);
+  font-weight: 700;
+  color: #F9F2E2;
+  line-height: 1.15;
+}
+.live-box-meta { font-size: 14px; color: #B9C3C5; }

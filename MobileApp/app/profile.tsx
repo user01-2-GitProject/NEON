@@ -22,7 +22,7 @@ export default function Profile() {
       <View style={{ flex: 1 }} />
 
       <Pressable onPress={() => router.push("/settings")} style={[styles.row, { borderTopColor: c.border }]} accessibilityRole="button" accessibilityLabel="Settings">
-        <Text style={[styles.rowText, { color: c.muted }]}>Settings</Text>
+        <Text style={[styles.rowText, { color: c.text }]}>⚙  Settings</Text>
         <Text style={[styles.rowText, { color: c.muted }]}>›</Text>
       </Pressable>
       <Pressable onPress={signOut} style={[styles.row, { borderTopColor: c.border }]} accessibilityRole="button">
