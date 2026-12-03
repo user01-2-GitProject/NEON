@@ -666,7 +666,7 @@ export default function EpisodesPanel({
             <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
               <div>
                 {ep.is_official ? <OfficialBadge size={18} /> : null}
-                <strong>{ep.status === "published" ? <Link href={`/episodes/${ep.id}`}>{ep.title}</Link> : ep.title}</strong>{" "}
+                <strong className="episode-title-text">{ep.status === "published" ? <Link className="episode-title-text" href={`/episodes/${ep.id}`}>{ep.title}</Link> : ep.title}</strong>{" "}
                 <span className={`tag ${ep.status === "failed" ? "failed" : ep.status === "published" ? "active" : ""}`}>
                   {ep.status}
                 </span>{" "}

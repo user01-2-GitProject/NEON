@@ -77,8 +77,8 @@ export default async function LivePage() {
                 <Link key={e.id} href={`/shows/${e.show_id}`} className="live-catchup-card">
                   <Image src={e.image_url} alt="" width={96} height={96} unoptimized />
                   <span>
-                    <strong>{e.title}</strong>
-                    <span className="muted">{e.show_title}</span>
+                    <strong className="episode-title-text">{e.title}</strong>
+                    <span className="muted show-title-text">{e.show_title}</span>
                   </span>
                 </Link>
               ))}

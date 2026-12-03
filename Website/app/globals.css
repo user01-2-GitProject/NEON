@@ -19,6 +19,9 @@
   --on-accent: #F9F2E2;
   --accent-soft: rgba(61, 90, 126, 0.1);
   --gold-ink: #7A5C2E;    /* gold that reads as text on cream */
+  --show-title-color: #3D5A7E;    /* Slate */
+  --episode-title-color: #183341; /* Needlessly Navy */
+  --description-color: #7A5C2E;   /* Gold Ink */
   --danger: #A3332B;
   --warn: #7A5C2E;
   --warn-border: #A8895E;
@@ -47,6 +50,9 @@
   --on-accent: #183341;
   --accent-soft: rgba(217, 199, 154, 0.12);
   --gold-ink: #D9C79A;
+  --show-title-color: #D9C79A;    /* Soft Gold */
+  --episode-title-color: #F9F2E2; /* Cream */
+  --description-color: #B9C3C5;   /* Muted brand text */
   --danger: #FF9A8F;
   --warn: #D9C79A;
   --warn-border: #A8895E;
@@ -115,7 +121,7 @@ a:hover {
 }
 .featured-art { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 12px; box-shadow: 0 18px 48px var(--shadow); }
 .eyebrow { margin: 0 0 10px; color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
-.home-show-title { display: flex; align-items: center; gap: 0; margin: 0; color: var(--text); font-size: clamp(18px, 2vw, 25px); line-height: 1.25; }
+.home-show-title { display: flex; align-items: center; gap: 0; margin: 0; color: var(--show-title-color); font-size: clamp(18px, 2vw, 25px); line-height: 1.25; }
 .featured-copy .muted { margin: 10px 0 20px; }
 .home-section { margin: 0 0 36px; }
 .home-section-heading { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
@@ -203,19 +209,30 @@ header.topbar .brand {
   line-height: 1.2;
   display: flex;
   align-items: center;
+  color: var(--show-title-color);
 }
 .panel > h2.show-title {
   font-size: 28px;
   line-height: 1.2;
   display: flex;
   align-items: center;
+  color: var(--show-title-color);
 }
 .show-title-link {
   font-size: 20px;
   line-height: 1.2;
   display: inline-flex;
   align-items: center;
+  color: var(--show-title-color);
 }
+
+.show-title-text,
+a.show-title-text,
+.show-title-text a { color: var(--show-title-color); }
+.episode-title-text,
+a.episode-title-text,
+.episode-title-text a { color: var(--episode-title-color); }
+.description-text { color: var(--description-color); }
 
 label {
   display: block;

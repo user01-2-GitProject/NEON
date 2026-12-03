@@ -271,9 +271,9 @@ export default function LiveChannelPlayer({ signedIn, isOwner }: { signedIn: boo
               <div className="live-signal" aria-hidden="true">
                 <span /><span /><span /><span /><span /><span /><span />
               </div>
-              <h1 className="live-stage-title">{playing?.kind === "episode" ? playing.episode.title : "NEON Replay"}</h1>
+              <h1 className="live-stage-title episode-title-text">{playing?.kind === "episode" ? playing.episode.title : "NEON Replay"}</h1>
               <p className="live-stage-sub">
-                {playing?.kind === "episode" ? playing.episode.show_title : "The latest NEON episodes, back to back."}
+                {playing?.kind === "episode" ? <span className="show-title-text">{playing.episode.show_title}</span> : "The latest NEON episodes, back to back."}
               </p>
             </>
           )}

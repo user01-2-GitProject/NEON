@@ -100,7 +100,7 @@ export default async function HomePage() {
                     height={320}
                     unoptimized
                   />
-                  <h3 className="grid-card-title">
+                  <h3 className="grid-card-title show-title-text">
                     {show.is_official ? <OfficialBadge size={16} /> : null}
                     {show.title}
                   </h3>
@@ -129,9 +129,9 @@ export default async function HomePage() {
                 unoptimized
               />
               <div className="feature-card-body">
-                <h3 className="feature-card-title">{featureShow.title}</h3>
+                <h3 className="feature-card-title episode-title-text">{featureShow.title}</h3>
                 <ul className="feature-card-list">
-                  <li>{featureShow.show_title}</li>
+                  <li className="show-title-text">{featureShow.show_title}</li>
                   <li>New episode</li>
                   <li>Tap to listen →</li>
                 </ul>
@@ -154,8 +154,8 @@ export default async function HomePage() {
                     height={300}
                     unoptimized
                   />
-                  <h3 className="thumb-card-title">{ep.title}</h3>
-                  <p className="muted">{ep.show_title}</p>
+                  <h3 className="thumb-card-title episode-title-text">{ep.title}</h3>
+                  <p className="muted show-title-text">{ep.show_title}</p>
                 </Link>
               ))}
             </div>
@@ -166,8 +166,8 @@ export default async function HomePage() {
         {wordShow ? (
           <section className="blend-slate word-section">
             <div className="word-card">
-              <h3 className="word-card-title">{wordShow.title}</h3>
-              <p className="word-card-body">
+              <h3 className="word-card-title show-title-text">{wordShow.title}</h3>
+              <p className="word-card-body description-text">
                 {wordShow.description ??
                   `${cadenceLabel(wordShow.cadence, wordShow.air_days)} · ${wordShow.episode_count} episode${wordShow.episode_count === 1 ? "" : "s"}. Tap to explore the full catalog.`}
               </p>
@@ -193,11 +193,11 @@ export default async function HomePage() {
                     height={320}
                     unoptimized
                   />
-                  <h3 className="rail-card-title">
+                  <h3 className="rail-card-title episode-title-text">
                     {ep.is_official ? <OfficialBadge size={16} /> : null}
                     <span>{ep.title}</span>
                   </h3>
-                  <p className="muted rail-card-meta">{ep.show_title}</p>
+                  <p className="muted rail-card-meta show-title-text">{ep.show_title}</p>
                 </Link>
               ))}
             </div>

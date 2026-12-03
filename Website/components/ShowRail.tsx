@@ -75,11 +75,11 @@ export default function ShowRail({
                 height={320}
                 unoptimized
               />
-              <h3 className="rail-card-title">
+              <h3 className={`rail-card-title ${card.href.startsWith("/shows/") ? "show-title-text" : "episode-title-text"}`}>
                 {card.official ? <OfficialBadge size={20} /> : null}
                 <span>{card.title}</span>
               </h3>
-              <p className="muted rail-card-meta">{card.meta}</p>
+              <p className="muted rail-card-meta show-title-text">{card.meta}</p>
             </Link>
           ))}
         </div>

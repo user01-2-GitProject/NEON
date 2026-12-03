@@ -265,6 +265,7 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  color: var(--show-title-color, var(--text));
 }
 .grid-card-meta {
   margin: 2px 0 0;
@@ -299,6 +300,7 @@
   font-size: 18px;
   font-weight: 700;
   line-height: 1.3;
+  color: var(--episode-title-color, #F9F2E2);
 }
 .feature-card-list {
   list-style: none;
@@ -345,6 +347,7 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  color: var(--episode-title-color, var(--text));
 }
 
 /* --- Word Card --- */
@@ -365,11 +368,13 @@
   font-size: 20px;
   font-weight: 700;
   line-height: 1.25;
+  color: var(--show-title-color, #F9F2E2);
 }
 .word-card-body {
   margin: 8px 0 0;
   font-size: 14px;
   line-height: 1.6;
+  color: var(--description-color, inherit);
 }
 .word-card-body a {
   color: #A8895E;

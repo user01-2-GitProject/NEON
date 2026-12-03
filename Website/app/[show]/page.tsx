@@ -37,8 +37,8 @@ function EpisodeCard({ episode }: { episode: Episode }) {
 
   return (
     <>
-      <p className="genre-show-name"><Link href={`/shows/${episode.show_id}`}>{episode.show_title}</Link></p>
-      <h3><Link href={`/episodes/${episode.id}`}>{episode.title}</Link></h3>
+      <p className="genre-show-name"><Link className="show-title-text" href={`/shows/${episode.show_id}`}>{episode.show_title}</Link></p>
+      <h3><Link className="episode-title-text" href={`/episodes/${episode.id}`}>{episode.title}</Link></h3>
       {audio && <audio controls preload="none" src={audio} aria-label={`Play ${episode.title}`} />}
     </>
   );
