@@ -6,7 +6,7 @@ category: Podcasts/DistrictDailyDose/Creator
 tags: district-daily-dose, lessons, needlessly-engineered-online-network
 project: NEON
 status: active
-updated: 2026-10-24
+updated: 10-24-26
 ---
 
 # District Daily Dose — Lessons

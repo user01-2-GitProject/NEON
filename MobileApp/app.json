@@ -9,7 +9,11 @@
     "icon": "./assets/icon.png",
     "ios": {
       "bundleIdentifier": "com.needlesslyengineeredonlinenetwork.neon",
-      "infoPlist": { "UIBackgroundModes": ["audio"] }
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "audio"
+        ]
+      }
     },
     "android": {
       "package": "com.needlesslyengineeredonlinenetwork.neon",
@@ -22,11 +26,27 @@
       "expo-router",
       "expo-secure-store",
       "expo-notifications",
-      ["expo-audio", { "enableBackgroundPlayback": true }],
-      ["expo-splash-screen", { "image": "./assets/splash.png", "imageWidth": 240, "resizeMode": "contain", "backgroundColor": "#F9F0DF" }],
-      "expo-asset"
+      [
+        "expo-audio",
+        {
+          "enableBackgroundPlayback": true
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 240,
+          "resizeMode": "contain",
+          "backgroundColor": "#F9F0DF"
+        }
+      ],
+      "expo-asset",
+      "@sentry/react-native"
     ],
-    "experiments": { "typedRoutes": false },
+    "experiments": {
+      "typedRoutes": false
+    },
     "extra": {
       "apiUrl": "https://neon-podcasts.vercel.app",
       "webUrl": "https://neon-podcasts.vercel.app"

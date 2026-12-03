@@ -7,6 +7,7 @@ import UsageMeter from "@/components/UsageMeter";
 import { auth } from "@/auth";
 import { sql } from "@/lib/db";
 import { getHomeRails } from "@/lib/home-rails";
+import { listSessions, type LiveSession } from "@/lib/live";
 import { subscriberEmail } from "@/lib/subscriptions";
 
 import "./neon-home.css";
@@ -28,6 +29,14 @@ export default async function HomePage() {
     rails = await getHomeRails(sql, email);
   } catch (err) {
     dbError = err instanceof Error ? err.message : String(err);
+  }
+  // The top spot is always the LIVE box: the session on air, else the next
+  // scheduled one, else "nothing live right now".
+  let liveNow: LiveSession | null = null;
+  try {
+    liveNow = (await listSessions(sql))[0] ?? null;
+  } catch {
+    liveNow = null;
   }
 
   const featured = rails.everything[0] ?? rails.official[0] ?? null;
@@ -54,24 +63,18 @@ export default async function HomePage() {
           </div>
         ) : null}
 
-        {/* Hero Player — 16:9 */}
-        {featured ? (
-          <section className="blend-navy">
-            <Link href={`/shows/${featured.id}`} className="hero-player">
-              <Image
-                className="hero-player-img"
-                src={featured.image_url}
-                alt={`${featured.title} · ${cadenceLabel(featured.cadence, featured.air_days)}`}
-                width={800}
-                height={450}
-                unoptimized
-                priority
-              />
-              {/* Clean artwork only (README design rules): no title or meta over the art. */}
-              {featured.is_official ? <span className="hero-player-badge">LIVE</span> : null}
-            </Link>
-          </section>
-        ) : null}
+        {/* LIVE box: always the top spot. */}
+        <section className="blend-navy">
+          <Link href={liveNow ? `/live/${liveNow.id}` : "/live"} className="live-box">
+            <span className="live-box-badge">LIVE</span>
+            <span className="live-box-title">
+              {liveNow ? liveNow.title : "Nothing live right now"}
+            </span>
+            <span className="live-box-meta">
+              {liveNow?.status === "live" ? "On air now · tap to join" : liveNow ? "Up next · tap for details" : "See scheduled sessions"}
+            </span>
+          </Link>
+        </section>
 
         {/* NEON Branding Bar */}
         <div className="blend-navy neon-branding">
