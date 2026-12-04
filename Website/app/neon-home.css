@@ -11,6 +11,10 @@
 .blend-cream {
   background: #F9F2E2;
   color: #183341;
+  /* Bands keep their background in both themes, so they set their own text roles. */
+  --show-title-color: #7A5C2E;
+  --episode-title-color: #183341;
+  --description-color: #3D5A7E;
 }
 .blend-cream .muted { color: #55666E; }
 .blend-cream a { color: #3D5A7E; }
@@ -18,6 +22,9 @@
 .blend-navy {
   background: #183341;
   color: #F9F2E2;
+  --show-title-color: #D9C79A;
+  --episode-title-color: #F9F2E2;
+  --description-color: #A9BCD0;
 }
 .blend-navy .muted { color: #B9C3C5; }
 .blend-navy a { color: #D9C79A; }
@@ -27,6 +34,9 @@
 .blend-slate {
   background: #3D5A7E;
   color: #F9F2E2;
+  --show-title-color: #D9C79A;
+  --episode-title-color: #F9F2E2;
+  --description-color: #D3DEEA;
 }
 .blend-slate .muted { color: #c5cdd2; }
 
@@ -961,6 +971,7 @@
 }
 .home-card:hover .home-card-title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .home-card-meta { font-size: 14px; opacity: 0.75; }
+.home-card-meta.show-title-text { opacity: 1; }
 
 /* Spotlight on one show */
 .home-spotlight { max-width: 760px; }
