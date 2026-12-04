@@ -1,5 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
+const { createHash } = require("node:crypto");
 const { existsSync, readFileSync, statSync } = require("node:fs");
 const { join } = require("node:path");
 
@@ -9,6 +10,7 @@ const globals = readFileSync("app/globals.css", "utf8");
 
 const ASSETS = [
   "neon-logo-orbit-360-clean.gif",
+  "neon-logo-orbit-still.png",
   "neon-logo-orbit-transparent.webm",
   "n-removebg-preview.png",
   "NEONspelledout.png",
@@ -22,11 +24,8 @@ test("all confirmed branding-shelf files ship on web and mobile", () => {
       assert.ok(existsSync(path), `${path} is missing`);
       assert.ok(statSync(path).size > 1024, `${path} is empty`);
     }
-    assert.equal(
-      readFileSync(join("public/brand", name)).toString("hex"),
-      readFileSync(join("../MobileApp/assets/brand", name)).toString("hex"),
-      `${name} differs between web and mobile`,
-    );
+    const hash = (root) => createHash("sha256").update(readFileSync(join(root, name))).digest("hex");
+    assert.equal(hash("public/brand"), hash("../MobileApp/assets/brand"), `${name} differs between web and mobile`);
   }
   assert.equal(readFileSync("public/brand/neon-logo-orbit-360-clean.gif").subarray(0, 6).toString(), "GIF89a");
   assert.equal(readFileSync("public/brand/neon-logo-orbit-transparent.webm").subarray(0, 4).toString("hex"), "1a45dfa3");
