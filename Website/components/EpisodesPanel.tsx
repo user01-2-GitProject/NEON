@@ -723,7 +723,7 @@ export default function EpisodesPanel({
               </p>
             ) : null}
 
-            {ep.audio_url ? <audio controls preload="none" src={ep.audio_url} /> : null}
+            {ep.audio_url ? <audio controls preload="none" src={ep.audio_url} aria-label={`Audio player: ${ep.title}`} /> : null}
 
             {ep.show_notes ? (
               <details style={{ marginTop: 10 }}>
