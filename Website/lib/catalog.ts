@@ -1,35 +1,12 @@
 import { artworkPath } from "@/lib/cover";
+import type { BrowseShow as SharedBrowseShow, FeedEpisode as SharedFeedEpisode, ShowDetail as SharedShowDetail } from "@shared/api-types";
 // JSON catalogue for the native app (Phase 3b). Same data as the /browse and
 // /subscriptions pages, plus stream URLs the app can play without a cookie.
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 
-export type BrowseShow = {
-  id: string;
-  title: string;
-  description: string | null;
-  rss_token: string;
-  published_count: number;
-  latest_at: string | null;
-  following: boolean;
-  image_url: string | null;
-  // NEON-official shows get the spinning-N badge beside their title.
-  is_official: boolean;
-};
-
-export type FeedEpisode = {
-  id: string;
-  title: string;
-  published_at: string | null;
-  show_id: string;
-  show_title: string;
-  rss_token: string;
-  audio_url: string | null;
-  // The show's artwork, for players' lock-screen art.
-  show_image_url: string | null;
-  // NEON-official show: the app puts the spinning-N badge beside the show name.
-  show_is_official: boolean;
-};
+export type BrowseShow = SharedBrowseShow;
+export type FeedEpisode = SharedFeedEpisode;
 
 // Audio stored behind our own stream route is public only with the show's
 // rss_token (?feed=), the same capability /feed and /listen use. Absolute
@@ -98,10 +75,7 @@ export async function listFollowingFeed(db: SqlFn, email: string, limit = 100): 
   }));
 }
 
-export type ShowDetail = {
-  show: { id: string; title: string; description: string | null; rss_token: string; image_url: string | null; is_official: boolean };
-  episodes: FeedEpisode[];
-};
+export type ShowDetail = SharedShowDetail;
 
 // One show's published episodes, looked up by its rss_token (the same handle /listen uses).
 export async function getShowByToken(db: SqlFn, rssToken: string): Promise<ShowDetail | null> {

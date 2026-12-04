@@ -5,38 +5,13 @@
 
 import type { Cadence } from "@/lib/cadence";
 import { artworkPath } from "@/lib/cover";
+import type { RailShow as SharedRailShow, RailEpisode as SharedRailEpisode, HomeRails as SharedHomeRails } from "@shared/api-types";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 
-export type RailShow = {
-  id: string;
-  title: string;
-  description: string | null;
-  cadence: Cadence;
-  air_days: number[] | null;
-  target_minutes: number;
-  is_official: boolean;
-  image_url: string;
-  episode_count: number;
-  latest_at: string | null;
-};
-
-export type RailEpisode = {
-  id: string;
-  title: string;
-  show_id: string;
-  show_title: string;
-  is_official: boolean;
-  image_url: string;
-  published_at: string | null;
-};
-
-export type HomeRails = {
-  your_shows: RailShow[];
-  official: RailShow[];
-  fresh_episodes: RailEpisode[];
-  everything: RailShow[];
-};
+export type RailShow = SharedRailShow;
+export type RailEpisode = SharedRailEpisode;
+export type HomeRails = SharedHomeRails;
 
 type ShowRow = Omit<RailShow, "image_url" | "is_official" | "episode_count"> & {
   image_url?: string | null;

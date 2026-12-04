@@ -1,68 +1,25 @@
 import { API_URL } from "./config";
+import type {
+  BrowseShow as SharedBrowseShow,
+  ShowSummary as SharedShowSummary,
+  FeedEpisode as SharedFeedEpisode,
+  LiveSession as SharedLiveSession,
+  LiveParticipant as SharedLiveParticipant,
+  LiveTurn as SharedLiveTurn,
+  LivePostKind as SharedLivePostKind,
+  ShowDetail as SharedShowDetail,
+} from "../../shared/api-types";
 
-export type BrowseShow = {
-  id: string;
-  title: string;
-  description: string | null;
-  rss_token: string;
-  published_count: number;
-  latest_at: string | null;
-  following: boolean;
-  image_url?: string | null;
-  // Optional: servers before the NEON-official badge don't send it.
-  is_official?: boolean;
-};
-
-export type ShowSummary = Pick<BrowseShow, "id" | "title" | "description" | "rss_token" | "image_url" | "is_official">;
+export type BrowseShow = SharedBrowseShow;
+export type ShowSummary = SharedShowSummary;
+export type FeedEpisode = SharedFeedEpisode;
+export type LiveSession = SharedLiveSession;
+export type LiveParticipant = SharedLiveParticipant;
+export type LiveTurn = SharedLiveTurn;
+export type LivePostKind = SharedLivePostKind;
 
 export type ViewAs = "admin" | "free" | "subscriber";
 export type Me = { id: string; email: string; role: string; realRole?: string; viewAs?: ViewAs; plan?: string };
-
-export type FeedEpisode = {
-  id: string;
-  title: string;
-  published_at: string | null;
-  show_id: string;
-  show_title: string;
-  rss_token: string;
-  audio_url: string | null;
-  // Show artwork (lock-screen art). Optional: older servers and episodes saved
-  // in the downloads index before this field existed don't carry it.
-  show_image_url?: string | null;
-  // Optional for the same reason: older servers and saved downloads lack it.
-  show_is_official?: boolean;
-};
-
-// Live API shapes mirror lib/live.ts on the server (snake_case on the wire).
-export type LiveSession = {
-  id: string;
-  show_id: string | null;
-  title: string;
-  status: "scheduled" | "live" | "ended";
-  max_participants: number;
-  started_at: string | null;
-  ended_at: string | null;
-  created_at: string;
-};
-
-export type LiveParticipant = {
-  id: string;
-  display_name: string;
-  kind: "human" | "agent";
-  role: "host" | "guest" | "listener";
-  muted: boolean;
-  away: boolean;
-};
-
-export type LiveTurn = {
-  seq: number;
-  kind: "speech" | "chat" | "system";
-  text: string;
-  created_at: string;
-  participant: { id: string; display_name: string; kind: "human" | "agent"; role: "host" | "guest" | "listener" };
-};
-
-export type LivePostKind = "speech" | "chat";
 
 export class UnauthorizedError extends Error {}
 
@@ -131,10 +88,7 @@ export const api = {
     ),
 };
 
-export type ShowDetail = {
-  show: { id: string; title: string; description: string | null; rss_token: string; image_url?: string | null; is_official?: boolean };
-  episodes: FeedEpisode[];
-};
+export type ShowDetail = SharedShowDetail;
 
 export const showByToken = (token: string, rssToken: string) =>
   request<ShowDetail>(token, `/api/browse/${encodeURIComponent(rssToken)}`);
