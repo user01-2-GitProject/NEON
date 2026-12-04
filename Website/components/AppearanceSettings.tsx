@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { THEME_KEY, type Theme } from "@/lib/theme";
+import { ANIMATIONS_KEY, THEME_KEY, type Theme } from "@/lib/theme";
 
 type Mode = "light" | "dark" | "system";
 
@@ -26,19 +26,49 @@ function applyTheme(mode: Mode) {
   return resolved;
 }
 
+function isMobileViewport() {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(max-width: 680px)").matches;
+}
+
+function applyAnimations(value: boolean) {
+  if (value) {
+    document.documentElement.dataset.animations = "on";
+  } else {
+    document.documentElement.dataset.animations = "off";
+  }
+}
+
 export default function AppearanceSettings() {
   const [mode, setMode] = useState<Mode>("system");
   const [resolved, setResolved] = useState<Theme>("dark");
+  const [animations, setAnimations] = useState<boolean>(true);
+  const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
     const m = storedMode();
     setMode(m);
     setResolved(applyTheme(m));
+
+    const storedAnim = localStorage.getItem(ANIMATIONS_KEY);
+    const next = storedAnim === null ? !isMobileViewport() : storedAnim === "true";
+    setAnimations(next);
+    applyAnimations(next);
+    setIsMobile(isMobileViewport());
   }, []);
 
   function pick(next: Mode) {
     setMode(next);
     setResolved(applyTheme(next));
+  }
+
+  function toggleAnimations() {
+    const next = !animations;
+    setAnimations(next);
+    applyAnimations(next);
+    try {
+      localStorage.setItem(ANIMATIONS_KEY, next ? "true" : "false");
+    } catch {}
   }
 
   const options: Mode[] = ["light", "dark", "system"];
@@ -74,6 +104,20 @@ export default function AppearanceSettings() {
           <span className="appearance-swatch-desc">Navy ground</span>
         </div>
       </div>
+
+      <div className="appearance-toggle" role="group" aria-label="Animations">
+        <button
+          type="button"
+          className={`appearance-option${animations ? " appearance-option-active" : ""}`}
+          aria-pressed={animations}
+          onClick={toggleAnimations}
+        >
+          {animations ? "On" : "Off"}
+        </button>
+      </div>
+      <p className="muted" style={{ marginTop: 8 }}>
+        Animations default {isMobile ? "off" : "on"} on this device; toggle to override.
+      </p>
     </section>
   );
 }

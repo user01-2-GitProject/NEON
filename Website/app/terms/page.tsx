@@ -23,6 +23,15 @@ export default function TermsPage() {
         AI-generated scripts and audio before publishing or sharing them.
       </p>
 
+      <h2>Show ownership when a show is inactive or disabled</h2>
+      <p>
+        Shows on NEON belong to Needlessly Engineered Online Network (NEON) when they are inactive or disabled.
+        If a show on the platform goes inactive, or its account or show is disabled, ownership of that show — its
+        content, feed, and catalog entry — passes to and stays with NEON. NEON may keep, archive, redirect, or remove
+        the show at its discretion. This applies to shows created on the platform, including shows started by users.
+        (Draft for Jimmy's review before being treated as final.)
+      </p>
+
       <h2>AI-generated audio</h2>
       <p>
         NEON may use AI to generate episode scripts and audio at your request. AI output can be incomplete or

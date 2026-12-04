@@ -2,9 +2,10 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import SiteHeader from "@/components/SiteHeader";
 import BottomNav from "@/components/BottomNav";
+import SiteFooter from "@/components/SiteFooter";
 import "./neon-home.css";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
-import { themeInitScript } from "@/lib/theme";
+import { animationsInitScript, themeInitScript } from "@/lib/theme";
 
 // Canonical public domain; override with NEXT_PUBLIC_SITE_URL.
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.needlesslyengineeredonlinenetwork.com";
@@ -57,11 +58,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" data-theme="dark" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: animationsInitScript }} />
       </head>
       <body>
         <ServiceWorkerRegister />
         <SiteHeader />
         {children}
+        <SiteFooter />
         <BottomNav />
       </body>
     </html>
