@@ -5,7 +5,6 @@ import { sql } from "@/lib/db";
 import { generateEpisode } from "@/lib/generate";
 import { friendlyGenerateError, sanitizeError } from "@/lib/errors";
 import { checkGeneration } from "@/lib/limits";
-import { captureServerException } from "@/sentry.server.config";
 import { runGenerationInBackground } from "@/lib/run-generation";
 
 export const runtime = "nodejs";
@@ -34,8 +33,7 @@ export async function POST(req: Request, { params }: Params) {
     after(() => runGenerationInBackground(runId, () => generateEpisode(id, "external", undefined, undefined, runId)));
     return NextResponse.json({ runId }, { status: 202 });
   } catch (err) {
-    sanitizeError(err, "generateEpisode"); // logs the full details
-    captureServerException(err, "generateEpisode"); // reports to Sentry in prod only
+    sanitizeError(err, "generateEpisode"); // logs the full details and reports to Sentry
     const { message, status } = friendlyGenerateError(err);
     return NextResponse.json({ error: message }, { status });
   }

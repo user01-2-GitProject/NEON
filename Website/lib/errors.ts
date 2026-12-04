@@ -1,5 +1,6 @@
 // Error sanitization for safe client responses.
 // Logs full details server-side; returns generic messages to clients.
+import { captureServerException } from "@/sentry.server.config";
 
 export function sanitizeError(err: unknown, context?: string): string {
   const message = err instanceof Error ? err.message : String(err);
@@ -10,6 +11,12 @@ export function sanitizeError(err: unknown, context?: string): string {
     `[ERROR]${context ? ` ${context}` : ""}: ${message}`,
     stack ? `\n${stack}` : ""
   );
+
+  // Report to Sentry too: this is the shared funnel every route uses for
+  // server errors, so a friendly response never hides a failure. No-op
+  // outside production or without a DSN. Callers must not capture the
+  // same error again.
+  captureServerException(err, context);
 
   // Return generic message to client — no internal details
   return "Something went wrong on our end. Try again in a minute.";

@@ -58,13 +58,18 @@ test("mobile init is production-only and wired into the root layout", () => {
   assert.match(read("../MobileApp/app/_layout.tsx"), /import "\.\.\/sentry"/);
 });
 
-test("generate route captures thrown errors before returning the friendly response", () => {
+test("sanitizeError reports every server error to Sentry, so routes never capture twice", () => {
+  const errors = read("lib/errors.ts");
+  assert.match(errors, /import \{ captureServerException \} from "@\/sentry\.server\.config"/);
+  const fn = errors.match(/export function sanitizeError\(err: unknown, context\?: string\): string \{([\s\S]*?)\n\}/);
+  assert.ok(fn, "sanitizeError exists");
+  assert.match(fn[1], /captureServerException\(err, context\)/);
+  // The generate route relies on the shared sanitizer instead of its own capture.
   const src = read("app/api/shows/[id]/generate/route.ts");
-  assert.match(src, /import \{ captureServerException \} from "@\/sentry\.server\.config"/);
+  assert.doesNotMatch(src, /captureServerException/);
   const caught = src.match(/catch \(err\) \{([\s\S]*?)\n  \}/);
   assert.ok(caught, "generate route has a catch block");
   assert.match(caught[1], /sanitizeError\(err, "generateEpisode"\)/);
-  assert.match(caught[1], /captureServerException\(err, "generateEpisode"\)/);
   assert.match(caught[1], /friendlyGenerateError\(err\)/);
   assert.match(caught[1], /NextResponse\.json\(\{ error: message \}, \{ status \}\)/);
 });
