@@ -16,6 +16,10 @@ extraction is ~3% of feed cost, so it is not worth touching.
 parsing ever needs to be faster, the lever is parsing less XML (or off
 the main thread), not fewer DOM lookups per item.
 
+## 2026-12-02 - Neon `sql` is one HTTPS round-trip per query, and it is NOT deduped like fetch
+**Learning:** `sql` in `Website/lib/db.ts` is Neon's serverless HTTP driver, so every `await sql` is a separate HTTPS round-trip — and unlike `fetch`, identical `sql` calls are NOT deduped across `generateMetadata` and the page component in the same request. The show page paid for it twice over: `generateMetadata` and the page each read the same show row, and the page then awaited six more reads one by one — 7 serialized round-trips per load. Fix: share the show row through React `cache()` (one round-trip per request) and fire the five id-only reads in one `Promise.all` (one more round-trip). Simulated at 60 ms per round-trip: 424 ms → 121 ms of serialized DB wait, 7 → 2 round-trips. The home page and browse API already parallelize; the show page was the last sequential waterfall.
+**Action:** When auditing a Website server component or route handler, count serialized `await sql` calls — each is a full round-trip, and `Promise.all` is the fix for independent reads. Never assume a row read in `generateMetadata` is free in the page: wrap shared reads in React `cache()`. Check the same pattern on any new page before it ships.
+
 ## 2026-11-22 - Defer feed description parsing until render
 **Learning:** `fetchEpisodes` in `site/src/App.tsx` called `stripHtml` (a
 full `DOMParser` document parse) for every `<item>` in a feed, but only
