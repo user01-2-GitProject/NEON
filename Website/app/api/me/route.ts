@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { getSql } from "@/lib/db";
+import { sql, getSql } from "@/lib/db";
 import { accountDeletionBlock, deleteAccount } from "@/lib/account";
+import { getUserProfile } from "@/lib/profile";
 import { requireCaller } from "@/lib/require-caller";
 import { resolveViewAs, VIEW_AS_COOKIE } from "@/lib/view-as";
 import { cookies } from "next/headers";
@@ -13,8 +14,21 @@ export async function GET(req: Request) {
   // The app sends its switch as a header; the website uses the cookie.
   const requested = req.headers.get("x-neon-view-as") ?? (await cookies()).get(VIEW_AS_COOKIE)?.value;
   const view = resolveViewAs(caller.role, requested);
+  const profile = await getUserProfile(sql, caller.userId);
   return NextResponse.json(
-    { user: { id: caller.userId, email: caller.email, role: view.role, realRole: view.realRole, viewAs: view.viewAs, plan: view.plan } },
+    {
+      user: {
+        id: caller.userId,
+        email: caller.email,
+        role: view.role,
+        realRole: view.realRole,
+        viewAs: view.viewAs,
+        plan: view.plan,
+        display_name: profile?.display_name ?? null,
+        username: profile?.username ?? null,
+        avatar_url: profile?.avatar_url ?? null,
+      },
+    },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

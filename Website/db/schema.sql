@@ -9,7 +9,21 @@ create table if not exists users (
   password_hash text,
   role        text not null default 'member' check (role in ('owner', 'member')),
   owner_approved boolean not null default false,
+  display_name text,
+  username    text,
+  avatar_updated_at timestamptz,
   created_at  timestamptz not null default now()
+);
+
+create unique index if not exists users_username_lower_uq
+  on users (lower(username))
+  where username is not null and btrim(username) <> '';
+
+create table if not exists user_avatars (
+  user_id      uuid primary key references users(id) on delete cascade,
+  content_type text not null,
+  data         bytea not null,
+  updated_at   timestamptz not null default now()
 );
 
 create table if not exists api_tokens (
