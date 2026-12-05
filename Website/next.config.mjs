@@ -40,6 +40,14 @@ const nextConfig = {
   // by construction — none of them can break a fetch, script, or style.
   // The app frames nothing, captures no mic/camera, and posts forms
   // same-origin only (verified 2026-12-02).
+  //
+  // Deliberately no upgrade-insecure-requests (removed 2026-12-05): in the
+  // plain-HTTP local smoke test (http://127.0.0.1:3000) Chromium upgrades
+  // subresource fetches to https, which fails against the HTTP dev server
+  // with ERR_SSL_PROTOCOL_ERROR and reddened the web-smoke check on
+  // /privacy and /terms. Production is HTTPS-only behind HSTS, so the
+  // directive buys nothing there. Re-add it only alongside an HTTPS
+  // smoke-test setup.
   async headers() {
     return [
       {
@@ -58,7 +66,7 @@ const nextConfig = {
           {
             key: "Content-Security-Policy",
             value:
-              "object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests",
+              "object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
           },
         ],
       },
