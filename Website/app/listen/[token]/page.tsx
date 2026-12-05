@@ -5,6 +5,7 @@ import { artworkPath } from "@/lib/cover";
 import { notFound } from "next/navigation";
 import AudioPlayer from "@/components/AudioPlayer";
 import { sql } from "@/lib/db";
+import { formatDate } from "@/lib/format-date";
 import type { Show, Episode } from "@/lib/types";
 import ThemeToggle from "@/components/ThemeToggle";
 
@@ -31,17 +32,6 @@ function publicAudioUrl(audioUrl: string | null, token: string): string | null {
 
 function withDownload(src: string): string {
   return `${src}${src.includes("?") ? "&" : "?"}download=1`;
-}
-
-function formatDate(value: string | null): string {
-  if (!value) return "Unknown date";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Unknown date";
-  return date.toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
 }
 
 function formatDuration(seconds: number | null): string | null {

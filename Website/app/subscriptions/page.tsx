@@ -2,6 +2,7 @@ import Link from "next/link";
 import { auth } from "@/auth";
 import OfficialBadge from "@/components/OfficialBadge";
 import { sql } from "@/lib/db";
+import { formatDate } from "@/lib/format-date";
 import { subscriberEmail } from "@/lib/subscriptions";
 import ThemeToggle from "@/components/ThemeToggle";
 
@@ -23,17 +24,6 @@ type MyShow = {
   description: string;
   created_at: string;
 };
-
-function formatDate(value: string | null): string {
-  if (!value) return "Unknown date";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Unknown date";
-  return date.toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
-}
 
 export default async function SubscriptionsPage() {
   const email = subscriberEmail(await auth());
