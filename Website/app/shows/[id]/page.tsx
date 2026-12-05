@@ -28,6 +28,7 @@ export const dynamic = "force-dynamic";
 // raw `sql` calls are NOT deduped the way `fetch` is, so share the row
 // through React cache(): one round-trip per request, not two.
 const getShow = cache(async (id: string): Promise<Show | undefined> => {
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return undefined;
   const rows = (await sql`select * from shows where id = ${id}`) as Show[];
   return rows[0];
 });

@@ -16,6 +16,7 @@ export default async function EditShowPage({ params }: { params: Promise<{ id: s
   const owner = await viewingAsOwner(session);
   const { id } = await params;
   if (!owner) redirect(`/shows/${id}`);
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) notFound();
   const rows = (await sql`select id, title from shows where id = ${id}`) as { id: string; title: string }[];
   if (!rows[0]) notFound();
 

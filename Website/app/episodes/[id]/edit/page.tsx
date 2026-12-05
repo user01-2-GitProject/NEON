@@ -34,6 +34,7 @@ export default async function EditEpisodePage({
   const owner = await viewingAsOwner(session);
   const { id } = await params;
   const query = await searchParams;
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) notFound();
 
   const rows = (await sql`
     select e.*, s.title as show_title
