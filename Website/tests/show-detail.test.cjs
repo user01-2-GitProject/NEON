@@ -23,7 +23,7 @@ test("the hero puts artwork + owner actions in a sticky column beside the conten
   assert.match(hero, /<div className="show-detail-main">/);
   assert.match(hero, /\{children\}/);
   assert.match(hero, /owner \? \([\s\S]*Edit show[\s\S]*Edit schedule[\s\S]*OfficialToggle[\s\S]*ShowArtworkForm[\s\S]*DeleteShowButton/);
-  assert.match(hero, /show\.is_official \? <OfficialBadge size=\{32\}/);
+  assert.match(hero, /show\.is_official \? <OfficialBadge size=\{40\}/);
   assert.match(css, /\.show-detail \{[\s\S]*grid-template-columns: minmax\(260px, 360px\) minmax\(0, 1fr\)/);
   assert.match(css, /\.show-detail-aside \{[\s\S]*position: sticky/);
   assert.match(css, /@media \(max-width: 860px\)[\s\S]*grid-template-columns: minmax\(0, 1fr\)/);
