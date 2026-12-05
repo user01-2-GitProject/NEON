@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import AudioPlayer from "@/components/AudioPlayer";
 import { sql } from "@/lib/db";
 import type { Show, Episode } from "@/lib/types";
-import ThemeToggle from "@/components/ThemeToggle";
+import ShowNotes from "@/components/ShowNotes";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -94,7 +94,6 @@ export default async function ListenPage({ params }: Params) {
         <Link href={`/feed/${token}`} className="btn secondary">
           RSS feed
         </Link>
-        <ThemeToggle />
       </header>
 
       <div className="container">
@@ -127,9 +126,7 @@ export default async function ListenPage({ params }: Params) {
                     <p className="muted">Audio is not available for this episode yet.</p>
                   )}
                   {episode.show_notes ? (
-                    <p className="muted" style={{ whiteSpace: "pre-wrap" }}>
-                      {episode.show_notes}
-                    </p>
+                    <ShowNotes notes={episode.show_notes} className="muted" />
                   ) : null}
                   {src ? (
                     <p>

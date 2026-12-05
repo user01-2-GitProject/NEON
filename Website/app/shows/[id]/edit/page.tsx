@@ -3,7 +3,6 @@ import { viewingAsOwner } from "@/lib/view-as-server";
 import { sql } from "@/lib/db";
 import { auth } from "@/auth";
 import ShowSpecForm from "@/components/ShowSpecForm";
-import ThemeToggle from "@/components/ThemeToggle";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,7 +28,6 @@ export default async function EditShowPage({ params }: { params: Promise<{ id: s
         <a href={`/shows/${id}`} className="btn secondary">
           ← Back to {rows[0].title}
         </a>
-        <ThemeToggle />
       </header>
       <div className="container">
         <ShowSpecForm editShowId={id} />

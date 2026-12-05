@@ -4,7 +4,6 @@ import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { splitIntoSentences } from "@/lib/audio-splice";
 import { sql } from "@/lib/db";
-import ThemeToggle from "@/components/ThemeToggle";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -57,7 +56,6 @@ export default async function EditEpisodePage({
         <Link href={`/shows/${episode.show_id}`} className="btn secondary">
           ← Back to {episode.show_title}
         </Link>
-        <ThemeToggle />
       </header>
       <div className="container">
         <div className="panel">

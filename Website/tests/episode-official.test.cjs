@@ -135,6 +135,8 @@ const EpisodesPanel = compile("components/EpisodesPanel.tsx", {
   "next/navigation": { useRouter: () => ({ refresh() {} }) },
   "@/components/OfficialBadge": { default: badge },
   "./generation-client": { readJson: async () => ({}) },
+  "@/components/ShowNotes": { default: () => null },
+  "@/lib/format-date": compile("lib/format-date.ts", {}),
 }, true).default;
 
 const episode = {

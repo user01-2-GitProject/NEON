@@ -7,6 +7,8 @@ import OfficialBadge from "@/components/OfficialBadge";
 import type { Episode, Run } from "@/lib/types";
 import type { ScriptQa, ScriptQaKind } from "@/lib/script-qa";
 import { makeEpisodeAudio, readJson } from "./generation-client";
+import ShowNotes from "@/components/ShowNotes";
+import { formatStamp } from "@/lib/format-date";
 
 const QA_LABELS: Record<ScriptQaKind, string> = {
   swear: "Swear",
@@ -183,13 +185,13 @@ function FactCheckNotes({
         {factCheck?.checked_at || factCheck?.model ? (
           <p className="muted" style={{ margin: "0 0 6px" }}>
             Automatic check
-            {factCheck.checked_at ? ` on ${new Date(factCheck.checked_at).toLocaleString()}` : ""}
+            {factCheck.checked_at ? ` on ${formatStamp(factCheck.checked_at)}` : ""}
             {factCheck.model ? ` by ${factCheck.model}` : ""}
           </p>
         ) : null}
         {factCheck?.council?.decided_at ? (
           <p className="muted" style={{ margin: "0 0 6px" }}>
-            Council decided {new Date(factCheck.council.decided_at).toLocaleString()}
+            Council decided {formatStamp(factCheck.council.decided_at)}
           </p>
         ) : null}
         {grade ? (
@@ -676,7 +678,7 @@ export default function EpisodesPanel({
                 ) : null}
                 <div className="muted">
                   {fmtDuration(ep.duration_seconds)} · {fmtSize(ep.byte_size)} ·{" "}
-                  {new Date(ep.created_at).toLocaleString()}
+                  {formatStamp(ep.created_at)}
                 </div>
               </div>
               <div style={{ display: "flex", gap: 8, alignItems: "flex-start", flexWrap: "wrap" }}>
@@ -728,7 +730,7 @@ export default function EpisodesPanel({
             {ep.show_notes ? (
               <details style={{ marginTop: 10 }}>
                 <summary className="muted">Show notes</summary>
-                <pre style={{ whiteSpace: "pre-wrap", fontSize: 13 }}>{ep.show_notes}</pre>
+                <ShowNotes notes={ep.show_notes} />
               </details>
             ) : null}
 
@@ -764,7 +766,7 @@ export default function EpisodesPanel({
                 </span>
                 {run.error ? <div className={run.status === "done" ? "muted" : "error"}>{run.error}</div> : null}
               </div>
-              <span className="muted">{new Date(run.started_at).toLocaleString()}</span>
+              <span className="muted">{formatStamp(run.started_at)}</span>
             </div>
           );
         })

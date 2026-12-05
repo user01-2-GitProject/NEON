@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { publicAudioPath } from "@/lib/catalog";
 import { sql } from "@/lib/db";
+import ShowNotes from "@/components/ShowNotes";
 
 export const dynamic = "force-dynamic";
 
@@ -56,7 +57,7 @@ export default async function EpisodePage({ params }: Props) {
         {episode.show_notes?.trim() && (
           <section>
             <h2>Show notes</h2>
-            <p className="description-text" style={{ whiteSpace: "pre-wrap" }}>{episode.show_notes}</p>
+            <ShowNotes notes={episode.show_notes} className="description-text" />
           </section>
         )}
         {episode.script?.trim() && (

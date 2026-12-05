@@ -14,7 +14,6 @@ import ShowHero from "@/components/ShowHero";
 import ShareButton from "@/components/ShareButton";
 import ShowSpecPanel from "@/components/ShowSpecPanel";
 import { auth } from "@/auth";
-import ThemeToggle from "@/components/ThemeToggle";
 
 import "./show-detail.css";
 import { showMetadata } from "./show-metadata";
@@ -139,7 +138,6 @@ export default async function ShowPage({
         <Link href="/" className="btn secondary">
           ← All shows
         </Link>
-        <ThemeToggle />
       </header>
 
       <div className="container">
