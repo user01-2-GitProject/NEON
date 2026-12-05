@@ -7,6 +7,7 @@ import { applyPronunciations, isNeverSay } from "@/lib/pronounce";
 import { checkScript, needsRewrite, rewriteNotes } from "@/lib/script-check";
 import { runScriptQa, type ScriptQa } from "@/lib/script-qa";
 import { runFactCheck } from "@/lib/fact-check";
+import { runCrewForEpisode } from "@/lib/council-runner";
 import { getStorage } from "@/lib/storage";
 import { selectBriefings, todayIn } from "@/lib/episode-spec";
 import { researchBrief, lookUp, researchBriefing, sourcesNote, SEARCH_COST_CENTS } from "@/lib/research";
@@ -362,6 +363,7 @@ export async function generateEpisode(
         await storage.delete(episodeId);
         throw new Error(SHOW_DELETED_MID_RUN);
       }
+      await runBuiltInCrew(show.fact_check_council, published.id);
       return finish({ episode: published, runId, scriptQa });
     }
 
@@ -416,6 +418,7 @@ export async function generateEpisode(
       where id = ${runId}
     `;
 
+    await runBuiltInCrew(show.fact_check_council, episode.id);
     return finish({ episode, runId, scriptQa });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -457,5 +460,18 @@ export async function generateEpisode(
       `;
     }
     throw err;
+  }
+}
+
+/** Opted-in shows get the built-in fact check crew as soon as audio exists.
+ * A pass publishes the draft; any failure leaves it a draft for the owner. It
+ * never fails the run: the episode and its audio are already saved. */
+async function runBuiltInCrew(optedIn: boolean | null | undefined, episodeId: string): Promise<void> {
+  if (!optedIn) return;
+  try {
+    const outcome = await runCrewForEpisode(sql, episodeId, null);
+    if (!outcome.ok) console.warn(`[fact-check-crew] ${episodeId}: ${outcome.reason}`);
+  } catch (err) {
+    console.error(`[fact-check-crew] ${episodeId}: ${err instanceof Error ? err.message : String(err)}`);
   }
 }

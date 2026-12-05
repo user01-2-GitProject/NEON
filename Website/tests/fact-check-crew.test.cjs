@@ -1,0 +1,82 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+
+const load = () => import("../lib/council-runner.ts");
+const models = { quickdraw: "q-model", scholar: "s-model", lead: "l-model" };
+
+// Fake OpenRouter: answers per model, records calls.
+function fakeFetch(answers) {
+  const calls = [];
+  const fn = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    calls.push(body);
+    const a = answers[body.model];
+    const content = typeof a === "function" ? a(body) : a;
+    if (content === undefined) return { ok: false, status: 500, json: async () => ({}) };
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content } }] }) };
+  };
+  fn.calls = calls;
+  return fn;
+}
+
+const wrong = JSON.stringify({ notes: [{ kind: "wrong", message: "Year is 1998 not 1999", excerpt: "in 1999" }] });
+const clean = JSON.stringify({ notes: [] });
+
+test("clean checkers pass without calling the Lead", async () => {
+  const { runCrew } = await load();
+  const f = fakeFetch({ "q-model": clean, "s-model": clean });
+  const s = await runCrew({ script: "s", briefing: "b", apiKey: "k", fetchImpl: f, models });
+  assert.equal(s.verdict, "pass");
+  assert.equal(f.calls.length, 2);
+});
+
+test("an upheld flag fails the script", async () => {
+  const { runCrew } = await load();
+  const f = fakeFetch({ "q-model": wrong, "s-model": clean, "l-model": '{"decisions":[{"id":0,"uphold":true}]}' });
+  const s = await runCrew({ script: "s", briefing: "b", apiKey: "k", fetchImpl: f, models });
+  assert.equal(s.verdict, "fail");
+  assert.equal(s.upheld.length, 1);
+});
+
+test("a dismissal passes only if the flagger agrees", async () => {
+  const { runCrew } = await load();
+  const lead = '{"decisions":[{"id":0,"uphold":false,"reason":"Source says 1999"}]}';
+  const agree = fakeFetch({ "q-model": (b) => (b.max_tokens === 100 ? '{"agrees":true}' : wrong), "s-model": clean, "l-model": lead });
+  assert.equal((await runCrew({ script: "s", briefing: "b", apiKey: "k", fetchImpl: agree, models })).verdict, "pass");
+  const dispute = fakeFetch({ "q-model": (b) => (b.max_tokens === 100 ? "not sure" : wrong), "s-model": clean, "l-model": lead });
+  assert.equal((await runCrew({ script: "s", briefing: "b", apiKey: "k", fetchImpl: dispute, models })).verdict, "fail");
+});
+
+test("a flag the Lead skips or dismisses without a reason stays upheld", async () => {
+  const { parseLeadDecisions } = await load();
+  const { decisions } = parseLeadDecisions('{"decisions":[{"id":0,"uphold":false},{"id":9,"uphold":false,"reason":"x"}]}', 2);
+  assert.equal(decisions.get(0).uphold, true);
+  assert.equal(decisions.has(9), false);
+});
+
+test("a checker that fails throws instead of passing", async () => {
+  const { runCrew } = await load();
+  const f = fakeFetch({ "q-model": clean });
+  await assert.rejects(runCrew({ script: "s", briefing: "b", apiKey: "k", fetchImpl: f, models }));
+});
+
+test("runCrewForEpisode holds a draft on failure and publishes on pass", async () => {
+  const { runCrewForEpisode } = await load();
+  const ep = { episode_id: "e1", show_id: "s1", title: "T", script: "words", status: "draft", audio_url: "/a.mp3",
+    fact_check_council: true, run_id: "r1", fact_check: null, briefing_snapshot: "b", briefing_docs: null };
+  const writes = [];
+  const sql = async (strings, ...values) => {
+    const q = strings.join("?");
+    if (q.includes("from episodes e")) return [ep];
+    writes.push(q);
+    return q.includes("returning id") ? [{ id: "e1" }] : [];
+  };
+  const bad = await runCrewForEpisode(sql, "e1", "u1", { apiKey: "k", fetchImpl: fakeFetch({}) });
+  assert.equal(bad.ok, false);
+  assert.equal(writes.length, 0);
+  const good = await runCrewForEpisode(sql, "e1", "u1", { apiKey: "k", fetchImpl: fakeFetch({ "openai/gpt-4o-mini": clean, "anthropic/claude-sonnet-4.5": clean }) });
+  assert.equal(good.ok, true);
+  assert.equal(good.published, true);
+  const none = await runCrewForEpisode(sql, "e1", "u1", { apiKey: null });
+  assert.equal(none.reason, "no-key");
+});

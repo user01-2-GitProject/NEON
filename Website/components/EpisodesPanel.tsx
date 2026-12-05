@@ -317,8 +317,42 @@ function FactCheckNotes({
             <strong style={headingStyle}>Lead notes:</strong> {grade.notes}
           </p>
         ) : null}
+        {councilEnabled ? <RunCrewButton episodeId={episodeId} rerun={!!verdict} /> : null}
       </div>
     </details>
+  );
+}
+
+// The built-in fact check crew runs on its own after narration; this button
+// runs it again (or for the first time) on demand.
+function RunCrewButton({ episodeId, rerun }: { episodeId: string; rerun: boolean }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  async function run() {
+    setBusy(true);
+    setMessage("");
+    try {
+      const res = await fetch(`/api/episodes/${episodeId}/fact-check/run`, { method: "POST" });
+      const data = (await res.json().catch(() => ({}))) as { error?: string; published?: boolean; fact_check?: { verdict?: string } };
+      if (!res.ok) setMessage(data.error || "The fact check crew couldn't finish. Try again.");
+      else {
+        setMessage(data.published ? "Passed and published." : data.fact_check?.verdict === "pass" ? "Passed." : "Done. See the flags above.");
+        router.refresh();
+      }
+    } catch {
+      setMessage("The fact check crew couldn't finish. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+      <button type="button" className="btn" onClick={run} disabled={busy} aria-busy={busy}>
+        {busy ? "Checking… (up to a minute)" : rerun ? "Run fact check crew again" : "Run fact check crew"}
+      </button>
+      {message ? <span className="muted" role="status">{message}</span> : null}
+    </div>
   );
 }
 
