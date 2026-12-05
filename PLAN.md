@@ -51,7 +51,7 @@ Launch is ready when all of these are true:
 | **Wizard barely tested** | jimmy: it "works as far as I know but I have had very little testing time." |
 | **Fact-check isn't a real gate yet** | The code runs a quick check that only leaves notes and never stops a bad episode. The full check (the "council") is off for every show and depends on a script running on the Rig, outside the app. It has never run live. |
 | **No store accounts yet** | Google Play ($25 once) and Apple ($99 a year) not opened. The mobile app's store settings are still placeholders. |
-| **Hosting not settled** | The website ran out of Vercel builds last night. Cloudflare ($0) proposed as the one cheapest home; waiting on jimmy. The mobile app still points at an old address and must point at the one website. |
+| **Hosting decided, move not done** | Decided Dec 4: the website moves to Cloudflare (free). The agents run Cloudflare; jimmy won't use it himself. The website ran out of Vercel builds last night. The mobile app still points at an old address and must point at the one website. |
 | **Pricing not settled** | Free starting number (about 3 shows, to confirm from notes), then a subscription or pay per show. A daily show costs more than a weekly one. Needs jimmy and Matt. |
 | **Open pull requests** | 7 open (#229 to #235). #235 (text colors) and #234 (last night's website work) are in progress. |
 
@@ -92,9 +92,9 @@ Order matters: 1 and 2 first, because everything else gets tested on top of them
 - **Waits on:** jimmy's call on moving the advisors into the app (section 6), and his yes for the live database change.
 
 ### W5. One website home, cheapest possible
-- **Owner:** jimmy decides, Claude does it
+- **Owner:** Claude does it (jimmy decided Dec 4: Cloudflare, free)
 - **Files:** hosting and deploy settings (`Website/vercel.json`, `.github/workflows/deploy-*.yml`, `Website/Dockerfile`, `Website/scripts/gcp-*.sh`), `MobileApp/app.json` (the address the mobile app talks to)
-- **The work:** move the website to the one cheapest home jimmy picks, on needlesslyengineeredonlinenetwork.com. Keep every podcast feed address working (Apple holds those addresses). Point the mobile app at it. Retire every other copy of the website once the new one is proven.
+- **The work:** move the website to Cloudflare (free), on needlesslyengineeredonlinenetwork.com. The agents run Cloudflare; jimmy won't use it himself. Keep every podcast feed address working (Apple holds those addresses). Point the mobile app at it. Retire every other copy of the website once the new one is proven.
 - **Done means:** one website, at the domain, with every feed and episode file still loading, the mobile app talking to it, and no second copy anywhere.
 
 ### W6. Mobile app ready for the stores
@@ -143,7 +143,7 @@ These wait unless jimmy says one is needed for launch:
 
 Asked one at a time, in this order:
 
-1. **Website home:** Cloudflare ($0, maybe $5/month later) as the one home? (Blocks W5, and the free every-minute timer for W1.)
+1. **Website home: DECIDED Dec 4: Cloudflare (free).** No longer blocks W5 or the free every-minute timer for W1.
 2. **Google Play account:** personal (opens fast, needs 12 testers for 14 days) or LLC (needs a D-U-N-S number first)?
 3. **Apple developer account:** $99 a year. Open it now?
 4. **Fact-check advisors:** move them onto models the app calls directly, so the check runs inside the app?
