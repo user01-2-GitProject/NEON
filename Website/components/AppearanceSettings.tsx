@@ -28,7 +28,7 @@ function applyTheme(mode: Mode) {
 
 export default function AppearanceSettings() {
   const [mode, setMode] = useState<Mode>("system");
-  const [resolved, setResolved] = useState<Theme>("dark");
+  const [, setResolved] = useState<Theme>("dark");
 
   useEffect(() => {
     const m = storedMode();
