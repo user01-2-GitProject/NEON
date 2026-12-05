@@ -1,0 +1,16 @@
+import type { Caller } from "@/lib/current-user";
+
+type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
+
+// May the caller read a show's owner-only workbench data — its briefings,
+// pronunciation lexicon, or full setup spec? The show's creator, or an
+// approved owner. Anyone else gets the same 404 as a missing show, so the
+// check never confirms the show exists. (The show page already gates these
+// rows the same way; the API reads behind the owner panels did not.)
+export async function callerCanManageShow(db: SqlFn, showId: string, caller: Caller): Promise<boolean> {
+  if (caller.role === "owner" && caller.ownerApproved) return true;
+  const rows = (await db`
+    select 1 as ok from shows where id = ${showId} and user_id = ${caller.userId}
+  `) as { ok: number }[];
+  return rows.length > 0;
+}

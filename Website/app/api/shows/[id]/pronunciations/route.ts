@@ -1,13 +1,22 @@
 import { NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { currentCaller } from "@/lib/current-user";
 import { sql } from "@/lib/db";
+import { callerCanManageShow } from "@/lib/show-access";
 import type { Pronunciation } from "@/lib/types";
 
 export const runtime = "nodejs";
 
 type Params = { params: Promise<{ id: string }> };
 
-export async function GET(_req: Request, { params }: Params) {
+export async function GET(req: Request, { params }: Params) {
   const { id } = await params;
+  // The lexicon is owner workbench data, shown only in the owner's steering
+  // panel — the API read gates it the same way.
+  const caller = await currentCaller({ session: await auth(), authHeader: req.headers.get("authorization"), db: sql });
+  if (!caller || !(await callerCanManageShow(sql, id, caller))) {
+    return NextResponse.json({ error: "We couldn't find that show." }, { status: 404 });
+  }
   const pronunciations = (await sql`
     select * from show_pronunciations where show_id = ${id} order by created_at asc
   `) as Pronunciation[];
