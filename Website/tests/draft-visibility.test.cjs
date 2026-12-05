@@ -10,6 +10,12 @@ const { readFileSync } = require("node:fs");
 const page = readFileSync("app/shows/[id]/page.tsx", "utf8");
 const scriptRoute = readFileSync("app/api/episodes/[id]/script/route.ts", "utf8");
 const audioRoute = readFileSync("app/api/episodes/[id]/audio/route.ts", "utf8");
+// The show page gates briefings, the pronunciation lexicon and the setup
+// spec to owners — but the API reads behind the owner panels did not, so
+// any signed-in member could fetch another show's workbench data by id.
+const briefingRoute = readFileSync("app/api/shows/[id]/briefings/route.ts", "utf8");
+const pronunciationRoute = readFileSync("app/api/shows/[id]/pronunciations/route.ts", "utf8");
+const specRoute = readFileSync("app/api/shows/[id]/spec/route.ts", "utf8");
 
 test("the public show page lists published episodes only for non-owners", () => {
   assert.match(page, /and \(\$\{owner\}::boolean or status = 'published'\)/);
@@ -33,4 +39,21 @@ test("episode audio without a feed token streams drafts to the owner only", () =
   assert.match(audioRoute, /caller\.role === "owner" && caller\.ownerApproved/);
   // The public feed path is unchanged: published + matching rss token.
   assert.match(audioRoute, /e\.status = 'published' and s\.rss_token = \$\{feedToken\}/);
+});
+
+test("owner-only show reads (briefings, pronunciations, spec) hide from other members", () => {
+  // Each read resolves the caller, checks show-manage access, and answers
+  // 404 — never "not allowed", so it never confirms the show exists — all
+  // before any owner-only row is read.
+  const gated = [
+    [briefingRoute, "select * from show_briefings where show_id"],
+    [pronunciationRoute, "select * from show_pronunciations where show_id"],
+    [specRoute, "select * from shows where id"],
+  ];
+  for (const [src, read] of gated) {
+    assert.match(src, /currentCaller\(\{/);
+    assert.match(src, /callerCanManageShow\(sql, id, caller\)/);
+    assert.match(src, /We couldn't find that show\./);
+    assert.ok(src.indexOf("callerCanManageShow") < src.indexOf(read), "gate runs before the read");
+  }
 });

@@ -13,11 +13,32 @@ function storedShow(spec) {
 }
 const storedProns = (spec) => spec.pronunciations.map((p) => ({ term: p.term, say_as: p.say_as, match_mode: p.match }));
 
-function route(sql) {
+// The route's GET now gates on the caller (see lib/show-access.ts). The
+// harness injects the real gate and a stubbed caller: an approved owner by
+// default, so the export tests exercise the allow path.
+const ownerCaller = {
+  userId: "user-1",
+  email: "owner@example.com",
+  role: "owner",
+  ownerApproved: true,
+  tokenId: null,
+  tokenLabel: null,
+};
+const memberCaller = { ...ownerCaller, userId: "user-2", email: "member@example.com", role: "member", ownerApproved: false };
+
+function route(sql, caller = ownerCaller) {
   const compiled = ts.transpileModule(readFileSync("app/api/shows/[id]/spec/route.ts", "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS },
   }).outputText;
-  const modules = { "next/server": require("next/server"), "@/lib/db": { sql }, "@/lib/show-spec": specLib, "@/lib/cadence": require("../lib/cadence.ts") };
+  const modules = {
+    "next/server": require("next/server"),
+    "@/lib/db": { sql },
+    "@/lib/show-spec": specLib,
+    "@/lib/cadence": require("../lib/cadence.ts"),
+    "@/auth": { auth: async () => null },
+    "@/lib/current-user": { currentCaller: async () => caller },
+    "@/lib/show-access": require("../lib/show-access.ts"),
+  };
   const exports = {};
   new Function("require", "exports", compiled)((name) => {
     if (!(name in modules)) throw new Error(`unexpected import ${name}`);
@@ -62,7 +83,10 @@ test("two hosts and a missing host line both survive export", () => {
 });
 
 test("GET exports a show.md download that re-imports cleanly", async () => {
-  const db = fakeSql((text) => (text.includes("from shows") ? [storedShow(parsed)] : storedProns(parsed)));
+  const db = fakeSql((text) => {
+    if (text.includes("select 1 as ok")) return [];
+    return text.includes("from shows") ? [storedShow(parsed)] : storedProns(parsed);
+  });
   const res = await route(db).GET(new Request("https://app.test/api/shows/show-1/spec"), ctx);
   assert.equal(res.status, 200);
   assert.match(res.headers.get("content-disposition"), /attachment; filename="5-01-diamond-hands\.md"/);
@@ -77,6 +101,17 @@ test("GET exports a show.md download that re-imports cleanly", async () => {
 
 test("GET is 404 for an unknown show", async () => {
   const res = await route(fakeSql(() => [])).GET(new Request("https://app.test/x"), ctx);
+  assert.equal(res.status, 404);
+});
+
+test("GET is 404 for a signed-in member who doesn't manage the show", async () => {
+  // The show exists and the member is signed in — but the member neither
+  // created it nor is an approved owner, so the gate answers 404.
+  const db = fakeSql((text) => {
+    if (text.includes("select 1 as ok")) return [];
+    return text.includes("from shows") ? [storedShow(parsed)] : storedProns(parsed);
+  });
+  const res = await route(db, memberCaller).GET(new Request("https://app.test/api/shows/show-1/spec"), ctx);
   assert.equal(res.status, 404);
 });
 

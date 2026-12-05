@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
+import { auth } from "@/auth";
 import { sql } from "@/lib/db";
+import { currentCaller } from "@/lib/current-user";
 import { firstSlot } from "@/lib/cadence";
+import { callerCanManageShow } from "@/lib/show-access";
 import {
   coerceShowSpec,
   parseShowMd,
@@ -23,6 +26,12 @@ function filename(title: string): string {
 // Export the show as a canonical show.md (?format=json returns the spec).
 export async function GET(req: Request, { params }: Params) {
   const { id } = await params;
+  // The full setup is owner workbench data — the export link and the edit
+  // form live in owner-only panels, so the read gates the same way.
+  const caller = await currentCaller({ session: await auth(), authHeader: req.headers.get("authorization"), db: sql });
+  if (!caller || !(await callerCanManageShow(sql, id, caller))) {
+    return NextResponse.json({ error: "We couldn't find that show." }, { status: 404 });
+  }
   const shows = (await sql`select * from shows where id = ${id}`) as Show[];
   if (!shows[0]) return NextResponse.json({ error: "We couldn't find that show." }, { status: 404 });
   const prons = (await sql`

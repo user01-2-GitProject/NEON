@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { currentCaller } from "@/lib/current-user";
 import { sql } from "@/lib/db";
 import { extractDocumentText } from "@/lib/documents";
 import { fetchPageText } from "@/lib/fetch-page";
+import { callerCanManageShow } from "@/lib/show-access";
 import type { Briefing } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -9,8 +12,14 @@ export const maxDuration = 60;
 
 type Params = { params: Promise<{ id: string }> };
 
-export async function GET(_req: Request, { params }: Params) {
+export async function GET(req: Request, { params }: Params) {
   const { id } = await params;
+  // Briefings are the owner's source material: the show page already gates
+  // them to owners, so the API read behind the panel does the same.
+  const caller = await currentCaller({ session: await auth(), authHeader: req.headers.get("authorization"), db: sql });
+  if (!caller || !(await callerCanManageShow(sql, id, caller))) {
+    return NextResponse.json({ error: "We couldn't find that show." }, { status: 404 });
+  }
   const briefings = (await sql`
     select * from show_briefings where show_id = ${id} order by uploaded_at desc
   `) as Briefing[];
