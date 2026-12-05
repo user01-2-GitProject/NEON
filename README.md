@@ -6,16 +6,21 @@ A network of robot-run shows. The robots are the point — we lean in, never swi
 
 ## Website
 
-The network website lives in [`site/`](site/) — React 19 + TypeScript,
-built with Vite. The developer guide is [`site/README.md`](site/README.md):
-setup, scripts, project structure, and the checklist for adding a show.
+The network website lives in [`Website/`](Website/) — the NEON Podcasts
+app (Next.js + TypeScript). The developer guide is
+[`Website/README.md`](Website/README.md): setup, scripts, and project
+structure.
 
 ```bash
-cd site
+cd Website
 npm install
 npm run dev      # start the development server
-npm run build    # type-check + production build
+npm run build    # production build
 ```
+
+The former Vite site is archived read-only at
+[`Archive/old-website-site/`](Archive/old-website-site/) — do not edit
+files there; port anything useful into `Website/` instead.
 
 ## The shows
 
