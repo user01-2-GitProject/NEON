@@ -128,3 +128,8 @@ side reports it: the server catch must call the reporting helper (not just
 `console.error`), because the client's friendly-error path throws before
 any capture. Audit friendly-error returns the same way as console-only
 catches.
+
+## 2026-12-04 - The sanitizer promised Sentry; only the generate route delivered
+
+**Learning:** `sanitizeError` is the shared funnel every server route uses for errors, and the splice route's comments say calling it reports voice/ffmpeg failures to Sentry — but it only ever `console.error`d. Only the generate route paired it with an explicit `captureServerException`, so every other friendly-error response (audio generation, splice lookup/read/save, preview, regenerate, episode patch, tricky-words) was invisible in Sentry and left no signal anywhere except Cloud Run stdout. A comment claiming a signal exists is not coverage; the one route that did capture proved the pattern, and the rest silently didn't follow it.
+**Action:** When a shared error helper exists, put the reporting in the helper, not in one caller — then delete the redundant per-route capture so the same error is never reported twice, and pin the invariant in a static test (helper captures; routes don't) so a future route can't silently opt out.
