@@ -14,13 +14,6 @@ import { subscriberEmail } from "@/lib/subscriptions";
 import "./neon-home.css";
 import "./live/live.css";
 
-const editorialFillers = [
-  "/brand/editorial-fillers/satellite-floor.webp",
-  "/brand/editorial-fillers/satellite-ground.webp",
-  "/brand/editorial-fillers/satellite-campus.webp",
-  "/brand/editorial-fillers/satellite-crop.webp",
-];
-
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -102,7 +95,7 @@ export default async function HomePage() {
 
         {/* The four newest episodes: a horizontal carousel of 9:16 cards. */}
         {carouselEpisodes.length > 0 ? (
-          <section className="blend-navy home-band home-band-tight" aria-label="Newest episodes">
+          <section className="blend-navy home-band home-band-tight home-newest-band" aria-label="Newest episodes">
             <div className="home-wrap">
               <div className="home-carousel">
                 {carouselEpisodes.map((ep) => (
@@ -149,7 +142,7 @@ export default async function HomePage() {
                 <Link href="/browse" className="home-section-more">All shows</Link>
               </div>
               <div className="home-grid">
-                {gridShows.flatMap((show, index) => [
+                {gridShows.map((show) => (
                   <Link href={`/shows/${show.id}`} key={show.id} className="home-card">
                     <Image className="home-card-art" src={show.image_url} alt="" width={360} height={360} unoptimized />
                     <span className="home-card-title show-title-text">
@@ -159,11 +152,11 @@ export default async function HomePage() {
                     <span className="home-card-meta">
                       {show.episode_count} episode{show.episode_count === 1 ? "" : "s"}
                     </span>
-                  </Link>,
-                  <figure className="home-art-filler" key={`art-${index}`} aria-hidden="true">
-                    <Image src={editorialFillers[index]} alt="" width={600} height={600} unoptimized />
-                  </figure>,
-                ])}
+                  </Link>
+                ))}
+                <figure className="home-art-filler" aria-hidden="true">
+                  <Image src="/brand/editorial-fillers/show-placeholder.webp" alt="" width={600} height={600} unoptimized />
+                </figure>
               </div>
             </div>
           </section>

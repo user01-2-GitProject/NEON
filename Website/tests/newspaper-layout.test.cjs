@@ -28,11 +28,17 @@ test("featured shows use the brand cream field", () => {
   assert.match(home, /home-section-kicker">Network selections/);
 });
 
-test("featured shows interleave silent editorial art fillers", () => {
-  assert.match(home, /gridShows\.flatMap/);
+test("featured shows end with one silent editorial art placeholder", () => {
+  assert.doesNotMatch(home, /gridShows\.flatMap/);
   assert.match(home, /className="home-art-filler"/);
+  assert.match(home, /show-placeholder\.webp/);
   assert.match(home, /aria-hidden="true"/);
   assert.match(homeCss, /\.home-art-filler \{[\s\S]*aspect-ratio: 1/);
+});
+
+test("blue sections carry a faint architectural print", () => {
+  assert.match(home, /home-newest-band/);
+  assert.match(homeCss, /\.home-masthead::before,[\s\S]*satellite-campus\.webp[\s\S]*repeat[\s\S]*opacity: \.08/);
 });
 
 test("editorial cards use the spinning satellite official marker", () => {
