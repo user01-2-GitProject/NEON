@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cache } from "react";
 import { viewingAsOwner } from "@/lib/view-as-server";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -21,11 +22,20 @@ import { showMetadata } from "./show-metadata";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+// `sql` is Neon's serverless HTTP driver: every query is its own HTTPS
+// round-trip, so sequential awaits serialize full round-trips. The show row
+// is read twice per load — once here for metadata, once for the page — and
+// raw `sql` calls are NOT deduped the way `fetch` is, so share the row
+// through React cache(): one round-trip per request, not two.
+const getShow = cache(async (id: string): Promise<Show | undefined> => {
+  const rows = (await sql`select * from shows where id = ${id}`) as Show[];
+  return rows[0];
+});
+
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   try {
-    const rows = (await sql`select * from shows where id = ${id}`) as Show[];
-    return showMetadata(rows[0]);
+    return showMetadata(await getShow(id));
   } catch {
     return showMetadata(undefined);
   }
@@ -44,8 +54,7 @@ export default async function ShowPage({
   const { id } = await params;
   const justSaved = (await searchParams).saved === "1";
 
-  const shows = (await sql`select * from shows where id = ${id}`) as Show[];
-  const show = shows[0];
+  const show = await getShow(id);
   if (!show || (guest && !show.is_active)) notFound();
 
   // This page is both the owner's workbench and the public show page
@@ -53,32 +62,40 @@ export default async function ShowPage({
   // may see: drafts, briefings, and run history are owner-only, and everyone
   // else sees published episodes only. Owner-gating the buttons in the
   // panels is not access control — the rows would still ship in the page.
-  const briefings = (await sql`
-    select * from show_briefings where show_id = ${id} and ${owner}::boolean order by uploaded_at desc
-  `) as Briefing[];
-
-  const pronunciations = (await sql`
-    select * from show_pronunciations where show_id = ${id} order by created_at asc
-  `) as Pronunciation[];
-
-  const episodes = (await sql`
-    select * from episodes where show_id = ${id}
-      and (${owner}::boolean or status = 'published')
-    order by created_at desc
-  `) as Episode[];
-
-  const runs = (await sql`
-    select * from runs where show_id = ${id} and ${owner}::boolean order by started_at desc limit 10
-  `) as Run[];
-
-  // QA and fact-check notes belong to the episode card, which outlives the
-  // run-history limit. The briefing snapshot also feeds the copyable prompts.
-  const qaRunRows = (await sql`
-    select episode_id, script_qa, fact_check, briefing_snapshot from runs
-    where show_id = ${id} and episode_id is not null and ${owner}::boolean
-      and (script_qa is not null or fact_check is not null or briefing_snapshot is not null)
-    order by started_at desc
-  `) as FactCheckRunView[];
+  // The five reads below only depend on the show id and the viewer, never on
+  // each other — and each `sql` call is its own HTTPS round-trip to Neon —
+  // so fire them together in one Promise.all instead of paying one
+  // round-trip per query. The show lookup stays first so a missing show
+  // still 404s without running the five reads behind it.
+  const [briefings, pronunciations, episodes, runs, qaRunRows] = await Promise.all([
+    (async () =>
+      (await sql`
+        select * from show_briefings where show_id = ${id} and ${owner}::boolean order by uploaded_at desc
+      `) as Briefing[])(),
+    (async () =>
+      (await sql`
+        select * from show_pronunciations where show_id = ${id} order by created_at asc
+      `) as Pronunciation[])(),
+    (async () =>
+      (await sql`
+        select * from episodes where show_id = ${id}
+          and (${owner}::boolean or status = 'published')
+        order by created_at desc
+      `) as Episode[])(),
+    (async () =>
+      (await sql`
+        select * from runs where show_id = ${id} and ${owner}::boolean order by started_at desc limit 10
+      `) as Run[])(),
+    // QA and fact-check notes belong to the episode card, which outlives the
+    // run-history limit. The briefing snapshot also feeds the copyable prompts.
+    (async () =>
+      (await sql`
+        select episode_id, script_qa, fact_check, briefing_snapshot from runs
+        where show_id = ${id} and episode_id is not null and ${owner}::boolean
+          and (script_qa is not null or fact_check is not null or briefing_snapshot is not null)
+        order by started_at desc
+      `) as FactCheckRunView[])(),
+  ]);
 
   // Build the council prompts here, on the server, so the client only sees
   // finished strings. An episode needs a run with a briefing to offer them.
