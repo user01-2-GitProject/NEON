@@ -165,13 +165,14 @@ test("length step is back on the Show tab and minutesFromLengthAnswer still pars
   assert.ok(showIds.includes("length"));
 });
 
-test("wizard progress has one stable total and full review answers", async () => {
+test("wizard progress counts only visible steps, in order, and full review answers", async () => {
   const w = await import("../lib/wizard-steps.ts");
-  const first = w.wizardProgress("title");
-  const later = w.wizardProgress("serious");
-  assert.equal(first.total, later.total);
-  assert.equal(first.current, 1);
-  assert.ok(later.current > first.current);
+  const draft = { ...w.EMPTY_WIZARD, host_count: 1, format: "news" };
+  const order = w.stepsByTab(draft).flatMap((t) => t.steps);
+  order.forEach((s, i) => assert.deepEqual(w.wizardProgress(draft, s.id), { current: i + 1, total: order.length }));
+  assert.equal(w.wizardProgress(draft, "title").current, 1);
+  // The last host question is the last step, not somewhere in the middle.
+  assert.equal(w.wizardProgress(draft, "anything_host1").current, order.length);
   const lines = w.reviewLines({
     ...w.EMPTY_WIZARD,
     title: "Test",
@@ -185,4 +186,11 @@ test("who's going lands in the brief under its own heading", async () => {
   const w = await import("../lib/wizard-steps.ts");
   const body = w.composeWizardBody({ ...w.EMPTY_WIZARD, title: "T", answers: { whos_going: "Me, Sarah, Ava and Leo" } });
   assert.match(body, /## Who's going\nMe, Sarah, Ava and Leo/);
+});
+
+test("missingRequired flags an empty host name so Create can't fail on it", async () => {
+  const w = await import("../lib/wizard-steps.ts");
+  const draft = { ...w.EMPTY_WIZARD, title: "T", host_count: 2, answers: { ...w.EMPTY_WIZARD.answers, host1_name: "Maya" } };
+  assert.deepEqual(w.missingRequired(draft).map((s) => s.id), ["host2_name"]);
+  assert.deepEqual(w.missingRequired({ ...draft, host_count: 1 }).map((s) => s.id), []);
 });
