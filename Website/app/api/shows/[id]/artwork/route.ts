@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { checkCover, uploadedCoverPath } from "@/lib/cover-upload";
+import { sanitizeError } from "@/lib/errors";
 
 export const runtime = "nodejs";
 
@@ -34,7 +35,12 @@ export async function POST(req: Request, { params }: Params) {
         set content_type = excluded.content_type, data = excluded.data, updated_at = now()
     `;
   } catch (err) {
-    console.error("[artwork] store failed", err);
+    // Friendly JSON error, so the client surfaces it without a Sentry
+    // capture (ShowArtworkForm throws the message straight from the
+    // response) — report here so a broken cover store is visible in
+    // Sentry, not just the server log. The response keeps its own
+    // message: this is the table-not-ready case the owner can act on.
+    sanitizeError(err, "artwork store");
     return NextResponse.json({ error: MISSING_TABLE }, { status: 503 });
   }
   const imageUrl = uploadedCoverPath(id);
