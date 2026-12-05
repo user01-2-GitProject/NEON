@@ -36,3 +36,9 @@ Critical communication learnings only. Not a log.
 **Learning:** The About page said "each is also on Spotify and YouTube" — true while every launched show had both listings, false the moment Never Hurt a Fly launched with neither and 4 Season Parenting without Spotify. The show table states listings per show; a collective sentence states them for all shows at once, so one launch without a listing breaks it silently. The per-show listening links already say where each show lives, so the collective claim added nothing but the error.
 
 **Action:** Never write "each show is on X" on a network page. Point at the per-show listening links instead; if a platform claim names a platform, name the shows it actually covers.
+
+## 2026-12-05 - A raw error is the operator's only diagnostic — collapse it, don't delete it
+
+**Learning:** The home, Browse, and Library pages all printed the raw database error to the visitor — the home page even told them to set `DATABASE_URL` and run `npm run db:migrate`. The instinct is to delete the technical text outright, but the rendered error is the operator's only diagnostic for a down database: nothing logs it server-side. Deleting it would fix the visitor's view and blind the operator at the same time.
+
+**Action:** When a user-facing error carries the only diagnostic, lead with plain language ("Shows aren't loading right now — please try again in a bit") and keep the raw error one click away under a collapsed "Technical details" disclosure. Same shape applies to any future error surface in the app (generation runs, show-page failures): friendly line first, diagnostics collapsed, never deleted, never on first paint.

@@ -67,9 +67,12 @@ export default async function HomePage() {
         {dbError ? (
           <div className="blend-cream" style={{ padding: 20 }}>
             <div className="panel">
-              <h2>Database not reachable</h2>
-              <p className="muted">Set <code>DATABASE_URL</code> and run <code>npm run db:migrate</code>.</p>
-              <p className="error">{dbError}</p>
+              <h2>Shows aren&apos;t loading right now</h2>
+              <p className="muted">We&apos;re having trouble reaching the shows. Please try again in a bit.</p>
+              <details>
+                <summary>Technical details</summary>
+                <p className="error">{dbError}</p>
+              </details>
             </div>
           </div>
         ) : null}

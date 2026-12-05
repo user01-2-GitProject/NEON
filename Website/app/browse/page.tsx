@@ -81,7 +81,13 @@ export default async function BrowsePage() {
         <div className="panel">
           <h1>Browse shows</h1>
           {dbError ? (
-            <p className="error">{dbError}</p>
+            <>
+              <p className="muted">We couldn&apos;t load the shows right now. Please try again in a bit.</p>
+              <details>
+                <summary>Technical details</summary>
+                <p className="error">{dbError}</p>
+              </details>
+            </>
           ) : shows.length === 0 ? (
             <p className="muted">No shows have published episodes yet.</p>
           ) : (
