@@ -40,6 +40,15 @@
 }
 .blend-slate .muted { color: #c5cdd2; }
 
+.blend-gold {
+  background: #A8895E;
+  color: #183341;
+  --show-title-color: #183341;
+  --episode-title-color: #183341;
+  --description-color: #183341;
+}
+.blend-gold a { color: #183341; }
+
 /* Art deco gold separator between blended sections */
 .blend-cream + .blend-navy,
 .blend-navy + .blend-cream,
@@ -61,17 +70,15 @@
 
 .home-feed {
   flex: 1;
+  background: #183341;
   padding-bottom: calc(60px + 56px + env(safe-area-inset-bottom, 0px));
 }
 
 /* --- Genre Carousel --- */
 .genre-carousel {
-  background: #F9F2E2;
+  background: #183341;
   border-bottom: 1px solid #A8895E;
   padding: 10px 0;
-}
-:root[data-theme="dark"] .genre-carousel {
-  background: #1a3848;
 }
 
 .genre-track {
@@ -82,6 +89,8 @@
   scrollbar-width: none;
   padding: 0 16px;
   -webkit-overflow-scrolling: touch;
+  width: min(100%, 1280px);
+  margin: 0 auto;
 }
 .genre-track::-webkit-scrollbar { display: none; }
 
@@ -89,9 +98,9 @@
   flex: 0 0 auto;
   padding: 7px 16px;
   border-radius: 999px;
-  border: 1px solid #3D5A7E;
+  border: 1px solid rgba(249, 242, 226, 0.42);
   background: transparent;
-  color: #183341;
+  color: #F9F2E2;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -99,22 +108,14 @@
   text-decoration: none;
   transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
 }
-:root[data-theme="dark"] .genre-chip {
-  color: #F9F2E2;
-  border-color: #4a6e84;
-}
-
 .genre-chip:hover {
-  background: rgba(61, 90, 126, 0.1);
-}
-:root[data-theme="dark"] .genre-chip:hover {
   background: rgba(249, 242, 226, 0.08);
 }
 
 .genre-chip-active {
-  background: #A8895E !important;
-  border-color: #A8895E !important;
-  color: #F9F2E2 !important;
+  background: #F9F2E2 !important;
+  border-color: #F9F2E2 !important;
+  color: #183341 !important;
 }
 
 /* LIVE: solid red square with white letters, selected or not. */
@@ -127,14 +128,12 @@
   font-weight: 800;
   letter-spacing: 0.06em;
 }
-/* All: the normal chip with gold trim and gold letters (never filled). */
+/* All follows the same cream-on-blue selected treatment as the genre desks. */
 .genre-chip-all,
 .genre-chip-all.genre-chip-active {
-  background: transparent !important;
-  border-color: #A8895E !important;
-  color: #A8895E !important;
+  border-color: #F9F2E2 !important;
 }
-.genre-chip-all.genre-chip-active { border-width: 2px; }
+.genre-chip-all.genre-chip-active { background: #F9F2E2 !important; color: #183341 !important; }
 
 /* --- Hero Player (16:9) --- */
 .hero-player {
@@ -698,7 +697,7 @@
   }
 }
 @media (min-width: 1200px) {
-  .home-feed { max-width: 1280px; }
+  .home-feed { max-width: none; }
   .show-grid-2x2 { gap: 24px; }
 }
 
@@ -839,6 +838,29 @@
 .home-band + .home-band { border-top: 1px solid rgba(168, 137, 94, 0.45); }
 .home-wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
 
+/* A quiet architectural imprint gives the navy fields the feel of printed stock. */
+.home-masthead,
+.home-newest-band,
+.home-live-band,
+.home-spotlight-band { position: relative; isolation: isolate; overflow: hidden; }
+.home-masthead::before,
+.home-newest-band::before,
+.home-live-band::before,
+.home-spotlight-band::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: url("/brand/editorial-fillers/satellite-campus.webp") center / 760px auto repeat;
+  opacity: .08;
+  mix-blend-mode: luminosity;
+  pointer-events: none;
+}
+.home-masthead > .home-wrap,
+.home-newest-band > .home-wrap,
+.home-live-band > .home-wrap,
+.home-spotlight-band > .home-wrap { position: relative; z-index: 1; }
+
 /* Masthead: the one big moment on the page. */
 .home-masthead { padding: 40px 0 28px; }
 .home-masthead-name {
@@ -923,6 +945,68 @@
   .home-carousel { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; }
 }
 
+/* LIVE occupies the footprint of two square cards while keeping a 16:9 frame. */
+.home-live-band { padding-block: 24px 40px; }
+.home-live-feature {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  padding: clamp(20px, 3vw, 32px);
+  background:
+    linear-gradient(125deg, transparent 42%, rgba(61, 90, 126, 0.12) 42% 58%, transparent 58%),
+    #F9F2E2;
+  border: 1px solid #A8895E;
+  color: #183341 !important;
+  text-decoration: none !important;
+  box-shadow: 0 18px 40px rgba(8, 27, 37, 0.24);
+}
+.home-live-feature::after {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 1px solid rgba(168, 137, 94, 0.45);
+  pointer-events: none;
+}
+.home-live-kicker {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  z-index: 1;
+  padding: 5px 10px;
+  background: #A3332B;
+  color: #F9F2E2;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+.home-live-title { position: relative; z-index: 1; font-family: var(--font-display); font-size: clamp(32px, 5vw, 62px); font-weight: 700; line-height: .95; }
+.home-live-copy { position: relative; z-index: 1; margin-top: 8px; max-width: 34ch; color: #3D5A7E; font-size: clamp(14px, 1.6vw, 17px); }
+.home-live-action { position: relative; z-index: 1; margin-top: 12px; font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; }
+.home-featured-shows {
+  background: #F9F2E2;
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(168, 137, 94, 0.12) 0 1px, transparent 1px),
+    linear-gradient(90deg, rgba(168, 137, 94, 0.06) 1px, transparent 1px);
+  background-size: 9px 9px, 48px 100%;
+}
+.home-featured-shows .home-grid { align-items: start; }
+.home-featured-shows .home-card { padding-top: 10px; border-top: 1px solid rgba(122, 92, 46, 0.55); }
+.home-featured-shows .home-card:first-child { grid-column: 1 / -1; }
+.home-featured-shows .home-card:first-child .home-card-title { font-size: clamp(24px, 5vw, 38px); }
+.home-featured-shows .home-card:first-child .home-card-art { aspect-ratio: 16 / 9; }
+.home-art-filler {
+  aspect-ratio: 1;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid rgba(122, 92, 46, 0.55);
+  background: #183341;
+}
+.home-art-filler img { width: 100%; height: 100%; object-fit: cover; }
+
 /* Section heading row */
 .home-section-head {
   display: flex;
@@ -930,7 +1014,10 @@
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 3px double currentColor;
 }
+.home-section-kicker { margin: 0 0 4px; font-size: 11px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
 .home-section-head h2 {
   margin: 0;
   font-family: var(--font-display);
@@ -973,6 +1060,51 @@
 .home-card-meta { font-size: 14px; opacity: 0.75; }
 .home-card-meta.show-title-text { opacity: 1; }
 
+/* A single cream card is the soft feature inside the blue content river. */
+.home-card-featured {
+  margin: -10px;
+  padding: 10px;
+  background: #F9F2E2;
+  color: #183341 !important;
+  border: 1px solid rgba(168, 137, 94, 0.55);
+  box-shadow: 0 12px 30px rgba(8, 27, 37, 0.2);
+}
+.home-latest .home-card:not(.home-card-featured) .home-card-title,
+.home-latest .home-card:not(.home-card-featured) .home-card-meta { color: #183341; }
+.home-card-featured .home-card-title { color: #183341; }
+.home-card-featured .home-card-meta { color: #3D5A7E; }
+.home-latest {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.home-latest::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: url("/brand/neon-logo-orbit-still.png") 20px 18px / 92px 92px repeat;
+  opacity: .13;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+.home-latest .home-wrap { position: relative; z-index: 1; }
+.home-latest .home-grid { counter-reset: latest-story; }
+.home-latest .home-card { position: relative; padding-top: 30px; border-top: 1px solid rgba(24, 51, 65, 0.52); }
+.home-latest .home-card::before {
+  counter-increment: latest-story;
+  content: "0" counter(latest-story);
+  position: absolute;
+  top: 4px;
+  left: 0;
+  color: #183341;
+  font: 800 12px/1 var(--font-display);
+  letter-spacing: .08em;
+}
+.home-latest .home-card-featured { padding-top: 38px; border-top-width: 3px; }
+
+.home-spotlight-band { background: #25485A; }
+
 /* Spotlight on one show */
 .home-spotlight { max-width: 760px; }
 .home-spotlight-title {
@@ -987,12 +1119,29 @@
 @media (min-width: 720px) {
   .home-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px 24px; }
   .home-wrap { padding: 0 32px; }
+  .home-live-feature { width: calc(50% - 12px); }
+  .home-featured-shows .home-card:first-child { grid-column: span 2; grid-row: span 2; }
+  .home-featured-shows .home-card:first-child .home-card-art { aspect-ratio: 1; }
+  .home-featured-shows .home-card:not(:first-child),
+  .home-latest .home-card:not(:nth-child(4n + 1)) { padding-left: 14px; border-left: 1px solid rgba(24, 51, 65, 0.35); }
 }
+@media (min-width: 1100px) {
+  .home-wrap { max-width: 1280px; padding: 0 40px; }
+  .home-band { padding-block: 56px; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .home-card { transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .home-card:hover { transform: translateY(-2px); }
+  .home-live-feature { transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 180ms ease; }
+  .home-live-feature:hover { transform: translateY(-3px); box-shadow: 0 22px 48px rgba(8, 27, 37, 0.3); }
+}
+.home-card:active { transform: scale(0.98); }
+.home-live-feature:active { transform: scale(0.985); }
 @media (min-width: 900px) {
   .home-masthead { padding: 56px 0 36px; }
   .home-masthead-row { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 48px; align-items: end; }
   .home-masthead-row .home-masthead-sub { margin: 0 0 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .home-btn { transition: none; }
+  .home-btn, .home-card, .home-live-feature { transition: none; }
 }
