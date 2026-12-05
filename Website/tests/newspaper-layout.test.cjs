@@ -37,7 +37,8 @@ test("episode rows carry newspaper numbering and print texture", () => {
   assert.match(home, /home-section-kicker">Latest from the desks/);
   assert.match(homeCss, /counter-reset: latest-story/);
   assert.match(homeCss, /counter-increment: latest-story/);
-  assert.match(homeCss, /\.home-latest \{[\s\S]*background-image:/);
+  assert.match(homeCss, /\.home-latest::before \{[\s\S]*neon-logo-orbit-still\.png/);
+  assert.match(homeCss, /mix-blend-mode: multiply/);
 });
 
 test("home places a permanent cream 16:9 LIVE feature before featured shows", () => {

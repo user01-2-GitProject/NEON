@@ -1043,11 +1043,21 @@
 .home-card-featured .home-card-title { color: #183341; }
 .home-card-featured .home-card-meta { color: #3D5A7E; }
 .home-latest {
-  background-image:
-    linear-gradient(135deg, rgba(249, 242, 226, 0.08) 25%, transparent 25% 75%, rgba(24, 51, 65, 0.07) 75%),
-    linear-gradient(90deg, rgba(24, 51, 65, 0.08) 1px, transparent 1px);
-  background-size: 96px 96px, 48px 100%;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
 }
+.home-latest::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: url("/brand/neon-logo-orbit-still.png") 20px 18px / 92px 92px repeat;
+  opacity: .13;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+.home-latest .home-wrap { position: relative; z-index: 1; }
 .home-latest .home-grid { counter-reset: latest-story; }
 .home-latest .home-card { position: relative; padding-top: 30px; border-top: 1px solid rgba(24, 51, 65, 0.52); }
 .home-latest .home-card::before {
