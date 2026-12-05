@@ -23,7 +23,21 @@ test("home uses one cream feature card inside the gold latest section", () => {
 
 test("featured shows use the brand cream field", () => {
   assert.match(home, /blend-cream home-band home-band-tight home-featured-shows/);
-  assert.match(homeCss, /\.home-featured-shows \{ background: #F9F2E2/);
+  assert.match(homeCss, /\.home-featured-shows \{[\s\S]*background: #F9F2E2/);
+  assert.match(homeCss, /\.home-featured-shows \.home-card:first-child \{ grid-column: 1 \/ -1/);
+  assert.match(home, /home-section-kicker">Network selections/);
+});
+
+test("editorial cards use the spinning satellite official marker", () => {
+  assert.equal((home.match(/<OfficialBadge size=\{22\}/g) || []).length, 2);
+  assert.doesNotMatch(home, /<OfficialBadge size=\{16\}/);
+});
+
+test("episode rows carry newspaper numbering and print texture", () => {
+  assert.match(home, /home-section-kicker">Latest from the desks/);
+  assert.match(homeCss, /counter-reset: latest-story/);
+  assert.match(homeCss, /counter-increment: latest-story/);
+  assert.match(homeCss, /\.home-latest \{[\s\S]*background-image:/);
 });
 
 test("home places a permanent cream 16:9 LIVE feature before featured shows", () => {

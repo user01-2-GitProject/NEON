@@ -135,7 +135,10 @@ export default async function HomePage() {
           <section className="blend-cream home-band home-band-tight home-featured-shows">
             <div className="home-wrap">
               <div className="home-section-head">
-                <h2>Featured shows</h2>
+                <div>
+                  <p className="home-section-kicker">Network selections</p>
+                  <h2>Featured shows</h2>
+                </div>
                 <Link href="/browse" className="home-section-more">All shows</Link>
               </div>
               <div className="home-grid">
@@ -143,7 +146,7 @@ export default async function HomePage() {
                   <Link href={`/shows/${show.id}`} key={show.id} className="home-card">
                     <Image className="home-card-art" src={show.image_url} alt="" width={360} height={360} unoptimized />
                     <span className="home-card-title show-title-text">
-                      {show.is_official ? <OfficialBadge size={16} /> : null}
+                      {show.is_official ? <OfficialBadge size={22} /> : null}
                       {show.title}
                     </span>
                     <span className="home-card-meta">
@@ -161,7 +164,10 @@ export default async function HomePage() {
           <section className="blend-gold home-band home-latest">
             <div className="home-wrap">
               <div className="home-section-head">
-                <h2>More new episodes</h2>
+                <div>
+                  <p className="home-section-kicker">Latest from the desks</p>
+                  <h2>More new episodes</h2>
+                </div>
                 <Link href="/browse" className="home-section-more">See all</Link>
               </div>
               <div className="home-grid">
@@ -169,7 +175,7 @@ export default async function HomePage() {
                   <Link href={`/episodes/${ep.id}`} className={`home-card${index === 0 ? " home-card-featured" : ""}`} key={ep.id}>
                     <Image className="home-card-art" src={ep.image_url} alt="" width={360} height={360} unoptimized />
                     <span className="home-card-title episode-title-text">
-                      {ep.is_official ? <OfficialBadge size={16} /> : null}
+                      {ep.is_official ? <OfficialBadge size={22} /> : null}
                       {ep.title}
                     </span>
                     <span className="home-card-meta show-title-text">

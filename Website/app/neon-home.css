@@ -963,7 +963,18 @@
 .home-live-title { position: relative; z-index: 1; font-family: var(--font-display); font-size: clamp(32px, 5vw, 62px); font-weight: 700; line-height: .95; }
 .home-live-copy { position: relative; z-index: 1; margin-top: 8px; max-width: 34ch; color: #3D5A7E; font-size: clamp(14px, 1.6vw, 17px); }
 .home-live-action { position: relative; z-index: 1; margin-top: 12px; font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; }
-.home-featured-shows { background: #F9F2E2; }
+.home-featured-shows {
+  background: #F9F2E2;
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(168, 137, 94, 0.12) 0 1px, transparent 1px),
+    linear-gradient(90deg, rgba(168, 137, 94, 0.06) 1px, transparent 1px);
+  background-size: 9px 9px, 48px 100%;
+}
+.home-featured-shows .home-grid { align-items: start; }
+.home-featured-shows .home-card { padding-top: 10px; border-top: 1px solid rgba(122, 92, 46, 0.55); }
+.home-featured-shows .home-card:first-child { grid-column: 1 / -1; }
+.home-featured-shows .home-card:first-child .home-card-title { font-size: clamp(24px, 5vw, 38px); }
+.home-featured-shows .home-card:first-child .home-card-art { aspect-ratio: 16 / 9; }
 
 /* Section heading row */
 .home-section-head {
@@ -972,7 +983,10 @@
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 3px double currentColor;
 }
+.home-section-kicker { margin: 0 0 4px; font-size: 11px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
 .home-section-head h2 {
   margin: 0;
   font-family: var(--font-display);
@@ -1028,6 +1042,25 @@
 .home-latest .home-card:not(.home-card-featured) .home-card-meta { color: #183341; }
 .home-card-featured .home-card-title { color: #183341; }
 .home-card-featured .home-card-meta { color: #3D5A7E; }
+.home-latest {
+  background-image:
+    linear-gradient(135deg, rgba(249, 242, 226, 0.08) 25%, transparent 25% 75%, rgba(24, 51, 65, 0.07) 75%),
+    linear-gradient(90deg, rgba(24, 51, 65, 0.08) 1px, transparent 1px);
+  background-size: 96px 96px, 48px 100%;
+}
+.home-latest .home-grid { counter-reset: latest-story; }
+.home-latest .home-card { position: relative; padding-top: 30px; border-top: 1px solid rgba(24, 51, 65, 0.52); }
+.home-latest .home-card::before {
+  counter-increment: latest-story;
+  content: "0" counter(latest-story);
+  position: absolute;
+  top: 4px;
+  left: 0;
+  color: #183341;
+  font: 800 12px/1 var(--font-display);
+  letter-spacing: .08em;
+}
+.home-latest .home-card-featured { padding-top: 38px; border-top-width: 3px; }
 
 .home-spotlight-band { background: #25485A; }
 
@@ -1046,6 +1079,10 @@
   .home-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px 24px; }
   .home-wrap { padding: 0 32px; }
   .home-live-feature { width: calc(50% - 12px); }
+  .home-featured-shows .home-card:first-child { grid-column: span 2; grid-row: span 2; }
+  .home-featured-shows .home-card:first-child .home-card-art { aspect-ratio: 1; }
+  .home-featured-shows .home-card:not(:first-child),
+  .home-latest .home-card:not(:nth-child(4n + 1)) { padding-left: 14px; border-left: 1px solid rgba(24, 51, 65, 0.35); }
 }
 @media (min-width: 1100px) {
   .home-wrap { max-width: 1280px; padding: 0 40px; }
