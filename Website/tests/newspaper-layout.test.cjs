@@ -1,0 +1,30 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+
+const home = readFileSync("app/page.tsx", "utf8");
+const homeCss = readFileSync("app/neon-home.css", "utf8");
+const genre = readFileSync("app/[show]/page.tsx", "utf8");
+const genreCss = readFileSync("app/[show]/genre.css", "utf8");
+const globalCss = readFileSync("app/globals.css", "utf8");
+
+test("the publication shell stays blue with cream selected navigation", () => {
+  assert.match(globalCss, /\.site-header \{[\s\S]*background: var\(--navy\)/);
+  assert.match(homeCss, /\.genre-carousel \{[\s\S]*background: #183341/);
+  assert.match(homeCss, /\.genre-chip-active \{[\s\S]*background: #F9F2E2/);
+});
+
+test("home uses one cream feature card inside the blue latest section", () => {
+  assert.match(home, /blend-navy home-band home-latest/);
+  assert.match(home, /index === 0 \? " home-card-featured"/);
+  assert.match(homeCss, /\.home-card-featured \{[\s\S]*background: #F9F2E2/);
+});
+
+test("genre desks share the blue and cream editorial layout at three sizes", () => {
+  assert.match(genre, /genre-card-featured/);
+  assert.match(genreCss, /\.genre-page \{[^}]*background: #183341/);
+  assert.match(genreCss, /\.genre-lead-card, \.genre-card-featured \{ background: #F9F2E2/);
+  assert.match(genreCss, /@media \(min-width: 700px\)/);
+  assert.match(genreCss, /@media \(min-width: 1100px\)/);
+  assert.match(genreCss, /grid-template-columns: repeat\(3/);
+});

@@ -61,17 +61,15 @@
 
 .home-feed {
   flex: 1;
+  background: #183341;
   padding-bottom: calc(60px + 56px + env(safe-area-inset-bottom, 0px));
 }
 
 /* --- Genre Carousel --- */
 .genre-carousel {
-  background: #F9F2E2;
+  background: #183341;
   border-bottom: 1px solid #A8895E;
   padding: 10px 0;
-}
-:root[data-theme="dark"] .genre-carousel {
-  background: #1a3848;
 }
 
 .genre-track {
@@ -82,6 +80,8 @@
   scrollbar-width: none;
   padding: 0 16px;
   -webkit-overflow-scrolling: touch;
+  width: min(100%, 1280px);
+  margin: 0 auto;
 }
 .genre-track::-webkit-scrollbar { display: none; }
 
@@ -89,9 +89,9 @@
   flex: 0 0 auto;
   padding: 7px 16px;
   border-radius: 999px;
-  border: 1px solid #3D5A7E;
+  border: 1px solid rgba(249, 242, 226, 0.42);
   background: transparent;
-  color: #183341;
+  color: #F9F2E2;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -99,22 +99,14 @@
   text-decoration: none;
   transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
 }
-:root[data-theme="dark"] .genre-chip {
-  color: #F9F2E2;
-  border-color: #4a6e84;
-}
-
 .genre-chip:hover {
-  background: rgba(61, 90, 126, 0.1);
-}
-:root[data-theme="dark"] .genre-chip:hover {
   background: rgba(249, 242, 226, 0.08);
 }
 
 .genre-chip-active {
-  background: #A8895E !important;
-  border-color: #A8895E !important;
-  color: #F9F2E2 !important;
+  background: #F9F2E2 !important;
+  border-color: #F9F2E2 !important;
+  color: #183341 !important;
 }
 
 /* LIVE: solid red square with white letters, selected or not. */
@@ -127,14 +119,12 @@
   font-weight: 800;
   letter-spacing: 0.06em;
 }
-/* All: the normal chip with gold trim and gold letters (never filled). */
+/* All follows the same cream-on-blue selected treatment as the genre desks. */
 .genre-chip-all,
 .genre-chip-all.genre-chip-active {
-  background: transparent !important;
-  border-color: #A8895E !important;
-  color: #A8895E !important;
+  border-color: #F9F2E2 !important;
 }
-.genre-chip-all.genre-chip-active { border-width: 2px; }
+.genre-chip-all.genre-chip-active { background: #F9F2E2 !important; color: #183341 !important; }
 
 /* --- Hero Player (16:9) --- */
 .hero-player {
@@ -698,7 +688,7 @@
   }
 }
 @media (min-width: 1200px) {
-  .home-feed { max-width: 1280px; }
+  .home-feed { max-width: none; }
   .show-grid-2x2 { gap: 24px; }
 }
 
@@ -973,6 +963,20 @@
 .home-card-meta { font-size: 14px; opacity: 0.75; }
 .home-card-meta.show-title-text { opacity: 1; }
 
+/* A single cream card is the soft feature inside the blue content river. */
+.home-card-featured {
+  margin: -10px;
+  padding: 10px;
+  background: #F9F2E2;
+  color: #183341 !important;
+  border: 1px solid rgba(168, 137, 94, 0.55);
+  box-shadow: 0 12px 30px rgba(8, 27, 37, 0.2);
+}
+.home-card-featured .home-card-title { color: #183341; }
+.home-card-featured .home-card-meta { color: #3D5A7E; }
+
+.home-spotlight-band { background: #25485A; }
+
 /* Spotlight on one show */
 .home-spotlight { max-width: 760px; }
 .home-spotlight-title {
@@ -988,11 +992,20 @@
   .home-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px 24px; }
   .home-wrap { padding: 0 32px; }
 }
+@media (min-width: 1100px) {
+  .home-wrap { max-width: 1280px; padding: 0 40px; }
+  .home-band { padding-block: 56px; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .home-card { transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .home-card:hover { transform: translateY(-2px); }
+}
+.home-card:active { transform: scale(0.98); }
 @media (min-width: 900px) {
   .home-masthead { padding: 56px 0 36px; }
   .home-masthead-row { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 48px; align-items: end; }
   .home-masthead-row .home-masthead-sub { margin: 0 0 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .home-btn { transition: none; }
+  .home-btn, .home-card { transition: none; }
 }

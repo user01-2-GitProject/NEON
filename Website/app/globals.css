@@ -578,7 +578,7 @@ button.linklike {
   position: sticky;
   top: 0;
   z-index: 95;
-  background: var(--bg);
+  background: var(--navy);
   border-bottom: 1px solid var(--hairline);
 }
 .site-header-row {
@@ -592,7 +592,7 @@ button.linklike {
 @media (min-width: 768px) {
   .site-header-row { padding-left: 24px; padding-right: 24px; }
 }
-.site-brand { display: flex; align-items: center; text-decoration: none; color: var(--heading); }
+.site-brand { display: flex; align-items: center; text-decoration: none; color: var(--cream); }
 .site-brand-mark { width: 38px; height: 38px; object-fit: contain; margin-right: 8px; }
 .site-brand-eon { font-family: var(--font-display); font-size: 24px; font-weight: 800; letter-spacing: 0.08em; }
 .site-header-spacer { flex: 1; }
@@ -601,7 +601,7 @@ button.linklike {
   display: inline-flex; align-items: center; justify-content: center;
   border: 1.5px solid var(--hairline); color: var(--hairline); text-decoration: none; font-weight: 800;
 }
-.site-circle-profile { background: var(--hairline); color: var(--bg); }
+.site-circle-profile { background: var(--cream); border-color: var(--cream); color: var(--navy); }
 .site-header .genre-carousel { border-bottom: 0; }
 
 /* Room for the fixed footer on every page. */

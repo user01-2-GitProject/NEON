@@ -144,15 +144,15 @@ export default async function HomePage() {
 
         {/* More new episodes */}
         {moreEpisodes.length > 0 ? (
-          <section className="blend-cream home-band">
+          <section className="blend-navy home-band home-latest">
             <div className="home-wrap">
               <div className="home-section-head">
                 <h2>More new episodes</h2>
                 <Link href="/browse" className="home-section-more">See all</Link>
               </div>
               <div className="home-grid">
-                {moreEpisodes.map((ep) => (
-                  <Link href={`/episodes/${ep.id}`} className="home-card" key={ep.id}>
+                {moreEpisodes.map((ep, index) => (
+                  <Link href={`/episodes/${ep.id}`} className={`home-card${index === 0 ? " home-card-featured" : ""}`} key={ep.id}>
                     <Image className="home-card-art" src={ep.image_url} alt="" width={360} height={360} unoptimized />
                     <span className="home-card-title episode-title-text">
                       {ep.is_official ? <OfficialBadge size={16} /> : null}
@@ -171,7 +171,7 @@ export default async function HomePage() {
 
         {/* A closer look at one show */}
         {wordShow ? (
-          <section className="blend-slate home-band">
+          <section className="blend-slate home-band home-spotlight-band">
             <div className="home-wrap home-spotlight">
               <h2 className="home-spotlight-title show-title-text">{wordShow.title}</h2>
               <p className="home-spotlight-body description-text">
