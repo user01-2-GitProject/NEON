@@ -25,7 +25,7 @@ export default function ShowScreen() {
           headerTitle: data?.show.is_official
             ? () => (
                 <View style={styles.headerTitle}>
-                  <OfficialBadge size={24} />
+                  <OfficialBadge size={40} />
                   <Text style={[styles.headerTitleText, { color: c.text, fontFamily: displayFont }]} numberOfLines={1}>{data.show.title}</Text>
                 </View>
               )

@@ -63,7 +63,7 @@ export default function ShowHero({
       <div className="show-detail-main">
         <p className="eyebrow">NEON Podcast</p>
         <h1 id="show-detail-title" className="show-detail-title">
-          {show.is_official ? <OfficialBadge size={32} /> : null}
+          {show.is_official ? <OfficialBadge size={40} /> : null}
           {show.title}
         </h1>
         <p className="show-detail-description">{show.description || "No description."}</p>
