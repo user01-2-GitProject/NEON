@@ -40,6 +40,15 @@
 }
 .blend-slate .muted { color: #c5cdd2; }
 
+.blend-gold {
+  background: #A8895E;
+  color: #183341;
+  --show-title-color: #183341;
+  --episode-title-color: #183341;
+  --description-color: #183341;
+}
+.blend-gold a { color: #183341; }
+
 /* Art deco gold separator between blended sections */
 .blend-cream + .blend-navy,
 .blend-navy + .blend-cream,
@@ -954,7 +963,7 @@
 .home-live-title { position: relative; z-index: 1; font-family: var(--font-display); font-size: clamp(32px, 5vw, 62px); font-weight: 700; line-height: .95; }
 .home-live-copy { position: relative; z-index: 1; margin-top: 8px; max-width: 34ch; color: #3D5A7E; font-size: clamp(14px, 1.6vw, 17px); }
 .home-live-action { position: relative; z-index: 1; margin-top: 12px; font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; }
-.home-featured-shows { background: #3D5A7E; }
+.home-featured-shows { background: #F9F2E2; }
 
 /* Section heading row */
 .home-section-head {
@@ -1015,6 +1024,8 @@
   border: 1px solid rgba(168, 137, 94, 0.55);
   box-shadow: 0 12px 30px rgba(8, 27, 37, 0.2);
 }
+.home-latest .home-card:not(.home-card-featured) .home-card-title,
+.home-latest .home-card:not(.home-card-featured) .home-card-meta { color: #183341; }
 .home-card-featured .home-card-title { color: #183341; }
 .home-card-featured .home-card-meta { color: #3D5A7E; }
 

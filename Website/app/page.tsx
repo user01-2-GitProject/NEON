@@ -132,7 +132,7 @@ export default async function HomePage() {
 
         {/* Featured shows: static 1:1 squares, directly under the carousel. */}
         {gridShows.length > 0 ? (
-          <section className="blend-slate home-band home-band-tight home-featured-shows">
+          <section className="blend-cream home-band home-band-tight home-featured-shows">
             <div className="home-wrap">
               <div className="home-section-head">
                 <h2>Featured shows</h2>
@@ -158,7 +158,7 @@ export default async function HomePage() {
 
         {/* More new episodes */}
         {moreEpisodes.length > 0 ? (
-          <section className="blend-navy home-band home-latest">
+          <section className="blend-gold home-band home-latest">
             <div className="home-wrap">
               <div className="home-section-head">
                 <h2>More new episodes</h2>

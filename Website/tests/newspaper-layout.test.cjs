@@ -14,10 +14,16 @@ test("the publication shell stays blue with cream selected navigation", () => {
   assert.match(homeCss, /\.genre-chip-active \{[\s\S]*background: #F9F2E2/);
 });
 
-test("home uses one cream feature card inside the blue latest section", () => {
-  assert.match(home, /blend-navy home-band home-latest/);
+test("home uses one cream feature card inside the gold latest section", () => {
+  assert.match(home, /blend-gold home-band home-latest/);
   assert.match(home, /index === 0 \? " home-card-featured"/);
+  assert.match(homeCss, /\.blend-gold \{[\s\S]*background: #A8895E/);
   assert.match(homeCss, /\.home-card-featured \{[\s\S]*background: #F9F2E2/);
+});
+
+test("featured shows use the brand cream field", () => {
+  assert.match(home, /blend-cream home-band home-band-tight home-featured-shows/);
+  assert.match(homeCss, /\.home-featured-shows \{ background: #F9F2E2/);
 });
 
 test("home places a permanent cream 16:9 LIVE feature before featured shows", () => {
