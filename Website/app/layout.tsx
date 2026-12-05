@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import SiteHeader from "@/components/SiteHeader";
 import BottomNav from "@/components/BottomNav";
+import SiteFooter from "@/components/SiteFooter";
 import "./neon-home.css";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { themeInitScript } from "@/lib/theme";
@@ -62,6 +63,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ServiceWorkerRegister />
         <SiteHeader />
         {children}
+        <SiteFooter />
         <BottomNav />
       </body>
     </html>
