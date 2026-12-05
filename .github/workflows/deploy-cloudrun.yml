@@ -4,9 +4,10 @@ name: Deploy to Cloud Run
 # user01-2-GitProject/NEON before this can authenticate. Until then the live
 # site keeps deploying from the old neon-podcasts repo.
 on:
-  push:
-    branches: [main]
-    paths: ['Website/**', '.github/workflows/deploy-cloudrun.yml']
+  # push deploys disabled (jimmy, Dec 4): the website is moving to Cloudflare.
+  # push:
+  #   branches: [main]
+  #   paths: ['Website/**', '.github/workflows/deploy-cloudrun.yml']
   workflow_dispatch:
 
 permissions:
