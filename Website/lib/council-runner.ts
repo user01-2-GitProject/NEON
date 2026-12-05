@@ -16,8 +16,10 @@ import {
   type CouncilFlag,
   type CouncilMemberResult,
   type CouncilSubmission,
+  type FactCheckNote,
   type FactCheck,
 } from "@/lib/fact-check";
+import { airDateIn, checkDates, type AirDate } from "@/lib/date-check";
 import { parseStoredFactCheck, publishIfReady, saveCouncilFactCheck } from "@/lib/council";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
@@ -41,6 +43,18 @@ export interface CrewOptions {
   apiKey: string;
   fetchImpl?: typeof fetch;
   models?: ReturnType<typeof crewModels>;
+  /** The day the episode airs; date claims are checked against it. */
+  airDate?: AirDate;
+  /** Filled with every step, for the test bench. */
+  trace?: CrewTrace;
+}
+
+export interface CrewTrace {
+  air_date?: string;
+  datekeeper: FactCheckNote[];
+  members: { persona: string; model: string; raw: string; notes: FactCheckNote[] }[];
+  lead?: { model: string; raw: string };
+  rebuttals: { persona: string; flag: string; reason: string; raw: string; agrees: boolean }[];
 }
 
 async function chat(
@@ -161,23 +175,40 @@ export async function runCrew(opts: CrewOptions): Promise<CouncilSubmission> {
   const ask = (model: string, p: { system: string; user: string }, max?: number) =>
     chat(doFetch, opts.apiKey, model, p.system, p.user, max);
 
+  const trace = opts.trace;
+  const air = opts.airDate;
+  // The checkers can't know the date unless we tell them.
+  const briefing = air
+    ? `TODAY'S DATE (the day this episode airs): ${air.label}. Any claim about what day, date or year it is must match this.\n\n${opts.briefing}`
+    : opts.briefing;
+  const datekeeper = air ? checkDates(opts.script, air) : [];
+  if (trace) {
+    trace.air_date = air?.label;
+    trace.datekeeper = datekeeper;
+  }
+
   const personas = ["quickdraw", "scholar"] as const;
   const answers = await Promise.all(
-    personas.map((p) => ask(models[p], buildCouncilPrompt(p, opts.script, opts.briefing))),
+    personas.map((p) => ask(models[p], buildCouncilPrompt(p, opts.script, briefing))),
   );
   const members: CouncilMemberResult[] = personas.map((persona, i) => ({
     persona,
     model: models[persona],
     notes: parseFactCheckNotes(answers[i]),
   }));
+  if (trace) trace.members = members.map((m, i) => ({ ...m, raw: answers[i] }));
 
   const flags = numberedFlags(members);
-  const upheld: CouncilFlag[] = [];
+  // Datekeeper flags are code, not opinion: upheld without a Lead vote, and
+  // reported under Quickdraw (the clear-cut-errors seat) so the grade counts them.
+  const upheld: CouncilFlag[] = datekeeper.map((n) => ({ ...n, message: `Date check: ${n.message}`.slice(0, 240), persona: "quickdraw" as const }));
+  members[0].notes = [...upheld.map(({ persona: _p, ...n }) => n), ...members[0].notes];
   const dismissed: CouncilSubmission["dismissed"] = [];
   let tags: string[] = [];
 
   if (flags.length) {
-    const leadText = await ask(models.lead, leadPrompts(opts.title || "", flags, opts.script, opts.briefing), 2000);
+    const leadText = await ask(models.lead, leadPrompts(opts.title || "", flags, opts.script, briefing), 2000);
+    if (trace) trace.lead = { model: models.lead, raw: leadText };
     const lead = parseLeadDecisions(leadText, flags.length);
     tags = lead.tags;
     const toRebut: { flag: CouncilFlag; reason: string }[] = [];
@@ -189,11 +220,14 @@ export async function runCrew(opts: CrewOptions): Promise<CouncilSubmission> {
     const rebuttals = await Promise.all(
       toRebut.map(({ flag, reason }) =>
         ask(models[flag.persona as "quickdraw" | "scholar"], rebuttalPrompts(flag, reason), 100)
-          .then(parseAgrees)
-          .catch(() => false),
+          .then((raw) => ({ raw, agrees: parseAgrees(raw) }))
+          .catch(() => ({ raw: "(no answer)", agrees: false })),
       ),
     );
-    toRebut.forEach((r, i) => dismissed.push({ flag: r.flag, reason: r.reason, flagger_agrees: rebuttals[i] }));
+    toRebut.forEach((r, i) => dismissed.push({ flag: r.flag, reason: r.reason, flagger_agrees: rebuttals[i].agrees }));
+    if (trace) {
+      trace.rebuttals = toRebut.map((r, i) => ({ persona: r.flag.persona, flag: r.flag.message, reason: r.reason, ...rebuttals[i] }));
+    }
   }
 
   members.push({ persona: "lead", model: models.lead, notes: [] });
@@ -215,6 +249,8 @@ interface EpisodeForCrew {
   fact_check: unknown;
   briefing_snapshot: string | null;
   briefing_docs: string | null;
+  timezone?: string | null;
+  started_at?: string | Date | null;
 }
 
 export type CrewOutcome =
@@ -231,13 +267,13 @@ export async function runCrewForEpisode(
 ): Promise<CrewOutcome> {
   const rows = (await sql`
     select e.id as episode_id, e.show_id, e.title, e.script, e.status, e.audio_url,
-           s.fact_check_council, r.id as run_id, r.fact_check, r.briefing_snapshot,
+           s.fact_check_council, s.timezone, r.started_at, r.id as run_id, r.fact_check, r.briefing_snapshot,
            (select string_agg('### ' || filename || E'\n' || content_md, E'\n\n' order by uploaded_at)
               from show_briefings where show_id = e.show_id and is_active = true) as briefing_docs
     from episodes e
     join shows s on s.id = e.show_id
     join lateral (
-      select id, fact_check, briefing_snapshot from runs
+      select id, fact_check, briefing_snapshot, started_at from runs
       where episode_id = e.id order by started_at desc, id desc limit 1
     ) r on true
     where e.id = ${episodeId} and (${userId}::text is null or s.user_id = ${userId})
@@ -258,6 +294,7 @@ export async function runCrewForEpisode(
       script: ep.script,
       briefing,
       title: ep.title,
+      airDate: airDateIn(ep.timezone, ep.started_at ? new Date(ep.started_at) : deps.now ?? new Date()),
       apiKey,
       fetchImpl: deps.fetchImpl,
     });

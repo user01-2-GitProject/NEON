@@ -80,3 +80,16 @@ test("runCrewForEpisode holds a draft on failure and publishes on pass", async (
   const none = await runCrewForEpisode(sql, "e1", "u1", { apiKey: null });
   assert.equal(none.reason, "no-key");
 });
+
+test("the Datekeeper fails a wrong-day script even when the models miss it", async () => {
+  const { runCrew } = await load();
+  const { airDateIn } = await import("../lib/date-check.ts");
+  const airDate = airDateIn("America/New_York", new Date("2026-12-05T17:00:00Z"));
+  const f = fakeFetch({ "q-model": clean, "s-model": clean });
+  const trace = { datekeeper: [], members: [], rebuttals: [] };
+  const s = await runCrew({ script: "Happy Monday!", briefing: "b", apiKey: "k", fetchImpl: f, models, airDate, trace });
+  assert.equal(s.verdict, "fail");
+  assert.equal(trace.datekeeper.length, 1);
+  assert.ok(f.calls[0].messages[1].content.includes("Saturday, December 5, 2026"), "checkers are told the date");
+  assert.equal(f.calls.length, 2, "date flags skip the Lead");
+});

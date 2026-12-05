@@ -72,6 +72,11 @@ export default async function SettingsPage() {
         <DevicesPanel />
         {!isOwner ? <DeleteAccountPanel /> : null}
         {isOwner ? <SettingsForm /> : null}
+        {isOwner ? (
+          <p style={{ margin: "8px 0" }}>
+            <Link href="/fact-check" className="btn secondary">Fact check test bench</Link>
+          </p>
+        ) : null}
         {isOwner ? <VoiceSettingsPanel /> : null}
         {isOwner ? <LimitsPanel /> : null}
         {isOwner ? <TokenAdmin /> : null}
