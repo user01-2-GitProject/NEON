@@ -60,3 +60,9 @@ a unit (`<button(?:=>|[^>])*?>`) with the arrow alternative first:
 files with a quick node one-liner before trusting the test — a regex
 that truncates tags only fails loudly here because the count assertion
 catches the toggle it can no longer see.
+
+## 2026-12-05 - Website tests are not self-contained: a Website-only checkout fails 20 tests
+
+**Learning:** `Website/tests/*.test.cjs` reads across the repo root — `../MobileApp/...` (sync-contract, mobile-home, mobile-live, mobile-api, mobile-brand, brand-assets, sentry, store-assets, push-token) and `../.github/workflows/backup.yml` (backup). A Website-only mirror fails 20 tests that look exactly like real regressions from the latest merges (the first run blamed the newspaper-home merge); every one was a missing file outside Website/, plus `MobileApp/node_modules` for expo-constants. The suite only goes green with the whole repo root synced: Website + MobileApp + .github, with both node_modules trees.
+
+**Action:** Never run `npm test` from a Website-only checkout. Sync the repo root, not just Website/, and symlink both node_modules trees into the workdir before trusting a red suite — confirm each failure's missing path is a mirror gap before treating it as a regression.
