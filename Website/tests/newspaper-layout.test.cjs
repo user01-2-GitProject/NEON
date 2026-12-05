@@ -28,6 +28,13 @@ test("featured shows use the brand cream field", () => {
   assert.match(home, /home-section-kicker">Network selections/);
 });
 
+test("featured shows interleave silent editorial art fillers", () => {
+  assert.match(home, /gridShows\.flatMap/);
+  assert.match(home, /className="home-art-filler"/);
+  assert.match(home, /aria-hidden="true"/);
+  assert.match(homeCss, /\.home-art-filler \{[\s\S]*aspect-ratio: 1/);
+});
+
 test("editorial cards use the spinning satellite official marker", () => {
   assert.equal((home.match(/<OfficialBadge size=\{22\}/g) || []).length, 2);
   assert.doesNotMatch(home, /<OfficialBadge size=\{16\}/);
