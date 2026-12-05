@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { cache } from "react";
 import { headers } from "next/headers";
 import { artworkPath } from "@/lib/cover";
 import { notFound } from "next/navigation";
@@ -41,11 +42,21 @@ function formatDuration(seconds: number | null): string | null {
   return `${mins}:${secs}`;
 }
 
+// `sql` is Neon's serverless HTTP driver: every query is its own HTTPS
+// round-trip, so sequential awaits serialize full round-trips. The show row
+// is read twice per load — once here for metadata, once for the page — and
+// raw `sql` calls are NOT deduped the way `fetch` is, so share the row
+// through React cache(): one round-trip per request, not two. (Same pattern
+// as the show page, Website/app/shows/[id]/page.tsx.)
+const getShow = cache(async (token: string): Promise<Show | undefined> => {
+  const rows = (await sql`select * from shows where rss_token = ${token} and is_active limit 1`) as Show[];
+  return rows[0];
+});
+
 // Link previews (iMessage, WhatsApp, etc.): the show's title and clean artwork.
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { token } = await params;
-  const shows = (await sql`select * from shows where rss_token = ${token} and is_active limit 1`) as Show[];
-  const show = shows[0];
+  const show = await getShow(token);
   if (!show) return {};
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host");
@@ -65,8 +76,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 export default async function ListenPage({ params }: Params) {
   const { token } = await params;
 
-  const shows = (await sql`select * from shows where rss_token = ${token} and is_active limit 1`) as Show[];
-  const show = shows[0];
+  const show = await getShow(token);
   if (!show) notFound();
 
   const episodes = (await sql`
