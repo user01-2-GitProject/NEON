@@ -20,6 +20,15 @@ test("home uses one cream feature card inside the blue latest section", () => {
   assert.match(homeCss, /\.home-card-featured \{[\s\S]*background: #F9F2E2/);
 });
 
+test("home places a permanent cream 16:9 LIVE feature before featured shows", () => {
+  const live = home.indexOf('className="home-live-feature"');
+  const featured = home.indexOf("Featured shows");
+  assert.ok(live > -1 && live < featured);
+  assert.match(homeCss, /\.home-live-feature \{[\s\S]*aspect-ratio: 16 \/ 9/);
+  assert.match(homeCss, /\.home-live-feature \{[\s\S]*background:[\s\S]*#F9F2E2/);
+  assert.match(homeCss, /@media \(min-width: 720px\) \{[\s\S]*\.home-live-feature \{ width: calc\(50% - 12px\)/);
+});
+
 test("genre desks share the blue and cream editorial layout at three sizes", () => {
   assert.match(genre, /genre-card-featured/);
   assert.match(genreCss, /\.genre-page \{[^}]*background: #183341/);

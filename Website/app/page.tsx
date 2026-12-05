@@ -116,9 +116,23 @@ export default async function HomePage() {
           </section>
         ) : null}
 
+        {/* LIVE is a permanent editorial feature, not only a transient status strip. */}
+        <section className="blend-navy home-band home-live-band" aria-label="NEON Live">
+          <div className="home-wrap">
+            <Link href="/live" className="home-live-feature">
+              <span className="home-live-kicker">● LIVE</span>
+              <span className="home-live-title">NEON Live</span>
+              <span className="home-live-copy">
+                {listening > 0 ? `${listening} listening now` : "News, conversation and special programming"}
+              </span>
+              <span className="home-live-action">Listen now <span aria-hidden="true">→</span></span>
+            </Link>
+          </div>
+        </section>
+
         {/* Featured shows: static 1:1 squares, directly under the carousel. */}
         {gridShows.length > 0 ? (
-          <section className="blend-navy home-band home-band-tight">
+          <section className="blend-slate home-band home-band-tight home-featured-shows">
             <div className="home-wrap">
               <div className="home-section-head">
                 <h2>Featured shows</h2>
