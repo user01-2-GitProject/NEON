@@ -19,9 +19,10 @@
   --on-accent: #F9F2E2;
   --accent-soft: rgba(61, 90, 126, 0.1);
   --gold-ink: #7A5C2E;    /* gold that reads as text on cream */
-  --show-title-color: #3D5A7E;    /* Slate */
+  /* Text roles: show names gold, episode titles the main ink, descriptions blue. */
+  --show-title-color: #7A5C2E;    /* Gold Ink */
   --episode-title-color: #183341; /* Needlessly Navy */
-  --description-color: #7A5C2E;   /* Gold Ink */
+  --description-color: #3D5A7E;   /* Slate */
   --danger: #A3332B;
   --warn: #7A5C2E;
   --warn-border: #A8895E;
@@ -50,9 +51,10 @@
   --on-accent: #183341;
   --accent-soft: rgba(217, 199, 154, 0.12);
   --gold-ink: #D9C79A;
+  /* Text roles: show names gold, episode titles the main ink, descriptions blue. */
   --show-title-color: #D9C79A;    /* Soft Gold */
   --episode-title-color: #F9F2E2; /* Cream */
-  --description-color: #B9C3C5;   /* Muted brand text */
+  --description-color: #A9BCD0;   /* Light Slate */
   --danger: #FF9A8F;
   --warn: #D9C79A;
   --warn-border: #A8895E;
