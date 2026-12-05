@@ -396,9 +396,21 @@ export function stepsByTab(draft: WizardDraft): { tab: typeof WIZARD_TABS[number
   return out;
 }
 
-export function wizardProgress(stepId: string): { current: number; total: number } {
-  const index = WIZARD_STEPS.findIndex((step) => step.id === stepId);
-  return { current: index >= 0 ? index + 1 : 1, total: WIZARD_STEPS.length };
+// Position in the walk the owner actually sees: visible steps in tab order,
+// so the counter never skips numbers or counts questions that won't be asked.
+// The total only moves when a branching answer (format, host count) changes.
+export function wizardProgress(draft: WizardDraft, stepId: string): { current: number; total: number } {
+  const order = stepsByTab(draft).flatMap((t) => t.steps);
+  const index = order.findIndex((step) => step.id === stepId);
+  return { current: index >= 0 ? index + 1 : 1, total: Math.max(1, order.length) };
+}
+
+// Required questions still empty (e.g. a host name after "Skip ahead to
+// review"). Create can't succeed until these are answered.
+export function missingRequired(draft: WizardDraft): WizardStep[] {
+  return stepsByTab(draft)
+    .flatMap((t) => t.steps)
+    .filter((s) => s.required && !(s.id === "title" ? draft.title : draft.answers[s.id] ?? "").trim());
 }
 
 // Complete answer preview for the review screen. Skipped and
