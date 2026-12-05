@@ -5,6 +5,7 @@ import FollowButton from "@/components/FollowButton";
 import OfficialBadge from "@/components/OfficialBadge";
 import { EXAMPLE_SHOWS, isExampleShow } from "@/lib/example-shows";
 import { sql } from "@/lib/db";
+import { formatDate } from "@/lib/format-date";
 import { listFollows, subscriberEmail } from "@/lib/subscriptions";
 import ThemeToggle from "@/components/ThemeToggle";
 
@@ -26,17 +27,6 @@ type BrowseShow = {
   published_count: string;
   latest_at: string | null;
 };
-
-function formatDate(value: string | null): string {
-  if (!value) return "Unknown date";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Unknown date";
-  return date.toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
-}
 
 export default async function BrowsePage() {
   const email = subscriberEmail(await auth());
