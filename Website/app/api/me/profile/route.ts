@@ -1,18 +1,13 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
 import { sql } from "@/lib/db";
-import { currentCaller } from "@/lib/current-user";
+import { requireCaller } from "@/lib/require-caller";
 import { getUserProfile, parseDisplayName, parseUsername, saveUserProfile } from "@/lib/profile";
 
 export const runtime = "nodejs";
 
 export async function GET(req: Request) {
-  const caller = await currentCaller({
-    session: await auth(),
-    authHeader: req.headers.get("authorization"),
-    db: sql,
-  });
-  if (!caller) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
+  const caller = await requireCaller(req);
+  if (caller instanceof NextResponse) return caller;
 
   const profile = await getUserProfile(sql, caller.userId);
   if (!profile) return NextResponse.json({ error: "User not found." }, { status: 404 });
@@ -20,12 +15,8 @@ export async function GET(req: Request) {
 }
 
 export async function PATCH(req: Request) {
-  const caller = await currentCaller({
-    session: await auth(),
-    authHeader: req.headers.get("authorization"),
-    db: sql,
-  });
-  if (!caller) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
+  const caller = await requireCaller(req);
+  if (caller instanceof NextResponse) return caller;
 
   const body = await req.json().catch(() => null);
   if (!body || typeof body !== "object") {
