@@ -22,6 +22,11 @@
     "consumers": [{ "queue": "neon-jobs", "max_batch_size": 1, "max_retries": 3 }]
   },
   // Hourly scheduler (replaces Vercel daily cron + GitHub hourly curl) and 04:00 UTC backup.
+  "containers": [{ "class_name": "AudioTools", "image": "./containers/audio/Dockerfile", "max_instances": 2, "instance_type": "basic" }],
+  "durable_objects": {
+    "bindings": [{ "name": "AUDIO_TOOLS", "class_name": "AudioTools" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AudioTools"] }],
   "triggers": { "crons": ["5 * * * *", "0 4 * * *"] },
   "limits": { "cpu_ms": 300000 },
   "vars": {

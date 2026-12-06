@@ -7,6 +7,7 @@
 // when the app-wide setting is OpenAI. Anything else uses the app-wide
 // provider from Settings → Voice.
 
+import { audioTools } from "@/lib/audio-tools";
 import { joinMp3 } from "@/lib/mp3";
 import { pickOpenAiVoice, resolveTtsConfig, type TtsConfig, type TtsProvider } from "@/lib/settings";
 import { DEFAULT_EDGE_VOICE, voiceName, voiceSource } from "@/lib/voices";
@@ -88,6 +89,18 @@ export function providerFor(voiceId: string | null | undefined, appProvider: Tts
 const EDGE_MAX_CHARS = 2500;
 
 async function edgeTts(text: string, voice: string | null | undefined): Promise<Buffer> {
+  // On Workers the Edge client's WebSocket library can't run; the audio
+  // container does it (containers/audio, POST /edge-tts).
+  const tools = await audioTools();
+  if (tools) {
+    const res = await tools.fetch("http://audio/edge-tts", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text: escapeXml(text), voice: voice || DEFAULT_EDGE_VOICE }),
+    });
+    if (!res.ok) throw new Error(`Free voice failed (Microsoft Edge): ${(await res.text()).slice(0, 200)}`);
+    return Buffer.from(await res.arrayBuffer());
+  }
   const { MsEdgeTTS, OUTPUT_FORMAT } = await import("msedge-tts");
   const tts = new MsEdgeTTS();
   try {

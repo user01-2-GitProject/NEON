@@ -171,7 +171,7 @@ export async function askModel(system: string, userText: string, maxTokens = 150
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
-        "HTTP-Referer": process.env.OPENROUTER_SITE_URL || "https://neon-podcasts.vercel.app",
+        "HTTP-Referer": process.env.OPENROUTER_SITE_URL || "https://www.needlesslyengineeredonlinenetwork.com",
         "X-Title": "NEON Podcasts",
       },
       body: JSON.stringify({
@@ -246,7 +246,7 @@ async function viaOpenRouter(
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
       // Optional attribution headers OpenRouter recommends:
-      "HTTP-Referer": process.env.OPENROUTER_SITE_URL || "https://neon-podcasts.vercel.app",
+      "HTTP-Referer": process.env.OPENROUTER_SITE_URL || "https://www.needlesslyengineeredonlinenetwork.com",
       "X-Title": "NEON Podcasts",
     },
     body: JSON.stringify({
@@ -335,7 +335,7 @@ export async function completeText(opts: {
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
-        "HTTP-Referer": process.env.OPENROUTER_SITE_URL || "https://neon-podcasts.vercel.app",
+        "HTTP-Referer": process.env.OPENROUTER_SITE_URL || "https://www.needlesslyengineeredonlinenetwork.com",
         "X-Title": "NEON Podcasts",
       },
       body: JSON.stringify({

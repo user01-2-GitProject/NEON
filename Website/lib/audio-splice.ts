@@ -17,9 +17,11 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { audioTools } from "@/lib/audio-tools";
 import { estimateDurationSeconds } from "@/lib/tts";
 
 const exec = promisify(execFile);
+
 export const DEFAULT_CROSSFADE_SECONDS = 0.08;
 
 export interface Sentence {
@@ -118,6 +120,16 @@ export function tailScript(sentences: Sentence[], index: number, text: string): 
 
 /** Real mp3 length when ffprobe is installed; null when it is not. */
 export async function probeMp3Duration(audio: Buffer): Promise<number | null> {
+  const tools = await audioTools();
+  if (tools) {
+    try {
+      const res = await tools.fetch("http://audio/probe", { method: "POST", body: new Uint8Array(audio) });
+      const { seconds } = (await res.json()) as { seconds: number | null };
+      return seconds;
+    } catch {
+      return null;
+    }
+  }
   const dir = await mkdtemp(join(tmpdir(), "neon-probe-"));
   try {
     const file = join(dir, "audio.mp3");
@@ -158,6 +170,18 @@ export async function spliceAudio({
   // If the sentence is the first one (or the estimate is very early), there is
   // no head to crossfade — the new reading is the whole episode.
   if (fade === 0 || boundarySeconds <= fade) return Buffer.from(replacement);
+
+  const tools = await audioTools();
+  if (tools) {
+    const form = new FormData();
+    form.set("original", new Blob([new Uint8Array(original)], { type: "audio/mpeg" }));
+    form.set("replacement", new Blob([new Uint8Array(replacement)], { type: "audio/mpeg" }));
+    form.set("boundary", String(boundarySeconds));
+    form.set("fade", String(fade));
+    const res = await tools.fetch("http://audio/splice", { method: "POST", body: form });
+    if (!res.ok) throw new Error(`ffmpeg splice failed: ${(await res.text()).slice(0, 300)}`);
+    return Buffer.from(await res.arrayBuffer());
+  }
 
   const dir = await mkdtemp(join(tmpdir(), "neon-splice-"));
   try {

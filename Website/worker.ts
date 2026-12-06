@@ -3,9 +3,18 @@
 // with CRON_SECRET, so the logic stays in Next route handlers.
 // @ts-expect-error built by `opennextjs-cloudflare build`
 import { default as handler } from "./.open-next/worker.js";
+import { Container } from "@cloudflare/containers";
+import * as Sentry from "@sentry/cloudflare";
+
+// ffmpeg sidecar (containers/audio); sleeps when idle.
+export class AudioTools extends Container {
+  defaultPort = 8080;
+  sleepAfter = "5m";
+}
 
 type Env = {
   CRON_SECRET?: string;
+  NEXT_PUBLIC_SENTRY_DSN?: string;
   DB: D1Database;
   BACKUPS: R2Bucket;
 };
@@ -34,7 +43,7 @@ async function backup(env: Env) {
   }
 }
 
-export default {
+const app = {
   fetch: handler.fetch,
 
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
@@ -54,6 +63,17 @@ export default {
     }
   },
 } satisfies ExportedHandler<Env>;
+
+// Server errors go to Sentry when a DSN is set (errors only, like before).
+// Route handlers that catch their own errors report through
+// globalThis.__neonCaptureException (sentry.server.config.ts).
+export default Sentry.withSentry(
+  (env: Env) => {
+    (globalThis as { __neonCaptureException?: typeof Sentry.captureException }).__neonCaptureException = Sentry.captureException;
+    return { dsn: env.NEXT_PUBLIC_SENTRY_DSN, enabled: Boolean(env.NEXT_PUBLIC_SENTRY_DSN), tracesSampleRate: 0 };
+  },
+  app,
+);
 
 // Durable Object classes OpenNext may export.
 // @ts-expect-error built by `opennextjs-cloudflare build`

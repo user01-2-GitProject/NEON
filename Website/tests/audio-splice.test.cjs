@@ -12,6 +12,7 @@ const compiled = ts.transpileModule(source, {
 const exportsObj = {};
 new Function("require", "exports", compiled)((name) => {
   if (name.startsWith("node:")) return require(name);
+  if (name === "@/lib/audio-tools") return { audioTools: async () => null };
   if (name === "@/lib/tts") {
     return {
       estimateDurationSeconds: (script) => {

@@ -168,7 +168,7 @@ export async function lookUp(a: ResearchArgs, fetchImpl: typeof fetch = fetch): 
     headers: {
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
-      "HTTP-Referer": process.env.OPENROUTER_SITE_URL || "https://neon-podcasts.vercel.app",
+      "HTTP-Referer": process.env.OPENROUTER_SITE_URL || "https://www.needlesslyengineeredonlinenetwork.com",
       "X-Title": "NEON Podcasts",
     },
     body: JSON.stringify({
