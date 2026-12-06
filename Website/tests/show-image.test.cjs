@@ -38,7 +38,10 @@ const existing = {
 function patchRoute(sql) {
   return loadRoute("app/api/shows/[id]/route.ts", {
     "next/server": require("next/server"),
+    "@/auth": { auth: async () => null },
     "@/lib/db": { sql },
+    "@/lib/current-user": { currentCaller: async () => null },
+    "@/lib/show-access": { callerCanManageShow: async () => false },
     "@/lib/schedule": require("../lib/schedule.ts"),
     "@/lib/cadence": require("../lib/cadence.ts"),
     "@/lib/show-image": require("../lib/show-image.ts"),

@@ -19,7 +19,10 @@ function load(path, modules) {
 function showRoute(sql, storage) {
   return load("app/api/shows/[id]/route.ts", {
     "next/server": require("next/server"),
+    "@/auth": { auth: async () => null },
     "@/lib/db": { sql },
+    "@/lib/current-user": { currentCaller: async () => null },
+    "@/lib/show-access": { callerCanManageShow: async () => false },
     "@/lib/cadence": require("../lib/cadence.ts"),
     "@/lib/schedule": { scheduleError: () => null },
     "@/lib/show-image": { parseImageUrl: () => null },
