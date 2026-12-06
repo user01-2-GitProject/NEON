@@ -4,15 +4,21 @@ const { readFileSync } = require("node:fs");
 
 const norm = (s) => s.replace(/\s+/g, " ").trim();
 
-test("every slot-advance copy matches NEXT_SLOT_SQL", async () => {
-  const { NEXT_SLOT_SQL } = await import("../lib/cadence.ts");
-  const want = norm(NEXT_SLOT_SQL);
-  const files = { "lib/generate.ts": 3, "lib/limits.ts": 1, "app/api/cron/dispatch/route.ts": 1 };
-  for (const [file, count] of Object.entries(files)) {
-    const src = norm(readFileSync(file, "utf8"));
-    assert.equal(src.split(want).length - 1, count, `${file} should hold ${count} exact copies`);
-    assert.equal((src.match(/case cadence/g) || []).length, count, `${file} has a drifted case cadence`);
-  }
+test("nextSlotAfter advances each cadence like the old Postgres interval math", async () => {
+  const { nextSlotAfter } = await import("../lib/cadence.ts");
+  const show = (cadence, extra = {}) => ({ cadence, schedule_time: "09:00", timezone: "America/Detroit", air_days: null, ...extra });
+  // Wed 2026-11-25 09:00 Detroit = 14:00Z.
+  const wed = "2026-11-25T14:00:00.000Z";
+  assert.equal(nextSlotAfter(show("daily"), wed).toISOString(), "2026-11-26T14:00:00.000Z");
+  assert.equal(nextSlotAfter(show("twice_daily"), wed).toISOString(), "2026-11-26T02:00:00.000Z");
+  assert.equal(nextSlotAfter(show("weekly"), wed).toISOString(), "2026-12-02T14:00:00.000Z");
+  assert.equal(nextSlotAfter(show("twice_weekly"), wed).toISOString(), "2026-11-26T14:00:00.000Z");
+  // Fri -> Mon for weekdays.
+  assert.equal(nextSlotAfter(show("weekdays"), "2026-11-27T14:00:00.000Z").toISOString(), "2026-11-30T14:00:00.000Z");
+  assert.equal(nextSlotAfter(show("days", { air_days: [1, 3] }), wed).toISOString(), "2026-11-30T14:00:00.000Z");
+  assert.equal(nextSlotAfter(show("manual"), wed), null);
+  // Across the DST change (Nov 1 2026): weekly keeps the wall-clock time.
+  assert.equal(nextSlotAfter(show("weekly"), "2026-10-28T13:00:00.000Z").toISOString(), "2026-11-04T14:00:00.000Z");
 });
 
 test("firstSlot: daily picks today if still ahead, else tomorrow", async () => {

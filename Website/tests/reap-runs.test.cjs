@@ -19,6 +19,6 @@ test("reaper fails only runs that are still running and older than ten minutes",
   assert.match(query.text, /status = 'failed'/);
   assert.match(query.text, /where status = 'running'/);
   assert.match(query.text, /scheduled_for is null/);
-  assert.match(query.text, /coalesce\(heartbeat_at, started_at\) < now\(\) - interval '10 minutes'/);
-  assert.match(query.text, /finished_at = now\(\)/);
+  assert.match(query.text, /coalesce\(heartbeat_at, started_at\) < strftime\('%Y-%m-%dT%H:%M:%fZ','now','-10 minutes'\)/);
+  assert.match(query.text, /finished_at = strftime\('%Y-%m-%dT%H:%M:%fZ','now'\)/);
 });

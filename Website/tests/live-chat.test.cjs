@@ -8,6 +8,7 @@ function scriptedSql(responses = []) {
     return responses[calls.length - 1] ?? [];
   };
   fn.calls = calls;
+  fn.transaction = async (cb) => { const out = []; for (const q of cb((s, ...v) => ({ s, v }))) out.push(await fn(q.s, ...q.v)); return out; };
   return fn;
 }
 
@@ -70,7 +71,7 @@ test("listChat hides hidden and old messages and returns oldest first", async ()
   assert.match(db.calls[0].text, /not c\.hidden/);
   assert.equal(out[0].writer, undefined); // the public never sees writer details
   assert.doesNotMatch(db.calls[0].text, /join users|live_chat_mutes/); // public read stays lean
-  assert.match(db.calls[0].text, /make_interval\(days =>/);
+  assert.match(db.calls[0].text, /' \|\| \? \|\| ' days'/);
 });
 
 test("pruneChat deletes messages older than 3 days", async () => {
@@ -110,7 +111,7 @@ test("moderateChat runs the right change for each action", async () => {
     return db.calls[1];
   };
   assert.match((await run("hide")).text, /update live_chat_messages set hidden = true where id = \?/);
-  assert.match((await run("mute_hour")).text, /interval '1 hour'/);
+  assert.match((await run("mute_hour")).text, /'now','\+1 hour'/);
   assert.match((await run("mute")).text, /muted_until = null/);
   assert.match((await run("unmute")).text, /delete from live_chat_mutes where user_id = \?/);
   const on = await run("subscriber_on");

@@ -36,13 +36,13 @@ export default async function BrowsePage() {
   try {
     shows = (await sql`
       select s.id, s.title, s.description, s.rss_token, coalesce(s.is_official, false) as is_official,
-        count(e.*) filter (where e.status = 'published') as published_count,
+        count(e.id) filter (where e.status = 'published') as published_count,
         max(e.published_at) as latest_at
       from shows s
       left join episodes e on e.show_id = s.id
       where s.is_active
       group by s.id
-      having count(e.*) filter (where e.status = 'published') > 0
+      having count(e.id) filter (where e.status = 'published') > 0
       order by case s.id
         when ${EXAMPLE_SHOWS[0].id} then 0
         when ${EXAMPLE_SHOWS[1].id} then 1

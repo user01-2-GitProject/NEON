@@ -53,8 +53,8 @@ export async function listBrowse(db: SqlFn, email: string): Promise<BrowseShow[]
   const rows = (await db`
     select s.id, s.title, s.description, s.rss_token,
            coalesce(s.is_official, false) as is_official,
-           (select to_jsonb(x) ->> 'image_url' from shows x where x.id = s.id) as image_url,
-           count(e.*) filter (where e.status = 'published')::int as published_count,
+           s.image_url as image_url,
+           count(e.id) filter (where e.status = 'published') as published_count,
            max(e.published_at) as latest_at,
            exists (
              select 1 from subscriptions sub
@@ -64,7 +64,7 @@ export async function listBrowse(db: SqlFn, email: string): Promise<BrowseShow[]
     left join episodes e on e.show_id = s.id
     where s.is_active
     group by s.id
-    having count(e.*) filter (where e.status = 'published') > 0
+    having count(e.id) filter (where e.status = 'published') > 0
     order by latest_at desc nulls last
   `) as BrowseShow[];
   return rows.map((r) => ({
@@ -81,7 +81,7 @@ export async function listFollowingFeed(db: SqlFn, email: string, limit = 100): 
   const rows = (await db`
     select e.id, e.title, e.published_at, e.audio_url,
            s.id as show_id, s.title as show_title, s.rss_token,
-           to_jsonb(s) ->> 'image_url' as show_image_url,
+           s.image_url as show_image_url,
            coalesce(s.is_official, false) as show_is_official
     from episodes e
     join shows s on s.id = e.show_id
@@ -106,7 +106,7 @@ export type ShowDetail = {
 // One show's published episodes, looked up by its rss_token (the same handle /listen uses).
 export async function getShowByToken(db: SqlFn, rssToken: string): Promise<ShowDetail | null> {
   const shows = (await db`
-    select id, title, description, rss_token, to_jsonb(shows) ->> 'image_url' as image_url,
+    select id, title, description, rss_token, image_url,
            coalesce(is_official, false) as is_official
     from shows where rss_token = ${rssToken} and is_active limit 1
   `) as ShowDetail["show"][];

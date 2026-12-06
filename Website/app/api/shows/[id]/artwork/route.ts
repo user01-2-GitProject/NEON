@@ -29,9 +29,9 @@ export async function POST(req: Request, { params }: Params) {
   try {
     await sql`
       insert into show_artwork (show_id, content_type, data, updated_at)
-      values (${id}, ${checked.contentType}, decode(${bytes.toString("base64")}, 'base64'), now())
+      values (${id}, ${checked.contentType}, ${bytes}, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
       on conflict (show_id) do update
-        set content_type = excluded.content_type, data = excluded.data, updated_at = now()
+        set content_type = excluded.content_type, data = excluded.data, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
     `;
   } catch (err) {
     console.error("[artwork] store failed", err);

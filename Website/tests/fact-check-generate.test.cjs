@@ -22,9 +22,9 @@ test("every script_qa write also writes fact_check", () => {
 
 test("auto publish is conditional on fact_check_council", () => {
   assert.match(gen, /autoStatus = show\.fact_check_council \? "draft" : "published"/);
-  const stmts = gen.match(/status = \$\{autoStatus\}, published_at = case when \$\{autoStatus\} = 'published' then now\(\) end/g) || [];
+  const stmts = gen.match(/status = \$\{autoStatus\}, published_at = case when \$\{autoStatus\} = 'published' then strftime\('%Y-%m-%dT%H:%M:%fZ','now'\) end/g) || [];
   assert.equal(stmts.length, 2);
-  assert.doesNotMatch(gen, /status = 'published', published_at = now\(\)/);
+  assert.doesNotMatch(gen, /status = 'published', published_at = strftime\('%Y-%m-%dT%H:%M:%fZ','now'\)/);
 });
 
 test("migration and schema carry both columns", () => {
@@ -46,5 +46,5 @@ test("narrate route does not publish council-held episodes", () => {
   assert.match(route, /s\.fact_check_council/);
   assert.match(route, /fact_check->'council'->>'verdict'/);
   assert.match(route, /status = case when \$\{ep\.hold_for_council\} then status else 'published' end/);
-  assert.doesNotMatch(route, /status = 'published', published_at = now\(\)/);
+  assert.doesNotMatch(route, /status = 'published', published_at = strftime\('%Y-%m-%dT%H:%M:%fZ','now'\)/);
 });

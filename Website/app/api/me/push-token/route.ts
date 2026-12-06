@@ -32,21 +32,21 @@ export function parsePushTokenInput(body: unknown): PushTokenInput | null {
 // issued again after a reinstall be reactivated.
 export async function storePushToken(db: SqlFn, userId: string, input: PushTokenInput): Promise<void> {
   await db`
-    with retired as (
       update push_tokens
-         set revoked_at = now(), updated_at = now()
+         set revoked_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
        where user_id = ${userId}
          and device_id = ${input.deviceId}
          and expo_push_token <> ${input.expoPushToken}
          and revoked_at is null
-    )
+  `;
+  await db`
     insert into push_tokens (user_id, device_id, expo_push_token)
     values (${userId}, ${input.deviceId}, ${input.expoPushToken})
     on conflict (expo_push_token) do update set
       user_id = excluded.user_id,
       device_id = excluded.device_id,
       revoked_at = null,
-      updated_at = now()
+      updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
   `;
 }
 

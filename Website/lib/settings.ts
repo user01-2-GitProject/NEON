@@ -49,8 +49,8 @@ export async function setSettings(entries: Record<string, string | null>): Promi
     } else {
       await sql`
         insert into app_settings (key, value, updated_at)
-        values (${key}, ${value}, now())
-        on conflict (key) do update set value = excluded.value, updated_at = now()
+        values (${key}, ${value}, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+        on conflict (key) do update set value = excluded.value, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
       `;
     }
   }

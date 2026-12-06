@@ -23,11 +23,11 @@ const showsRoute = readFileSync("app/api/shows/route.ts", "utf8");
 const showRoute = readFileSync("app/api/shows/[id]/route.ts", "utf8");
 
 test("the public show page lists published episodes only for non-owners", () => {
-  assert.match(page, /and \(\$\{owner\}::boolean or status = 'published'\)/);
+  assert.match(page, /and \(\$\{owner\} or status = 'published'\)/);
   // Briefings and run history are owner-only on the same page.
-  assert.match(page, /from show_briefings where show_id = \$\{id\} and \$\{owner\}::boolean/);
-  assert.match(page, /from runs where show_id = \$\{id\} and \$\{owner\}::boolean/);
-  assert.match(page, /where show_id = \$\{id\} and episode_id is not null and \$\{owner\}::boolean/);
+  assert.match(page, /from show_briefings where show_id = \$\{id\} and \$\{owner\}/);
+  assert.match(page, /from runs where show_id = \$\{id\} and \$\{owner\}/);
+  assert.match(page, /where show_id = \$\{id\} and episode_id is not null and \$\{owner\}/);
 });
 
 test("the script download serves drafts to the owner only", () => {

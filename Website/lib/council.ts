@@ -37,24 +37,26 @@ export async function listPendingCouncil(
 ): Promise<CouncilPendingItem[]> {
   const rows = (await sql`
     with latest as (
-      select distinct on (r.episode_id)
-        r.episode_id, r.id as run_id, r.show_id, r.briefing_snapshot, r.fact_check, r.started_at
-      from runs r
-      where r.episode_id is not null
-      order by r.episode_id, r.started_at desc, r.id desc
+      select episode_id, run_id, show_id, briefing_snapshot, fact_check, started_at from (
+        select r.episode_id, r.id as run_id, r.show_id, r.briefing_snapshot, r.fact_check, r.started_at,
+               row_number() over (partition by r.episode_id order by r.started_at desc, r.id desc) as rn
+        from runs r
+        where r.episode_id is not null
+      ) where rn = 1
     )
     select e.id as episode_id, l.run_id, l.show_id, e.title, e.script, l.briefing_snapshot,
            coalesce(b.docs, '') as briefing_docs
     from latest l
     join episodes e on e.id = l.episode_id
     join shows s on s.id = l.show_id
-    left join lateral (
-      select string_agg('### ' || filename || E'\n' || content_md, E'\n\n' order by uploaded_at) as docs
-      from show_briefings where show_id = l.show_id and is_active = true
-    ) b on true
+    left join (
+      select show_id, group_concat('### ' || filename || char(10) || content_md, char(10) || char(10) order by uploaded_at) as docs
+      from show_briefings where is_active = 1
+      group by show_id
+    ) b on b.show_id = l.show_id
     where s.user_id = ${userId}
       and s.fact_check_council = true
-      and nullif(btrim(coalesce(e.script, '')), '') is not null
+      and nullif(trim(coalesce(e.script, '')), '') is not null
       and (l.fact_check is null or l.fact_check->'council'->>'verdict' is null)
     order by l.started_at asc, l.run_id asc
     limit ${limit}
@@ -101,12 +103,12 @@ export async function findCouncilEpisode(
            s.fact_check_council, r.id as run_id, r.fact_check
     from episodes e
     join shows s on s.id = e.show_id
-    join lateral (
-      select id, fact_check from runs
+    join runs r on r.id = (
+      select id from runs
       where episode_id = e.id
       order by started_at desc, id desc
       limit 1
-    ) r on true
+    )
     where e.id = ${episodeId} and s.user_id = ${userId}
     limit 1
   `) as CouncilEpisode[];
@@ -139,7 +141,7 @@ export async function saveCouncilFactCheck(
   merged: FactCheck,
 ): Promise<void> {
   await sql`
-    update runs set fact_check = ${JSON.stringify(merged)}::jsonb
+    update runs set fact_check = ${JSON.stringify(merged)}
     where id = ${runId} and show_id = ${showId}
   `;
 }
@@ -166,7 +168,7 @@ export async function publishIfReady(sql: SqlFn, input: PublishInput): Promise<b
   }
   const rows = (await sql`
     update episodes
-    set status = 'published', published_at = now()
+    set status = 'published', published_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
     where id = ${input.episodeId} and show_id = ${input.showId}
       and status = 'draft' and audio_url is not null
     returning id

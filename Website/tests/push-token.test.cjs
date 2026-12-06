@@ -14,6 +14,7 @@ function fakeSql() {
     return [{ id: "row-1" }];
   };
   fn.calls = calls;
+  fn.transaction = async (cb) => { const out = []; for (const q of cb((s, ...v) => ({ s, v }))) out.push(await fn(q.s, ...q.v)); return out; };
   return fn;
 }
 
@@ -84,10 +85,11 @@ test("storing a token retires the device's old token and binds the caller id", a
   const { storePushToken } = loadRoute().route;
   const db = fakeSql();
   await storePushToken(db, USER, { expoPushToken: TOKEN, deviceId: DEVICE });
-  assert.equal(db.calls.length, 1);
-  const { text, values } = db.calls[0];
+  assert.equal(db.calls.length, 2);
+  const text = db.calls[0].text + db.calls[1].text;
+  const values = [...db.calls[0].values, ...db.calls[1].values];
   assert.match(text, /update push_tokens/);
-  assert.match(text, /set revoked_at = now\(\)/);
+  assert.match(text, /set revoked_at = strftime\('%Y-%m-%dT%H:%M:%fZ','now'\)/);
   assert.match(text, /expo_push_token <>/); // rotation: only the old token is retired
   assert.match(text, /insert into push_tokens \(user_id, device_id, expo_push_token\)/);
   assert.match(text, /on conflict \(expo_push_token\) do update set/);
@@ -119,8 +121,8 @@ test("route stores a valid registration and answers ok", async () => {
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { ok: true });
   assert.equal(res.headers.get("cache-control"), "no-store");
-  assert.equal(sql.calls.length, 1);
-  assert.deepEqual(sql.calls[0].values, [USER, DEVICE, TOKEN, USER, DEVICE, TOKEN]);
+  assert.equal(sql.calls.length, 2);
+  assert.deepEqual([...sql.calls[0].values, ...sql.calls[1].values], [USER, DEVICE, TOKEN, USER, DEVICE, TOKEN]);
 });
 
 test("native registration is wired to sign-in but guarded for web and Expo Go", () => {

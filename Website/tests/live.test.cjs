@@ -11,6 +11,7 @@ function scriptedSql(responses = []) {
     return next ?? [];
   };
   fn.calls = calls;
+  fn.transaction = async (cb) => { const out = []; for (const q of cb((s, ...v) => ({ s, v }))) out.push(await fn(q.s, ...q.v)); return out; };
   return fn;
 }
 
@@ -43,7 +44,7 @@ test("an agent token joins keyed by its token, bound to the caller", async () =>
   assert.equal(participant.id, "p1");
 
   const [sweep, capacity, insert] = db.calls;
-  assert.match(sweep.text, /set left_at = now\(\)/);
+  assert.match(sweep.text, /set left_at = strftime\('%Y-%m-%dT%H:%M:%fZ','now'\)/);
   assert.deepEqual(capacity.values, [USER, TOKEN, "token", SESSION]);
   assert.match(insert.text, /insert into live_participants/);
   assert.match(insert.text, /on conflict \(session_id, token_id\) where token_id is not null/);
@@ -110,7 +111,7 @@ test("a turn is posted as the caller's own participant with the next seq", async
   assert.deepEqual(await postTurn(db, agent, SESSION, { kind: "speech", text: "hello" }), { id: "turn-7", seq: 7 });
   const [lookup, insert] = db.calls;
   assert.match(lookup.text, /p\.user_id = \?/);
-  assert.match(lookup.text, /p\.token_id is not distinct from \?::uuid/);
+  assert.match(lookup.text, /p\.token_id is \?/);
   assert.deepEqual(lookup.values, [30, 3, SESSION, USER, TOKEN, "token"]);
   assert.match(insert.text, /coalesce\(max\(seq\), 0\) \+ 1/);
   assert.deepEqual(insert.values, [SESSION, "p1", "speech", "hello", "pending", SESSION]);
@@ -161,7 +162,7 @@ test("a revoked or deleted token marks its participant left without deleting tur
   const db = scriptedSql();
   await markDepartedTokens(db, SESSION);
   const sweep = db.calls[0].text;
-  assert.match(sweep, /update live_participants p set left_at = now\(\)/);
+  assert.match(sweep, /update live_participants as p set left_at = strftime\('%Y-%m-%dT%H:%M:%fZ','now'\)/);
   assert.match(sweep, /p\.via = 'token'/);
   assert.match(sweep, /p\.token_id is null/);
   assert.match(sweep, /revoked_at is not null/);
@@ -171,7 +172,7 @@ test("a revoked or deleted token marks its participant left without deleting tur
   // presence always sweeps first, then lists only present participants
   const list = scriptedSql([[], [{ ...joined, away: true }]]);
   const people = await listParticipants(list, SESSION);
-  assert.match(list.calls[0].text, /set left_at = now\(\)/);
+  assert.match(list.calls[0].text, /set left_at = strftime\('%Y-%m-%dT%H:%M:%fZ','now'\)/);
   assert.match(list.calls[1].text, /left_at is null and not removed/);
   assert.equal(people[0].away, true);
   assert.equal("email" in people[0], false);
