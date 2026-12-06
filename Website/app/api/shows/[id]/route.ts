@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
+import { auth } from "@/auth";
 import { sql } from "@/lib/db";
+import { currentCaller } from "@/lib/current-user";
+import { callerCanManageShow } from "@/lib/show-access";
 import { firstSlot, isCadence } from "@/lib/cadence";
 import { scheduleError } from "@/lib/schedule";
 import { parseImageUrl } from "@/lib/show-image";
@@ -10,8 +13,16 @@ export const runtime = "nodejs";
 
 type Params = { params: Promise<{ id: string }> };
 
-export async function GET(_req: Request, { params }: Params) {
+export async function GET(req: Request, { params }: Params) {
   const { id } = await params;
+  // The full show row is owner workbench data (style guide, feed token,
+  // owner id, next run): the public show page shows only the public fields,
+  // so this read gates the same way as the spec route — managers only, and
+  // 404 for everyone else so it never confirms the show exists.
+  const caller = await currentCaller({ session: await auth(), authHeader: req.headers.get("authorization"), db: sql });
+  if (!caller || !(await callerCanManageShow(sql, id, caller))) {
+    return NextResponse.json({ error: "We couldn't find that show." }, { status: 404 });
+  }
   const rows = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) ? ((await sql`select * from shows where id = ${id}`) as Show[]) : [];
   if (!rows[0]) return NextResponse.json({ error: "We couldn't find that show." }, { status: 404 });
   return NextResponse.json({ show: rows[0] });
