@@ -288,23 +288,30 @@ export async function ensureChannel(db: SqlFn): Promise<ChannelIds> {
   const sessionId = rows[0].id;
   // The channel never ends; reopen it if someone ended it from the room page.
   await db`update live_sessions set status = 'live', ended_at = null where id = ${sessionId} and status <> 'live'`;
+  // Perf: the three voices are independent rows (distinct display_names), so
+  // resolve them in one Promise.all instead of three sequential select (and
+  // maybe insert) round-trips. Each voice's own select-then-insert stays
+  // sequential. This runs on every channel poll via ensureChannel.
   const participants = {} as Record<Speaker, string>;
-  for (const speaker of Object.keys(VOICES) as Speaker[]) {
-    const name = SPEAKER_NAMES[speaker];
-    let p = (await db`
-      select id from live_participants
-      where session_id = ${sessionId} and user_id is null and via = 'browser' and display_name = ${name}
-      limit 1
-    `) as { id: string }[];
-    if (!p[0]) {
-      p = (await db`
-        insert into live_participants (session_id, via, kind, role, display_name, voice)
-        values (${sessionId}, 'browser', 'agent', 'host', ${name}, ${VOICES[speaker]})
-        returning id
+  const found = await Promise.all(
+    (Object.keys(VOICES) as Speaker[]).map(async (speaker) => {
+      const name = SPEAKER_NAMES[speaker];
+      let p = (await db`
+        select id from live_participants
+        where session_id = ${sessionId} and user_id is null and via = 'browser' and display_name = ${name}
+        limit 1
       `) as { id: string }[];
-    }
-    participants[speaker] = p[0].id;
-  }
+      if (!p[0]) {
+        p = (await db`
+          insert into live_participants (session_id, via, kind, role, display_name, voice)
+          values (${sessionId}, 'browser', 'agent', 'host', ${name}, ${VOICES[speaker]})
+          returning id
+        `) as { id: string }[];
+      }
+      return [speaker, p[0].id] as const;
+    }),
+  );
+  for (const [speaker, id] of found) participants[speaker] = id;
   return { sessionId, participants };
 }
 
@@ -552,21 +559,41 @@ export function channelMode(opts: {
 const turnUrl = (id: string) => `/api/live/turns/${id}/audio`;
 
 export async function feed(db: SqlFn, ids: ChannelIds, after: number, owner: boolean): Promise<ChannelFeed> {
-  const state = await getState(db);
-  const aired = (await db`
-    select t.id, t.seq, p.display_name as speaker, t.text, t.segment, t.audio_status, t.air_at
-    from live_turns t join live_participants p on p.id = t.participant_id
-    where t.session_id = ${ids.sessionId} and t.kind = 'speech' and not t.dropped
-      and (t.air_at is null or t.air_at <= now()) and t.seq > ${after}
-    order by t.seq desc limit 30
-  `) as { id: string; seq: string | number; speaker: string; text: string; segment: string | null; audio_status: string; air_at: string | Date | null }[];
-  const queued = (await db`
-    select t.id, t.seq, p.display_name as speaker, t.text, t.segment, t.audio_status, t.air_at,
-      extract(epoch from (t.air_at - now()))::float as air_in
-    from live_turns t join live_participants p on p.id = t.participant_id
-    where t.session_id = ${ids.sessionId} and not t.dropped and t.air_at > now()
-    order by t.air_at asc limit 40
-  `) as (typeof aired[number] & { air_in: number })[];
+  // Perf: Neon's `sql` is one HTTPS round-trip per query and identical calls
+  // are NOT deduped, so these five reads used to run one after another — five
+  // round-trips of serialized wait on every 4s channel poll (the live player
+  // polls GET /api/live/channel continuously while visible). They read
+  // independent tables (channel state, aired turns, queued turns, viewers,
+  // recent episodes), so fire them in one Promise.all and pay ~one round-trip
+  // of wait instead. getState's insert-if-missing touches only
+  // live_channel_state, which none of the other four read.
+  type AiredRow = { id: string; seq: string | number; speaker: string; text: string; segment: string | null; audio_status: string; air_at: string | Date | null };
+  type EpisodeRow = { id: string; title: string; show_id: string; show_title: string; rss_token: string; image_url: string | null };
+  const [state, aired, queued, viewers, episodes] = await Promise.all([
+    getState(db),
+    db`
+      select t.id, t.seq, p.display_name as speaker, t.text, t.segment, t.audio_status, t.air_at
+      from live_turns t join live_participants p on p.id = t.participant_id
+      where t.session_id = ${ids.sessionId} and t.kind = 'speech' and not t.dropped
+        and (t.air_at is null or t.air_at <= now()) and t.seq > ${after}
+      order by t.seq desc limit 30
+    ` as Promise<AiredRow[]>,
+    db`
+      select t.id, t.seq, p.display_name as speaker, t.text, t.segment, t.audio_status, t.air_at,
+        extract(epoch from (t.air_at - now()))::float as air_in
+      from live_turns t join live_participants p on p.id = t.participant_id
+      where t.session_id = ${ids.sessionId} and not t.dropped and t.air_at > now()
+      order by t.air_at asc limit 40
+    ` as Promise<(AiredRow & { air_in: number })[]>,
+    activeViewers(db),
+    db`
+      select e.id, e.title, s.id as show_id, s.title as show_title, s.rss_token,
+        (select to_jsonb(x) ->> 'image_url' from shows x where x.id = s.id) as image_url
+      from episodes e join shows s on s.id = e.show_id
+      where e.status = 'published' and s.is_active and e.audio_url is not null
+      order by e.published_at desc nulls last limit 6
+    ` as Promise<EpisodeRow[]>,
+  ]);
   const toTurn = (r: typeof aired[number]): FeedTurn => ({
     id: r.id,
     seq: Number(r.seq),
@@ -578,20 +605,12 @@ export async function feed(db: SqlFn, ids: ChannelIds, after: number, owner: boo
     air_at: r.air_at ? new Date(r.air_at).toISOString() : null,
   });
   const turns = aired.reverse().map(toTurn);
-  const viewers = await activeViewers(db);
   const mode = channelMode({
     enabled: state.enabled,
     lastAired: turns.at(-1) ?? null,
     nextQueued: queued[0] ? { segment: queued[0].segment } : null,
     nowMs: Date.now(),
   });
-  const episodes = (await db`
-    select e.id, e.title, s.id as show_id, s.title as show_title, s.rss_token,
-      (select to_jsonb(x) ->> 'image_url' from shows x where x.id = s.id) as image_url
-    from episodes e join shows s on s.id = e.show_id
-    where e.status = 'published' and s.is_active and e.audio_url is not null
-    order by e.published_at desc nulls last limit 6
-  `) as { id: string; title: string; show_id: string; show_title: string; rss_token: string; image_url: string | null }[];
   return {
     session_id: ids.sessionId,
     genre: state.genre,
