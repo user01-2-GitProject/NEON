@@ -42,3 +42,9 @@ Critical communication learnings only. Not a log.
 **Learning:** The home, Browse, and Library pages all printed the raw database error to the visitor — the home page even told them to set `DATABASE_URL` and run `npm run db:migrate`. The instinct is to delete the technical text outright, but the rendered error is the operator's only diagnostic for a down database: nothing logs it server-side. Deleting it would fix the visitor's view and blind the operator at the same time.
 
 **Action:** When a user-facing error carries the only diagnostic, lead with plain language ("Shows aren't loading right now — please try again in a bit") and keep the raw error one click away under a collapsed "Technical details" disclosure. Same shape applies to any future error surface in the app (generation runs, show-page failures): friendly line first, diagnostics collapsed, never deleted, never on first paint.
+
+## 2026-12-06 - A settings row that names controls that don't exist invents a capability
+
+**Learning:** Settings showed a "Listening" row — "Playback · Streaming quality · Crossfade", value "Auto →" — but the app has no playback-quality or crossfade setting anywhere, and the chevron led nowhere. The setting names themselves promised controls the app never implemented, so removing only the chevron would have left the invented capability in place. Same family as the 2026-11-20 label lie, one step further: not a label pointing at the wrong destination, a row with no destination at all.
+
+**Action:** When a Settings row names a control, check a real control exists behind it. If there is none, delete the row — don't just de-link it. The names are the promise.
