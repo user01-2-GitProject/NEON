@@ -124,6 +124,19 @@ take over its Google-verified owner role. Password sign-in remains available to
 accounts that have not switched to Google. No schema migration is needed because
 `users.password_hash` is already nullable.
 
+## Checks
+
+Before opening a PR, run these from `Website/`:
+
+```bash
+npm run typecheck   # tsc --noEmit
+npm test            # node test runner over tests/*.test.cjs
+npm run build       # next build
+```
+
+`npm run lint` does not work right now: Next.js 16 removed `next lint`
+and the repo has no ESLint setup yet, so run `typecheck` + `test` instead.
+
 ## API tokens
 
 After signing in as an owner, create a token with `POST /api/tokens` using JSON
