@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { currentCaller } from "@/lib/current-user";
+import { requireCaller } from "@/lib/require-caller";
 import { sql } from "@/lib/db";
 import { friendlyGenerateError, sanitizeError } from "@/lib/errors";
 import { generateEpisode } from "@/lib/generate";
@@ -19,12 +18,8 @@ type Params = { params: Promise<{ id: string }> };
 // Non-GET API routes are already owner-only in middleware.ts.
 export async function POST(req: Request, { params }: Params) {
   const { id } = await params;
-  const caller = await currentCaller({
-    session: await auth(),
-    authHeader: req.headers.get("authorization"),
-    db: sql,
-  });
-  if (!caller) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
+  const caller = await requireCaller(req);
+  if (caller instanceof NextResponse) return caller;
 
   const decision = await checkGeneration(sql, {
     userId: caller.userId,
