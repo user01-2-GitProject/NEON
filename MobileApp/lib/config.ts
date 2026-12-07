@@ -21,3 +21,9 @@ export const TERMS_URL = `${WEB_URL}/terms`;
 export const GOOGLE_IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
 export const GOOGLE_ANDROID_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID;
 export const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+
+// Preview mode runs every screen on built-in sample data with no account. It's
+// for development and demos, so release builds hide it unless
+// EXPO_PUBLIC_PREVIEW_MODE=1 is set at build time.
+export const PREVIEW_ENABLED: boolean =
+  process.env.EXPO_PUBLIC_PREVIEW_MODE === "1" || (process.env.EXPO_PUBLIC_PREVIEW_MODE !== "0" && typeof __DEV__ !== "undefined" && __DEV__);

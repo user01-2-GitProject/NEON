@@ -48,22 +48,31 @@ test("revokeAllMyTokens revokes only the caller's active tokens and counts them"
   assert.deepEqual(db.calls[0].values, [USER]);
 });
 
-test("browser sign-in only hands tokens to Expo Go or the NEON app scheme", async () => {
-  const { allowedAppRedirect, withToken } = await import("../lib/me-tokens.ts");
-  assert.equal(allowedAppRedirect("exp://192.168.1.5:8081/--/auth"), "exp://192.168.1.5:8081/--/auth");
-  assert.equal(allowedAppRedirect("neonpodcasts://auth"), "neonpodcasts://auth");
-  assert.equal(allowedAppRedirect("https://evil.example/steal"), null);
-  assert.equal(allowedAppRedirect("javascript:alert(1)"), null);
-  assert.equal(allowedAppRedirect(undefined), null);
-  assert.equal(allowedAppRedirect("not a url"), null);
-  assert.match(withToken("exp://h:8081/--/auth", "npt_abc"), /^exp:\/\/h:8081\/--\/auth\?token=npt_abc$/);
+test("browser sign-in only hands codes to the NEON app scheme in production", async () => {
+  const { allowedAppRedirect, withParam } = await import("../lib/me-tokens.ts");
+  const prod = {};
+  assert.equal(allowedAppRedirect("neonpodcasts://auth", prod), "neonpodcasts://auth");
+  // The phishing hole: an exp:// link can point at anyone's dev server.
+  assert.equal(allowedAppRedirect("exp://attacker.example:8081/--/auth", prod), null);
+  assert.equal(allowedAppRedirect("exp://192.168.1.5:8081/--/auth", prod), null);
+  assert.equal(allowedAppRedirect("exps://u.expo.dev/--/auth", prod), null);
+  assert.equal(allowedAppRedirect("neonpodcasts://user:pw@auth", prod), null);
+  assert.equal(allowedAppRedirect("https://evil.example/steal", prod), null);
+  assert.equal(allowedAppRedirect("javascript:alert(1)", prod), null);
+  assert.equal(allowedAppRedirect(undefined, prod), null);
+  assert.equal(allowedAppRedirect("not a url", prod), null);
+  assert.match(withParam("neonpodcasts://auth", "code", "nac_abc"), /^neonpodcasts:\/\/auth\?code=nac_abc$/);
 });
 
-test("device token is minted for the caller as read_write", async () => {
-  const { createMyDeviceToken } = await import("../lib/me-tokens.ts");
-  const db = fakeSql();
-  await createMyDeviceToken(db, USER, "a@x.com", "npt_x", "hash");
-  assert.deepEqual(db.calls[0].values, ["hash", "mobile:a@x.com", "read_write", USER]);
+test("Expo Go redirects work only with the dev flag and only to private-network hosts", async () => {
+  const { allowedAppRedirect } = await import("../lib/me-tokens.ts");
+  const dev = { ALLOW_EXPO_GO_SIGN_IN: "1" };
+  assert.equal(allowedAppRedirect("exp://192.168.1.5:8081/--/auth", dev), "exp://192.168.1.5:8081/--/auth");
+  assert.equal(allowedAppRedirect("exp://10.0.0.2:8081/--/auth", dev), "exp://10.0.0.2:8081/--/auth");
+  assert.equal(allowedAppRedirect("exp://localhost:8081/--/auth", dev), "exp://localhost:8081/--/auth");
+  assert.equal(allowedAppRedirect("exp://attacker.example:8081/--/auth", dev), null);
+  assert.equal(allowedAppRedirect("exp://8.8.8.8:8081/--/auth", dev), null);
+  assert.equal(allowedAppRedirect("exp://172.32.0.1:8081/--/auth", dev), null);
 });
 
 test("agent token is caller-scoped, labeled, and stores the token hash", async () => {

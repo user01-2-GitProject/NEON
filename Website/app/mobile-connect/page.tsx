@@ -1,5 +1,6 @@
 import { auth } from "@/auth";
 import { allowedAppRedirect } from "@/lib/me-tokens";
+import { validChallenge } from "@/lib/app-sign-in";
 
 export const dynamic = "force-dynamic";
 
@@ -8,10 +9,11 @@ export const dynamic = "force-dynamic";
 export default async function MobileConnectPage({
   searchParams,
 }: {
-  searchParams: Promise<{ redirect?: string }>;
+  searchParams: Promise<{ redirect?: string; challenge?: string }>;
 }) {
-  const { redirect } = await searchParams;
-  const target = allowedAppRedirect(redirect);
+  const { redirect, challenge: rawChallenge } = await searchParams;
+  const challenge = validChallenge(rawChallenge);
+  const target = challenge ? allowedAppRedirect(redirect) : null;
   const session = await auth();
   const email = session?.user?.email ?? "";
 
@@ -26,6 +28,7 @@ export default async function MobileConnectPage({
           </p>
           <form method="post" action="/api/me/tokens/connect">
             <input type="hidden" name="redirect" value={target} />
+            <input type="hidden" name="challenge" value={challenge ?? ""} />
             <button type="submit">Connect app</button>
           </form>
         </>
