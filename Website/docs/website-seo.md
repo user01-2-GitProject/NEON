@@ -4,10 +4,10 @@ The website lives in `Website/` in the NEON repository. Open a pull request ther
 
 | Change | Where to make it |
 | --- | --- |
-| Add or rename a genre | Edit `lib/genres.ts`. The header carousel and public routing use this list. Keep the slug unique and lowercase, with hyphens between words. |
+| Add or rename a genre | Edit `lib/genres.ts` for navigation and routing, add the desk copy in `lib/genre-editorial.ts`, and set the desk’s print treatment in `app/[show]/genre.css`. Keep the slug unique and lowercase, with hyphens between words. |
 | Move a genre URL | Add a permanent redirect in `next.config.mjs`. Update the nav, internal links, and tests to use the new canonical destination. The existing examples are `/business` → `/money` and `/culture` → `/parenting`. |
-| Assign a show to a genre | Add the catalog show ID when known. Use a normalized title alias for deployments with different IDs. News shows need membership for top-story selection. News still lists the latest published drop from every active show. |
-| Change search titles or descriptions | Edit the route metadata. Home, Browse, and Live each have their own metadata. Genre summaries live in their route template. Show metadata reads from the catalog with legacy description fallbacks. |
+| Assign a show to a genre | Add the catalog show ID when known. Use a normalized title alias for deployments with different IDs. News shows need membership for top-story selection. News lists the latest public drops from other desks separately under Around the network. Other genre pages show only their own public, active shows with published episodes. |
+| Change search titles or descriptions | Edit the route metadata. Home, Browse, and Live each have their own metadata. Genre summaries live in `lib/genre-editorial.ts` and double as search descriptions. Show metadata reads from the catalog with legacy description fallbacks. |
 | Publish or correct an episode | Use the existing editorial workflow. The public `/episodes/<id>` page reads the published title, show notes, audio, and script from the catalog. Include edited, specific show notes and playable audio for an indexable episode page. |
 | Change the sitemap | Edit `app/sitemap.ts`. Include canonical public pages with content. A genre appears when it has published catalog content. Keep token-bearing listener URLs, admin pages, and redirects out. |
 | Change crawler rules | Edit `app/robots.ts`. Keep administrative routes out of the public discovery flow. Authentication belongs in the route and middleware. |

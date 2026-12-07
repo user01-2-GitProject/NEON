@@ -1,6 +1,8 @@
 import { normaliseTitle } from "@/lib/show-title";
 
-type Genre = { slug: string; label: string; heading?: string; shows: string[]; showIds?: string[] };
+import type { GenreSlug } from "@/lib/genre-editorial";
+
+type Genre = { slug: GenreSlug; label: string; heading?: string; shows: string[]; showIds?: string[] };
 
 const GLOBAL_NEWS_ID = "02a8551c-577e-4921-81c3-4eccd7ea485b";
 const USA_NEWS_ID = "dd30f3dd-fd66-4186-9c21-699dc94179f4";

@@ -67,8 +67,9 @@ test("home places a permanent cream 16:9 LIVE feature before featured shows", ()
 test("genre desks share the blue and cream editorial layout at three sizes", () => {
   assert.match(genre, /genre-card-featured/);
   assert.match(genreCss, /\.genre-page \{[^}]*background: #183341/);
-  assert.match(genreCss, /\.genre-lead-card, \.genre-card-featured \{ background: #F9F2E2/);
+  assert.match(genreCss, /\.genre-card-featured \{ background: #f9f2e2/);
   assert.match(genreCss, /@media \(min-width: 700px\)/);
   assert.match(genreCss, /@media \(min-width: 1100px\)/);
   assert.match(genreCss, /grid-template-columns: repeat\(3/);
+  assert.match(genre, /data-desk=\{genre.slug\}/);
 });

@@ -1,126 +1,115 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { publicAudioPath } from "@/lib/catalog";
+import { artworkPath } from "@/lib/cover";
 import { sql } from "@/lib/db";
-import { findGenre, genreIncludesShow } from "@/lib/genres";
+import { sanitizeError } from "@/lib/errors";
+import { getGenreEdition, type GenreEpisode } from "@/lib/genre-editions";
+import { GENRE_EDITORIAL } from "@/lib/genre-editorial";
+import { findGenre } from "@/lib/genres";
 import "./genre.css";
 
 export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ show: string }> };
-type Episode = {
-  id: string;
-  title: string;
-  show_id: string;
-  show_title: string;
-  audio_url: string | null;
-  rss_token: string;
-};
+const dateFormat = new Intl.DateTimeFormat("en-US", {
+  month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York",
+});
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const genre = findGenre((await params).show);
   if (!genre) notFound();
-  const name = genre.heading ?? genre.label;
 
   return {
-    title: `${name} · NEON Podcasts`,
-    description: genre.slug === "news"
-      ? "The NEON network bulletin, with the latest podcast releases and DC sports."
-      : `Browse ${name} podcast episodes from NEON.`,
+    title: `${genre.heading ?? genre.label} · NEON Podcasts`,
+    description: GENRE_EDITORIAL[genre.slug].description,
     alternates: { canonical: `/${genre.slug}` },
   };
 }
 
-function EpisodeCard({ episode }: { episode: Episode }) {
+function EpisodeCard({ episode, featured = false }: { episode: GenreEpisode; featured?: boolean }) {
   const audio = publicAudioPath(episode.audio_url, episode.rss_token);
-
+  const cover = artworkPath({ id: episode.show_id, title: episode.show_title, image_url: episode.show_image_url });
+  const date = episode.published_at ? new Date(episode.published_at) : null;
   return (
-    <>
-      <p className="genre-show-name"><Link className="show-title-text" href={`/shows/${episode.show_id}`}>{episode.show_title}</Link></p>
-      <h3><Link className="episode-title-text" href={`/episodes/${episode.id}`}>{episode.title}</Link></h3>
-      {audio && <audio controls preload="none" src={audio} aria-label={`Play ${episode.title}`} />}
-    </>
+    <article className={`genre-card${featured ? " genre-card-featured" : ""}`}>
+      <Image className="genre-artwork" src={cover} alt="" width={256} height={256} unoptimized />
+      <div className="genre-card-copy">
+        {featured && <p className="genre-card-kicker">Lead story</p>}
+        <p className="genre-byline">
+          <Link href={`/shows/${episode.show_id}`}>{episode.show_title}</Link>
+          {date && Number.isFinite(date.getTime()) && <time dateTime={date.toISOString()}>{dateFormat.format(date)}</time>}
+        </p>
+        <h3><Link className="genre-episode-title" href={`/episodes/${episode.id}`}>{episode.title}</Link></h3>
+        {audio && <audio controls preload="none" src={audio} aria-label={`Play ${episode.title}`} />}
+      </div>
+    </article>
   );
 }
 
 export default async function GenrePage({ params }: Props) {
   const genre = findGenre((await params).show);
   if (!genre) notFound();
-  const isNews = genre.slug === "news";
-  const matchesGenre = (episode: Episode) => genreIncludesShow(genre, { id: episode.show_id, title: episode.show_title });
 
-  let episodes: Episode[] = [];
-  let unavailable = false;
-  if (isNews || genre.shows.length || genre.showIds?.length) {
-    try {
-      const latest = (await sql`
-        select s.id as show_id, s.title as show_title, s.rss_token,
-               e.id, e.title, e.audio_url
-        from shows s
-        join episodes e on e.id = (
-          select id
-          from episodes
-          where show_id = s.id and status = 'published'
-          order by published_at desc nulls last, created_at desc, id desc
-          limit 1
-        )
-        where s.is_active
-        order by e.published_at desc nulls last, e.created_at desc, e.id desc
-      `) as Episode[];
-      episodes = isNews ? latest : latest.filter(matchesGenre);
-    } catch {
-      unavailable = true;
-    }
-  }
-
-  const lead = isNews
-    ? episodes.find((episode) => episode.audio_url && matchesGenre(episode))
-    : undefined;
+  const name = genre.heading ?? genre.label;
+  const editorial = GENRE_EDITORIAL[genre.slug];
+  const edition = await getGenreEdition(sql, genre).catch((error: unknown) => {
+    sanitizeError(error, `genre:${genre.slug}`);
+    return null;
+  });
 
   return (
-    <main className="genre-page">
+    <main className="genre-page" data-desk={genre.slug}>
       <header className="genre-hero">
         <div className="genre-hero-copy">
-          <p className="genre-kicker">NEON · The {genre.heading ?? genre.label} desk</p>
-          <h1>{genre.heading ?? genre.label}</h1>
-          <p>{isNews ? "The network bulletin" : `The latest in ${genre.heading ?? genre.label}`}</p>
+          <p className="genre-kicker">NEON <span aria-hidden="true">/</span> {editorial.marker}</p>
+          <h1>{name}</h1>
+          <p className="genre-headline">{editorial.headline}</p>
+          <p className="genre-description">{editorial.description}</p>
         </div>
-        {lead && (
-          <section className="genre-card genre-lead-card">
-            <p className="genre-card-kicker">Featured</p>
-            <h2>Top story</h2>
-            <EpisodeCard episode={lead} />
-          </section>
-        )}
+        <div className="genre-print" aria-hidden="true">
+          <span>{editorial.marker}</span>
+        </div>
       </header>
-      <section className="genre-content">
-        <h2>Latest drops</h2>
-        {unavailable ? (
-          <p>Episodes are temporarily unavailable. Please try again later.</p>
-        ) : episodes.length ? (
-          <ul className="genre-episodes">
-            {episodes.map((episode, index) => (
-              <li className={`genre-card${index === 0 ? " genre-card-featured" : ""}`} key={episode.id}>
-                {index === 0 && <p className="genre-card-kicker">Featuring</p>}
-                <EpisodeCard episode={episode} />
-              </li>
-            ))}
-          </ul>
+
+      <section className="genre-content" aria-labelledby="genre-latest">
+        <h2 id="genre-latest">Latest from the desk</h2>
+        {!edition ? (
+          <div className="genre-empty">
+            <p>Episodes are temporarily unavailable. Please try again later.</p>
+            <Link href="/browse">Browse all shows <span aria-hidden="true">→</span></Link>
+          </div>
+        ) : edition.lead ? (
+          <>
+            <EpisodeCard episode={edition.lead} featured />
+            {edition.episodes.length > 0 && (
+              <ul className="genre-episodes">
+                {edition.episodes.map((episode) => <li key={episode.id}><EpisodeCard episode={episode} /></li>)}
+              </ul>
+            )}
+          </>
         ) : (
-          <p>No published episodes in this genre yet.</p>
+          <div className="genre-empty">
+            <p>No episodes have been published to this desk yet.</p>
+            <Link href="/browse">Browse all shows <span aria-hidden="true">→</span></Link>
+          </div>
         )}
-        {isNews && (
-          <section className="genre-teams">
-            <h2>DC teams</h2>
-            <p>Wizards · Capitals · Nationals · Commanders</p>
-            <Link href="/sports">Browse sports shows</Link>
-          </section>
-        )}
-        <footer className="genre-footer">
-          <Link href="/browse">Browse all shows</Link>
-        </footer>
       </section>
+
+      {edition && edition.network.length > 0 && (
+        <section className="genre-content" aria-labelledby="genre-network">
+          <h2 id="genre-network">Around the network</h2>
+          <ul className="genre-episodes">
+            {edition.network.map((episode) => <li key={episode.id}><EpisodeCard episode={episode} /></li>)}
+          </ul>
+        </section>
+      )}
+      <footer className="genre-footer">
+        <Link href="/">Back to the front page <span aria-hidden="true">→</span></Link>
+        {genre.slug === "news" && <Link href="/sports">Visit the sports desk <span aria-hidden="true">→</span></Link>}
+      </footer>
     </main>
   );
 }
