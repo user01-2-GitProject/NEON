@@ -59,18 +59,19 @@ test("old genre URLs redirect permanently to their canonical pages", async ({ re
 });
 
 test("genre mastheads have distinct copy and fit the viewport", async ({ page }) => {
-  for (const [slug, marker, headline] of [
-    ["news", "The briefing", "Know what happened. Know why it matters."],
-    ["tech", "The signal", "What’s next, without the hype."],
-    ["comedy", "The funny pages", "A little less serious, please."],
+  for (const [slug, marker, headline, section] of [
+    ["news", "The briefing", "Know what happened. Know why it matters.", "Top stories"],
+    ["tech", "The signal", "What’s next, without the hype.", "Latest from the desk"],
+    ["comedy", "The funny pages", "A little less serious, please.", "The funny pages"],
   ]) {
     const response = await page.goto(`/${slug}`);
     expect(response?.status()).toBe(200);
     const desk = page.getByRole("main");
     await expect(desk).toHaveAttribute("data-desk", slug);
     await expect(desk.locator(".genre-kicker")).toContainText(marker);
+    await expect(desk.getByRole("list", { name: "Topics covered" })).toBeVisible();
     await expect(desk.getByText(headline, { exact: true })).toBeVisible();
-    await expect(desk.getByRole("heading", { name: "Latest from the desk" })).toBeVisible();
+    await expect(desk.locator("#genre-latest")).toHaveText(section);
     expect(await desk.evaluate((main) => main.scrollWidth <= main.clientWidth)).toBe(true);
   }
 });

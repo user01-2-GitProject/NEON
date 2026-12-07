@@ -89,3 +89,120 @@
   .genre-hero, .genre-content, .genre-footer { width: min(100% - 5rem, 77rem); }
   .genre-episodes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* Newspaper furniture: each desk keeps the same ink and paper, but not the
+   same masthead, section heading, or episode arrangement. */
+.genre-edition { min-width: 0; margin-top: 1.4rem; }
+.genre-edition-label {
+  margin: 0 0 .55rem;
+  color: #f6e8c9;
+  font-size: .75rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.genre-edition ul { display: flex; flex-wrap: wrap; gap: .45rem 1rem; list-style: none; margin: 0; padding: 0; font-size: .9rem; }
+.genre-edition li { overflow-wrap: anywhere; }
+.genre-lineup { list-style: none; padding: 0; margin: .75rem 0 0; }
+.genre-lineup > li + li { border-top: 1px solid #a8895e; }
+.genre-card-compact { grid-template-columns: clamp(3rem, 18vw, 5rem) minmax(0, 1fr); border: 0; padding: .7rem; gap: .85rem; }
+.genre-card-compact .genre-artwork { align-self: center; }
+.genre-card-compact h3 { margin-top: .25rem; }
+.genre-lineup a:focus-visible { outline-offset: 2px; }
+@media (min-width: 760px) {
+  .genre-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(11rem, .4fr); gap: 2rem; align-items: end; }
+  .genre-edition { margin-top: 0; }
+}
+
+/* A1 / Front page: prominent lead, wire links, adjacent network column. */
+[data-desk="news"] .genre-edition { padding: .65rem 0; border-block: 3px double #a8895e; }
+[data-desk="news"] .genre-content h2 { border-bottom: 3px double #a8895e; padding-bottom: .5rem; text-transform: uppercase; }
+[data-desk="news"] .genre-card-featured h3 { font-size: clamp(1.55rem, 4vw, 2.7rem); }
+@media (min-width: 960px) {
+  [data-desk="news"] .genre-paper:has(#genre-network) { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-content: start; column-gap: 2rem; padding-inline: max(2rem, calc((100% - 77rem) / 2)); }
+  [data-desk="news"] .genre-paper:has(#genre-network) :is(.genre-content,.genre-footer) { width: 100%; }
+  [data-desk="news"] .genre-content + .genre-content { margin-top: 0; padding-left: 1.25rem; border-left: 1px solid #a8895e; }
+  [data-desk="news"] .genre-content + .genre-content .genre-episodes { grid-template-columns: minmax(0, 1fr); }
+  [data-desk="news"] .genre-footer { grid-column: 1 / -1; }
+}
+
+/* Sports: a four-team scoreboard, then box-score style columns. */
+[data-desk="sports"] .genre-edition ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; border: 1px solid var(--desk-ink); background: var(--desk-ink); }
+[data-desk="sports"] .genre-edition li { padding: .55rem; background: #183341; text-align: center; font-weight: 700; }
+[data-desk="sports"] .genre-content h2 { font-family: system-ui, sans-serif; font-style: italic; text-transform: uppercase; }
+[data-desk="sports"] .genre-card { border-top: 4px solid var(--desk-ink); }
+
+/* Comedy: boxed-in comic-panel look rather than the A1 lead. */
+[data-desk="comedy"] .genre-hero-copy { text-align: center; }
+[data-desk="comedy"] .genre-description { margin-inline: auto; }
+[data-desk="comedy"] .genre-edition {
+  padding: .9rem; border: 1px solid var(--desk-ink);
+  background: radial-gradient(circle, rgb(240 186 99 / 22%) 1px, transparent 1.5px) 0 0 / 11px 11px, #183341;
+}
+[data-desk="comedy"] .genre-content h2 { display: inline-block; border: 2px solid #183341; padding: .35rem .65rem; box-shadow: 3px 3px #a8895e; transform: rotate(-1deg); background: #f9f2e2; }
+[data-desk="comedy"] .genre-card { border: 2px solid #183341; box-shadow: 3px 3px #a8895e; }
+
+/* Tech: the requested compact episode display, on a wire-service band. */
+[data-desk="tech"] .genre-edition { font-family: ui-monospace, monospace; border: 1px solid var(--desk-ink); padding: .65rem .8rem; }
+[data-desk="tech"] .genre-edition li::before { content: "+"; margin-right: .35em; color: var(--desk-ink); }
+[data-desk="tech"] .genre-content h2 { background: #183341; color: #f9f2e2; border: 3px double #c4a879; padding: .5rem .75rem; text-align: center; }
+[data-desk="tech"] .genre-lineup { border: 3px double #c4a879; }
+[data-desk="tech"] .genre-card-compact { background: #183341; color: #f9f2e2; }
+[data-desk="tech"] .genre-byline { color: #ebd4a9; }
+
+/* Entertainment: a theater marquee with stacked poster-style features. */
+[data-desk="entertainment"] .genre-hero-copy { border: 2px dotted var(--desk-ink); padding: clamp(.75rem, 3vw, 1.5rem); }
+[data-desk="entertainment"] .genre-edition li { padding: .25rem .65rem; border: 1px solid var(--desk-ink); border-radius: 2rem; }
+[data-desk="entertainment"] .genre-content h2 { text-align: center; letter-spacing: .12em; }
+[data-desk="entertainment"] .genre-card-featured { border: 0; background: #183341; color: #f9f2e2; }
+[data-desk="entertainment"] .genre-card-featured :is(.genre-byline,.genre-card-kicker) { color: #ebd4a9; }
+
+/* True Crime: an evidence folder, laid out as a numbered index. */
+[data-desk="true-crime"] .genre-edition { border: 1px solid #a2a7b4; border-left: .35rem solid var(--desk-ink); padding: .65rem; }
+[data-desk="true-crime"] .genre-edition ul { display: grid; gap: .35rem; }
+[data-desk="true-crime"] .genre-content h2 { border-bottom: 1px dashed #183341; font-family: ui-monospace, monospace; }
+[data-desk="true-crime"] .genre-lineup { counter-reset: file; }
+[data-desk="true-crime"] .genre-lineup > li { display: grid; grid-template-columns: 2.1rem minmax(0, 1fr); counter-increment: file; }
+[data-desk="true-crime"] .genre-lineup > li::before { content: counter(file, decimal-leading-zero); display: grid; place-items: center; background: #183341; color: #f9f2e2; font: .8rem ui-monospace, monospace; }
+
+/* Global: edition placard with a longitude print, then a wide dispatch. */
+[data-desk="global"] .genre-edition { text-align: center; padding: 1.1rem; border: 3px double var(--desk-ink); border-radius: 40%; }
+[data-desk="global"] .genre-edition ul { justify-content: center; }
+[data-desk="global"] .genre-content h2 { text-align: center; border-block: 3px double #a8895e; padding-block: .5rem; }
+[data-desk="global"] .genre-card-featured { background: #e5edf0; }
+
+/* Home & Garden: open field notes, green plots, uncluttered margins. */
+[data-desk="home-and-garden"] .genre-edition { border-bottom: 1px solid var(--desk-ink); padding-bottom: .75rem; }
+[data-desk="home-and-garden"] .genre-edition li { border-bottom: 3px dotted var(--desk-ink); padding: .2rem .6rem; }
+[data-desk="home-and-garden"] .genre-content h2 { font-style: italic; color: #38543f; }
+[data-desk="home-and-garden"] .genre-empty { border: 1px solid #98ac6a; background: #eef1dc; }
+
+/* History: archive strip and a vertical, time-ordered spine. */
+[data-desk="history"] .genre-edition { border-block: 3px double var(--desk-ink); padding-block: .75rem; }
+[data-desk="history"] .genre-edition ul { display: grid; gap: .4rem; }
+[data-desk="history"] .genre-edition li { border-left: 1px solid var(--desk-ink); padding-left: .75rem; }
+[data-desk="history"] .genre-content h2 { color: #6c4a32; }
+[data-desk="history"] .genre-lineup { margin-left: .5rem; border-left: 2px solid #a8895e; }
+[data-desk="history"] .genre-card-compact { padding-left: 1.2rem; }
+
+/* Money: pen-and-ink ledger, narrow horizontal bands; no fake tickers. */
+[data-desk="money"] .genre-edition { padding: .55rem .8rem; border: 1px solid var(--desk-ink); background: repeating-linear-gradient(0deg, transparent 0 13px, rgb(129 180 151 / 14%) 13px 14px); }
+[data-desk="money"] .genre-edition ul, [data-desk="money"] .genre-byline { font-family: ui-monospace, monospace; }
+[data-desk="money"] .genre-content h2 { border-bottom: 4px double #526f60; padding-bottom: .4rem; }
+[data-desk="money"] .genre-lineup > li:nth-child(even) .genre-card { background: #e9eee3; }
+
+/* Parenting: a quieter, readable family column. */
+[data-desk="parenting"] .genre-edition { border-radius: .8rem; background: rgb(214 158 145 / 16%); padding: .85rem 1rem; }
+[data-desk="parenting"] .genre-hero-copy { border-inline-start: 3px solid var(--desk-ink); padding-inline-start: 1rem; }
+[data-desk="parenting"] .genre-content { max-width: 52rem; }
+[data-desk="parenting"] .genre-card, [data-desk="parenting"] .genre-empty { border-radius: .7rem; }
+
+/* Opinion: type-led, double-rule editorial rather than a poster grid. */
+[data-desk="opinion"] .genre-hero { display: block; text-align: center; }
+[data-desk="opinion"] .genre-description { margin-inline: auto; }
+[data-desk="opinion"] .genre-edition { margin-top: 1.2rem; }
+[data-desk="opinion"] .genre-edition ul { justify-content: center; }
+[data-desk="opinion"] .genre-content { max-width: 48rem; border-top: 4px double #a8895e; }
+[data-desk="opinion"] .genre-content h2 { text-align: center; font-style: italic; }
+[data-desk="opinion"] .genre-card { grid-template-columns: minmax(0, 1fr); border-inline: 0; }
+[data-desk="opinion"] .genre-artwork { display: none; }

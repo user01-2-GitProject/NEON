@@ -7,13 +7,14 @@ import { artworkPath } from "@/lib/cover";
 import { sql } from "@/lib/db";
 import { sanitizeError } from "@/lib/errors";
 import { getGenreEdition, type GenreEpisode } from "@/lib/genre-editions";
-import { GENRE_EDITORIAL } from "@/lib/genre-editorial";
+import { GENRE_EDITORIAL, type GenreSlug } from "@/lib/genre-editorial";
 import { findGenre } from "@/lib/genres";
 import "./genre.css";
 
 export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ show: string }> };
+const compactDesks: ReadonlySet<GenreSlug> = new Set(["tech", "money", "history", "true-crime"]);
 const dateFormat = new Intl.DateTimeFormat("en-US", {
   month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York",
 });
@@ -29,12 +30,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-function EpisodeCard({ episode, featured = false }: { episode: GenreEpisode; featured?: boolean }) {
-  const audio = publicAudioPath(episode.audio_url, episode.rss_token);
+function EpisodeCard({ episode, featured = false, compact = false }: { episode: GenreEpisode; featured?: boolean; compact?: boolean }) {
+  const audio = compact ? null : publicAudioPath(episode.audio_url, episode.rss_token);
   const cover = artworkPath({ id: episode.show_id, title: episode.show_title, image_url: episode.show_image_url });
   const date = episode.published_at ? new Date(episode.published_at) : null;
   return (
-    <article className={`genre-card${featured ? " genre-card-featured" : ""}`}>
+    <article className={`genre-card${featured ? " genre-card-featured" : ""}${compact ? " genre-card-compact" : ""}`}>
       <Image className="genre-artwork" src={cover} alt="" width={256} height={256} unoptimized />
       <div className="genre-card-copy">
         {featured && <p className="genre-card-kicker">Lead story</p>}
@@ -60,6 +61,8 @@ export default async function GenrePage({ params }: Props) {
     return null;
   });
 
+  const compact = compactDesks.has(genre.slug);
+  const lineup = edition?.lead ? [edition.lead, ...edition.episodes] : [];
   return (
     <main className="genre-page" data-desk={genre.slug}>
       <header className="genre-masthead neon-blue-print">
@@ -70,17 +73,27 @@ export default async function GenrePage({ params }: Props) {
             <p className="genre-headline">{editorial.headline}</p>
             <p className="genre-description">{editorial.description}</p>
           </div>
+          <div className="genre-edition">
+            <p className="genre-edition-label">{editorial.edition}</p>
+            <ul aria-label="Topics covered">
+              {editorial.beats.map((beat) => <li key={beat}>{beat}</li>)}
+            </ul>
+          </div>
         </div>
       </header>
 
       <div className="blend-cream genre-paper">
         <section className="genre-content" aria-labelledby="genre-latest">
-          <h2 id="genre-latest">Latest from the desk</h2>
+          <h2 id="genre-latest">{editorial.section}</h2>
           {!edition ? (
             <div className="genre-empty">
               <p>Episodes are temporarily unavailable. Please try again later.</p>
               <Link href="/browse">Browse all shows <span aria-hidden="true">→</span></Link>
             </div>
+          ) : compact && lineup.length > 0 ? (
+            <ol className="genre-lineup">
+              {lineup.map((episode) => <li key={episode.id}><EpisodeCard episode={episode} compact /></li>)}
+            </ol>
           ) : edition.lead ? (
             <>
               <EpisodeCard episode={edition.lead} featured />
