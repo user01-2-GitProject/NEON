@@ -19,6 +19,14 @@ export function scopeAllows(scope: ApiTokenScope, method: string): boolean {
   return scope === "read_write" || ["GET", "HEAD", "OPTIONS"].includes(method);
 }
 
+// Human label for a stored token scope, for pickers and token lists.
+// Unknown values pass through unchanged so a future scope still renders.
+export function scopeLabel(scope: string): string {
+  if (scope === "read_write") return "Read and write";
+  if (scope === "read_only") return "Read only";
+  return scope;
+}
+
 // Live-session participation a member (or a member's agent token) performs for
 // itself. Exact match on purpose: session creation, status changes and
 // participant moderation under /api/live stay owner-only.

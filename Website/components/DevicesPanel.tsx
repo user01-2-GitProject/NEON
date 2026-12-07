@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { scopeLabel } from "@/lib/api-tokens";
 
 type MeToken = {
   id: string;
@@ -120,8 +121,8 @@ export default function DevicesPanel() {
           value={scope}
           onChange={(e) => setScope(e.target.value as "read_only" | "read_write")}
         >
-          <option value="read_only">read_only</option>
-          <option value="read_write">read_write</option>
+          <option value="read_only">Read only — view only</option>
+          <option value="read_write">Read and write — view and make changes</option>
         </select>
         <div style={{ marginTop: 14 }}>
           <button type="submit" disabled={busy || label.trim() === ""}>
@@ -156,7 +157,7 @@ export default function DevicesPanel() {
             {tokens.map((t) => (
               <tr key={t.id}>
                 <td>{t.label}</td>
-                <td>{t.scope}</td>
+                <td>{scopeLabel(t.scope)}</td>
                 <td>{fmt(t.created_at)}</td>
                 <td>{fmt(t.last_used_at)}</td>
                 <td>{t.revoked_at ? `revoked ${fmt(t.revoked_at)}` : "active"}</td>
