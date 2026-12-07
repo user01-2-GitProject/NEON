@@ -4,8 +4,9 @@
 // Backends:
 // - Workers: the D1 binding `DB` (wrangler.jsonc), read per request through
 //   OpenNext's getCloudflareContext().
-// - Local dev, scripts and tests: node:sqlite on the file in SQLITE_PATH
-//   (":memory:" works), with db/d1/*.sql applied on first use.
+// - `next dev`: the same binding, served locally by wrangler (next.config.mjs).
+// - Scripts and tests: useDriver(createSqliteClient(path)) from lib/db-sqlite
+//   (node:sqlite with db/d1/*.sql applied).
 //
 // SQLite has no boolean or json types, so values are converted at the edge:
 // booleans and Dates go in as 0/1 and ISO text, objects as JSON; known JSON
@@ -82,19 +83,10 @@ function d1Driver(db: D1Like): Driver {
   };
 }
 
-function nodeDriver(path: string): Driver {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { createSqliteClient } = require("./db-sqlite") as typeof import("./db-sqlite");
-  return createSqliteClient(path);
-}
-
 let override: Driver | null = null;
-let local: Driver | null = null;
 
 async function driver(): Promise<Driver> {
   if (override) return override;
-  const path = process.env.SQLITE_PATH;
-  if (path && process.env.NODE_ENV !== "production") return (local ??= nodeDriver(path));
   const { getCloudflareContext } = await import("@opennextjs/cloudflare");
   const { env } = await getCloudflareContext({ async: true });
   const db = (env as unknown as { DB?: D1Like }).DB;

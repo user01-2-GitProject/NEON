@@ -18,6 +18,12 @@ if (sentryEnabled) {
 // Route Handlers catch their own errors so they can return friendly messages.
 // Call this from those catch blocks to keep the original error in Sentry.
 export function captureServerException(err: unknown, context?: string): void {
+  // On Cloudflare Workers the worker entry (worker.ts) installs @sentry/cloudflare.
+  const cf = (globalThis as { __neonCaptureException?: (e: unknown, h?: unknown) => void }).__neonCaptureException;
+  if (cf) {
+    cf(err, { tags: { context: context ?? "server" } });
+    return;
+  }
   if (!sentryEnabled) return;
   Sentry.captureException(err, { tags: { context: context ?? "server" } });
 }

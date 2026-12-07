@@ -31,4 +31,4 @@ export default nextConfig;
 
 // Lets `next dev` read Cloudflare bindings (D1, R2) through wrangler.
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
-if (process.env.NODE_ENV === "development" && !process.env.SQLITE_PATH) initOpenNextCloudflareForDev();
+if (process.env.NODE_ENV === "development") initOpenNextCloudflareForDev();
