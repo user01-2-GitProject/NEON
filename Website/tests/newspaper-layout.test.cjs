@@ -81,3 +81,10 @@ test("genre pages reuse the navy architectural print and the cream NEON wallpape
   assert.match(homeCss, /\.blend-cream::after \{[^}]*neon-monogram\.jpg[^}]*0\.12/);
   assert.match(homeCss, /\.blend-cream::after \{ background-position: 64px 64px; \}/);
 });
+
+test("the front page, wire and comics use different episode arrangements", () => {
+  assert.match(genre, /featured textOnly=\{genre\.slug === "news"\}/);
+  assert.match(genre, /<ol className="genre-lineup">/);
+  assert.match(genre, /<ul className="genre-comic-strip"/);
+  assert.match(genreCss, /\.genre-comic-strip \{[^}]*scroll-snap-type: x proximity/);
+});

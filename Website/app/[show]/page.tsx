@@ -30,13 +30,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-function EpisodeCard({ episode, featured = false, compact = false }: { episode: GenreEpisode; featured?: boolean; compact?: boolean }) {
-  const audio = compact ? null : publicAudioPath(episode.audio_url, episode.rss_token);
-  const cover = artworkPath({ id: episode.show_id, title: episode.show_title, image_url: episode.show_image_url });
+function EpisodeCard({
+  episode, featured = false, compact = false, textOnly = false, panel = false,
+}: {
+  episode: GenreEpisode; featured?: boolean; compact?: boolean; textOnly?: boolean; panel?: boolean;
+}) {
+  const audio = compact || panel ? null : publicAudioPath(episode.audio_url, episode.rss_token);
+  const cover = textOnly ? null : artworkPath({ id: episode.show_id, title: episode.show_title, image_url: episode.show_image_url });
   const date = episode.published_at ? new Date(episode.published_at) : null;
   return (
     <article className={`genre-card${featured ? " genre-card-featured" : ""}${compact ? " genre-card-compact" : ""}`}>
-      <Image className="genre-artwork" src={cover} alt="" width={256} height={256} unoptimized />
+      {cover && <Image className="genre-artwork" src={cover} alt="" width={256} height={256} unoptimized />}
       <div className="genre-card-copy">
         {featured && <p className="genre-card-kicker">Lead story</p>}
         <p className="genre-byline">
@@ -90,16 +94,24 @@ export default async function GenrePage({ params }: Props) {
               <p>Episodes are temporarily unavailable. Please try again later.</p>
               <Link href="/browse">Browse all shows <span aria-hidden="true">→</span></Link>
             </div>
+          ) : genre.slug === "comedy" && lineup.length > 0 ? (
+            <>
+              {lineup.length > 1 && <p className="genre-comic-hint" id="comic-hint">Scroll for more panels →</p>}
+              <ul className="genre-comic-strip" tabIndex={lineup.length > 1 ? 0 : undefined}
+                  aria-label="Comedy episodes" aria-describedby={lineup.length > 1 ? "comic-hint" : undefined}>
+                {lineup.map((episode) => <li key={episode.id}><EpisodeCard episode={episode} panel /></li>)}
+              </ul>
+            </>
           ) : compact && lineup.length > 0 ? (
             <ol className="genre-lineup">
               {lineup.map((episode) => <li key={episode.id}><EpisodeCard episode={episode} compact /></li>)}
             </ol>
           ) : edition.lead ? (
             <>
-              <EpisodeCard episode={edition.lead} featured />
+              <EpisodeCard episode={edition.lead} featured textOnly={genre.slug === "news"} />
               {edition.episodes.length > 0 && (
-                <ul className="genre-episodes">
-                  {edition.episodes.map((episode) => <li key={episode.id}><EpisodeCard episode={episode} /></li>)}
+                <ul className={genre.slug === "news" ? "genre-news-briefs" : "genre-episodes"}>
+                  {edition.episodes.map((episode) => <li key={episode.id}><EpisodeCard episode={episode} textOnly={genre.slug === "news"} /></li>)}
                 </ul>
               )}
             </>
@@ -115,7 +127,7 @@ export default async function GenrePage({ params }: Props) {
           <section className="genre-content" aria-labelledby="genre-network">
             <h2 id="genre-network">Around the network</h2>
             <ul className="genre-episodes">
-              {edition.network.map((episode) => <li key={episode.id}><EpisodeCard episode={episode} /></li>)}
+              {edition.network.map((episode) => <li key={episode.id}><EpisodeCard episode={episode} textOnly /></li>)}
             </ul>
           </section>
         )}

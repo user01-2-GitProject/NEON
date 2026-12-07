@@ -206,3 +206,54 @@
 [data-desk="opinion"] .genre-content h2 { text-align: center; font-style: italic; }
 [data-desk="opinion"] .genre-card { grid-template-columns: minmax(0, 1fr); border-inline: 0; }
 [data-desk="opinion"] .genre-artwork { display: none; }
+
+/* A1, the wire, and the funny pages must read differently even with the
+   desk names covered. Their first piece of content has a different shape. */
+[data-desk="news"] .genre-hero { padding-block: 1.15rem; }
+[data-desk="news"] .genre-hero h1 { font-size: clamp(2rem, 5vw, 3.75rem); }
+[data-desk="news"] .genre-card-featured {
+  display: block;
+  border: 0;
+  border-bottom: 3px double #a8895e;
+  padding: .45rem 0 1.2rem;
+  background: transparent;
+}
+[data-desk="news"] .genre-card-featured h3 { font-size: clamp(2rem, 6.5vw, 4rem); line-height: 1.05; max-width: 19ch; }
+.genre-news-briefs { list-style: none; padding: 0; margin: 0; }
+.genre-news-briefs .genre-card { border-width: 0 0 1px; padding-inline: 0; background: transparent; }
+[data-desk="news"] .genre-content + .genre-content .genre-card {
+  border-width: 0 0 1px;
+  padding-inline: 0;
+  background: transparent;
+}
+
+[data-desk="tech"] .genre-hero { padding-block: 1.1rem; gap: .8rem; }
+[data-desk="tech"] .genre-hero h1 { font-size: clamp(1.9rem, 5vw, 3.5rem); }
+[data-desk="tech"] .genre-headline { margin: .4rem 0 .2rem; font-size: clamp(1rem, 2.5vw, 1.35rem); }
+[data-desk="tech"] .genre-description { font-size: .9rem; line-height: 1.35; }
+[data-desk="tech"] .genre-edition { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; margin-top: .7rem; padding: .35rem .5rem; }
+[data-desk="tech"] .genre-edition-label { margin: 0; }
+[data-desk="tech"] .genre-edition ul { gap: .25rem .6rem; font-size: .75rem; }
+[data-desk="tech"] .genre-paper { padding-top: .7rem; }
+[data-desk="tech"] .genre-content { border: 0; padding-top: 0; }
+[data-desk="tech"] .genre-content h2 { margin-bottom: .5rem; }
+[data-desk="tech"] .genre-card-compact { grid-template-columns: 3rem minmax(0, 1fr); padding-block: .48rem; }
+
+.genre-comic-hint { margin: 0 0 .65rem; color: #365464; font-size: .82rem; }
+.genre-comic-strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(80%, 20rem);
+  gap: .85rem;
+  padding: .2rem .25rem .8rem;
+  margin: 0;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+}
+.genre-comic-strip:focus-visible { outline: 2px solid #183341; outline-offset: 2px; }
+.genre-comic-strip > li { min-width: 0; scroll-snap-align: start; }
+.genre-comic-strip .genre-card { padding: .55rem; align-content: start; }
+.genre-comic-strip .genre-artwork { max-width: none; }
+.genre-comic-strip .genre-card-copy { padding: .3rem .2rem .5rem; }
+.genre-comic-strip .genre-byline time { display: none; }
