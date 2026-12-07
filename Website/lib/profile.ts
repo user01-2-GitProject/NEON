@@ -43,7 +43,7 @@ export function parseUsername(value: unknown): string | null | { error: string }
   return trimmed.toLowerCase();
 }
 
-export function avatarPath(userId: string, updatedAt: string | Date | null | undefined): string | null {
+export function avatarPath(updatedAt: string | Date | null | undefined): string | null {
   if (!updatedAt) return null;
   const ms = new Date(updatedAt).getTime();
   if (!Number.isFinite(ms)) return null;
@@ -64,7 +64,7 @@ export async function getUserProfile(db: SqlFn, userId: string): Promise<UserPro
       email: row.email,
       display_name: row.display_name,
       username: row.username,
-      avatar_url: avatarPath(row.id, row.avatar_updated_at),
+      avatar_url: avatarPath(row.avatar_updated_at),
     };
   } catch {
     // Before migration 023, profile columns do not exist.
@@ -94,7 +94,7 @@ export async function saveUserProfile(
       email: row.email,
       display_name: row.display_name,
       username: row.username,
-      avatar_url: avatarPath(row.id, row.avatar_updated_at),
+      avatar_url: avatarPath(row.avatar_updated_at),
     };
   } catch (err) {
     const code = typeof err === "object" && err && "code" in err ? String((err as { code?: unknown }).code) : "";
