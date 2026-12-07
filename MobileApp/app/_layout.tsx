@@ -55,6 +55,7 @@ function AuthGate() {
       <Stack.Screen name="live/[id]" options={{ title: "Live session" }} />
       <Stack.Screen name="profile" options={{ title: "Profile" }} />
       <Stack.Screen name="settings" options={{ title: "Settings" }} />
+      <Stack.Screen name="plus" options={{ title: "NEON Plus" }} />
       <Stack.Screen name="player" options={{ title: "Now playing" }} />
       <Stack.Screen name="create/new" options={{ title: "New show" }} />
       <Stack.Screen name="create/progress" options={{ title: "Making an episode" }} />

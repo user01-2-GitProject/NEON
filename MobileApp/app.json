@@ -20,7 +20,8 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#F9F0DF"
-      }
+      },
+      "versionCode": 1
     },
     "plugins": [
       "expo-router",
@@ -42,7 +43,8 @@
         }
       ],
       "expo-asset",
-      "@sentry/react-native"
+      "@sentry/react-native",
+      "expo-iap"
     ],
     "experiments": {
       "typedRoutes": false

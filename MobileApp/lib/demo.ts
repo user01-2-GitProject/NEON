@@ -340,6 +340,16 @@ export function demoRequest(path: string, init: Init = {}, now = Date.now()): un
     return { ok: true };
   }
   if (route === "GET /me") return { user: ME };
+  if (route === "GET /billing/status") {
+    return {
+      enabled: false,
+      productId: "neon_plus",
+      accountId: "preview",
+      plus: { active: false, source: null, expiresAt: null, autoRenewing: false },
+      perks: { shows: 10, episodesPerDay: 20 },
+    };
+  }
+  if (route === "POST /billing/play/verify") throw new DemoHttpError(400, "Purchases are off in preview mode.");
   if (route === "DELETE /me") throw new DemoHttpError(400, "Preview mode has no account to delete.");
   if (route === "POST /me/view-as" || route === "POST /me/push-token") return { ok: true };
 

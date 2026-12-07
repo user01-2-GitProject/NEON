@@ -29,6 +29,8 @@ export default auth(async (req) => {
   if (pathname === "/api/live/channel" || pathname === "/api/live/channel/heartbeat" || /^\/api\/live\/turns\/[^/]+\/audio$/.test(pathname)) {
     return NextResponse.next();
   }
+  // Google Play's notifications (Pub/Sub push); the route checks its shared secret.
+  if (pathname === "/api/billing/play/rtdn" && req.method === "POST") return NextResponse.next();
   if (req.method === "GET" && /^\/api\/episodes\/[^/]+\/audio$/.test(pathname) && req.nextUrl.searchParams.has("feed")) {
     return NextResponse.next();
   }
