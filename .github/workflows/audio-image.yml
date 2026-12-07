@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["Website/containers/audio/**"]
+    paths: ["Website/containers/audio/**", "Website/wrangler.jsonc"]
 
 permissions:
   contents: read
