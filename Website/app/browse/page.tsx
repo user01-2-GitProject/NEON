@@ -5,6 +5,7 @@ import FollowButton from "@/components/FollowButton";
 import OfficialBadge from "@/components/OfficialBadge";
 import { EXAMPLE_SHOWS, isExampleShow } from "@/lib/example-shows";
 import { sql } from "@/lib/db";
+import { formatDate } from "@/lib/format-date";
 import { listFollows, subscriberEmail } from "@/lib/subscriptions";
 import ThemeToggle from "@/components/ThemeToggle";
 
@@ -27,17 +28,6 @@ type BrowseShow = {
   latest_at: string | null;
 };
 
-function formatDate(value: string | null): string {
-  if (!value) return "Unknown date";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Unknown date";
-  return date.toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
-}
-
 export default async function BrowsePage() {
   const email = subscriberEmail(await auth());
   let shows: BrowseShow[] = [];
@@ -46,13 +36,13 @@ export default async function BrowsePage() {
   try {
     shows = (await sql`
       select s.id, s.title, s.description, s.rss_token, coalesce(s.is_official, false) as is_official,
-        count(e.*) filter (where e.status = 'published') as published_count,
+        count(e.id) filter (where e.status = 'published') as published_count,
         max(e.published_at) as latest_at
       from shows s
       left join episodes e on e.show_id = s.id
       where s.is_active
       group by s.id
-      having count(e.*) filter (where e.status = 'published') > 0
+      having count(e.id) filter (where e.status = 'published') > 0
       order by case s.id
         when ${EXAMPLE_SHOWS[0].id} then 0
         when ${EXAMPLE_SHOWS[1].id} then 1
@@ -81,7 +71,13 @@ export default async function BrowsePage() {
         <div className="panel">
           <h1>Browse shows</h1>
           {dbError ? (
-            <p className="error">{dbError}</p>
+            <>
+              <p className="muted">We couldn&apos;t load the shows right now. Please try again in a bit.</p>
+              <details>
+                <summary>Technical details</summary>
+                <p className="error">{dbError}</p>
+              </details>
+            </>
           ) : shows.length === 0 ? (
             <p className="muted">No shows have published episodes yet.</p>
           ) : (

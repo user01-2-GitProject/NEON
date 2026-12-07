@@ -9,6 +9,8 @@
    The theme determines which color LEADS. */
 
 .blend-cream {
+  position: relative;
+  isolation: isolate;
   background: #F9F2E2;
   color: #183341;
   /* Bands keep their background in both themes, so they set their own text roles. */
@@ -16,6 +18,18 @@
   --episode-title-color: #183341;
   --description-color: #3D5A7E;
 }
+.blend-cream::before,
+.blend-cream::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("/brand/neon-monogram.jpg") 0 0 / 128px 128px repeat;
+  opacity: 0.12;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+.blend-cream::after { background-position: 64px 64px; }
 .blend-cream .muted { color: #55666E; }
 .blend-cream a { color: #3D5A7E; }
 
@@ -986,13 +1000,6 @@
 .home-live-title { position: relative; z-index: 1; font-family: var(--font-display); font-size: clamp(32px, 5vw, 62px); font-weight: 700; line-height: .95; }
 .home-live-copy { position: relative; z-index: 1; margin-top: 8px; max-width: 34ch; color: #3D5A7E; font-size: clamp(14px, 1.6vw, 17px); }
 .home-live-action { position: relative; z-index: 1; margin-top: 12px; font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; }
-.home-featured-shows {
-  background: #F9F2E2;
-  background-image:
-    radial-gradient(circle at 12% 18%, rgba(168, 137, 94, 0.12) 0 1px, transparent 1px),
-    linear-gradient(90deg, rgba(168, 137, 94, 0.06) 1px, transparent 1px);
-  background-size: 9px 9px, 48px 100%;
-}
 .home-featured-shows .home-grid { align-items: start; }
 .home-featured-shows .home-card { padding-top: 10px; border-top: 1px solid rgba(122, 92, 46, 0.55); }
 .home-featured-shows .home-card:first-child { grid-column: 1 / -1; }

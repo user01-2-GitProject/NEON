@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
+import { auth } from "@/auth";
 import { sql } from "@/lib/db";
+import { currentCaller } from "@/lib/current-user";
 import { firstSlot } from "@/lib/cadence";
+import { callerCanManageShow } from "@/lib/show-access";
 import {
   coerceShowSpec,
   parseShowMd,
@@ -23,6 +26,12 @@ function filename(title: string): string {
 // Export the show as a canonical show.md (?format=json returns the spec).
 export async function GET(req: Request, { params }: Params) {
   const { id } = await params;
+  // The full setup is owner workbench data — the export link and the edit
+  // form live in owner-only panels, so the read gates the same way.
+  const caller = await currentCaller({ session: await auth(), authHeader: req.headers.get("authorization"), db: sql });
+  if (!caller || !(await callerCanManageShow(sql, id, caller))) {
+    return NextResponse.json({ error: "We couldn't find that show." }, { status: 404 });
+  }
   const shows = (await sql`select * from shows where id = ${id}`) as Show[];
   if (!shows[0]) return NextResponse.json({ error: "We couldn't find that show." }, { status: 404 });
   const prons = (await sql`
@@ -69,51 +78,47 @@ export async function PUT(req: Request, { params }: Params) {
   if (errors.length) return NextResponse.json({ error: errors[0], errors }, { status: 400 });
 
   const f = specToShowFields(spec);
-  const terms = spec.pronunciations.map((p) => p.term);
-  const sayAs = spec.pronunciations.map((p) => p.say_as);
-  const modes = spec.pronunciations.map((p) => p.match);
+  const prons = spec.pronunciations.map((p) => ({ term: p.term, say_as: p.say_as, match_mode: p.match }));
 
   const firstRun = firstSlot(f.cadence, f.schedule_time, f.timezone, new Date(), f.air_days)?.toISOString() ?? null;
   const rows = (await sql`
-    with s as (
       update shows set
         title = ${f.title},
         description = ${f.description},
         style_guide = ${f.style_guide},
         voice_id = ${f.voice_id},
-        hosts = ${JSON.stringify(f.hosts)}::jsonb,
+        hosts = ${JSON.stringify(f.hosts)},
         narration_mode = ${f.narration_mode},
         cadence = ${f.cadence},
         schedule_time = ${f.schedule_time},
         timezone = ${f.timezone},
         target_minutes = ${f.target_minutes},
         image_url = case
-          when ${f.image_url}::text is null and image_url like '/art/%' then image_url
+          when ${f.image_url} is null and image_url like '/art/%' then image_url
           else ${f.image_url}
         end,
         video_url = ${f.video_url},
-        air_days = ${f.air_days}::smallint[],
+        air_days = ${f.air_days},
         next_run_at = case
           when ${f.cadence} = 'manual' then null
           when next_run_at is not null and cadence = ${f.cadence}
                and schedule_time = ${f.schedule_time} and timezone = ${f.timezone}
-               and air_days is not distinct from ${f.air_days}::smallint[] then next_run_at
+               and air_days is ${f.air_days} then next_run_at
           when not is_active then next_run_at
-          else ${firstRun}::timestamptz
+          else ${firstRun}
         end
       where id = ${id}
       returning *
-    ),
-    d as (
-      delete from show_pronunciations where show_id in (select id from s)
-    ),
-    p as (
-      insert into show_pronunciations (show_id, term, say_as, match_mode)
-      select s.id, t.term, t.say_as, t.match_mode
-      from s, unnest(${terms}::text[], ${sayAs}::text[], ${modes}::text[]) as t(term, say_as, match_mode)
-    )
-    select * from s
   `) as Show[];
+  if (rows[0]) {
+    await sql.transaction((tx) => [
+      tx`delete from show_pronunciations where show_id = ${id}`,
+      tx`
+        insert into show_pronunciations (show_id, term, say_as, match_mode)
+        select ${id}, value ->> 'term', value ->> 'say_as', value ->> 'match_mode' from json_each(${prons})
+      `,
+    ]);
+  }
   if (!rows[0]) return NextResponse.json({ error: "We couldn't find that show." }, { status: 404 });
   return NextResponse.json({ show: rows[0] });
 }

@@ -5,7 +5,7 @@ const baseUrl = (value: string | undefined, fallback: string) => (value ?? fallb
 
 export const API_URL: string = baseUrl(
   process.env.EXPO_PUBLIC_API_URL ?? (Constants.expoConfig?.extra?.apiUrl as string | undefined),
-  "https://neon-podcasts.vercel.app",
+  "https://www.needlesslyengineeredonlinenetwork.com",
 );
 
 // The public web app hosts the legal pages. It shares the deployed origin with

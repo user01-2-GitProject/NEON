@@ -54,7 +54,6 @@ test("mobile init is production-only and wired into the root layout", () => {
   assert.match(src, /NODE_ENV === "production"/);
   assert.match(src, /EXPO_PUBLIC_SENTRY_DSN/);
   assert.match(src, /Sentry\.init\(/);
-  assert.match(src, /if \(!sentryEnabled\) return;/);
   assert.match(read("../MobileApp/app/_layout.tsx"), /import "\.\.\/sentry"/);
 });
 

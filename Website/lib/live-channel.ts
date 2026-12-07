@@ -280,7 +280,7 @@ export async function ensureChannel(db: SqlFn): Promise<ChannelIds> {
   if (!rows[0]) {
     await db`
       insert into live_sessions (title, status, started_at, max_participants, is_channel)
-      values (${CHANNEL_TITLE}, 'live', now(), 100, true)
+      values (${CHANNEL_TITLE}, 'live', strftime('%Y-%m-%dT%H:%M:%fZ','now'), 100, true)
       on conflict do nothing
     `;
     rows = (await db`select id from live_sessions where is_channel limit 1`) as { id: string }[];
@@ -288,23 +288,30 @@ export async function ensureChannel(db: SqlFn): Promise<ChannelIds> {
   const sessionId = rows[0].id;
   // The channel never ends; reopen it if someone ended it from the room page.
   await db`update live_sessions set status = 'live', ended_at = null where id = ${sessionId} and status <> 'live'`;
+  // Perf: the three voices are independent rows (distinct display_names), so
+  // resolve them in one Promise.all instead of three sequential select (and
+  // maybe insert) round-trips. Each voice's own select-then-insert stays
+  // sequential. This runs on every channel poll via ensureChannel.
   const participants = {} as Record<Speaker, string>;
-  for (const speaker of Object.keys(VOICES) as Speaker[]) {
-    const name = SPEAKER_NAMES[speaker];
-    let p = (await db`
-      select id from live_participants
-      where session_id = ${sessionId} and user_id is null and via = 'browser' and display_name = ${name}
-      limit 1
-    `) as { id: string }[];
-    if (!p[0]) {
-      p = (await db`
-        insert into live_participants (session_id, via, kind, role, display_name, voice)
-        values (${sessionId}, 'browser', 'agent', 'host', ${name}, ${VOICES[speaker]})
-        returning id
+  const found = await Promise.all(
+    (Object.keys(VOICES) as Speaker[]).map(async (speaker) => {
+      const name = SPEAKER_NAMES[speaker];
+      let p = (await db`
+        select id from live_participants
+        where session_id = ${sessionId} and user_id is null and via = 'browser' and display_name = ${name}
+        limit 1
       `) as { id: string }[];
-    }
-    participants[speaker] = p[0].id;
-  }
+      if (!p[0]) {
+        p = (await db`
+          insert into live_participants (session_id, via, kind, role, display_name, voice)
+          values (${sessionId}, 'browser', 'agent', 'host', ${name}, ${VOICES[speaker]})
+          returning id
+        `) as { id: string }[];
+      }
+      return [speaker, p[0].id] as const;
+    }),
+  );
+  for (const [speaker, id] of found) participants[speaker] = id;
   return { sessionId, participants };
 }
 
@@ -313,13 +320,13 @@ export async function recordViewer(db: SqlFn, viewerId: string, sessionId: strin
   const before = (await db`
     select
       (select count(*) from live_channel_viewers
-        where viewer_id <> ${viewerId} and last_seen_at > now() - make_interval(secs => ${VIEWER_TTL_SECONDS}))::int as others,
+        where viewer_id <> ${viewerId} and last_seen_at > strftime('%Y-%m-%dT%H:%M:%fZ','now', '-' || ${VIEWER_TTL_SECONDS} || ' seconds')) as others,
       (select count(*) from live_turns
-        where session_id = ${sessionId} and not dropped and air_at > now() - interval '15 seconds')::int as queued
+        where session_id = ${sessionId} and not dropped and air_at > strftime('%Y-%m-%dT%H:%M:%fZ','now','-15 seconds')) as queued
   `) as { others: number; queued: number }[];
   await db`
-    insert into live_channel_viewers (viewer_id, last_seen_at) values (${viewerId}, now())
-    on conflict (viewer_id) do update set last_seen_at = now()
+    insert into live_channel_viewers (viewer_id, last_seen_at) values (${viewerId}, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+    on conflict (viewer_id) do update set last_seen_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
   `;
   const { others, queued } = before[0];
   return { wasIdle: others === 0 && queued === 0, viewers: others + 1 };
@@ -327,7 +334,7 @@ export async function recordViewer(db: SqlFn, viewerId: string, sessionId: strin
 
 export async function activeViewers(db: SqlFn): Promise<number> {
   const rows = (await db`
-    select count(*)::int as n from live_channel_viewers where last_seen_at > now() - make_interval(secs => ${VIEWER_TTL_SECONDS})
+    select count(*) as n from live_channel_viewers where last_seen_at > strftime('%Y-%m-%dT%H:%M:%fZ','now', '-' || ${VIEWER_TTL_SECONDS} || ' seconds')
   `) as { n: number }[];
   return rows[0]?.n ?? 0;
 }
@@ -360,7 +367,7 @@ export async function queueLines(db: SqlFn, ids: ChannelIds, lines: ScriptLine[]
 export async function queueEndMs(db: SqlFn, sessionId: string): Promise<{ endMs: number | null; bufferedSeconds: number }> {
   const rows = (await db`
     select text, air_at from live_turns
-    where session_id = ${sessionId} and not dropped and air_at > now()
+    where session_id = ${sessionId} and not dropped and air_at > strftime('%Y-%m-%dT%H:%M:%fZ','now')
     order by air_at asc
   `) as { text: string; air_at: string | Date }[];
   if (rows.length === 0) return { endMs: null, bufferedSeconds: 0 };
@@ -372,10 +379,10 @@ export async function queueEndMs(db: SqlFn, sessionId: string): Promise<{ endMs:
 export async function promoShows(db: SqlFn, genre: string): Promise<PromoShow[]> {
   const titles = GENRES.find((g) => g.slug === genre)?.shows ?? [];
   const rows = (await db`
-    select s.title, s.description, (s.title = any(${titles})) as in_genre
+    select s.title, s.description, (s.title in (select value from json_each(${titles}))) as in_genre
     from shows s
     where s.is_active and exists (select 1 from episodes e where e.show_id = s.id and e.status = 'published')
-    order by (s.title = any(${titles})) desc, coalesce(s.is_official, false) desc, random()
+    order by (s.title in (select value from json_each(${titles}))) desc, coalesce(s.is_official, false) desc, random()
     limit 3
   `) as PromoShow[];
   return rows;
@@ -387,7 +394,7 @@ export async function headlines(db: SqlFn, genre: string): Promise<string[]> {
     select e.title, s.title as show_title
     from episodes e join shows s on s.id = e.show_id
     where e.status = 'published' and s.is_active
-    order by (s.title = any(${titles})) desc, e.published_at desc nulls last
+    order by (s.title in (select value from json_each(${titles}))) desc, e.published_at desc nulls last
     limit 8
   `) as { title: string; show_title: string }[];
   return rows.map((r) => `${r.title} (${r.show_title})`);
@@ -397,8 +404,8 @@ export async function headlines(db: SqlFn, genre: string): Promise<string[]> {
 export async function wake(db: SqlFn, ids: ChannelIds, state: ChannelState): Promise<string[]> {
   // Only one request may wake the channel (two tabs, or a double heartbeat).
   const claimed = (await db`
-    update live_channel_state set woke_at = now(), last_error = null
-    where id and (woke_at is null or woke_at < now() - make_interval(secs => ${VIEWER_TTL_SECONDS}))
+    update live_channel_state set woke_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), last_error = null
+    where id and (woke_at is null or woke_at < strftime('%Y-%m-%dT%H:%M:%fZ','now', '-' || ${VIEWER_TTL_SECONDS} || ' seconds'))
     returning woke_at
   `) as unknown[];
   if (claimed.length === 0) return [];
@@ -423,8 +430,8 @@ export async function topUp(db: SqlFn, ids: ChannelIds, chat: ChatFn | null, opt
   if (!opts.force && bufferedSeconds >= bufferTarget(state.delay_seconds)) return [];
 
   const lock = (await db`
-    update live_channel_state set generating_until = now() + make_interval(secs => ${LOCK_SECONDS})
-    where id and (generating_until is null or generating_until < now())
+    update live_channel_state set generating_until = strftime('%Y-%m-%dT%H:%M:%fZ','now', '+' || ${LOCK_SECONDS} || ' seconds')
+    where id and (generating_until is null or generating_until < strftime('%Y-%m-%dT%H:%M:%fZ','now'))
     returning genre, delay_seconds
   `) as { genre: string; delay_seconds: number }[];
   if (!lock[0]) return [];
@@ -433,7 +440,7 @@ export async function topUp(db: SqlFn, ids: ChannelIds, chat: ChatFn | null, opt
       select p.display_name, t.text, (p.user_id is not null or p.token_id is not null) as is_guest, t.air_at
       from live_turns t join live_participants p on p.id = t.participant_id
       where t.session_id = ${ids.sessionId} and t.kind = 'speech' and not t.dropped
-        and coalesce(t.segment, '') <> 'leadin' and t.created_at > now() - interval '30 minutes'
+        and coalesce(t.segment, '') <> 'leadin' and t.created_at > strftime('%Y-%m-%dT%H:%M:%fZ','now','-30 minutes')
       order by t.seq desc limit 14
     `) as { display_name: string; text: string; is_guest: boolean; air_at: string | null }[];
     const ordered = recentRows.reverse();
@@ -476,9 +483,9 @@ export async function pendingComments(db: SqlFn, sessionId: string): Promise<Cha
       select c.id, c.display_name, c.body
       from live_chat_messages c join users u on u.id = c.user_id
       where c.session_id = ${sessionId} and not c.hidden and c.aired_turn_id is null
-        and c.created_at > now() - interval '10 minutes'
+        and c.created_at > strftime('%Y-%m-%dT%H:%M:%fZ','now','-10 minutes')
         and (u.is_subscriber or (u.role = 'owner' and u.owner_approved))
-        and not exists (select 1 from live_chat_mutes m where m.user_id = u.id and (m.muted_until is null or m.muted_until > now()))
+        and not exists (select 1 from live_chat_mutes m where m.user_id = u.id and (m.muted_until is null or m.muted_until > strftime('%Y-%m-%dT%H:%M:%fZ','now')))
       order by c.id desc limit 3
     `) as { id: string | number; display_name: string; body: string }[];
     return rows.reverse().map((r) => ({ id: Number(r.id), name: r.display_name, body: r.body }));
@@ -495,7 +502,7 @@ export async function makeRoomForReply(db: SqlFn, sessionId: string): Promise<vo
   await db`
     update live_turns set dropped = true
     where session_id = ${sessionId} and segment = 'host' and not dropped
-      and air_at > now() + make_interval(secs => ${REPLY_DELAY_SECONDS})
+      and air_at > strftime('%Y-%m-%dT%H:%M:%fZ','now', '+' || ${REPLY_DELAY_SECONDS} || ' seconds')
   `;
 }
 
@@ -552,21 +559,41 @@ export function channelMode(opts: {
 const turnUrl = (id: string) => `/api/live/turns/${id}/audio`;
 
 export async function feed(db: SqlFn, ids: ChannelIds, after: number, owner: boolean): Promise<ChannelFeed> {
-  const state = await getState(db);
-  const aired = (await db`
-    select t.id, t.seq, p.display_name as speaker, t.text, t.segment, t.audio_status, t.air_at
-    from live_turns t join live_participants p on p.id = t.participant_id
-    where t.session_id = ${ids.sessionId} and t.kind = 'speech' and not t.dropped
-      and (t.air_at is null or t.air_at <= now()) and t.seq > ${after}
-    order by t.seq desc limit 30
-  `) as { id: string; seq: string | number; speaker: string; text: string; segment: string | null; audio_status: string; air_at: string | Date | null }[];
-  const queued = (await db`
-    select t.id, t.seq, p.display_name as speaker, t.text, t.segment, t.audio_status, t.air_at,
-      extract(epoch from (t.air_at - now()))::float as air_in
-    from live_turns t join live_participants p on p.id = t.participant_id
-    where t.session_id = ${ids.sessionId} and not t.dropped and t.air_at > now()
-    order by t.air_at asc limit 40
-  `) as (typeof aired[number] & { air_in: number })[];
+  // Perf: Neon's `sql` is one HTTPS round-trip per query and identical calls
+  // are NOT deduped, so these five reads used to run one after another — five
+  // round-trips of serialized wait on every 4s channel poll (the live player
+  // polls GET /api/live/channel continuously while visible). They read
+  // independent tables (channel state, aired turns, queued turns, viewers,
+  // recent episodes), so fire them in one Promise.all and pay ~one round-trip
+  // of wait instead. getState's insert-if-missing touches only
+  // live_channel_state, which none of the other four read.
+  type AiredRow = { id: string; seq: string | number; speaker: string; text: string; segment: string | null; audio_status: string; air_at: string | Date | null };
+  type EpisodeRow = { id: string; title: string; show_id: string; show_title: string; rss_token: string; image_url: string | null };
+  const [state, aired, queued, viewers, episodes] = await Promise.all([
+    getState(db),
+    db`
+      select t.id, t.seq, p.display_name as speaker, t.text, t.segment, t.audio_status, t.air_at
+      from live_turns t join live_participants p on p.id = t.participant_id
+      where t.session_id = ${ids.sessionId} and t.kind = 'speech' and not t.dropped
+        and (t.air_at is null or t.air_at <= strftime('%Y-%m-%dT%H:%M:%fZ','now')) and t.seq > ${after}
+      order by t.seq desc limit 30
+    ` as Promise<AiredRow[]>,
+    db`
+      select t.id, t.seq, p.display_name as speaker, t.text, t.segment, t.audio_status, t.air_at,
+        ((julianday(t.air_at) - julianday('now')) * 86400) as air_in
+      from live_turns t join live_participants p on p.id = t.participant_id
+      where t.session_id = ${ids.sessionId} and not t.dropped and t.air_at > strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      order by t.air_at asc limit 40
+    ` as Promise<(AiredRow & { air_in: number })[]>,
+    activeViewers(db),
+    db`
+      select e.id, e.title, s.id as show_id, s.title as show_title, s.rss_token,
+        s.image_url as image_url
+      from episodes e join shows s on s.id = e.show_id
+      where e.status = 'published' and s.is_active and e.audio_url is not null
+      order by e.published_at desc nulls last limit 6
+    ` as Promise<EpisodeRow[]>,
+  ]);
   const toTurn = (r: typeof aired[number]): FeedTurn => ({
     id: r.id,
     seq: Number(r.seq),
@@ -578,20 +605,12 @@ export async function feed(db: SqlFn, ids: ChannelIds, after: number, owner: boo
     air_at: r.air_at ? new Date(r.air_at).toISOString() : null,
   });
   const turns = aired.reverse().map(toTurn);
-  const viewers = await activeViewers(db);
   const mode = channelMode({
     enabled: state.enabled,
     lastAired: turns.at(-1) ?? null,
     nextQueued: queued[0] ? { segment: queued[0].segment } : null,
     nowMs: Date.now(),
   });
-  const episodes = (await db`
-    select e.id, e.title, s.id as show_id, s.title as show_title, s.rss_token,
-      (select to_jsonb(x) ->> 'image_url' from shows x where x.id = s.id) as image_url
-    from episodes e join shows s on s.id = e.show_id
-    where e.status = 'published' and s.is_active and e.audio_url is not null
-    order by e.published_at desc nulls last limit 6
-  `) as { id: string; title: string; show_id: string; show_title: string; rss_token: string; image_url: string | null }[];
   return {
     session_id: ids.sessionId,
     genre: state.genre,
@@ -620,22 +639,22 @@ export async function updateChannel(
 ): Promise<void> {
   if (patch.genre !== undefined) {
     if (typeof patch.genre !== "string" || !GENRES.some((g) => g.slug === patch.genre)) throw new Error("Unknown genre.");
-    await db`update live_channel_state set genre = ${patch.genre}, updated_at = now() where id`;
+    await db`update live_channel_state set genre = ${patch.genre}, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') where id`;
   }
   if (patch.delay_seconds !== undefined) {
     const d = Number(patch.delay_seconds);
     if (!Number.isInteger(d) || d < 0 || d > 900) throw new Error("Delay must be 0–900 seconds.");
-    await db`update live_channel_state set delay_seconds = ${d}, updated_at = now() where id`;
+    await db`update live_channel_state set delay_seconds = ${d}, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') where id`;
   }
   if (patch.enabled !== undefined) {
     if (typeof patch.enabled !== "boolean") throw new Error("enabled must be true or false.");
-    await db`update live_channel_state set enabled = ${patch.enabled}, updated_at = now() where id`;
+    await db`update live_channel_state set enabled = ${patch.enabled}, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') where id`;
     if (!patch.enabled) patch.flush = true;
   }
   if (typeof patch.drop_turn_id === "string") {
-    await db`update live_turns set dropped = true where id = ${patch.drop_turn_id} and session_id = ${sessionId} and air_at > now()`;
+    await db`update live_turns set dropped = true where id = ${patch.drop_turn_id} and session_id = ${sessionId} and air_at > strftime('%Y-%m-%dT%H:%M:%fZ','now')`;
   }
   if (patch.flush === true) {
-    await db`update live_turns set dropped = true where session_id = ${sessionId} and not dropped and air_at > now()`;
+    await db`update live_turns set dropped = true where session_id = ${sessionId} and not dropped and air_at > strftime('%Y-%m-%dT%H:%M:%fZ','now')`;
   }
 }

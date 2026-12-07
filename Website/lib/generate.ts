@@ -1,6 +1,11 @@
 import { cleanEpisodeTitle, shortDateLabel } from "@/lib/episode-title";
 import { randomUUID } from "node:crypto";
 import { getSql, sql } from "@/lib/db";
+import { advanceShowSlot, nextSlotAfter } from "@/lib/cadence";
+
+function nextSlotIso(show: { cadence: string; schedule_time: string; timezone: string; air_days?: number[] | null }, from: string): string | null {
+  return nextSlotAfter(show, from)?.toISOString() ?? null;
+}
 import { generateScript, estimateCostCents, mostImportant } from "@/lib/claude";
 import { synthesize, estimateDurationSeconds } from "@/lib/tts";
 import { applyPronunciations, isNeverSay } from "@/lib/pronounce";
@@ -220,20 +225,12 @@ export async function generateEpisode(
               status = 'done', episode_id = ${episodeId}, model = ${model},
               tts_provider = 'external', cost_cents = ${costCents}, error = ${checkNote},
               script_qa = ${qaJson}, fact_check = ${fcJson},
-              next_attempt_at = null, finished_at = now()
+              next_attempt_at = null, finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
             where id = ${runId}
           `,
           tx`
-            update shows set next_run_at = case cadence
-      when 'twice_daily' then (((next_run_at at time zone timezone) + interval '12 hours') at time zone timezone)
-      when 'daily' then (((next_run_at at time zone timezone) + interval '1 day') at time zone timezone)
-      when 'weekdays' then (((next_run_at at time zone timezone) + (case extract(isodow from (next_run_at at time zone timezone)) when 5 then 3 when 6 then 2 else 1 end) * interval '1 day') at time zone timezone)
-      when 'twice_weekly' then (((next_run_at at time zone timezone) + (case when extract(isodow from (next_run_at at time zone timezone)) < 4 then 4 - extract(isodow from (next_run_at at time zone timezone)) else 8 - extract(isodow from (next_run_at at time zone timezone)) end) * interval '1 day') at time zone timezone)
-      when 'weekly' then (((next_run_at at time zone timezone) + interval '7 days') at time zone timezone)
-      when 'days' then (((next_run_at at time zone timezone) + (select min(n) from generate_series(1, 7) n where extract(isodow from (next_run_at at time zone timezone) + n * interval '1 day')::int = any(air_days)) * interval '1 day') at time zone timezone)
-      else null
-    end
-            where id = ${showId} and next_run_at = ${scheduledRun.scheduledFor}::timestamptz
+            update shows set next_run_at = ${nextSlotIso(show, scheduledRun.scheduledFor)}
+            where id = ${showId} and next_run_at = ${scheduledRun.scheduledFor}
           `,
         ]);
         return finish({ episode: (results[0] as Episode[])[0], runId, scriptQa });
@@ -272,7 +269,7 @@ export async function generateEpisode(
           cost_cents = ${costCents},
           error = ${checkNote},
           script_qa = ${qaJson}, fact_check = ${fcJson},
-          finished_at = now()
+          finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
         where id = ${runId}
       `;
 
@@ -297,7 +294,7 @@ export async function generateEpisode(
         await sql`
           update runs set
             status = 'failed', episode_id = ${target.episodeId}, model = ${model},
-            cost_cents = ${costCents}, error = ${`voice: ${raw}`}, finished_at = now()
+            cost_cents = ${costCents}, error = ${`voice: ${raw}`}, finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
           where id = ${runId}
         `;
         return { episode: oldRows[0], runId, voiceError: friendlyVoiceError(voiceErr) };
@@ -310,7 +307,7 @@ export async function generateEpisode(
       await sql`
         update runs set
           status = 'failed', episode_id = ${draftRows[0].id}, model = ${model},
-          cost_cents = ${costCents}, error = ${`voice: ${raw}`}, script_qa = ${qaJson}, fact_check = ${fcJson}, finished_at = now()
+          cost_cents = ${costCents}, error = ${`voice: ${raw}`}, script_qa = ${qaJson}, fact_check = ${fcJson}, finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
         where id = ${runId}
       `;
       return finish({ episode: draftRows[0], runId, voiceError: friendlyVoiceError(voiceErr), scriptQa });
@@ -332,7 +329,7 @@ export async function generateEpisode(
       await storage.put(episodeId, tts.audio, tts.contentType);
       const results = await getSql().transaction((tx) => [
         tx`
-          update episodes set audio_url = ${audioPath}, status = ${autoStatus}, published_at = case when ${autoStatus} = 'published' then now() end
+          update episodes set audio_url = ${audioPath}, status = ${autoStatus}, published_at = case when ${autoStatus} = 'published' then strftime('%Y-%m-%dT%H:%M:%fZ','now') end
           where id = ${episodeId} returning *
         `,
         tx`
@@ -340,20 +337,12 @@ export async function generateEpisode(
             status = 'done', episode_id = ${episodeId}, model = ${model},
             tts_provider = ${tts.provider}, cost_cents = ${costCents}, error = ${checkNote},
             script_qa = ${qaJson}, fact_check = ${fcJson},
-            next_attempt_at = null, finished_at = now()
+            next_attempt_at = null, finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
           where id = ${runId} and status = 'running'
         `,
         tx`
-          update shows set next_run_at = case cadence
-      when 'twice_daily' then (((next_run_at at time zone timezone) + interval '12 hours') at time zone timezone)
-      when 'daily' then (((next_run_at at time zone timezone) + interval '1 day') at time zone timezone)
-      when 'weekdays' then (((next_run_at at time zone timezone) + (case extract(isodow from (next_run_at at time zone timezone)) when 5 then 3 when 6 then 2 else 1 end) * interval '1 day') at time zone timezone)
-      when 'twice_weekly' then (((next_run_at at time zone timezone) + (case when extract(isodow from (next_run_at at time zone timezone)) < 4 then 4 - extract(isodow from (next_run_at at time zone timezone)) else 8 - extract(isodow from (next_run_at at time zone timezone)) end) * interval '1 day') at time zone timezone)
-      when 'weekly' then (((next_run_at at time zone timezone) + interval '7 days') at time zone timezone)
-      when 'days' then (((next_run_at at time zone timezone) + (select min(n) from generate_series(1, 7) n where extract(isodow from (next_run_at at time zone timezone) + n * interval '1 day')::int = any(air_days)) * interval '1 day') at time zone timezone)
-      else null
-    end
-          where id = ${showId} and next_run_at = ${scheduledRun.scheduledFor}::timestamptz
+          update shows set next_run_at = ${nextSlotIso(show, scheduledRun.scheduledFor)}
+          where id = ${showId} and next_run_at = ${scheduledRun.scheduledFor}
         `,
       ]);
       const published = (results[0] as Episode[])[0];
@@ -393,7 +382,7 @@ export async function generateEpisode(
     const audioPath = storage.url(episode.id);
     await storage.put(episode.id, tts.audio, tts.contentType);
     const publishedRows = (await sql`
-      update episodes set audio_url = ${audioPath}, status = ${autoStatus}, published_at = case when ${autoStatus} = 'published' then now() end
+      update episodes set audio_url = ${audioPath}, status = ${autoStatus}, published_at = case when ${autoStatus} = 'published' then strftime('%Y-%m-%dT%H:%M:%fZ','now') end
       where id = ${episode.id} returning id
     `) as { id: string }[];
     if (!publishedRows[0]) {
@@ -412,7 +401,7 @@ export async function generateEpisode(
         cost_cents = ${costCents},
         error = ${checkNote},
         script_qa = ${qaJson}, fact_check = ${fcJson},
-        finished_at = now()
+        finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
       where id = ${runId}
     `;
 
@@ -423,36 +412,23 @@ export async function generateEpisode(
       await sql`delete from episodes where id = ${pendingAudioEpisodeId} and status = 'draft'`;
     }
     if (scheduledRun) {
-      await sql`
-        with failed as (
-          update runs set
-            status = 'failed', error = ${message}, finished_at = now(),
-            next_attempt_at = case
-              when attempt_count < ${MAX_SCHEDULED_ATTEMPTS}
-                then now() + (interval '1 minute' * power(2, attempt_count - 1))
-              else null
-            end
-          where id = ${runId} and status = 'running'
-          returning attempt_count
-        )
-        update shows set next_run_at = case cadence
-      when 'twice_daily' then (((next_run_at at time zone timezone) + interval '12 hours') at time zone timezone)
-      when 'daily' then (((next_run_at at time zone timezone) + interval '1 day') at time zone timezone)
-      when 'weekdays' then (((next_run_at at time zone timezone) + (case extract(isodow from (next_run_at at time zone timezone)) when 5 then 3 when 6 then 2 else 1 end) * interval '1 day') at time zone timezone)
-      when 'twice_weekly' then (((next_run_at at time zone timezone) + (case when extract(isodow from (next_run_at at time zone timezone)) < 4 then 4 - extract(isodow from (next_run_at at time zone timezone)) else 8 - extract(isodow from (next_run_at at time zone timezone)) end) * interval '1 day') at time zone timezone)
-      when 'weekly' then (((next_run_at at time zone timezone) + interval '7 days') at time zone timezone)
-      when 'days' then (((next_run_at at time zone timezone) + (select min(n) from generate_series(1, 7) n where extract(isodow from (next_run_at at time zone timezone) + n * interval '1 day')::int = any(air_days)) * interval '1 day') at time zone timezone)
-      else null
-    end
-        where id = ${showId}
-          and next_run_at = ${scheduledRun.scheduledFor}::timestamptz
-          and exists (
-            select 1 from failed where attempt_count >= ${MAX_SCHEDULED_ATTEMPTS}
-          )
-      `;
+      const failed = (await sql`
+        update runs set
+          status = 'failed', error = ${message}, finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'),
+          next_attempt_at = case
+            when attempt_count < ${MAX_SCHEDULED_ATTEMPTS}
+              then strftime('%Y-%m-%dT%H:%M:%fZ','now', '+' || (1 << (attempt_count - 1)) || ' minutes')
+            else null
+          end
+        where id = ${runId} and status = 'running'
+        returning attempt_count
+      `) as { attempt_count: number }[];
+      if (failed[0] && failed[0].attempt_count >= MAX_SCHEDULED_ATTEMPTS) {
+        await advanceShowSlot(sql, showId, scheduledRun.scheduledFor);
+      }
     } else {
       await sql`
-        update runs set status = 'failed', error = ${message}, finished_at = now()
+        update runs set status = 'failed', error = ${message}, finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
         where id = ${runId}
       `;
     }

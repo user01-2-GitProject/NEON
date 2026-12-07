@@ -8,6 +8,7 @@ const source = readFileSync("app/[show]/[...path]/route.ts", "utf8");
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
 const exportsObj = {};
 new Function("require", "exports", compiled)((name) => {
+  if (name === "@/lib/feed-store") return { readFeedText: async () => null, serveFeedFile: async () => null };
   assert.equal(name, "@/lib/legacy-feeds");
   return lib;
 }, exportsObj);

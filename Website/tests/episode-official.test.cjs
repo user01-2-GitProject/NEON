@@ -36,6 +36,7 @@ function recordingSql(respond) {
     return respond(text, values);
   };
   fn.calls = calls;
+  fn.transaction = async (cb) => { const out = []; for (const q of cb((s, ...v) => ({ s, v }))) out.push(await fn(q.s, ...q.v)); return out; };
   return fn;
 }
 
@@ -99,7 +100,7 @@ test("PATCH accepts status and badge together without changing status alone", as
   assert.doesNotMatch(statusOnly.calls[0].text, /is_official/);
   const publishOnly = recordingSql(() => [{ id: EPISODE_ID, status: "published" }]);
   assert.equal((await patch(publishOnly, { status: "published" })).status, 200);
-  assert.match(publishOnly.calls[0].text, /published_at = coalesce\(published_at, now\(\)\)/);
+  assert.match(publishOnly.calls[0].text, /published_at = coalesce\(published_at, strftime\('%Y-%m-%dT%H:%M:%fZ','now'\)\)/);
   assert.doesNotMatch(publishOnly.calls[0].text, /is_official/);
 });
 

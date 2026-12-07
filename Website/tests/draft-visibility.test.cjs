@@ -10,13 +10,24 @@ const { readFileSync } = require("node:fs");
 const page = readFileSync("app/shows/[id]/page.tsx", "utf8");
 const scriptRoute = readFileSync("app/api/episodes/[id]/script/route.ts", "utf8");
 const audioRoute = readFileSync("app/api/episodes/[id]/audio/route.ts", "utf8");
+// The show page gates briefings, the pronunciation lexicon and the setup
+// spec to owners — but the API reads behind the owner panels did not, so
+// any signed-in member could fetch another show's workbench data by id.
+const briefingRoute = readFileSync("app/api/shows/[id]/briefings/route.ts", "utf8");
+const pronunciationRoute = readFileSync("app/api/shows/[id]/pronunciations/route.ts", "utf8");
+const specRoute = readFileSync("app/api/shows/[id]/spec/route.ts", "utf8");
+// The two plain show reads were missed by that fix: the list returned every
+// show's full row, and the single-show read did too, so any signed-in member
+// could harvest every show's setup guide and feed token in one call.
+const showsRoute = readFileSync("app/api/shows/route.ts", "utf8");
+const showRoute = readFileSync("app/api/shows/[id]/route.ts", "utf8");
 
 test("the public show page lists published episodes only for non-owners", () => {
-  assert.match(page, /and \(\$\{owner\}::boolean or status = 'published'\)/);
+  assert.match(page, /and \(\$\{owner\} or status = 'published'\)/);
   // Briefings and run history are owner-only on the same page.
-  assert.match(page, /from show_briefings where show_id = \$\{id\} and \$\{owner\}::boolean/);
-  assert.match(page, /from runs where show_id = \$\{id\} and \$\{owner\}::boolean/);
-  assert.match(page, /where show_id = \$\{id\} and episode_id is not null and \$\{owner\}::boolean/);
+  assert.match(page, /from show_briefings where show_id = \$\{id\} and \$\{owner\}/);
+  assert.match(page, /from runs where show_id = \$\{id\} and \$\{owner\}/);
+  assert.match(page, /where show_id = \$\{id\} and episode_id is not null and \$\{owner\}/);
 });
 
 test("the script download serves drafts to the owner only", () => {
@@ -33,4 +44,39 @@ test("episode audio without a feed token streams drafts to the owner only", () =
   assert.match(audioRoute, /caller\.role === "owner" && caller\.ownerApproved/);
   // The public feed path is unchanged: published + matching rss token.
   assert.match(audioRoute, /e\.status = 'published' and s\.rss_token = \$\{feedToken\}/);
+});
+
+test("the show list never ships owner workbench fields", () => {
+  // No full-row select, and the two fields that matter most — the setup
+  // guide and the feed token — appear nowhere in the list route.
+  assert.doesNotMatch(showsRoute, /select \* from shows/);
+  assert.doesNotMatch(showsRoute, /rss_token/);
+  assert.doesNotMatch(showsRoute, /style_guide/);
+  assert.match(showsRoute, /select id, title, description, image_url, video_url,/);
+});
+
+test("the single-show read gates the full row behind show-manage access", () => {
+  // Same gate as the spec route, before the full-row read, answering 404 —
+  // never \"not allowed\" — so it never confirms the show exists.
+  assert.match(showRoute, /currentCaller\(\{/);
+  assert.match(showRoute, /callerCanManageShow\(sql, id, caller\)/);
+  assert.match(showRoute, /We couldn't find that show\./);
+  assert.ok(showRoute.indexOf("callerCanManageShow") < showRoute.indexOf("select * from shows where id"), "gate runs before the read");
+});
+
+test("owner-only show reads (briefings, pronunciations, spec) hide from other members", () => {
+  // Each read resolves the caller, checks show-manage access, and answers
+  // 404 — never "not allowed", so it never confirms the show exists — all
+  // before any owner-only row is read.
+  const gated = [
+    [briefingRoute, "select * from show_briefings where show_id"],
+    [pronunciationRoute, "select * from show_pronunciations where show_id"],
+    [specRoute, "select * from shows where id"],
+  ];
+  for (const [src, read] of gated) {
+    assert.match(src, /currentCaller\(\{/);
+    assert.match(src, /callerCanManageShow\(sql, id, caller\)/);
+    assert.match(src, /We couldn't find that show\./);
+    assert.ok(src.indexOf("callerCanManageShow") < src.indexOf(read), "gate runs before the read");
+  }
 });

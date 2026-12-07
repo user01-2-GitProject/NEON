@@ -59,16 +59,16 @@ export async function listChat(db: SqlFn, sessionId: string, opts: { owner?: boo
   const rows = (opts.owner ? await db`
     select c.id, c.display_name, c.body, c.created_at, c.aired_turn_id,
       u.is_subscriber, (u.role = 'owner' and u.owner_approved) as is_owner,
-      exists (select 1 from live_chat_mutes m where m.user_id = c.user_id and (m.muted_until is null or m.muted_until > now())) as muted
+      exists (select 1 from live_chat_mutes m where m.user_id = c.user_id and (m.muted_until is null or m.muted_until > strftime('%Y-%m-%dT%H:%M:%fZ','now'))) as muted
     from live_chat_messages c join users u on u.id = c.user_id
     where c.session_id = ${sessionId} and not c.hidden
-      and c.created_at > now() - make_interval(days => ${CHAT_KEEP_DAYS})
+      and c.created_at > strftime('%Y-%m-%dT%H:%M:%fZ','now', '-' || ${CHAT_KEEP_DAYS} || ' days')
     order by c.id desc limit ${CHAT_PAGE}
   ` : await db`
     select c.id, c.display_name, c.body, c.created_at, c.aired_turn_id
     from live_chat_messages c
     where c.session_id = ${sessionId} and not c.hidden
-      and c.created_at > now() - make_interval(days => ${CHAT_KEEP_DAYS})
+      and c.created_at > strftime('%Y-%m-%dT%H:%M:%fZ','now', '-' || ${CHAT_KEEP_DAYS} || ' days')
     order by c.id desc limit ${CHAT_PAGE}
   `) as {
     id: string | number; display_name: string; body: string; created_at: string | Date; aired_turn_id: string | null;
@@ -107,7 +107,7 @@ export async function moderateChat(db: SqlFn, caller: Caller, input: unknown): P
       await db`update live_chat_messages set hidden = true where id = ${id}`;
       break;
     case "mute_hour":
-      await db`insert into live_chat_mutes (user_id, muted_until, reason) values (${target.user_id}, now() + interval '1 hour', 'muted 1 hour')
+      await db`insert into live_chat_mutes (user_id, muted_until, reason) values (${target.user_id}, strftime('%Y-%m-%dT%H:%M:%fZ','now','+1 hour'), 'muted 1 hour')
         on conflict (user_id) do update set muted_until = excluded.muted_until, reason = excluded.reason`;
       break;
     case "mute":
@@ -130,9 +130,9 @@ export async function postChat(db: SqlFn, caller: Caller, sessionId: string, inp
   const { name, body } = checkChat(input);
   const rows = (await db`
     select u.is_subscriber,
-      exists (select 1 from live_chat_mutes m where m.user_id = u.id and (m.muted_until is null or m.muted_until > now())) as muted,
+      exists (select 1 from live_chat_mutes m where m.user_id = u.id and (m.muted_until is null or m.muted_until > strftime('%Y-%m-%dT%H:%M:%fZ','now'))) as muted,
       exists (select 1 from live_chat_messages c where c.user_id = u.id
-              and c.created_at > now() - make_interval(secs => ${CHAT_COOLDOWN_SECONDS})) as cooling_down
+              and c.created_at > strftime('%Y-%m-%dT%H:%M:%fZ','now', '-' || ${CHAT_COOLDOWN_SECONDS} || ' seconds')) as cooling_down
     from users u where u.id = ${caller.userId} limit 1
   `) as { is_subscriber: boolean; muted: boolean; cooling_down: boolean }[];
   const me = rows[0];
@@ -147,7 +147,7 @@ export async function postChat(db: SqlFn, caller: Caller, sessionId: string, inp
     select ${sessionId}, ${caller.userId}, ${name}, ${body}
     where not exists (
       select 1 from live_chat_messages c where c.user_id = ${caller.userId}
-        and c.created_at > now() - make_interval(secs => ${CHAT_COOLDOWN_SECONDS})
+        and c.created_at > strftime('%Y-%m-%dT%H:%M:%fZ','now', '-' || ${CHAT_COOLDOWN_SECONDS} || ' seconds')
     )
     returning id, created_at
   `) as { id: string | number; created_at: string | Date }[];
@@ -157,5 +157,5 @@ export async function postChat(db: SqlFn, caller: Caller, sessionId: string, inp
 
 /** Deletes messages older than 3 days. Cheap; safe to call often. */
 export async function pruneChat(db: SqlFn): Promise<void> {
-  await db`delete from live_chat_messages where created_at < now() - make_interval(days => ${CHAT_KEEP_DAYS})`;
+  await db`delete from live_chat_messages where created_at < strftime('%Y-%m-%dT%H:%M:%fZ','now', '-' || ${CHAT_KEEP_DAYS} || ' days')`;
 }

@@ -67,8 +67,8 @@ export async function getHomeRails(db: SqlFn, email: string | null, limits: {
           const rows = (await db`
             select s.id, s.title, s.description, s.cadence, s.air_days, s.target_minutes,
               coalesce(s.is_official, false) as is_official,
-              (select to_jsonb(x) ->> 'image_url' from shows x where x.id = s.id) as image_url,
-              count(e.*) filter (where e.status = 'published')::int as episode_count,
+              s.image_url as image_url,
+              count(e.id) filter (where e.status = 'published') as episode_count,
               max(e.published_at) as latest_at
             from shows s
             left join episodes e on e.show_id = s.id
@@ -78,7 +78,7 @@ export async function getHomeRails(db: SqlFn, email: string | null, limits: {
                 where sub.show_id = s.id and sub.subscriber_email = ${email}
               )
             group by s.id
-            having count(e.*) filter (where e.status = 'published') > 0
+            having count(e.id) filter (where e.status = 'published') > 0
             order by latest_at desc nulls last, s.title asc
             limit ${showCap}
           `) as ShowRow[];
@@ -89,14 +89,14 @@ export async function getHomeRails(db: SqlFn, email: string | null, limits: {
       const rows = (await db`
         select s.id, s.title, s.description, s.cadence, s.air_days, s.target_minutes,
           coalesce(s.is_official, false) as is_official,
-          (select to_jsonb(x) ->> 'image_url' from shows x where x.id = s.id) as image_url,
-          count(e.*) filter (where e.status = 'published')::int as episode_count,
+          s.image_url as image_url,
+          count(e.id) filter (where e.status = 'published') as episode_count,
           max(e.published_at) as latest_at
         from shows s
         left join episodes e on e.show_id = s.id
         where s.is_active and coalesce(s.is_official, false)
         group by s.id
-        having count(e.*) filter (where e.status = 'published') > 0
+        having count(e.id) filter (where e.status = 'published') > 0
         order by latest_at desc nulls last, s.title asc
         limit ${showCap}
       `) as ShowRow[];
@@ -106,7 +106,7 @@ export async function getHomeRails(db: SqlFn, email: string | null, limits: {
       const rows = (await db`
         select e.id, e.title, e.published_at, s.id as show_id, s.title as show_title,
           coalesce(s.is_official, false) as is_official,
-          (select to_jsonb(x) ->> 'image_url' from shows x where x.id = s.id) as image_url
+          s.image_url as image_url
         from episodes e
         join shows s on s.id = e.show_id
         where e.status = 'published' and s.is_active
@@ -126,14 +126,14 @@ export async function getHomeRails(db: SqlFn, email: string | null, limits: {
       const rows = (await db`
         select s.id, s.title, s.description, s.cadence, s.air_days, s.target_minutes,
           coalesce(s.is_official, false) as is_official,
-          (select to_jsonb(x) ->> 'image_url' from shows x where x.id = s.id) as image_url,
-          count(e.*) filter (where e.status = 'published')::int as episode_count,
+          s.image_url as image_url,
+          count(e.id) filter (where e.status = 'published') as episode_count,
           max(e.published_at) as latest_at
         from shows s
         left join episodes e on e.show_id = s.id
         where s.is_active
         group by s.id
-        having count(e.*) filter (where e.status = 'published') > 0
+        having count(e.id) filter (where e.status = 'published') > 0
         order by latest_at desc nulls last, s.title asc
         limit ${showCap}
       `) as ShowRow[];

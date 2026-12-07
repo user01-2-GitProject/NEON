@@ -13,11 +13,32 @@ function storedShow(spec) {
 }
 const storedProns = (spec) => spec.pronunciations.map((p) => ({ term: p.term, say_as: p.say_as, match_mode: p.match }));
 
-function route(sql) {
+// The route's GET now gates on the caller (see lib/show-access.ts). The
+// harness injects the real gate and a stubbed caller: an approved owner by
+// default, so the export tests exercise the allow path.
+const ownerCaller = {
+  userId: "user-1",
+  email: "owner@example.com",
+  role: "owner",
+  ownerApproved: true,
+  tokenId: null,
+  tokenLabel: null,
+};
+const memberCaller = { ...ownerCaller, userId: "user-2", email: "member@example.com", role: "member", ownerApproved: false };
+
+function route(sql, caller = ownerCaller) {
   const compiled = ts.transpileModule(readFileSync("app/api/shows/[id]/spec/route.ts", "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS },
   }).outputText;
-  const modules = { "next/server": require("next/server"), "@/lib/db": { sql }, "@/lib/show-spec": specLib, "@/lib/cadence": require("../lib/cadence.ts") };
+  const modules = {
+    "next/server": require("next/server"),
+    "@/lib/db": { sql },
+    "@/lib/show-spec": specLib,
+    "@/lib/cadence": require("../lib/cadence.ts"),
+    "@/auth": { auth: async () => null },
+    "@/lib/current-user": { currentCaller: async () => caller },
+    "@/lib/show-access": require("../lib/show-access.ts"),
+  };
   const exports = {};
   new Function("require", "exports", compiled)((name) => {
     if (!(name in modules)) throw new Error(`unexpected import ${name}`);
@@ -34,6 +55,7 @@ function fakeSql(respond) {
     return respond(text, values);
   };
   fn.calls = calls;
+  fn.transaction = async (cb) => { const out = []; for (const q of cb((s, ...v) => ({ s, v }))) out.push(await fn(q.s, ...q.v)); return out; };
   return fn;
 }
 
@@ -62,7 +84,10 @@ test("two hosts and a missing host line both survive export", () => {
 });
 
 test("GET exports a show.md download that re-imports cleanly", async () => {
-  const db = fakeSql((text) => (text.includes("from shows") ? [storedShow(parsed)] : storedProns(parsed)));
+  const db = fakeSql((text) => {
+    if (text.includes("select 1 as ok")) return [];
+    return text.includes("from shows") ? [storedShow(parsed)] : storedProns(parsed);
+  });
   const res = await route(db).GET(new Request("https://app.test/api/shows/show-1/spec"), ctx);
   assert.equal(res.status, 200);
   assert.match(res.headers.get("content-disposition"), /attachment; filename="5-01-diamond-hands\.md"/);
@@ -80,17 +105,30 @@ test("GET is 404 for an unknown show", async () => {
   assert.equal(res.status, 404);
 });
 
-test("PUT updates the show and swaps pronunciations in one statement", async () => {
+test("GET is 404 for a signed-in member who doesn't manage the show", async () => {
+  // The show exists and the member is signed in — but the member neither
+  // created it nor is an approved owner, so the gate answers 404.
+  const db = fakeSql((text) => {
+    if (text.includes("select 1 as ok")) return [];
+    return text.includes("from shows") ? [storedShow(parsed)] : storedProns(parsed);
+  });
+  const res = await route(db, memberCaller).GET(new Request("https://app.test/api/shows/show-1/spec"), ctx);
+  assert.equal(res.status, 404);
+});
+
+test("PUT updates the show, then swaps pronunciations in one batch", async () => {
   const db = fakeSql(() => [{ id: "show-1" }]);
   const res = await route(db).PUT(put({ markdown: EXAMPLE }), ctx);
   assert.equal(res.status, 200);
-  assert.equal(db.calls.length, 1);
-  const { text, values } = db.calls[0];
-  assert.match(text, /update shows set/);
-  assert.match(text, /delete from show_pronunciations where show_id in \(select id from s\)/);
-  assert.match(text, /insert into show_pronunciations/);
-  assert.ok(values.includes("show-1"));
-  assert.deepEqual(values.slice(-3), [["FOMC", "0DTE"], ["F O M C", "zero D T E"], ["word", "word"]]);
+  assert.equal(db.calls.length, 3);
+  assert.match(db.calls[0].text, /update shows set/);
+  assert.ok(db.calls[0].values.includes("show-1"));
+  assert.match(db.calls[1].text, /delete from show_pronunciations where show_id = \?/);
+  assert.match(db.calls[2].text, /insert into show_pronunciations/);
+  assert.deepEqual(db.calls[2].values.at(-1), [
+    { term: "FOMC", say_as: "F O M C", match_mode: "word" },
+    { term: "0DTE", say_as: "zero D T E", match_mode: "word" },
+  ]);
 });
 
 test("PUT via the form door writes the same values as the file door", async () => {
@@ -98,7 +136,7 @@ test("PUT via the form door writes the same values as the file door", async () =
   const b = fakeSql(() => [{ id: "show-1" }]);
   await route(a).PUT(put({ markdown: EXAMPLE }), ctx);
   await route(b).PUT(put({ spec: JSON.parse(JSON.stringify(parsed)) }), ctx);
-  assert.deepEqual(b.calls[0].values, a.calls[0].values);
+  assert.deepEqual(b.calls.map((c) => c.values), a.calls.map((c) => c.values));
 });
 
 test("PUT rejects bad input without writing, and 404s an unknown show", async () => {

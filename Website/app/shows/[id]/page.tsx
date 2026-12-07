@@ -71,7 +71,7 @@ export default async function ShowPage({
   const [briefings, pronunciations, episodes, runs, qaRunRows] = await Promise.all([
     (async () =>
       (await sql`
-        select * from show_briefings where show_id = ${id} and ${owner}::boolean order by uploaded_at desc
+        select * from show_briefings where show_id = ${id} and ${owner} order by uploaded_at desc
       `) as Briefing[])(),
     (async () =>
       (await sql`
@@ -80,19 +80,19 @@ export default async function ShowPage({
     (async () =>
       (await sql`
         select * from episodes where show_id = ${id}
-          and (${owner}::boolean or status = 'published')
+          and (${owner} or status = 'published')
         order by created_at desc
       `) as Episode[])(),
     (async () =>
       (await sql`
-        select * from runs where show_id = ${id} and ${owner}::boolean order by started_at desc limit 10
+        select * from runs where show_id = ${id} and ${owner} order by started_at desc limit 10
       `) as Run[])(),
     // QA and fact-check notes belong to the episode card, which outlives the
     // run-history limit. The briefing snapshot also feeds the copyable prompts.
     (async () =>
       (await sql`
         select episode_id, script_qa, fact_check, briefing_snapshot from runs
-        where show_id = ${id} and episode_id is not null and ${owner}::boolean
+        where show_id = ${id} and episode_id is not null and ${owner}
           and (script_qa is not null or fact_check is not null or briefing_snapshot is not null)
         order by started_at desc
       `) as FactCheckRunView[])(),

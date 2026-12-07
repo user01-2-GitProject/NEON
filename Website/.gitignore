@@ -39,3 +39,8 @@ gcp.env.yaml
 .env*
 .env.gcp
 .deploy.log
+
+# cloudflare
+/.open-next/
+/.wrangler/
+.dev.vars

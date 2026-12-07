@@ -2,6 +2,8 @@
 // other user is capped per rolling 24 hours by episodes and by estimated
 // LLM cost. Caps live in app_settings so they can change without a deploy.
 
+import { advanceShowSlot } from "@/lib/cadence";
+
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 
 export const LIMIT_KEYS = {
@@ -70,9 +72,9 @@ export function parseLimitsInput(body: unknown): { limits: Limits } | { error: s
 export async function saveLimits(db: SqlFn, limits: Limits): Promise<void> {
   await db`
     insert into app_settings (key, value, updated_at)
-    values (${LIMIT_KEYS.episodesPerDay}, ${String(limits.episodesPerDay)}, now()),
-           (${LIMIT_KEYS.costCentsPerDay}, ${String(limits.costCentsPerDay)}, now())
-    on conflict (key) do update set value = excluded.value, updated_at = now()
+    values (${LIMIT_KEYS.episodesPerDay}, ${String(limits.episodesPerDay)}, strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+           (${LIMIT_KEYS.costCentsPerDay}, ${String(limits.costCentsPerDay)}, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+    on conflict (key) do update set value = excluded.value, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
   `;
 }
 
@@ -83,13 +85,13 @@ export async function getUsage(db: SqlFn, userId: string, excludeRunIds: string[
   const rows = (await db`
     select
       count(*) filter (
-        where r.status = 'done' or (r.status = 'running' and not (r.id = any(${excludeRunIds}::uuid[])))
+        where r.status = 'done' or (r.status = 'running' and r.id not in (select value from json_each(${excludeRunIds})))
       ) as episodes,
       coalesce(sum(r.cost_cents) filter (where r.status = 'done'), 0) as cost_cents
     from runs r
     join shows s on s.id = r.show_id
     where s.user_id = ${userId}
-      and r.started_at > now() - interval '24 hours'
+      and r.started_at > strftime('%Y-%m-%dT%H:%M:%fZ','now','-24 hours')
   `) as { episodes: string | number; cost_cents: string | number }[];
   return { episodes: Number(rows[0]?.episodes ?? 0), costCents: Number(rows[0]?.cost_cents ?? 0) };
 }
@@ -189,23 +191,12 @@ export async function decideScheduledBatch(
 // Records a scheduled run as skipped (not retried) and moves the show to its
 // next slot, so the scheduler doesn't keep re-claiming the capped slot.
 export async function skipScheduledRun(db: SqlFn, runId: string, reason: string): Promise<void> {
-  await db`
-    with skipped as (
-      update runs set
-        status = 'skipped', error = ${reason}, next_attempt_at = null, finished_at = now()
-      where id = ${runId} and status = 'running'
-      returning show_id, scheduled_for
-    )
-    update shows set next_run_at = case cadence
-      when 'twice_daily' then (((next_run_at at time zone timezone) + interval '12 hours') at time zone timezone)
-      when 'daily' then (((next_run_at at time zone timezone) + interval '1 day') at time zone timezone)
-      when 'weekdays' then (((next_run_at at time zone timezone) + (case extract(isodow from (next_run_at at time zone timezone)) when 5 then 3 when 6 then 2 else 1 end) * interval '1 day') at time zone timezone)
-      when 'twice_weekly' then (((next_run_at at time zone timezone) + (case when extract(isodow from (next_run_at at time zone timezone)) < 4 then 4 - extract(isodow from (next_run_at at time zone timezone)) else 8 - extract(isodow from (next_run_at at time zone timezone)) end) * interval '1 day') at time zone timezone)
-      when 'weekly' then (((next_run_at at time zone timezone) + interval '7 days') at time zone timezone)
-      when 'days' then (((next_run_at at time zone timezone) + (select min(n) from generate_series(1, 7) n where extract(isodow from (next_run_at at time zone timezone) + n * interval '1 day')::int = any(air_days)) * interval '1 day') at time zone timezone)
-      else null
-    end
-    from skipped
-    where shows.id = skipped.show_id and shows.next_run_at = skipped.scheduled_for
-  `;
+  const rows = (await db`
+    update runs set
+      status = 'skipped', error = ${reason}, next_attempt_at = null, finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+    where id = ${runId} and status = 'running'
+    returning show_id, scheduled_for
+  `) as { show_id: string; scheduled_for: string | null }[];
+  const run = rows[0];
+  if (run?.scheduled_for) await advanceShowSlot(db, run.show_id, run.scheduled_for);
 }

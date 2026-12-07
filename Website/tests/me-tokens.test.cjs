@@ -8,6 +8,7 @@ function fakeSql(rows = []) {
     return rows;
   };
   fn.calls = calls;
+  fn.transaction = async (cb) => { const out = []; for (const q of cb((s, ...v) => ({ s, v }))) out.push(await fn(q.s, ...q.v)); return out; };
   return fn;
 }
 
@@ -27,7 +28,7 @@ test("revokeMyToken sets revoked_at and is scoped to id + caller", async () => {
   const { revokeMyToken } = await import("../lib/me-tokens.ts");
   const hit = fakeSql([{ id: TOKEN }]);
   assert.equal(await revokeMyToken(hit, USER, TOKEN), true);
-  assert.match(hit.calls[0].text, /update api_tokens set revoked_at = now\(\)/);
+  assert.match(hit.calls[0].text, /update api_tokens set revoked_at = strftime\('%Y-%m-%dT%H:%M:%fZ','now'\)/);
   assert.match(hit.calls[0].text, /created_by =/);
   assert.match(hit.calls[0].text, /revoked_at is null/);
   // id first, then caller id — both bound, so one user can never revoke another's token
@@ -41,7 +42,7 @@ test("revokeAllMyTokens revokes only the caller's active tokens and counts them"
   const { revokeAllMyTokens } = await import("../lib/me-tokens.ts");
   const db = fakeSql([{ id: "a" }, { id: "b" }]);
   assert.equal(await revokeAllMyTokens(db, USER), 2);
-  assert.match(db.calls[0].text, /update api_tokens set revoked_at = now\(\)/);
+  assert.match(db.calls[0].text, /update api_tokens set revoked_at = strftime\('%Y-%m-%dT%H:%M:%fZ','now'\)/);
   assert.match(db.calls[0].text, /created_by =/);
   assert.match(db.calls[0].text, /revoked_at is null/);
   assert.deepEqual(db.calls[0].values, [USER]);

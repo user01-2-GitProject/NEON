@@ -223,7 +223,7 @@ export default function ShowWizard() {
           </div>
         </div>
         {missing.length ? (
-          <p className="error">
+          <p className="error" role="alert">
             Still needed before Create:{" "}
             {missing.map((s, i) => (
               <span key={s.id}>
@@ -233,7 +233,7 @@ export default function ShowWizard() {
             ))}
           </p>
         ) : null}
-        {error ? <p className="error">{error}</p> : null}
+        {error ? <p className="error" role="alert">{error}</p> : null}
         <div className="wizard-nav">
           <button type="button" className="btn secondary" disabled={busy} onClick={() => router.push("/")}>
             Cancel
@@ -330,7 +330,7 @@ export default function ShowWizard() {
           />
         ) : null}
       </div>
-      {error ? <p className="error">{error}</p> : null}
+      {error ? <p className="error" role="alert">{error}</p> : null}
       <div className="wizard-nav">
         <button
           type="button"

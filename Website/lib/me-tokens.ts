@@ -55,7 +55,7 @@ export async function listMyTokens(db: SqlFn, userId: string): Promise<MeToken[]
 // revoked / unknown id).
 export async function revokeMyToken(db: SqlFn, userId: string, id: string): Promise<boolean> {
   const rows = (await db`
-    update api_tokens set revoked_at = now()
+    update api_tokens set revoked_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
     where id = ${id} and created_by = ${userId} and revoked_at is null
     returning id
   `) as { id: string }[];
@@ -66,7 +66,7 @@ export async function revokeMyToken(db: SqlFn, userId: string, id: string): Prom
 // Returns how many were revoked.
 export async function revokeAllMyTokens(db: SqlFn, userId: string): Promise<number> {
   const rows = (await db`
-    update api_tokens set revoked_at = now()
+    update api_tokens set revoked_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
     where created_by = ${userId} and revoked_at is null
     returning id
   `) as { id: string }[];

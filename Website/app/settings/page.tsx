@@ -58,17 +58,6 @@ export default async function SettingsPage() {
 
         <AppearanceSettings />
 
-        <section className="settings-section">
-          <h3 className="appearance-heading">Listening</h3>
-          <div className="settings-row">
-            <div>
-              <span className="settings-row-label">Playback</span>
-              <span className="muted"> Streaming quality · Crossfade</span>
-            </div>
-            <span className="muted">Auto →</span>
-          </div>
-        </section>
-
         <DevicesPanel />
         {!isOwner ? <DeleteAccountPanel /> : null}
         {isOwner ? <SettingsForm /> : null}

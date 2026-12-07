@@ -39,30 +39,27 @@ export async function POST(req: Request) {
   const f = specToShowFields(spec);
   const firstRun = firstSlot(f.cadence, f.schedule_time, f.timezone, new Date(), f.air_days)?.toISOString() ?? null;
   const userId = await currentUserId(req);
-  const terms = spec.pronunciations.map((p) => p.term);
-  const sayAs = spec.pronunciations.map((p) => p.say_as);
-  const modes = spec.pronunciations.map((p) => p.match);
+  const prons = spec.pronunciations.map((p) => ({ term: p.term, say_as: p.say_as, match_mode: p.match }));
+  const id = crypto.randomUUID();
 
-  // One statement, so the show and its lexicon land together or not at all.
-  const rows = (await sql`
-    with s as (
+  // One batch, so the show and its lexicon land together or not at all.
+  const [rows] = (await sql.transaction((tx) => [
+    tx`
       insert into shows
-        (user_id, title, description, style_guide, voice_id, hosts, narration_mode, cadence,
+        (id, user_id, title, description, style_guide, voice_id, hosts, narration_mode, cadence,
          schedule_time, timezone, target_minutes, image_url, air_days, next_run_at)
       values
-        (${userId}, ${f.title}, ${f.description}, ${f.style_guide}, ${f.voice_id}, ${JSON.stringify(f.hosts)}::jsonb,
+        (${id}, ${userId}, ${f.title}, ${f.description}, ${f.style_guide}, ${f.voice_id}, ${JSON.stringify(f.hosts)},
          ${f.narration_mode}, ${f.cadence}, ${f.schedule_time}, ${f.timezone},
-         ${f.target_minutes}, ${f.image_url}, ${f.air_days}::smallint[],
-         ${firstRun}::timestamptz)
+         ${f.target_minutes}, ${f.image_url}, ${f.air_days},
+         ${firstRun})
       returning *
-    ),
-    p as (
+    `,
+    tx`
       insert into show_pronunciations (show_id, term, say_as, match_mode)
-      select s.id, t.term, t.say_as, t.match_mode
-      from s, unnest(${terms}::text[], ${sayAs}::text[], ${modes}::text[]) as t(term, say_as, match_mode)
-    )
-    select * from s
-  `) as Show[];
+      select ${id}, value ->> 'term', value ->> 'say_as', value ->> 'match_mode' from json_each(${prons})
+    `,
+  ])) as [Show[], unknown[]];
 
   return NextResponse.json({ show: rows[0] }, { status: 201 });
 }

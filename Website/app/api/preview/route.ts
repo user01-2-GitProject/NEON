@@ -50,12 +50,12 @@ export async function POST(req: Request) {
     if (!decision.allowed) return NextResponse.json({ error: decision.reason }, { status: 429 });
     const key = previewCounterKey(caller.userId, new Date());
     const rows = (await sql`
-      insert into app_settings (key, value, updated_at) values (${key}, '1', now())
-      on conflict (key) do update set value = ((coalesce(nullif(app_settings.value, ''), '0'))::int + 1)::text, updated_at = now()
+      insert into app_settings (key, value, updated_at) values (${key}, '1', strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+      on conflict (key) do update set value = ((coalesce(nullif(app_settings.value, ''), '0')) + 1), updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
       returning value
     `) as { value: string }[];
     // Old day counters are cleared as we go so the table stays small.
-    await sql`delete from app_settings where key like 'preview_uses:%' and updated_at < now() - interval '2 days'`;
+    await sql`delete from app_settings where key like 'preview_uses:%' and updated_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-2 days')`;
     if (Number(rows[0]?.value ?? 0) > PREVIEWS_PER_DAY) {
       return NextResponse.json(
         { error: `You've heard today's ${PREVIEWS_PER_DAY} previews. You can still create the show, or try again tomorrow.` },

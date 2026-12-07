@@ -1,4 +1,4 @@
-import { after, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { currentCaller } from "@/lib/current-user";
 import { sql } from "@/lib/db";
@@ -6,6 +6,7 @@ import { friendlyGenerateError, sanitizeError } from "@/lib/errors";
 import { generateEpisode } from "@/lib/generate";
 import { checkGeneration } from "@/lib/limits";
 import { runGenerationInBackground } from "@/lib/run-generation";
+import { enqueueJob } from "@/lib/jobs";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -49,12 +50,11 @@ export async function POST(req: Request, { params }: Params) {
 
     // No mode override: the show's current narration_mode decides whether the
     // result is published with audio or saved as a script-only draft.
-    after(() => runGenerationInBackground(runId, () => generateEpisode(
-      episode.show_id,
-      undefined,
-      undefined,
-      { episodeId: episode.id, runId },
-    )));
+    const target = { episodeId: episode.id, runId };
+    await enqueueJob(
+      { kind: "generate", runId, args: [episode.show_id, undefined, undefined, target] },
+      () => runGenerationInBackground(runId, () => generateEpisode(episode.show_id, undefined, undefined, target)),
+    );
     return NextResponse.json({ runId }, { status: 202 });
   } catch (err) {
     sanitizeError(err, "regenerateEpisode");

@@ -11,7 +11,8 @@ test("regenerate route makes a run and writes back onto the same episode", () =>
   assert.match(src, /currentCaller\(/);
   assert.match(src, /checkGeneration\(/);
   assert.match(src, /insert into runs \(show_id, episode_id, status\)/);
-  assert.match(src, /generateEpisode\(\s*episode\.show_id,\s*undefined,\s*undefined,\s*\{\s*episodeId: episode\.id, runId\s*\}/);
+  assert.match(src, /const target = \{ episodeId: episode\.id, runId \}/);
+  assert.match(src, /generateEpisode\(episode\.show_id, undefined, undefined, target\)/);
   assert.match(src, /We couldn't find that episode/);
 });
 

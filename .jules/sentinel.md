@@ -65,3 +65,11 @@ scripts remain — dark mode and the SEO schema break silently.
 **Learning:** The team's standard dependency check cannot see this CVE class. The repo already pins security invariants in tests (CSP hash, feed origin) — the dependency floor belongs in the same suite, as `dependency-versions.test.ts`: vite ≥ 8.3.7 and rolldown ≥ 1.2.17 in the lockfile, plus the `package.json` range floor.
 
 **Prevention:** When a Critical toolchain CVE lands, don't just bump the version — pin the patched floor in `dependency-versions.test.ts` and prove the guard fails on the vulnerable version before merging. Never treat a clean `npm audit` as proof a Vite/React advisory is covered.
+
+## 2026-12-05 - Page gates don't cover sibling API reads; audit every reader of a gated table
+
+**Vulnerability:** The show page gated briefings, pronunciations, and the setup spec to owners (#212's page-side fix), but three API GETs behind the owner-only panels (`/api/shows/[id]/briefings`, `/pronunciations`, `/spec`) returned the same rows to any signed-in member — and any Google account can self-register as a member. The page gate was no gate at all for those reads (PR #253).
+
+**Learning:** In this codebase the middleware only gates API *writes* to owners; GETs are open to any session and each handler must enforce ownership itself. A page-side fix creates a false sense of coverage — the panels fetch through API routes, and those routes are separate enforcement points.
+
+**Prevention:** Whenever a data class is gated on a page (or anywhere), grep every API route that selects from the same tables and gate each read with the same predicate (`callerCanManageShow` in `lib/show-access.ts`). The `draft-visibility.test.cjs` suite now pins the three reads; extend it whenever a new owner-only read is added.

@@ -11,7 +11,7 @@
 //
 // The first slot is computed here in JS (firstSlot). Moving to the following
 // slot happens inside SQL statements that must stay atomic, so they share the
-// NEXT_SLOT_SQL expression below; tests/cadence.test.cjs checks every copy.
+// advanceShowSlot below.
 
 export type Cadence = "twice_daily" | "daily" | "weekdays" | "twice_weekly" | "weekly" | "days" | "manual";
 
@@ -54,18 +54,38 @@ export function cadenceLabel(value: string, days?: number[] | null): string {
   return isCadence(value) ? CADENCE_LABELS[value] : value;
 }
 
-// Canonical SQL for "this show's slot after next_run_at". Copied verbatim into
-// each atomic update (tagged templates can't share a fragment); the cadence
-// test fails if a copy drifts.
-export const NEXT_SLOT_SQL = `case cadence
-      when 'twice_daily' then (((next_run_at at time zone timezone) + interval '12 hours') at time zone timezone)
-      when 'daily' then (((next_run_at at time zone timezone) + interval '1 day') at time zone timezone)
-      when 'weekdays' then (((next_run_at at time zone timezone) + (case extract(isodow from (next_run_at at time zone timezone)) when 5 then 3 when 6 then 2 else 1 end) * interval '1 day') at time zone timezone)
-      when 'twice_weekly' then (((next_run_at at time zone timezone) + (case when extract(isodow from (next_run_at at time zone timezone)) < 4 then 4 - extract(isodow from (next_run_at at time zone timezone)) else 8 - extract(isodow from (next_run_at at time zone timezone)) end) * interval '1 day') at time zone timezone)
-      when 'weekly' then (((next_run_at at time zone timezone) + interval '7 days') at time zone timezone)
-      when 'days' then (((next_run_at at time zone timezone) + (select min(n) from generate_series(1, 7) n where extract(isodow from (next_run_at at time zone timezone) + n * interval '1 day')::int = any(air_days)) * interval '1 day') at time zone timezone)
-      else null
-    end`;
+// The slot after `from` for a show, computed in JS (D1/SQLite has no time
+// zones). Mirrors the Postgres "next_run_at at time zone timezone + interval"
+// arithmetic the scheduler used before the move to Cloudflare.
+export function nextSlotAfter(
+  show: { cadence: string; schedule_time: string; timezone: string; air_days?: number[] | null },
+  from: string | Date,
+): Date | null {
+  const at = new Date(from);
+  if (show.cadence === "weekly") {
+    // Same weekday and wall-clock time, one week on.
+    try {
+      const p = localParts(at, show.timezone);
+      return zonedToUtc(p.year, p.month, p.day + 7, p.hour, p.minute, show.timezone);
+    } catch {
+      return null;
+    }
+  }
+  return firstSlot(show.cadence, show.schedule_time, show.timezone, at, show.air_days ?? null);
+}
+
+type SlotDb = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
+
+// Moves a show from `from` to its next slot, only if it is still on `from`
+// (so two workers can't both advance it).
+export async function advanceShowSlot(db: SlotDb, showId: string, from: string): Promise<void> {
+  const [show] = (await db`select cadence, schedule_time, timezone, air_days from shows where id = ${showId}`) as {
+    cadence: string; schedule_time: string; timezone: string; air_days: number[] | null;
+  }[];
+  if (!show) return;
+  const next = nextSlotAfter(show, from);
+  await db`update shows set next_run_at = ${next ? next.toISOString() : null} where id = ${showId} and next_run_at = ${from}`;
+}
 
 interface LocalParts {
   year: number;
