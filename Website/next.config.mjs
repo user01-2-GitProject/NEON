@@ -18,6 +18,58 @@ const nextConfig = {
       { source: "/culture", destination: "/parenting", permanent: true },
     ];
   },
+  // Security headers the live app was missing entirely. Verified live
+  // 2026-12-02 on neon-podcasts.vercel.app: only Vercel's default HSTS
+  // was present — no CSP, no X-Frame-Options, no X-Content-Type-Options,
+  // no Referrer-Policy, no Permissions-Policy. Any site could frame the
+  // app (clickjacking against the signed-in owner session) and MIME
+  // sniffing was unmitigated. The Nov 2026 headers fix lived in the old
+  // static site's vercel.json; they never followed the code into
+  // Website/ when the repo was restructured (PR #203, Dec 1). They live
+  // here now so they travel with the app code, not the host config.
+  // Next loads exactly ONE config file: this .mjs wins over any
+  // next.config.ts, which would be silently ignored (verified 2026-12-04:
+  // a parallel .ts with these headers built green but served none).
+  //
+  // Deliberately no script-src / style-src / img-src / connect-src here:
+  // Next.js serves inline runtime scripts, and the app talks to Sentry
+  // and same-origin audio, so those directives need a nonce design first
+  // (see .jules/sentinel.md, 2026-12-02). Every directive below is safe
+  // by construction — none of them can break a fetch, script, or style.
+  // The app frames nothing, captures no mic/camera, and posts forms
+  // same-origin only (verified 2026-12-02).
+  //
+  // Deliberately no upgrade-insecure-requests (removed 2026-12-05): in the
+  // plain-HTTP local smoke test (http://127.0.0.1:3000) Chromium upgrades
+  // subresource fetches to https, which fails against the HTTP dev server
+  // with ERR_SSL_PROTOCOL_ERROR and reddened the web-smoke check on
+  // /privacy and /terms. Production is HTTPS-only behind HSTS, so the
+  // directive buys nothing there. Re-add it only alongside an HTTPS
+  // smoke-test setup.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          {
+            key: "Referrer-Policy",
+            value: "strict-origin-when-cross-origin",
+          },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=()",
+          },
+          {
+            key: "Content-Security-Policy",
+            value:
+              "object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+          },
+        ],
+      },
+    ];
+  },
   serverExternalPackages: ["msedge-tts"],
   experimental: {
     // Allow larger request bodies for .md uploads and generated audio handling.
