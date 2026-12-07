@@ -48,3 +48,9 @@ Critical communication learnings only. Not a log.
 **Learning:** Settings showed a "Listening" row — "Playback · Streaming quality · Crossfade", value "Auto →" — but the app has no playback-quality or crossfade setting anywhere, and the chevron led nowhere. The setting names themselves promised controls the app never implemented, so removing only the chevron would have left the invented capability in place. Same family as the 2026-11-20 label lie, one step further: not a label pointing at the wrong destination, a row with no destination at all.
 
 **Action:** When a Settings row names a control, check a real control exists behind it. If there is none, delete the row — don't just de-link it. The names are the promise.
+
+## 2026-12-07 - A scope picker must name the permission, not the enum
+
+**Learning:** The Devices and Token Admin panels offered token scopes as raw enum values — `read_only` / `read_write` — under a bare "Scope" label, and the token tables printed the same raw values. A user granting a token had to guess what each choice permits, and the guess followed them into the list. Same family as the 2026-12-06 settings-row learning: the names are the promise, and a permission name only a developer can read is a promise the user can't evaluate.
+
+**Action:** Label a scope by what it allows ("Read only — view only", "Read and write — view and make changes") in the picker, and the short label ("Read only" / "Read and write") wherever the stored scope is shown. Keep the stored values unchanged — only the display text changes. One shared `scopeLabel` helper, so the picker and the tables can't drift.
