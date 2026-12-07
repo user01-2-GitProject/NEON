@@ -12,7 +12,8 @@
     "android:build": "expo prebuild --platform android --no-install && cd android && ./gradlew assembleDebug",
     "build:web": "expo export --platform web --output-dir dist",
     "smoke:web": "node scripts/web-smoke.cjs",
-    "build:web:preview": "EXPO_PUBLIC_PREVIEW_MODE=1 expo export --platform web --output-dir dist"
+    "build:web:preview": "EXPO_PUBLIC_PREVIEW_MODE=1 expo export --platform web --output-dir dist",
+    "android:release": "EXPO_PUBLIC_PREVIEW_MODE=1 SENTRY_DISABLE_AUTO_UPLOAD=true expo prebuild --platform android --clean --no-install && cd android && ./gradlew bundleRelease"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.17",

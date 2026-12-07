@@ -44,40 +44,21 @@ Needs Android Studio's SDK (`ANDROID_HOME`) and JDK 17+.
 npm run android      # expo run:android: prebuild, build the debug APK, install on the running emulator
 ```
 
-## Release (EAS build + submit)
+## Release (Google Play)
 
-`eas.json` defines three build profiles: `development` (dev client, internal), `preview` (internal distribution — Android APK, iOS ad-hoc), and `production` (store builds — iOS TestFlight/App Store, Android app bundle for the internal track). The icon/splash files in `assets/` are solid-color placeholders; replace them with real artwork before a public release.
-
-Build with EAS:
+See [docs/PLAY-LAUNCH.md](docs/PLAY-LAUNCH.md) for the full runbook. Short version, on the build computer:
 
 ```bash
-cd MobileApp
-eas build --profile preview --platform ios        # or android
-eas build --profile production --platform ios      # or android
+bash scripts/make-upload-key.sh   # once; key + passwords stay in ~/.neon-keys and ~/.gradle, never the repo
+npm run android:release           # -> android/app/build/outputs/bundle/release/app-release.aab
 ```
 
-Submit production builds:
-
-```bash
-eas submit --profile production --platform ios     # TestFlight
-eas submit --profile production --platform android # Play internal track
-```
-
-The submit section in `eas.json` uses `REPLACE_ME` placeholders for Apple ID, App Store Connect app ID, Apple team ID, and the Play service account key path. Fill those in with EAS credentials/dashboard settings, never in committed files.
-
-Required environment variables are placeholders set via EAS secrets (`eas secret:create` or the EAS dashboard), **not committed**:
-
-- `EXPO_PUBLIC_API_URL` — API base URL used by `lib/config.ts` (falls back to `app.json` `extra.apiUrl`).
-- `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`
-- `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID`
-- `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`
-
-Set real values for these secrets before building or submitting a release. `EXPO_PUBLIC_WEB_URL` is optional; it overrides `extra.webUrl` in `app.json` (which falls back to `extra.apiUrl`) for the Settings/About Privacy Policy and Terms links.
+Bump `expo.android.versionCode` in `app.json` before each upload. `eas.json` is kept for optional EAS cloud builds.
 
 ## Before store submission
 
 - `app.json` uses `com.needlesslyengineeredonlinenetwork.neon` for both the iOS bundle identifier and Android package. Confirm this is the identifier registered in the Apple and Google consoles.
-- Replace the placeholder `assets/icon.png`, `assets/adaptive-icon.png` and `assets/splash.png` with final artwork.
+- Play listing art: `store-assets/play/icon-512.png` (from `assets/icon.png`) and `store-assets/play/feature-graphic.png`.
 - Fill real Apple/Google IDs and the Play service-account key path in `eas.json` via EAS credentials/secrets, never in committed files.
 - Set the real `EXPO_PUBLIC_*` secrets and confirm `https://www.needlesslyengineeredonlinenetwork.com/privacy` and `/terms` are live.
 - Exercise Settings → Delete account against the deployed account-deletion API before release.
