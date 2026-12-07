@@ -10,9 +10,6 @@ on:
   push:
     branches: [main]
     paths: ["Website/containers/audio/**", "Website/wrangler.jsonc"]
-  # TEMP: run on this PR once to check the Cloudflare secret before merging.
-  pull_request:
-    paths: [".github/workflows/audio-image.yml"]
 
 permissions:
   contents: read
