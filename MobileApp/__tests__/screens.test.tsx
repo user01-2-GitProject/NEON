@@ -89,3 +89,16 @@ test("create tab is a clearly-labelled stub", async () => {
   expect(await screen.findByText("IN-APP CREATOR COMING SOON")).toBeTruthy();
   expect(screen.getByText("Open the show builder")).toBeTruthy();
 });
+
+test("settings in preview mode offers Exit preview and hides Delete account", async () => {
+  store.neon_api_token = DEMO_TOKEN;
+  const { ViewAsProvider } = jest.requireActual("../lib/view-as");
+  const Settings = jest.requireActual("../app/settings").default;
+  await wrap(
+    <ViewAsProvider>
+      <Settings />
+    </ViewAsProvider>,
+  );
+  expect(await screen.findByText("Exit preview")).toBeTruthy();
+  expect(screen.queryByText("Delete account")).toBeNull();
+});
