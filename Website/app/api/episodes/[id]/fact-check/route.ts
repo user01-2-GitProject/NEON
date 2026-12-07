@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { currentCaller } from "@/lib/current-user";
+import { requireCaller } from "@/lib/require-caller";
 import { sql } from "@/lib/db";
 import {
   findCouncilEpisode,
@@ -22,12 +21,8 @@ export async function POST(req: Request, { params }: Params) {
   if (!/^Bearer npt_[0-9a-f]{64}$/i.test(authHeader)) {
     return NextResponse.json({ error: "Use a NEON agent token." }, { status: 401 });
   }
-  const caller = await currentCaller({
-    session: await auth(),
-    authHeader,
-    db: sql,
-  });
-  if (!caller) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
+  const caller = await requireCaller(req);
+  if (caller instanceof NextResponse) return caller;
 
   const { id } = await params;
   const episode = await findCouncilEpisode(sql, id, caller.userId);
@@ -53,8 +48,8 @@ export async function POST(req: Request, { params }: Params) {
 }
 
 export async function PATCH(req: Request, { params }: Params) {
-  const caller = await currentCaller({ session: await auth(), authHeader: req.headers.get("authorization"), db: sql });
-  if (!caller) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
+  const caller = await requireCaller(req);
+  if (caller instanceof NextResponse) return caller;
   const { id } = await params;
   const episode = await findCouncilEpisode(sql, id, caller.userId);
   if (!episode || !episode.run_id) return NextResponse.json({ error: "We couldn't find that episode." }, { status: 404 });

@@ -269,8 +269,10 @@ function postRoute(activeCaller, found = episode) {
   const council = requireCouncil;
   const route = loadRoute("app/api/episodes/[id]/fact-check/route.ts", {
     "next/server": require("next/server"),
-    "@/auth": { auth: async () => null },
-    "@/lib/current-user": { currentCaller: async () => activeCaller },
+    "@/lib/require-caller": {
+      requireCaller: async () =>
+        activeCaller ?? require("next/server").NextResponse.json({ error: "Please sign in first." }, { status: 401 }),
+    },
     "@/lib/db": { sql: state.publishSql },
     "@/lib/council": {
       findCouncilEpisode: async () => currentEpisode,

@@ -8,7 +8,7 @@ const read = (p) => readFileSync(join(__dirname, "..", p), "utf8");
 test("regenerate route makes a run and writes back onto the same episode", () => {
   const src = read("app/api/episodes/[id]/regenerate/route.ts");
   assert.match(src, /export async function POST/);
-  assert.match(src, /currentCaller\(/);
+  assert.match(src, /requireCaller\(/);
   assert.match(src, /checkGeneration\(/);
   assert.match(src, /insert into runs \(show_id, episode_id, status\)/);
   assert.match(src, /const target = \{ episodeId: episode\.id, runId \}/);
