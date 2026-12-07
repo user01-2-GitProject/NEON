@@ -10,7 +10,7 @@
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true },
   "d1_databases": [
-    { "binding": "DB", "database_name": "neon", "database_id": "REPLACE_AFTER_d1_create", "migrations_dir": "db/d1" }
+    { "binding": "DB", "database_name": "neon", "database_id": "6b93f717-9b60-4115-9aff-478e4c497318", "migrations_dir": "db/d1" }
   ],
   "r2_buckets": [
     { "binding": "AUDIO", "bucket_name": "neon-audio" },
