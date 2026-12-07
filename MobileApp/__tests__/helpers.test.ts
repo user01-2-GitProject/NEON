@@ -1,5 +1,5 @@
 import { formatTime, nextSpeed, positionFromTap, progress } from "../lib/playback";
-import { isAudible, listenStartSeq, nextAudible } from "../lib/live-audio";
+import { isAudible, isNearBottom, listenStartSeq, nextAudible } from "../lib/live-audio";
 import { buildHome } from "../lib/home";
 import { demoRequest, resetDemo } from "../lib/demo";
 import type { LiveTurn } from "../lib/api";
@@ -59,4 +59,13 @@ test("home builds from preview data and filters by genre", () => {
   expect(crime.grid.map((s) => s.title)).toEqual(["Never Hurt a Fly"]);
   const tech = buildHome(rails, "tech");
   expect(tech.empty).toBe(true); // only NEON's own shows carry genres today
+});
+
+test("isNearBottom: follow new lines only when the reader is already at the bottom", () => {
+  // content 2000 tall, viewport 800: bottom offset is 1200
+  expect(isNearBottom({ contentOffset: { y: 1200 }, contentSize: { height: 2000 }, layoutMeasurement: { height: 800 } })).toBe(true);
+  expect(isNearBottom({ contentOffset: { y: 1100 }, contentSize: { height: 2000 }, layoutMeasurement: { height: 800 } })).toBe(true);
+  // scrolled up to the Listen button at the top
+  expect(isNearBottom({ contentOffset: { y: 0 }, contentSize: { height: 2000 }, layoutMeasurement: { height: 800 } })).toBe(false);
+  expect(isNearBottom({ contentOffset: { y: 900 }, contentSize: { height: 2000 }, layoutMeasurement: { height: 800 } })).toBe(false);
 });

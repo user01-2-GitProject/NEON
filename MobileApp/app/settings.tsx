@@ -16,7 +16,7 @@ const THEME_CHOICES: { value: ThemePreference; label: string }[] = [
 ];
 
 export default function Settings() {
-  const { signOut, token } = useAuth();
+  const { signOut, token, preview } = useAuth();
   const { colors: c, preference, setPreference } = useTheme();
   const [realRole, setRealRole] = useState<string | null>(null);
   const { viewAs, isRealAdmin, setViewAs } = useViewAs(realRole);
@@ -122,11 +122,14 @@ export default function Settings() {
 
       <Text style={[styles.label, styles.section, { color: c.muted }]}>Account</Text>
       <Pressable onPress={signOut} style={[styles.btn, { borderColor: c.danger }]} accessibilityRole="button">
-        <Text style={[styles.btnText, { color: c.danger }]}>Sign out</Text>
+        <Text style={[styles.btnText, { color: c.danger }]}>{preview ? "Exit preview" : "Sign out"}</Text>
       </Pressable>
-      <Pressable onPress={deleteAccount} style={[styles.btn, { borderColor: c.danger }]} accessibilityRole="button">
-        <Text style={[styles.btnText, { color: c.danger }]}>Delete account</Text>
-      </Pressable>
+      {/* Preview mode has no account, so there is nothing to delete. */}
+      {preview ? null : (
+        <Pressable onPress={deleteAccount} style={[styles.btn, { borderColor: c.danger }]} accessibilityRole="button">
+          <Text style={[styles.btnText, { color: c.danger }]}>Delete account</Text>
+        </Pressable>
+      )}
     </View>
   );
 }

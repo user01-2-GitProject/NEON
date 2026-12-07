@@ -23,3 +23,19 @@ export function listenStartSeq(turns: LiveTurn[]): number {
   for (const turn of turns) if (isAudible(turn) && turn.seq > latest) latest = turn.seq;
   return latest > 0 ? latest - 1 : 0;
 }
+
+/** Scroll metrics as a ScrollView reports them in onScroll. */
+export type ScrollMetrics = {
+  contentOffset: { y: number };
+  contentSize: { height: number };
+  layoutMeasurement: { height: number };
+};
+
+/**
+ * True when the reader is within `slack` px of the bottom. The live room only
+ * follows new transcript lines then, so scrolling up (to Listen live, the
+ * join box) isn't yanked back down every time someone speaks.
+ */
+export function isNearBottom(m: ScrollMetrics, slack = 120): boolean {
+  return m.contentOffset.y + m.layoutMeasurement.height >= m.contentSize.height - slack;
+}

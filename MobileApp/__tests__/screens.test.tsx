@@ -198,3 +198,16 @@ test("live tab lists the preview rooms", async () => {
   expect(screen.getByText("LIVE")).toBeTruthy();
   await waitFor(() => expect(screen.getAllByText(/participant/).length).toBeGreaterThan(0));
 });
+
+test("settings in preview mode offers Exit preview and hides Delete account", async () => {
+  store.neon_api_token = DEMO_TOKEN;
+  const { ViewAsProvider } = jest.requireActual("../lib/view-as");
+  const Settings = jest.requireActual("../app/settings").default;
+  await wrap(
+    <ViewAsProvider>
+      <Settings />
+    </ViewAsProvider>,
+  );
+  expect(await screen.findByText("Exit preview")).toBeTruthy();
+  expect(screen.queryByText("Delete account")).toBeNull();
+});
