@@ -34,7 +34,6 @@ jest.mock("expo-router", () => {
 
 import Login from "../app/login";
 import Browse from "../app/(tabs)/browse";
-import Create from "../app/(tabs)/create";
 import LiveSessions from "../app/(tabs)/live";
 import { AuthProvider, useAuth } from "../lib/auth";
 import { DEMO_TOKEN, demoRequest, resetDemo } from "../lib/demo";
@@ -198,12 +197,6 @@ test("live tab lists the preview rooms", async () => {
   expect(await screen.findByText("NEON Live: the morning desk")).toBeTruthy();
   expect(screen.getByText("LIVE")).toBeTruthy();
   await waitFor(() => expect(screen.getAllByText(/participant/).length).toBeGreaterThan(0));
-});
-
-test("create tab is a clearly-labelled stub", async () => {
-  await wrap(<Create />);
-  expect(await screen.findByText("IN-APP CREATOR COMING SOON")).toBeTruthy();
-  expect(screen.getByText("Open the show builder")).toBeTruthy();
 });
 
 test("settings in preview mode offers Exit preview and hides Delete account", async () => {

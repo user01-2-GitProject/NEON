@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { firstSlot } from "@/lib/cadence";
-import { currentUserId } from "@/lib/me";
+import { currentCaller } from "@/lib/current-user";
+import { auth } from "@/auth";
+import { checkShowCreation } from "@/lib/limits";
 import { coerceShowSpec, parseShowMd, specToShowFields, validateShowSpec, MAX_SPEC_BYTES } from "@/lib/show-spec";
 import type { Show } from "@/lib/types";
 
@@ -11,6 +13,13 @@ export const runtime = "nodejs";
 // file door) or { spec: {...} } (the form door). Both go through the same
 // validator and produce the same row, style guide and pronunciation lexicon.
 export async function POST(req: Request) {
+  // Any signed-in user may create a show (the in-app creator); non-owners are
+  // held to the free-tier show cap.
+  const caller = await currentCaller({ session: await auth(), authHeader: req.headers.get("authorization"), db: sql });
+  if (!caller) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
+  const allowed = await checkShowCreation(sql, { userId: caller.userId, isOwner: caller.role === "owner" && caller.ownerApproved });
+  if (!allowed.allowed) return NextResponse.json({ error: allowed.reason }, { status: 403 });
+
   const raw = await req.text();
   if (raw.length > MAX_SPEC_BYTES * 2) {
     return NextResponse.json({ error: "That's too big to send. Try something smaller." }, { status: 413 });
@@ -38,7 +47,7 @@ export async function POST(req: Request) {
 
   const f = specToShowFields(spec);
   const firstRun = firstSlot(f.cadence, f.schedule_time, f.timezone, new Date(), f.air_days)?.toISOString() ?? null;
-  const userId = await currentUserId(req);
+  const userId = caller.userId;
   const prons = spec.pronunciations.map((p) => ({ term: p.term, say_as: p.say_as, match_mode: p.match }));
   const id = crypto.randomUUID();
 

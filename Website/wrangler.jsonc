@@ -33,6 +33,24 @@
   "send_email": [
     { "name": "EMAIL", "allowed_sender_addresses": ["signin@needlesslyengineeredonlinenetwork.com"] }
   ],
+  // ffmpeg + free Edge voices sidecar (containers/audio, class AudioTools in
+  // worker.ts). Without this binding lib/audio-tools.ts returns null and free
+  // voices can't run on Workers. The image is built and pushed by the "Audio
+  // container image" GitHub workflow (Docker), so deploying from a machine
+  // with only podman doesn't have to build it. Bump the tag when
+  // containers/audio changes, run the workflow, then deploy.
+  "containers": [
+    {
+      "class_name": "AudioTools",
+      "image": "registry.cloudflare.com/e67e83b7bfef8bed7cfb691b9c9421fc/neon-audio:v1",
+      "max_instances": 2,
+      "instance_type": "basic"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "AUDIO_TOOLS", "class_name": "AudioTools" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AudioTools"] }],
   // Hourly scheduler (replaces Vercel daily cron + GitHub hourly curl) and 04:00 UTC backup.
   "routes": [
     { "pattern": "needlesslyengineeredonlinenetwork.com", "custom_domain": true },

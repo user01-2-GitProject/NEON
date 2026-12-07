@@ -151,5 +151,45 @@ export type ShowDetail = {
   episodes: FeedEpisode[];
 };
 
+// --- Show creator (Website: /api/shows/spec, /api/me/shows, runs, audio) ---
+
+export type MyShow = {
+  id: string;
+  title: string;
+  description: string | null;
+  image_url: string | null;
+  rss_token: string;
+  cadence: string;
+  schedule_time: string;
+  timezone: string;
+  next_run_at: string | null;
+  latest_episode: { id: string; title: string; published_at: string | null; audio_url: string | null } | null;
+  latest_run: { id: string; status: string; episode_id: string | null; error: string | null; started_at: string } | null;
+};
+
+export const creatorApi = {
+  myShows: (token: string) =>
+    apiRequest<{ shows: MyShow[]; show_limit: number | null }>(token, "/api/me/shows"),
+  usage: (token: string) =>
+    apiRequest<{ episodes_today: number; episode_limit: number | null; role: string }>(token, "/api/me/usage"),
+  createShow: (token: string, spec: unknown) =>
+    apiRequest<{ show: { id: string; title: string } }>(token, "/api/shows/spec", {
+      method: "POST",
+      body: JSON.stringify({ spec }),
+    }).then((r) => r.show),
+  generate: (token: string, showId: string) =>
+    apiRequest<{ runId: string; already?: boolean }>(token, `/api/shows/${encodeURIComponent(showId)}/generate`, { method: "POST" }),
+  run: (token: string, runId: string) =>
+    apiRequest<{ status: string; error: string | null; episodeId: string | null }>(token, `/api/runs/${encodeURIComponent(runId)}`),
+  /** One chunk of audio; true when the episode is recorded and published. */
+  audio: (token: string, episodeId: string, runId: string) =>
+    apiRequest<{ complete: boolean }>(token, `/api/episodes/${encodeURIComponent(episodeId)}/audio`, {
+      method: "POST",
+      body: JSON.stringify({ runId }),
+    }).then((r) => r.complete),
+  cancel: (token: string, runId: string) =>
+    apiRequest<{ status: string; cancelled: boolean }>(token, `/api/runs/${encodeURIComponent(runId)}/cancel`, { method: "POST" }),
+};
+
 export const showByToken = (token: string, rssToken: string) =>
   apiRequest<ShowDetail>(token, `/api/browse/${encodeURIComponent(rssToken)}`);
