@@ -32,7 +32,7 @@ shows in the header; Profile → Exit preview leaves it.
 ```bash
 npm test             # Jest (jest-expo + React Native Testing Library)
 npm run typecheck
-npm run build:web && node scripts/serve-web.cjs dist &   # then:
+npm run build:web:preview && node scripts/serve-web.cjs dist &   # preview mode on; then:
 npm run smoke:web    # Playwright clicks through every screen in preview mode, screenshots in smoke-shots/
 ```
 

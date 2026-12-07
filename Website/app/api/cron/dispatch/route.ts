@@ -4,6 +4,7 @@ import { generateEpisode, MAX_SCHEDULED_ATTEMPTS } from "@/lib/generate";
 import { decideScheduledBatch, skipScheduledRun } from "@/lib/limits";
 import { SCHEDULED_CADENCES, advanceShowSlot, firstSlot } from "@/lib/cadence";
 import { reapStuckRuns } from "@/lib/reap-runs";
+import { purgeExpiredSignInCodes } from "@/lib/app-sign-in";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -23,6 +24,7 @@ export async function GET(req: Request) {
   }
 
   await reapStuckRuns();
+  await purgeExpiredSignInCodes(sql).catch(() => {});
 
   // A worker can die mid-run. Release abandoned claims after a safe buffer.
   const stale = (await sql`

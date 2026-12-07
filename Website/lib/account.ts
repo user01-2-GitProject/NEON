@@ -12,6 +12,7 @@ export function accountDeletionBlock(role: string, tokenLabel: string | null): {
 export async function deleteAccount(db: TransactionalSql, userId: string, email: string): Promise<void> {
   await db.transaction((tx) => [
     tx`delete from subscriptions where subscriber_email = ${email}`,
+    tx`delete from email_login_codes where email = ${email}`,
     tx`delete from users where id = ${userId}`,
   ]);
 }

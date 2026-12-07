@@ -73,10 +73,23 @@ export async function revokeAllMyTokens(db: SqlFn, userId: string): Promise<numb
   return rows.length;
 }
 
-// Deep-link targets the browser sign-in may hand a token to: Expo Go (exp/exps)
-// and the NEON app's own scheme. Anything else (http, other apps) is refused so
-// a crafted link can't ship a token to a third party.
-export function allowedAppRedirect(raw: unknown): string | null {
+// Deep-link targets the browser sign-in may hand a one-time code to.
+// Production: only the NEON app's own scheme (neonpodcasts://). Expo Go links
+// (exp://, exps://) can point at any host, so a crafted link could ship the
+// code to a stranger's dev server; they're refused unless ALLOW_EXPO_GO_SIGN_IN
+// is "1" (local development only) and even then only for private-network hosts.
+export const APP_SCHEME = "neonpodcasts:";
+
+function isPrivateHost(host: string): boolean {
+  const h = host.toLowerCase();
+  if (h === "localhost" || h === "127.0.0.1" || h === "[::1]") return true;
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
+  if (!m) return false;
+  const [a, b] = [Number(m[1]), Number(m[2])];
+  return a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
+}
+
+export function allowedAppRedirect(raw: unknown, env: Record<string, string | undefined> = process.env): string | null {
   if (typeof raw !== "string" || raw.length > 500) return null;
   let url: URL;
   try {
@@ -84,25 +97,16 @@ export function allowedAppRedirect(raw: unknown): string | null {
   } catch {
     return null;
   }
-  return ["exp:", "exps:", "neonpodcasts:"].includes(url.protocol) ? raw : null;
+  if (url.username || url.password) return null;
+  if (url.protocol === APP_SCHEME) return raw;
+  if ((url.protocol === "exp:" || url.protocol === "exps:") && env.ALLOW_EXPO_GO_SIGN_IN === "1") {
+    return isPrivateHost(url.hostname) ? raw : null;
+  }
+  return null;
 }
 
-export function withToken(redirect: string, token: string): string {
+export function withParam(redirect: string, key: string, value: string): string {
   const url = new URL(redirect);
-  url.searchParams.set("token", token);
+  url.searchParams.set(key, value);
   return url.toString();
-}
-
-// Mint a read_write token for the caller's own device ("Sign in with browser").
-export async function createMyDeviceToken(
-  db: SqlFn,
-  userId: string,
-  email: string,
-  token: string,
-  hash: string,
-): Promise<void> {
-  await db`
-    insert into api_tokens (token_hash, label, scope, created_by)
-    values (${hash}, ${"mobile:" + email}, ${"read_write"}, ${userId})
-  `;
 }

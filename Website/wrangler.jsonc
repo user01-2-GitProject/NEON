@@ -21,6 +21,18 @@
     "producers": [{ "binding": "JOBS", "queue": "neon-jobs" }],
     "consumers": [{ "queue": "neon-jobs", "max_batch_size": 1, "max_retries": 3 }]
   },
+  // Rate limits counted by Cloudflare (lib/rate-limit.ts LIMITS mirrors these).
+  // period must be 10 or 60 seconds; namespace_id is any account-unique integer.
+  "ratelimits": [
+    { "name": "AUTH_RATE_LIMIT", "namespace_id": "2001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "EMAIL_RATE_LIMIT", "namespace_id": "2002", "simple": { "limit": 3, "period": 60 } },
+    { "name": "HEARTBEAT_RATE_LIMIT", "namespace_id": "2003", "simple": { "limit": 12, "period": 60 } }
+  ],
+  // Sign-in codes by email (Cloudflare Email Service). The domain must be
+  // onboarded under Email Service in the dashboard before mail is delivered.
+  "send_email": [
+    { "name": "EMAIL", "allowed_sender_addresses": ["signin@needlesslyengineeredonlinenetwork.com"] }
+  ],
   // Hourly scheduler (replaces Vercel daily cron + GitHub hourly curl) and 04:00 UTC backup.
   "routes": [
     { "pattern": "needlesslyengineeredonlinenetwork.com", "custom_domain": true },

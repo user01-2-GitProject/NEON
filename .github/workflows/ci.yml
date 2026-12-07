@@ -41,6 +41,7 @@ jobs:
           cache-dependency-path: MobileApp/package-lock.json
       - run: npm ci --ignore-scripts
       - run: npm run typecheck
+      - run: npm test
 
   web-smoke:
     runs-on: ubuntu-latest

@@ -1,7 +1,8 @@
 import * as SecureStore from "expo-secure-store";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { API_URL } from "./config";
+import { API_URL, PREVIEW_ENABLED } from "./config";
 import { DEMO_TOKEN, isDemoToken, resetDemo } from "./demo";
+import * as SignIn from "./sign-in";
 
 const TOKEN_KEY = "neon_api_token";
 
@@ -9,9 +10,13 @@ type AuthState = {
   token: string | null;
   loading: boolean;
   signInWithGoogleIdToken: (idToken: string) => Promise<void>;
-  signInWithToken: (token: string) => Promise<void>;
+  /** Browser sign-in: trade /mobile-connect's one-time code (plus our PKCE verifier) for a token. */
+  signInWithBrowserCode: (code: string, verifier: string) => Promise<void>;
+  requestEmailCode: (email: string) => Promise<void>;
+  signInWithEmailCode: (email: string, code: string) => Promise<void>;
+  /** Revokes the token on the server (best effort) and forgets it here. */
   signOut: () => Promise<void>;
-  /** Placeholder until real sign-in lands: opens the app on built-in preview data. */
+  /** Dev/demo builds only (PREVIEW_ENABLED): opens the app on built-in sample data. */
   startPreview: () => Promise<void>;
   /** True when the app runs on preview data rather than a real account. */
   preview: boolean;
@@ -25,32 +30,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     SecureStore.getItemAsync(TOKEN_KEY)
-      .then(setToken)
+      // A preview session left over from a dev build doesn't carry into a release build.
+      .then((stored) => setToken(isDemoToken(stored) && !PREVIEW_ENABLED ? null : stored))
       .catch(() => setToken(null)) // no secure storage (web preview): start signed out
       .finally(() => setLoading(false));
   }, []);
 
-  // Exchanges a Google ID token for a per-user NEON API token (Phase 3a backend route).
-  const signInWithGoogleIdToken = useCallback(async (idToken: string) => {
-    const res = await fetch(`${API_URL}/api/auth/mobile`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id_token: idToken }),
-    });
-    const body = (await res.json().catch(() => null)) as { token?: string; error?: string } | null;
-    if (!res.ok || !body?.token) throw new Error(body?.error ?? `Sign-in failed (${res.status})`);
-    await SecureStore.setItemAsync(TOKEN_KEY, body.token);
-    setToken(body.token);
+  const keep = useCallback(async (next: SignIn.SignedIn) => {
+    await SecureStore.setItemAsync(TOKEN_KEY, next.token);
+    setToken(next.token);
   }, []);
 
-  // Stores a token handed back by the browser sign-in (/mobile-connect).
-  const signInWithToken = useCallback(async (raw: string) => {
-    if (!/^npt_[0-9a-f]{64}$/i.test(raw)) throw new Error("Sign-in returned an invalid token");
-    await SecureStore.setItemAsync(TOKEN_KEY, raw);
-    setToken(raw);
-  }, []);
+  const signInWithGoogleIdToken = useCallback(
+    async (idToken: string) => keep(await SignIn.exchangeGoogleIdToken(API_URL, idToken)),
+    [keep],
+  );
+
+  const signInWithBrowserCode = useCallback(
+    async (code: string, verifier: string) => keep(await SignIn.exchangeBrowserCode(API_URL, code, verifier)),
+    [keep],
+  );
+
+  const requestEmailCode = useCallback((email: string) => SignIn.requestEmailCode(API_URL, email), []);
+
+  const signInWithEmailCode = useCallback(
+    async (email: string, code: string) => keep(await SignIn.verifyEmailCode(API_URL, email, code)),
+    [keep],
+  );
 
   const startPreview = useCallback(async () => {
+    if (!PREVIEW_ENABLED) return;
     resetDemo();
     // Remembered across restarts where storage exists; the web build just keeps it in memory.
     await SecureStore.setItemAsync(TOKEN_KEY, DEMO_TOKEN).catch(() => {});
@@ -58,12 +67,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    const current = token;
     await SecureStore.deleteItemAsync(TOKEN_KEY).catch(() => {});
     setToken(null);
-  }, []);
+    if (current && !isDemoToken(current)) await SignIn.revokeToken(API_URL, current);
+  }, [token]);
 
   return (
-    <AuthContext.Provider value={{ token, loading, signInWithGoogleIdToken, signInWithToken, signOut, startPreview, preview: isDemoToken(token) }}>
+    <AuthContext.Provider value={{ token, loading, signInWithGoogleIdToken, signInWithBrowserCode, requestEmailCode, signInWithEmailCode, signOut, startPreview, preview: isDemoToken(token) }}>
       {children}
     </AuthContext.Provider>
   );

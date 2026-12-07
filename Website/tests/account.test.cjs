@@ -21,13 +21,15 @@ test("deleteAccount removes subscriptions by email and the caller user row in on
 
   await deleteAccount(db, USER, EMAIL);
 
-  assert.equal(db.calls.length, 2);
+  assert.equal(db.calls.length, 3);
   assert.match(db.calls[0].text, /delete from subscriptions/);
   assert.match(db.calls[0].text, /subscriber_email =/);
   assert.deepEqual(db.calls[0].values, [EMAIL]);
-  assert.match(db.calls[1].text, /delete from users/);
-  assert.match(db.calls[1].text, /where id =/);
-  assert.deepEqual(db.calls[1].values, [USER]);
+  assert.match(db.calls[1].text, /delete from email_login_codes/);
+  assert.deepEqual(db.calls[1].values, [EMAIL]);
+  assert.match(db.calls[2].text, /delete from users/);
+  assert.match(db.calls[2].text, /where id =/);
+  assert.deepEqual(db.calls[2].values, [USER]);
 });
 
 test("owner account deletion is blocked to protect shared shows", async () => {

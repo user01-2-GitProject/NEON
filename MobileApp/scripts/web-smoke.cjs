@@ -17,7 +17,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   let failed = 0;
   const step = async (name, fn) => { const before = errors.length; try { await fn(); console.log('OK', name); } catch (e) { failed++; console.log('FAIL', name, e.message.split('\n')[0]); } if (errors.length > before) console.log('  new errors:', errors.slice(before)); };
   await p.goto(URL, { timeout: 20000 }).catch(e=>console.log('goto fail', e.message));
-  await step('login', async () => { await p.getByText('Sign in with Google').waitFor({ timeout: 20000 }); await shot('01-login'); });
+  await step('login', async () => { await p.getByText('Continue with Google').waitFor({ timeout: 20000 }); await shot('01-login'); });
   await step('enter preview', async () => { await p.getByText('Preview the app without signing in').click(); await p.getByText('PREVIEW').first().waitFor({ timeout: 10000 }); await shot('02-home'); });
   await step('search tab', async () => { await p.getByRole('tab', { name: 'Search' }).click(); await p.getByText('Garage Robotics Hour').waitFor(); await shot('03-browse'); });
   await step('show page', async () => { await tap(p.getByText('The market close, explained after the bell.')); await seen(p.getByText('Earnings season, without the jargon')); await shot('04-show'); });
