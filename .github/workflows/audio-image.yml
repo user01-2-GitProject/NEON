@@ -8,9 +8,11 @@ name: Audio container image
 on:
   workflow_dispatch:
   push:
-    # TEMP: also on the creator branch to check the secret before merging.
-    branches: [main, claude/project-thread-ag78so]
-    paths: ["Website/containers/audio/**", "Website/wrangler.jsonc", ".github/workflows/audio-image.yml"]
+    branches: [main]
+    paths: ["Website/containers/audio/**", "Website/wrangler.jsonc"]
+  # TEMP: run on this PR once to check the Cloudflare secret before merging.
+  pull_request:
+    paths: [".github/workflows/audio-image.yml"]
 
 permissions:
   contents: read
