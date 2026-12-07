@@ -1,4 +1,5 @@
 import { API_URL } from "./config";
+import { DemoHttpError, demoRequest, isDemoToken } from "./demo";
 
 export type BrowseShow = {
   id: string;
@@ -55,6 +56,10 @@ export type LiveParticipant = {
 };
 
 export type LiveTurn = {
+  /** Optional: servers before live voice don't send these three. */
+  id?: string;
+  audio_status?: "none" | "pending" | "ready" | "failed";
+  audio_url?: string | null;
   seq: number;
   kind: "speech" | "chat" | "system";
   text: string;
@@ -66,7 +71,16 @@ export type LivePostKind = "speech" | "chat";
 
 export class UnauthorizedError extends Error {}
 
-async function request<T>(token: string, path: string, init: RequestInit = {}): Promise<T> {
+/** Calls the NEON API with the stored token. Preview-mode tokens never leave the device. */
+export async function apiRequest<T>(token: string, path: string, init: RequestInit = {}): Promise<T> {
+  if (isDemoToken(token)) {
+    try {
+      return demoRequest(path, { method: init.method, body: init.body }) as T;
+    } catch (e) {
+      if (e instanceof DemoHttpError && e.status === 401) throw new UnauthorizedError(e.message);
+      throw e;
+    }
+  }
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
     headers: {
@@ -84,47 +98,48 @@ async function request<T>(token: string, path: string, init: RequestInit = {}): 
 }
 
 export function absoluteUrl(pathOrUrl: string): string {
-  return /^https?:\/\//.test(pathOrUrl) ? pathOrUrl : `${API_URL}${pathOrUrl}`;
+  // Any URL with a scheme (https:, file:, asset:, data:) is already absolute.
+  return /^[a-z][a-z0-9+.-]*:/i.test(pathOrUrl) ? pathOrUrl : `${API_URL}${pathOrUrl}`;
 }
 
 export const api = {
-  browse: (token: string) => request<{ shows: BrowseShow[] }>(token, "/api/browse").then((r) => r.shows),
-  shows: (token: string) => request<{ shows: ShowSummary[] }>(token, "/api/shows").then((r) => r.shows),
-  me: (token: string) => request<{ user: Me }>(token, "/api/me").then((r) => r.user),
-  following: (token: string) => request<{ episodes: FeedEpisode[] }>(token, "/api/following").then((r) => r.episodes),
+  browse: (token: string) => apiRequest<{ shows: BrowseShow[] }>(token, "/api/browse").then((r) => r.shows),
+  shows: (token: string) => apiRequest<{ shows: ShowSummary[] }>(token, "/api/shows").then((r) => r.shows),
+  me: (token: string) => apiRequest<{ user: Me }>(token, "/api/me").then((r) => r.user),
+  following: (token: string) => apiRequest<{ episodes: FeedEpisode[] }>(token, "/api/following").then((r) => r.episodes),
   follow: (token: string, showId: string) =>
-    request<{ ok: true }>(token, "/api/subscriptions", { method: "POST", body: JSON.stringify({ show_id: showId }) }),
+    apiRequest<{ ok: true }>(token, "/api/subscriptions", { method: "POST", body: JSON.stringify({ show_id: showId }) }),
   unfollow: (token: string, showId: string) =>
-    request<{ ok: true }>(token, `/api/subscriptions/${encodeURIComponent(showId)}`, { method: "DELETE" }),
+    apiRequest<{ ok: true }>(token, `/api/subscriptions/${encodeURIComponent(showId)}`, { method: "DELETE" }),
 
   // Live sessions. All calls reuse the app's per-user bearer token; joins and
   // turns are self-service, so the server derives the caller from the token.
   listLiveSessions: (token: string) =>
-    request<{ sessions: LiveSession[] }>(token, "/api/live/sessions").then((r) => r.sessions),
+    apiRequest<{ sessions: LiveSession[] }>(token, "/api/live/sessions").then((r) => r.sessions),
   getLiveSession: (token: string, sessionId: string) =>
-    request<{ session: LiveSession; participants: LiveParticipant[] }>(
+    apiRequest<{ session: LiveSession; participants: LiveParticipant[] }>(
       token,
       `/api/live/${encodeURIComponent(sessionId)}`,
     ),
   joinLive: (token: string, sessionId: string, displayName: string) =>
-    request<{ participant: LiveParticipant }>(token, `/api/live/${encodeURIComponent(sessionId)}/join`, {
+    apiRequest<{ participant: LiveParticipant }>(token, `/api/live/${encodeURIComponent(sessionId)}/join`, {
       method: "POST",
       body: JSON.stringify({ display_name: displayName }),
     }).then((r) => r.participant),
   leaveLive: (token: string, sessionId: string) =>
-    request<{ ok: true }>(token, `/api/live/${encodeURIComponent(sessionId)}/leave`, { method: "POST" }),
+    apiRequest<{ ok: true }>(token, `/api/live/${encodeURIComponent(sessionId)}/leave`, { method: "POST" }),
   getTurns: (token: string, sessionId: string, after: number) =>
-    request<{ turns: LiveTurn[] }>(
+    apiRequest<{ turns: LiveTurn[] }>(
       token,
       `/api/live/${encodeURIComponent(sessionId)}/turns?after=${encodeURIComponent(String(after))}`,
     ).then((r) => r.turns),
   postTurn: (token: string, sessionId: string, kind: LivePostKind, text: string) =>
-    request<{ seq: number }>(token, `/api/live/${encodeURIComponent(sessionId)}/turns`, {
+    apiRequest<{ seq: number }>(token, `/api/live/${encodeURIComponent(sessionId)}/turns`, {
       method: "POST",
       body: JSON.stringify({ kind, text }),
     }).then((r) => r.seq),
   heartbeatLive: (token: string, sessionId: string) =>
-    request<{ ok: true; away_after_seconds: number }>(
+    apiRequest<{ ok: true; away_after_seconds: number }>(
       token,
       `/api/live/${encodeURIComponent(sessionId)}/heartbeat`,
       { method: "POST" },
@@ -137,4 +152,4 @@ export type ShowDetail = {
 };
 
 export const showByToken = (token: string, rssToken: string) =>
-  request<ShowDetail>(token, `/api/browse/${encodeURIComponent(rssToken)}`);
+  apiRequest<ShowDetail>(token, `/api/browse/${encodeURIComponent(rssToken)}`);

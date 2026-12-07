@@ -1,6 +1,7 @@
 import * as SecureStore from "expo-secure-store";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { API_URL } from "./config";
+import { DEMO_TOKEN, isDemoToken, resetDemo } from "./demo";
 
 const TOKEN_KEY = "neon_api_token";
 
@@ -10,6 +11,10 @@ type AuthState = {
   signInWithGoogleIdToken: (idToken: string) => Promise<void>;
   signInWithToken: (token: string) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Placeholder until real sign-in lands: opens the app on built-in preview data. */
+  startPreview: () => Promise<void>;
+  /** True when the app runs on preview data rather than a real account. */
+  preview: boolean;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -21,6 +26,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     SecureStore.getItemAsync(TOKEN_KEY)
       .then(setToken)
+      .catch(() => setToken(null)) // no secure storage (web preview): start signed out
       .finally(() => setLoading(false));
   }, []);
 
@@ -44,13 +50,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setToken(raw);
   }, []);
 
+  const startPreview = useCallback(async () => {
+    resetDemo();
+    // Remembered across restarts where storage exists; the web build just keeps it in memory.
+    await SecureStore.setItemAsync(TOKEN_KEY, DEMO_TOKEN).catch(() => {});
+    setToken(DEMO_TOKEN);
+  }, []);
+
   const signOut = useCallback(async () => {
-    await SecureStore.deleteItemAsync(TOKEN_KEY);
+    await SecureStore.deleteItemAsync(TOKEN_KEY).catch(() => {});
     setToken(null);
   }, []);
 
   return (
-    <AuthContext.Provider value={{ token, loading, signInWithGoogleIdToken, signInWithToken, signOut }}>
+    <AuthContext.Provider value={{ token, loading, signInWithGoogleIdToken, signInWithToken, signOut, startPreview, preview: isDemoToken(token) }}>
       {children}
     </AuthContext.Provider>
   );

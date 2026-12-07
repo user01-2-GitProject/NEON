@@ -7,7 +7,11 @@
     "start": "expo start",
     "ios": "expo run:ios",
     "android": "expo run:android",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "jest",
+    "android:build": "expo prebuild --platform android --no-install && cd android && ./gradlew assembleDebug",
+    "build:web": "expo export --platform web --output-dir dist",
+    "smoke:web": "node scripts/web-smoke.cjs"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.17",
@@ -34,7 +38,28 @@
     "react-native-web": "^0.21.4"
   },
   "devDependencies": {
+    "@react-native/jest-preset": "^0.88.2",
+    "@testing-library/react-native": "^14.1.1",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^22.20.7",
     "@types/react": "~19.3.0",
+    "jest": "^30.5.2",
+    "jest-expo": "~58.0.16",
+    "test-renderer": "^1.3.3",
     "typescript": "~6.0.3"
+  },
+  "jest": {
+    "preset": "jest-expo",
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "/android/",
+      "/ios/"
+    ],
+    "transformIgnorePatterns": [
+      "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@sentry/react-native|native-base|react-native-svg)"
+    ],
+    "setupFiles": [
+      "./jest.setup.ts"
+    ]
   }
 }

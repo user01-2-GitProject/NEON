@@ -10,6 +10,10 @@ import { DownloadsProvider } from "../lib/downloads";
 import { PlayerProvider } from "../lib/player";
 import { ViewAsProvider } from "../lib/view-as";
 import { registerPushToken } from "../lib/push";
+import { loadDemoAssets } from "../lib/demo-assets";
+
+// Resolve the bundled preview clip and artwork once, before any screen asks for episodes.
+loadDemoAssets();
 import { useTheme, ThemeProvider } from "../lib/theme-context";
 
 function AuthGate() {
@@ -51,6 +55,7 @@ function AuthGate() {
       <Stack.Screen name="live/[id]" options={{ title: "Live session" }} />
       <Stack.Screen name="profile" options={{ title: "Profile" }} />
       <Stack.Screen name="settings" options={{ title: "Settings" }} />
+      <Stack.Screen name="player" options={{ title: "Now playing" }} />
       </Stack>
       {/* The tabs draw this footer as their tab bar; every other signed-in page gets it here. */}
       {segments[0] !== "(tabs)" && segments[0] !== "login" && token ? <Footer /> : null}

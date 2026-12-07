@@ -6,7 +6,7 @@ import { useAuth } from "../lib/auth";
 import { API_URL } from "../lib/config";
 import { useTheme } from "../lib/theme-context";
 import type { ThemePreference } from "../lib/theme";
-import { api, type ViewAs } from "../lib/api";
+import { api, apiRequest, type ViewAs } from "../lib/api";
 import { useViewAs } from "../lib/view-as";
 
 const THEME_CHOICES: { value: ThemePreference; label: string }[] = [
@@ -16,7 +16,7 @@ const THEME_CHOICES: { value: ThemePreference; label: string }[] = [
 ];
 
 export default function Settings() {
-  const { signOut, token } = useAuth();
+  const { signOut, token, preview } = useAuth();
   const { colors: c, preference, setPreference } = useTheme();
   const [realRole, setRealRole] = useState<string | null>(null);
   const { viewAs, isRealAdmin, setViewAs } = useViewAs(realRole);
@@ -30,11 +30,7 @@ export default function Settings() {
     await setViewAs(next);
     if (!token) return;
     // Keep the website's switch in step (best effort).
-    fetch(`${API_URL}/api/me/view-as`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ viewAs: next }),
-    }).catch(() => {});
+    apiRequest(token, "/api/me/view-as", { method: "POST", body: JSON.stringify({ viewAs: next }) }).catch(() => {});
   }
 
   const toggle = (label: string, active: boolean, onPress: () => void) => (
@@ -62,15 +58,7 @@ export default function Settings() {
           onPress: async () => {
             if (!token) return;
             try {
-              const res = await fetch(`${API_URL}/api/me`, {
-                method: "DELETE",
-                headers: { Authorization: `Bearer ${token}` },
-              });
-              if (!res.ok) {
-                const body = (await res.json().catch(() => ({}))) as { error?: string };
-                Alert.alert("Unable to delete account", body.error || `Request failed (${res.status})`);
-                return;
-              }
+              await apiRequest(token, "/api/me", { method: "DELETE" });
               await signOut();
             } catch (err) {
               Alert.alert("Unable to delete account", err instanceof Error ? err.message : String(err));
@@ -123,7 +111,8 @@ export default function Settings() {
       <Text style={[styles.value, { color: c.text }]}>{API_URL}</Text>
 
       <Link href="/about" asChild>
-        <Pressable style={[styles.neutralBtn, { borderColor: c.border }]} accessibilityRole="link" accessibilityLabel="About NEON">
+        {/* Flattened: Link asChild hands the style to a DOM node on web, which rejects style arrays. */}
+        <Pressable style={StyleSheet.flatten([styles.neutralBtn, { borderColor: c.border }])} accessibilityRole="link" accessibilityLabel="About NEON">
           <Text style={[styles.neutralText, { color: c.text }]}>About NEON</Text>
         </Pressable>
       </Link>
@@ -133,11 +122,14 @@ export default function Settings() {
 
       <Text style={[styles.label, styles.section, { color: c.muted }]}>Account</Text>
       <Pressable onPress={signOut} style={[styles.btn, { borderColor: c.danger }]} accessibilityRole="button">
-        <Text style={[styles.btnText, { color: c.danger }]}>Sign out</Text>
+        <Text style={[styles.btnText, { color: c.danger }]}>{preview ? "Exit preview" : "Sign out"}</Text>
       </Pressable>
-      <Pressable onPress={deleteAccount} style={[styles.btn, { borderColor: c.danger }]} accessibilityRole="button">
-        <Text style={[styles.btnText, { color: c.danger }]}>Delete account</Text>
-      </Pressable>
+      {/* Preview mode has no account, so there is nothing to delete. */}
+      {preview ? null : (
+        <Pressable onPress={deleteAccount} style={[styles.btn, { borderColor: c.danger }]} accessibilityRole="button">
+          <Text style={[styles.btnText, { color: c.danger }]}>Delete account</Text>
+        </Pressable>
+      )}
     </View>
   );
 }

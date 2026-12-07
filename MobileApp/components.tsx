@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { Alert, Image, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { absoluteUrl, type FeedEpisode } from "./lib/api";
 import { PRIVACY_URL, TERMS_URL } from "./lib/config";
@@ -44,6 +45,7 @@ const BAR_COUNT = 40;
 export function MiniPlayer() {
   const { current, playing, pause, resume, seekBy, currentTime, duration } = usePlayer();
   const { theme } = useTheme();
+  const router = useRouter();
   if (!current) return null;
   const c = themes[theme === "dark" ? "light" : "dark"];
   const played = playedBars(currentTime, duration, BAR_COUNT);
@@ -53,10 +55,10 @@ export function MiniPlayer() {
         {current.show_image_url ? (
           <Image source={{ uri: absoluteUrl(current.show_image_url) }} style={styles.miniArt} />
         ) : null}
-        <View style={{ flex: 1 }}>
+        <Pressable onPress={() => router.push("/player")} style={{ flex: 1 }} accessibilityRole="button" accessibilityLabel="Open now playing">
           <Text style={[styles.title, { color: c.text }]} numberOfLines={1}>{current.title}</Text>
           <ShowName official={current.show_is_official} style={[styles.sub, { color: c.muted }]}>{current.show_title}</ShowName>
-        </View>
+        </Pressable>
         <Pressable onPress={pause} style={[styles.miniBtn, { opacity: playing ? 1 : 0.4 }]} accessibilityRole="button" accessibilityLabel="Pause">
           <View style={styles.pauseIcon}>
             <View style={[styles.pauseBar, { backgroundColor: c.text }]} />

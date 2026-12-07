@@ -14,13 +14,14 @@ WebBrowser.maybeCompleteAuthSession();
 const NATIVE_GOOGLE_READY = Boolean(GOOGLE_IOS_CLIENT_ID || GOOGLE_ANDROID_CLIENT_ID);
 
 export default function Login() {
-  const { signInWithGoogleIdToken, signInWithToken } = useAuth();
+  const { signInWithGoogleIdToken, signInWithToken, startPreview } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [request, response, promptAsync] = Google.useIdTokenAuthRequest({
     iosClientId: GOOGLE_IOS_CLIENT_ID ?? "unset",
     androidClientId: GOOGLE_ANDROID_CLIENT_ID ?? "unset",
-    webClientId: GOOGLE_WEB_CLIENT_ID,
+    // The hook throws without a web client id on web; "unset" keeps the screen up until real auth lands.
+    webClientId: GOOGLE_WEB_CLIENT_ID ?? "unset",
   });
 
   useEffect(() => {
@@ -83,6 +84,10 @@ export default function Login() {
               <Text style={styles.altText}>Use native Google sign-in</Text>
             </Pressable>
           ) : null}
+          {/* Placeholder until real sign-in is finished: every screen runs on built-in sample data. */}
+          <Pressable onPress={() => void startPreview()} style={styles.alt} accessibilityRole="button" accessibilityLabel="Preview the app without signing in">
+            <Text style={styles.altText}>Preview the app without signing in</Text>
+          </Pressable>
         </>
       )}
       {error ? <Text style={styles.error}>{error}</Text> : null}

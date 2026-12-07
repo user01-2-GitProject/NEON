@@ -7,7 +7,7 @@ import { useTheme } from "../lib/theme-context";
 // Profile: the page behind the circle. Settings is tucked away at the bottom.
 export default function Profile() {
   const { colors: c } = useTheme();
-  const { signOut } = useAuth();
+  const { signOut, preview } = useAuth();
   const router = useRouter();
 
   return (
@@ -16,7 +16,12 @@ export default function Profile() {
         <View style={[styles.avatar, { backgroundColor: c.hairline }]}>
           <Text style={styles.avatarText}>N</Text>
         </View>
-        <Text style={[styles.name, { color: c.text }]}>Your NEON profile</Text>
+        <Text style={[styles.name, { color: c.text }]}>{preview ? "Preview mode" : "Your NEON profile"}</Text>
+        {preview ? (
+          <Text style={[styles.note, { color: c.muted }]}>
+            You're looking at sample shows and a pretend live room. Nothing here is saved to a real account.
+          </Text>
+        ) : null}
       </View>
 
       <View style={{ flex: 1 }} />
@@ -26,7 +31,7 @@ export default function Profile() {
         <Text style={[styles.rowText, { color: c.muted }]}>›</Text>
       </Pressable>
       <Pressable onPress={signOut} style={[styles.row, { borderTopColor: c.border }]} accessibilityRole="button">
-        <Text style={[styles.rowText, { color: c.danger }]}>Sign out</Text>
+        <Text style={[styles.rowText, { color: c.danger }]}>{preview ? "Exit preview" : "Sign out"}</Text>
       </Pressable>
     </View>
   );
@@ -38,6 +43,7 @@ const styles = StyleSheet.create({
   avatar: { width: 96, height: 96, borderRadius: 48, alignItems: "center", justifyContent: "center" },
   avatarText: { color: themes.light.bg, fontSize: 36, fontWeight: "800" },
   name: { fontSize: 18, fontWeight: "700" },
+  note: { textAlign: "center", paddingHorizontal: 24 },
   row: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 14, borderTopWidth: StyleSheet.hairlineWidth },
   rowText: { fontSize: 14, fontWeight: "600" },
 });
