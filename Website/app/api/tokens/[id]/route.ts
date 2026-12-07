@@ -11,7 +11,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: "We couldn't find that key." }, { status: 404 });
   }
   const rows = (await sql`
-    update api_tokens set revoked_at = now()
+    update api_tokens set revoked_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
     where id = ${id} and revoked_at is null returning id
   `) as { id: string }[];
   if (!rows[0]) return NextResponse.json({ error: "We couldn't find that key." }, { status: 404 });

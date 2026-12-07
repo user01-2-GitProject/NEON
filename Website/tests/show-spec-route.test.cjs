@@ -13,6 +13,7 @@ function recordingSql() {
     return [{ id: "show-1", title: values[1] }];
   };
   fn.calls = calls;
+  fn.transaction = async (cb) => { const out = []; for (const q of cb((s, ...v) => ({ s, v }))) out.push(await fn(q.s, ...q.v)); return out; };
   return fn;
 }
 
@@ -51,16 +52,19 @@ test("file door and form door write identical values", async () => {
   const formRes = await route(formDb).POST(post({ spec: JSON.parse(JSON.stringify(parsed)) }));
   assert.equal(formRes.status, 201);
 
-  assert.equal(fileDb.calls.length, 1);
-  assert.deepEqual(formDb.calls[0].values, fileDb.calls[0].values);
-  const text = fileDb.calls[0].text;
-  assert.match(text, /insert into shows/);
-  assert.match(text, /insert into show_pronunciations/);
+  assert.equal(fileDb.calls.length, 2);
+  const strip = (calls) => calls.map((c) => c.values.slice(1)); // first value is the new show id
+  assert.deepEqual(strip(formDb.calls), strip(fileDb.calls));
+  assert.match(fileDb.calls[0].text, /insert into shows/);
+  assert.match(fileDb.calls[1].text, /insert into show_pronunciations/);
   const v = fileDb.calls[0].values;
-  assert.equal(v[0], "user-1");
-  assert.equal(v[1], "5:01 Diamond Hands");
-  assert.ok(v[3].startsWith("Host: Iggy\n\n## Voice & style"), "style guide built from the body");
-  assert.deepEqual(v.slice(-3), [["FOMC", "0DTE"], ["F O M C", "zero D T E"], ["word", "word"]]);
+  assert.equal(v[1], "user-1");
+  assert.equal(v[2], "5:01 Diamond Hands");
+  assert.ok(v[4].startsWith("Host: Iggy\n\n## Voice & style"), "style guide built from the body");
+  assert.deepEqual(fileDb.calls[1].values.at(-1), [
+    { term: "FOMC", say_as: "F O M C", match_mode: "word" },
+    { term: "0DTE", say_as: "zero D T E", match_mode: "word" },
+  ]);
 });
 
 test("invalid specs are rejected with every problem and nothing is written", async () => {

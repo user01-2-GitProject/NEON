@@ -252,7 +252,7 @@ async function callModel(
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
-        "HTTP-Referer": process.env.OPENROUTER_SITE_URL || "https://neon-podcasts.vercel.app",
+        "HTTP-Referer": process.env.OPENROUTER_SITE_URL || "https://www.needlesslyengineeredonlinenetwork.com",
         "X-Title": "NEON Podcasts",
       },
       signal: AbortSignal.timeout(FACT_CHECK_TIMEOUT_MS),

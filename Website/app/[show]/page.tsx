@@ -58,13 +58,13 @@ export default async function GenrePage({ params }: Props) {
         select s.id as show_id, s.title as show_title, s.rss_token,
                e.id, e.title, e.audio_url
         from shows s
-        cross join lateral (
-          select id, title, audio_url, published_at, created_at
+        join episodes e on e.id = (
+          select id
           from episodes
           where show_id = s.id and status = 'published'
           order by published_at desc nulls last, created_at desc, id desc
           limit 1
-        ) e
+        )
         where s.is_active
         order by e.published_at desc nulls last, e.created_at desc, e.id desc
       `) as Episode[];

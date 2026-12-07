@@ -53,7 +53,7 @@ export async function POST(req: Request) {
     values
       (${userId}, ${title}, ${description}, ${voiceId}, ${narrationMode}, ${cadence}, ${scheduleTime},
        ${timezone}, ${targetMinutes},
-       ${firstRun}::timestamptz)
+       ${firstRun})
     returning *
   `) as Show[];
   // Set separately so creating shows keeps working before migration 009.

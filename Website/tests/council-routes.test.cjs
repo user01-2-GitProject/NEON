@@ -29,6 +29,7 @@ function recordingSql(responder = () => []) {
     return responder(text, values, calls.length);
   };
   fn.calls = calls;
+  fn.transaction = async (cb) => { const out = []; for (const q of cb((s, ...v) => ({ s, v }))) out.push(await fn(q.s, ...q.v)); return out; };
   return fn;
 }
 
@@ -130,7 +131,7 @@ test("pending rows are scoped, filtered for no council verdict, oldest first, an
   assert.equal(db.calls.length, 1);
   assert.match(db.calls[0].text, /fact_check_council = true/);
   assert.match(db.calls[0].text, /fact_check->'council'->>'verdict' is null/);
-  assert.match(db.calls[0].text, /distinct on \(r\.episode_id\)/);
+  assert.match(db.calls[0].text, /row_number\(\) over \(partition by r\.episode_id/);
   assert.match(db.calls[0].text, /order by l\.started_at asc/);
   assert.match(db.calls[0].text, /limit \?/);
   assert.deepEqual(db.calls[0].values, [caller.userId, 10]);
@@ -167,7 +168,7 @@ test("persisting a merged result writes the whole jsonb value with layer-1 notes
 
   await saveCouncilFactCheck(db, episode.run_id, episode.show_id, merged);
   assert.equal(db.calls.length, 1);
-  assert.match(db.calls[0].text, /update runs set fact_check = \?::jsonb/);
+  assert.match(db.calls[0].text, /update runs set fact_check = \?/);
   assert.deepEqual(db.calls[0].values.slice(1), [episode.run_id, episode.show_id]);
   const stored = JSON.parse(db.calls[0].values[0]);
   assert.deepEqual(stored.notes, episode.fact_check.notes, "automatic notes are not overwritten");

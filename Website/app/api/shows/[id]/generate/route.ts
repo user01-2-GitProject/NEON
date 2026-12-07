@@ -1,4 +1,4 @@
-import { after, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { currentCaller } from "@/lib/current-user";
 import { sql } from "@/lib/db";
@@ -6,6 +6,7 @@ import { generateEpisode } from "@/lib/generate";
 import { friendlyGenerateError, sanitizeError } from "@/lib/errors";
 import { checkGeneration } from "@/lib/limits";
 import { runGenerationInBackground } from "@/lib/run-generation";
+import { enqueueJob } from "@/lib/jobs";
 
 export const runtime = "nodejs";
 // Script generation runs in the background; TTS uses the longer audio route.
@@ -30,7 +31,10 @@ export async function POST(req: Request, { params }: Params) {
     const runId = runs[0].id;
     // Save the script first. For auto narration, the client then POSTs
     // { runId } to /api/episodes/[episodeId]/audio until it returns complete: true.
-    after(() => runGenerationInBackground(runId, () => generateEpisode(id, "external", undefined, undefined, runId)));
+    await enqueueJob(
+      { kind: "generate", runId, args: [id, "external", undefined, undefined, runId] },
+      () => runGenerationInBackground(runId, () => generateEpisode(id, "external", undefined, undefined, runId)),
+    );
     return NextResponse.json({ runId }, { status: 202 });
   } catch (err) {
     sanitizeError(err, "generateEpisode"); // logs the full details and reports to Sentry

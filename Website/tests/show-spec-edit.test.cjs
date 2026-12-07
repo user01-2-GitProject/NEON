@@ -55,6 +55,7 @@ function fakeSql(respond) {
     return respond(text, values);
   };
   fn.calls = calls;
+  fn.transaction = async (cb) => { const out = []; for (const q of cb((s, ...v) => ({ s, v }))) out.push(await fn(q.s, ...q.v)); return out; };
   return fn;
 }
 
@@ -115,17 +116,19 @@ test("GET is 404 for a signed-in member who doesn't manage the show", async () =
   assert.equal(res.status, 404);
 });
 
-test("PUT updates the show and swaps pronunciations in one statement", async () => {
+test("PUT updates the show, then swaps pronunciations in one batch", async () => {
   const db = fakeSql(() => [{ id: "show-1" }]);
   const res = await route(db).PUT(put({ markdown: EXAMPLE }), ctx);
   assert.equal(res.status, 200);
-  assert.equal(db.calls.length, 1);
-  const { text, values } = db.calls[0];
-  assert.match(text, /update shows set/);
-  assert.match(text, /delete from show_pronunciations where show_id in \(select id from s\)/);
-  assert.match(text, /insert into show_pronunciations/);
-  assert.ok(values.includes("show-1"));
-  assert.deepEqual(values.slice(-3), [["FOMC", "0DTE"], ["F O M C", "zero D T E"], ["word", "word"]]);
+  assert.equal(db.calls.length, 3);
+  assert.match(db.calls[0].text, /update shows set/);
+  assert.ok(db.calls[0].values.includes("show-1"));
+  assert.match(db.calls[1].text, /delete from show_pronunciations where show_id = \?/);
+  assert.match(db.calls[2].text, /insert into show_pronunciations/);
+  assert.deepEqual(db.calls[2].values.at(-1), [
+    { term: "FOMC", say_as: "F O M C", match_mode: "word" },
+    { term: "0DTE", say_as: "zero D T E", match_mode: "word" },
+  ]);
 });
 
 test("PUT via the form door writes the same values as the file door", async () => {
@@ -133,7 +136,7 @@ test("PUT via the form door writes the same values as the file door", async () =
   const b = fakeSql(() => [{ id: "show-1" }]);
   await route(a).PUT(put({ markdown: EXAMPLE }), ctx);
   await route(b).PUT(put({ spec: JSON.parse(JSON.stringify(parsed)) }), ctx);
-  assert.deepEqual(b.calls[0].values, a.calls[0].values);
+  assert.deepEqual(b.calls.map((c) => c.values), a.calls.map((c) => c.values));
 });
 
 test("PUT rejects bad input without writing, and 404s an unknown show", async () => {

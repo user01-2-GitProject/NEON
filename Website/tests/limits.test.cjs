@@ -9,6 +9,7 @@ function scriptedSql(responses = []) {
     return responses[calls.length - 1] ?? [];
   };
   fn.calls = calls;
+  fn.transaction = async (cb) => { const out = []; for (const q of cb((s, ...v) => ({ s, v }))) out.push(await fn(q.s, ...q.v)); return out; };
   return fn;
 }
 
@@ -67,7 +68,7 @@ test("getUsage counts only the user's shows over the last 24 hours", async () =>
   const { text, values } = db.calls[0];
   assert.match(text, /from runs r\s+join shows s on s\.id = r\.show_id/);
   assert.match(text, /where s\.user_id = \?/);
-  assert.match(text, /interval '24 hours'/);
+  assert.match(text, /'now','-24 hours'/);
   assert.match(text, /r\.status = 'done' or \(r\.status = 'running'/); // in-flight runs count too
   assert.deepEqual(values, [[], USER]);
 
@@ -131,12 +132,18 @@ test("the scheduler batch doesn't count its own claimed runs as prior usage", as
 
 test("a skipped scheduled run records the reason and advances the show", async () => {
   const { skipScheduledRun } = await import("../lib/limits.ts");
-  const db = scriptedSql();
+  const slot = "2026-11-25T14:00:00.000Z";
+  const db = scriptedSql([
+    [{ show_id: "s1", scheduled_for: slot }],
+    [{ cadence: "daily", schedule_time: "09:00", timezone: "America/Detroit", air_days: null }],
+  ]);
   await skipScheduledRun(db, "run-1", "Daily generation limit reached");
   const { text, values } = db.calls[0];
   assert.match(text, /status = 'skipped'/);
   assert.match(text, /where id = \? and status = 'running'/);
-  assert.match(text, /update shows set next_run_at/);
   assert.doesNotMatch(text, /delete/i);
   assert.deepEqual(values, ["Daily generation limit reached", "run-1"]);
+  // Then the show moves to its next slot, only if it is still on the skipped one.
+  assert.match(db.calls[2].text, /update shows set next_run_at = \? where id = \? and next_run_at = \?/);
+  assert.deepEqual(db.calls[2].values, ["2026-11-26T14:00:00.000Z", "s1", slot]);
 });

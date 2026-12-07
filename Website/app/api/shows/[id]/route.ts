@@ -93,7 +93,7 @@ export async function PATCH(req: Request, { params }: Params) {
       next_run_at = case
         when ${cadence} = 'manual' then null
         when next_run_at is not null and not ${resetSchedule} then next_run_at
-        else ${firstRun}::timestamptz
+        else ${firstRun}
       end
     where id = ${id}
     returning *
@@ -109,14 +109,12 @@ export async function DELETE(_req: Request, { params }: Params) {
   // so the scheduler can't start a new run while we clean up audio. A run already in
   // flight notices its episode is gone and removes its own audio (lib/generate.ts).
   // TODO(D4): api_tokens have no per-show scope yet; when they do, revoke those here.
-  const rows = (await sql`
-    with eps as (select id from episodes where show_id = ${id}),
-         gone as (delete from shows where id = ${id} returning id)
-    select (select count(*) from gone)::int as deleted,
-           coalesce((select array_agg(id) from eps), '{}') as episode_ids
-  `) as { deleted: number; episode_ids: string[] }[];
-  const result = rows[0];
-  if (!result?.deleted) return NextResponse.json({ error: "We couldn't find that show." }, { status: 404 });
+  const [eps, gone] = (await sql.transaction((tx) => [
+    tx`select id from episodes where show_id = ${id}`,
+    tx`delete from shows where id = ${id} returning id`,
+  ])) as [{ id: string }[], { id: string }[]];
+  const result = { deleted: gone.length, episode_ids: eps.map((e) => e.id) };
+  if (!result.deleted) return NextResponse.json({ error: "We couldn't find that show." }, { status: 404 });
   const storage = getStorage();
   for (const episodeId of result.episode_ids) {
     await storage.delete(episodeId);

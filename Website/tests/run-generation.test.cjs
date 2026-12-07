@@ -21,7 +21,7 @@ test("a background generation throw marks its run failed with the reason", async
     console.error = original;
   }
   assert.match(query.text, /status = 'failed'/);
-  assert.match(query.text, /finished_at = now\(\)/);
+  assert.match(query.text, /finished_at = strftime\('%Y-%m-%dT%H:%M:%fZ','now'\)/);
   assert.equal(query.values[0], "request timed out");
   assert.equal(query.values[1], "run-1");
 });

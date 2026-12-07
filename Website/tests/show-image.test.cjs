@@ -27,6 +27,7 @@ function recordingSql(respond) {
     return respond(text, values);
   };
   fn.calls = calls;
+  fn.transaction = async (cb) => { const out = []; for (const q of cb((s, ...v) => ({ s, v }))) out.push(await fn(q.s, ...q.v)); return out; };
   return fn;
 }
 
@@ -109,7 +110,7 @@ test("browse, show detail and the following feed expose the show image", async (
   ]);
   const shows = await listBrowse(browse, "a@x.com");
   assert.equal(shows[0].image_url, ART);
-  assert.match(browse.calls[0].text, /to_jsonb\(x\) ->> 'image_url'/);
+  assert.match(browse.calls[0].text, /s\.image_url as image_url/);
 
   const detail = recordingSql((text) =>
     text.includes("from shows")
@@ -124,7 +125,7 @@ test("browse, show detail and the following feed expose the show image", async (
     { id: "e1", title: "Ep", published_at: null, audio_url: null, show_id: "s1", show_title: "S", rss_token: "r", show_image_url: ART },
   ]);
   assert.equal((await listFollowingFeed(feed, "a@x.com"))[0].show_image_url, ART);
-  assert.match(feed.calls[0].text, /'image_url' as show_image_url/);
+  assert.match(feed.calls[0].text, /s\.image_url as show_image_url/);
 });
 
 function feedRoute(showRow) {

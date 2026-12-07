@@ -1,0 +1,80 @@
+// Cloudflare Worker entry: OpenNext's fetch handler plus the scheduled
+// (cron) and queue handlers. Both replay work through the app's own routes
+// with CRON_SECRET, so the logic stays in Next route handlers.
+// @ts-expect-error built by `opennextjs-cloudflare build`
+import { default as handler } from "./.open-next/worker.js";
+import { Container } from "@cloudflare/containers";
+import * as Sentry from "@sentry/cloudflare";
+
+// ffmpeg sidecar (containers/audio); sleeps when idle.
+export class AudioTools extends Container {
+  defaultPort = 8080;
+  sleepAfter = "5m";
+}
+
+type Env = {
+  CRON_SECRET?: string;
+  NEXT_PUBLIC_SENTRY_DSN?: string;
+  DB: D1Database;
+  BACKUPS: R2Bucket;
+};
+
+const TABLES = [
+  "users", "api_tokens", "shows", "show_briefings", "show_pronunciations", "episodes", "runs",
+  "subscriptions", "push_tokens", "app_settings", "live_sessions", "live_participants", "live_turns",
+  "live_channel_state", "live_chat_messages", "live_chat_mutes",
+];
+
+function internal(env: Env, path: string, init: RequestInit = {}) {
+  return new Request(`https://internal.neon${path}`, {
+    ...init,
+    headers: { authorization: `Bearer ${env.CRON_SECRET}`, "content-type": "application/json", ...(init.headers || {}) },
+  });
+}
+
+// Nightly copy of every table (binary audio/art tables are skipped; that
+// audio lives in R2 already) as JSON lines under backups/YYYY-MM-DD/.
+async function backup(env: Env) {
+  const day = new Date().toISOString().slice(0, 10);
+  for (const table of TABLES) {
+    const { results } = await env.DB.prepare(`select * from ${table}`).all();
+    const body = results.map((r) => JSON.stringify(r)).join("\n");
+    await env.BACKUPS.put(`backups/${day}/${table}.jsonl`, body, { httpMetadata: { contentType: "application/x-ndjson" } });
+  }
+}
+
+const app = {
+  fetch: handler.fetch,
+
+  async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
+    if (event.cron === "0 4 * * *") {
+      await backup(env);
+      return;
+    }
+    const res = await handler.fetch(internal(env, "/api/cron/dispatch"), env, ctx);
+    if (!res.ok) throw new Error(`dispatch failed: ${res.status} ${await res.text()}`);
+  },
+
+  async queue(batch: MessageBatch<unknown>, env: Env, ctx: ExecutionContext) {
+    for (const msg of batch.messages) {
+      const res = await handler.fetch(internal(env, "/api/cron/job", { method: "POST", body: JSON.stringify(msg.body) }), env, ctx);
+      if (res.ok) msg.ack();
+      else msg.retry();
+    }
+  },
+} satisfies ExportedHandler<Env>;
+
+// Server errors go to Sentry when a DSN is set (errors only, like before).
+// Route handlers that catch their own errors report through
+// globalThis.__neonCaptureException (sentry.server.config.ts).
+export default Sentry.withSentry(
+  (env: Env) => {
+    (globalThis as { __neonCaptureException?: typeof Sentry.captureException }).__neonCaptureException = Sentry.captureException;
+    return { dsn: env.NEXT_PUBLIC_SENTRY_DSN, enabled: Boolean(env.NEXT_PUBLIC_SENTRY_DSN), tracesSampleRate: 0 };
+  },
+  app,
+);
+
+// Durable Object classes OpenNext may export.
+// @ts-expect-error built by `opennextjs-cloudflare build`
+export { DOQueueHandler, DOShardedTagCache, BucketCachePurge } from "./.open-next/worker.js";

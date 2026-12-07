@@ -1,0 +1,33 @@
+// Cloudflare Workers config for the NEON site (OpenNext).
+// Account: NEON (not James L). IDs below are filled in once the resources exist.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "neon-website",
+  "main": "worker.ts",
+  "account_id": "e67e83b7bfef8bed7cfb691b9c9421fc",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "observability": { "enabled": true },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "neon", "database_id": "6b93f717-9b60-4115-9aff-478e4c497318", "migrations_dir": "db/d1" }
+  ],
+  "r2_buckets": [
+    { "binding": "AUDIO", "bucket_name": "neon-audio" },
+    { "binding": "BACKUPS", "bucket_name": "neon-backups" },
+    { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "neon-next-cache" }
+  ],
+  "queues": {
+    "producers": [{ "binding": "JOBS", "queue": "neon-jobs" }],
+    "consumers": [{ "queue": "neon-jobs", "max_batch_size": 1, "max_retries": 3 }]
+  },
+  // Hourly scheduler (replaces Vercel daily cron + GitHub hourly curl) and 04:00 UTC backup.
+  "triggers": { "crons": ["5 * * * *", "0 4 * * *"] },
+  "limits": { "cpu_ms": 300000 },
+  "vars": {
+    "NEXT_PUBLIC_SITE_URL": "https://needlesslyengineeredonlinenetwork.com",
+    "STORAGE_PROVIDER": "r2",
+    "AUTH_TRUST_HOST": "true",
+    "OUTBOUND_FETCH_TIMEOUT_MS": "180000"
+  }
+}
