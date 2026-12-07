@@ -1,35 +1,24 @@
 .genre-page {
   min-height: 100dvh;
-  padding: 0 0 5rem;
+  display: flex;
+  flex-direction: column;
   background: #183341;
   color: #f9f2e2;
   border-top: 1px solid #a8895e;
   --desk-ink: #bb765e;
-  --desk-print: repeating-linear-gradient(135deg, transparent 0 12px, currentColor 13px 14px, transparent 15px 24px);
 }
-.genre-page[data-desk="news"] {
-  --desk-ink: #b96655;
-  --desk-print: repeating-linear-gradient(0deg, transparent 0 11px, currentColor 12px 13px, transparent 14px 19px);
-}
+.genre-page[data-desk="news"] { --desk-ink: #b96655; }
 .genre-page[data-desk="sports"] { --desk-ink: #74a28a; }
-.genre-page[data-desk="comedy"] {
-  --desk-ink: #f0ba63;
-  --desk-print: radial-gradient(circle, currentColor 2px, transparent 2.5px);
-  --desk-size: 13px 13px;
-}
-.genre-page[data-desk="tech"] {
-  --desk-ink: #79bfc3;
-  --desk-print: linear-gradient(to right, currentColor 1px, transparent 1px), linear-gradient(to bottom, currentColor 1px, transparent 1px);
-  --desk-size: 16px 16px;
-}
-.genre-page[data-desk="entertainment"] { --desk-ink: #c888ad; --desk-print: repeating-conic-gradient(from 12deg, currentColor 0deg 1deg, transparent 1deg 13deg); }
-.genre-page[data-desk="true-crime"] { --desk-ink: #a2a7b4; --desk-print: repeating-linear-gradient(125deg, currentColor 0 1px, transparent 1px 20px); }
-.genre-page[data-desk="global"] { --desk-ink: #8facce; --desk-print: repeating-radial-gradient(ellipse at 60% 120%, transparent 0 10px, currentColor 11px 12px, transparent 13px 18px); }
-.genre-page[data-desk="home-and-garden"] { --desk-ink: #98ac6a; --desk-print: repeating-radial-gradient(ellipse at top left, currentColor 0 1px, transparent 2px 17px); }
-.genre-page[data-desk="history"] { --desk-ink: #be9871; --desk-print: repeating-linear-gradient(90deg, transparent 0 14px, currentColor 15px 17px, transparent 18px 25px); }
-.genre-page[data-desk="money"] { --desk-ink: #81b497; --desk-print: repeating-linear-gradient(0deg, currentColor 0 1px, transparent 1px 15px), repeating-linear-gradient(125deg, currentColor 0 1px, transparent 1px 30px); }
-.genre-page[data-desk="parenting"] { --desk-ink: #d69e91; --desk-print: repeating-radial-gradient(ellipse at center, currentColor 0 1px, transparent 2px 15px); }
-.genre-page[data-desk="opinion"] { --desk-ink: #b7a2c4; --desk-print: repeating-linear-gradient(-15deg, transparent 0 14px, currentColor 15px 16px, transparent 17px 24px); }
+.genre-page[data-desk="comedy"] { --desk-ink: #f0ba63; }
+.genre-page[data-desk="tech"] { --desk-ink: #79bfc3; }
+.genre-page[data-desk="entertainment"] { --desk-ink: #c888ad; }
+.genre-page[data-desk="true-crime"] { --desk-ink: #a2a7b4; }
+.genre-page[data-desk="global"] { --desk-ink: #8facce; }
+.genre-page[data-desk="home-and-garden"] { --desk-ink: #98ac6a; }
+.genre-page[data-desk="history"] { --desk-ink: #be9871; }
+.genre-page[data-desk="money"] { --desk-ink: #81b497; }
+.genre-page[data-desk="parenting"] { --desk-ink: #d69e91; }
+.genre-page[data-desk="opinion"] { --desk-ink: #b7a2c4; }
 
 .genre-page :is(h1, h2, h3) { color: inherit; overflow-wrap: anywhere; }
 .genre-page :is(h1, h2) { font-family: var(--font-display, Cinzel, Georgia, serif); }
@@ -40,9 +29,9 @@
   width: min(100% - 2rem, 77rem);
   margin-inline: auto;
 }
-.genre-hero { display: grid; gap: 1.25rem; padding-block: clamp(2rem, 6vw, 5rem) 2rem; }
+.genre-hero { position: relative; z-index: 1; padding-block: clamp(2rem, 6vw, 5rem); }
 .genre-hero-copy { min-width: 0; }
-.genre-kicker, .genre-card-kicker, .genre-print span {
+.genre-kicker, .genre-card-kicker {
   margin: 0 0 .6rem;
   font-size: .74rem;
   font-weight: 800;
@@ -53,29 +42,7 @@
 .genre-hero h1 { margin: 0; font-size: clamp(2.15rem, 8.4vw, 6rem); line-height: 1; }
 .genre-headline { margin: .95rem 0 .45rem; font: 700 clamp(1.18rem, 3vw, 1.85rem)/1.25 Georgia, serif; }
 .genre-description { margin: 0; max-width: 38rem; color: #c4d3df; line-height: 1.55; }
-.genre-print {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  place-items: center;
-  min-height: 5rem;
-  padding: 1rem;
-  color: #132a36;
-  background: var(--desk-ink);
-  border: 1px solid #e0c99b;
-  text-align: center;
-}
-.genre-print::before {
-  position: absolute;
-  z-index: -1;
-  inset: .35rem;
-  border: 1px solid currentColor;
-  opacity: .36;
-  content: "";
-  background-image: var(--desk-print);
-  background-size: var(--desk-size, auto);
-}
-.genre-print span { margin: 0; padding: .55rem .75rem; color: #f9f2e2; background: #183341; }
+.genre-paper { flex: 1; padding: clamp(1.25rem, 4vw, 2.75rem) 0 5rem; border-top: 3px solid var(--desk-ink); }
 
 .genre-content, .genre-footer { padding-top: 1.35rem; border-top: 1px solid #a8895e; }
 .genre-content + .genre-content, .genre-footer { margin-top: 2rem; }
@@ -90,7 +57,7 @@
   height: 100%;
   min-width: 0;
   border: 1px solid #a8895e;
-  background: #1e3d4d;
+  background: rgb(249 242 226 / 94%);
   padding: clamp(.9rem, 2.6vw, 1.6rem);
 }
 .genre-card-featured { background: #f9f2e2; color: #183341; border-inline-start: .28rem solid var(--desk-ink); }
@@ -98,9 +65,8 @@
 .genre-artwork { width: 100%; height: auto; max-width: 6rem; aspect-ratio: 1; object-fit: cover; border: 1px solid #a8895e; }
 .genre-card-featured .genre-artwork { max-width: 10rem; }
 .genre-card-kicker { color: #71532c; }
-.genre-byline { display: flex; flex-wrap: wrap; gap: .25rem .75rem; margin: 0; font-size: .85rem; color: #d8e3ec; }
+.genre-byline { display: flex; flex-wrap: wrap; gap: .25rem .75rem; margin: 0; font-size: .85rem; color: #365464; }
 .genre-byline a { font-weight: 650; overflow-wrap: anywhere; }
-.genre-card-featured .genre-byline { color: #365464; }
 .genre-card h3 { margin: .55rem 0 0; font: 700 clamp(1.02rem, 2.6vw, 1.3rem)/1.25 Georgia, serif; }
 .genre-card-featured h3 { font-size: clamp(1.35rem, 4vw, 2.25rem); }
 .genre-episode-title { text-decoration: none; }
@@ -117,7 +83,6 @@
   .genre-card-featured .genre-artwork { max-width: 100%; }
 }
 @media (min-width: 700px) {
-  .genre-hero { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: stretch; gap: 2rem; }
   .genre-episodes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 1100px) {

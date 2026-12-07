@@ -4,7 +4,7 @@ The website lives in `Website/` in the NEON repository. Open a pull request ther
 
 | Change | Where to make it |
 | --- | --- |
-| Add or rename a genre | Edit `lib/genres.ts` for navigation and routing, add the desk copy in `lib/genre-editorial.ts`, and set the desk’s print treatment in `app/[show]/genre.css`. Keep the slug unique and lowercase, with hyphens between words. |
+| Add or rename a genre | Edit `lib/genres.ts` for navigation and routing, add the desk copy in `lib/genre-editorial.ts`, and set the desk’s accent in `app/[show]/genre.css`. The navy architectural print and staggered cream wallpaper are shared with the homepage via `app/neon-home.css`. Keep the slug unique and lowercase, with hyphens between words. |
 | Move a genre URL | Add a permanent redirect in `next.config.mjs`. Update the nav, internal links, and tests to use the new canonical destination. The existing examples are `/business` → `/money` and `/culture` → `/parenting`. |
 | Assign a show to a genre | Add the catalog show ID when known. Use a normalized title alias for deployments with different IDs. News shows need membership for top-story selection. News lists the latest public drops from other desks separately under Around the network. Other genre pages show only their own public, active shows with published episodes. |
 | Change search titles or descriptions | Edit the route metadata. Home, Browse, and Live each have their own metadata. Genre summaries live in `lib/genre-editorial.ts` and double as search descriptions. Show metadata reads from the catalog with legacy description fallbacks. |

@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { DatabaseSync } = require("node:sqlite");
 const { readFileSync } = require("node:fs");
 
-test("all routed desks have distinct editorial copy and a print treatment", async () => {
+test("all routed desks have distinct editorial copy and accent", async () => {
   const { GENRES } = await import("../lib/genres.ts");
   const { GENRE_EDITORIAL } = await import("../lib/genre-editorial.ts");
   const styles = readFileSync("app/[show]/genre.css", "utf8");

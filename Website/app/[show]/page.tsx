@@ -62,54 +62,55 @@ export default async function GenrePage({ params }: Props) {
 
   return (
     <main className="genre-page" data-desk={genre.slug}>
-      <header className="genre-hero">
-        <div className="genre-hero-copy">
-          <p className="genre-kicker">NEON <span aria-hidden="true">/</span> {editorial.marker}</p>
-          <h1>{name}</h1>
-          <p className="genre-headline">{editorial.headline}</p>
-          <p className="genre-description">{editorial.description}</p>
-        </div>
-        <div className="genre-print" aria-hidden="true">
-          <span>{editorial.marker}</span>
+      <header className="genre-masthead neon-blue-print">
+        <div className="genre-hero">
+          <div className="genre-hero-copy">
+            <p className="genre-kicker">NEON <span aria-hidden="true">/</span> {editorial.marker}</p>
+            <h1>{name}</h1>
+            <p className="genre-headline">{editorial.headline}</p>
+            <p className="genre-description">{editorial.description}</p>
+          </div>
         </div>
       </header>
 
-      <section className="genre-content" aria-labelledby="genre-latest">
-        <h2 id="genre-latest">Latest from the desk</h2>
-        {!edition ? (
-          <div className="genre-empty">
-            <p>Episodes are temporarily unavailable. Please try again later.</p>
-            <Link href="/browse">Browse all shows <span aria-hidden="true">→</span></Link>
-          </div>
-        ) : edition.lead ? (
-          <>
-            <EpisodeCard episode={edition.lead} featured />
-            {edition.episodes.length > 0 && (
-              <ul className="genre-episodes">
-                {edition.episodes.map((episode) => <li key={episode.id}><EpisodeCard episode={episode} /></li>)}
-              </ul>
-            )}
-          </>
-        ) : (
-          <div className="genre-empty">
-            <p>No episodes have been published to this desk yet.</p>
-            <Link href="/browse">Browse all shows <span aria-hidden="true">→</span></Link>
-          </div>
-        )}
-      </section>
-
-      {edition && edition.network.length > 0 && (
-        <section className="genre-content" aria-labelledby="genre-network">
-          <h2 id="genre-network">Around the network</h2>
-          <ul className="genre-episodes">
-            {edition.network.map((episode) => <li key={episode.id}><EpisodeCard episode={episode} /></li>)}
-          </ul>
+      <div className="blend-cream genre-paper">
+        <section className="genre-content" aria-labelledby="genre-latest">
+          <h2 id="genre-latest">Latest from the desk</h2>
+          {!edition ? (
+            <div className="genre-empty">
+              <p>Episodes are temporarily unavailable. Please try again later.</p>
+              <Link href="/browse">Browse all shows <span aria-hidden="true">→</span></Link>
+            </div>
+          ) : edition.lead ? (
+            <>
+              <EpisodeCard episode={edition.lead} featured />
+              {edition.episodes.length > 0 && (
+                <ul className="genre-episodes">
+                  {edition.episodes.map((episode) => <li key={episode.id}><EpisodeCard episode={episode} /></li>)}
+                </ul>
+              )}
+            </>
+          ) : (
+            <div className="genre-empty">
+              <p>No episodes have been published to this desk yet.</p>
+              <Link href="/browse">Browse all shows <span aria-hidden="true">→</span></Link>
+            </div>
+          )}
         </section>
-      )}
-      <footer className="genre-footer">
-        <Link href="/">Back to the front page <span aria-hidden="true">→</span></Link>
-        {genre.slug === "news" && <Link href="/sports">Visit the sports desk <span aria-hidden="true">→</span></Link>}
-      </footer>
+
+        {edition && edition.network.length > 0 && (
+          <section className="genre-content" aria-labelledby="genre-network">
+            <h2 id="genre-network">Around the network</h2>
+            <ul className="genre-episodes">
+              {edition.network.map((episode) => <li key={episode.id}><EpisodeCard episode={episode} /></li>)}
+            </ul>
+          </section>
+        )}
+        <footer className="genre-footer">
+          <Link href="/">Back to the front page <span aria-hidden="true">→</span></Link>
+          {genre.slug === "news" && <Link href="/sports">Visit the sports desk <span aria-hidden="true">→</span></Link>}
+        </footer>
+      </div>
     </main>
   );
 }

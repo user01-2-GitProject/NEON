@@ -856,11 +856,13 @@
 .home-masthead,
 .home-newest-band,
 .home-live-band,
-.home-spotlight-band { position: relative; isolation: isolate; overflow: hidden; }
+.home-spotlight-band,
+.neon-blue-print { position: relative; isolation: isolate; overflow: hidden; }
 .home-masthead::before,
 .home-newest-band::before,
 .home-live-band::before,
-.home-spotlight-band::before {
+.home-spotlight-band::before,
+.neon-blue-print::before {
   content: "";
   position: absolute;
   inset: 0;

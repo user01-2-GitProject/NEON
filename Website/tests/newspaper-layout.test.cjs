@@ -73,3 +73,11 @@ test("genre desks share the blue and cream editorial layout at three sizes", () 
   assert.match(genreCss, /grid-template-columns: repeat\(3/);
   assert.match(genre, /data-desk=\{genre.slug\}/);
 });
+
+test("genre pages reuse the navy architectural print and the cream NEON wallpaper", () => {
+  assert.match(genre, /genre-masthead neon-blue-print/);
+  assert.match(genre, /blend-cream genre-paper/);
+  assert.match(homeCss, /\.neon-blue-print::before \{[^}]*satellite-campus\.webp/);
+  assert.match(homeCss, /\.blend-cream::after \{[^}]*neon-monogram\.jpg[^}]*0\.12/);
+  assert.match(homeCss, /\.blend-cream::after \{ background-position: 64px 64px; \}/);
+});
