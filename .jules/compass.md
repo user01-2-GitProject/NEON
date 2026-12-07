@@ -133,3 +133,26 @@ catches.
 
 **Learning:** `sanitizeError` is the shared funnel every server route uses for errors, and the splice route's comments say calling it reports voice/ffmpeg failures to Sentry — but it only ever `console.error`d. Only the generate route paired it with an explicit `captureServerException`, so every other friendly-error response (audio generation, splice lookup/read/save, preview, regenerate, episode patch, tricky-words) was invisible in Sentry and left no signal anywhere except Cloud Run stdout. A comment claiming a signal exists is not coverage; the one route that did capture proved the pattern, and the rest silently didn't follow it.
 **Action:** When a shared error helper exists, put the reporting in the helper, not in one caller — then delete the redundant per-route capture so the same error is never reported twice, and pin the invariant in a static test (helper captures; routes don't) so a future route can't silently opt out.
+
+## 2026-12-07 - A 202 answer means the route can never report the failure
+
+**Learning:** Both "Make an episode" routes answer 202 and hand the work
+to the jobs queue (`enqueueJob`, falling back to `after()` without the
+binding), and the queue consumer replays it through `/api/cron/job` into
+`runGenerationInBackground` — so when generation fails in the background,
+the route's `sanitizeError`, the funnel the Dec 4 fix made authoritative,
+structurally cannot see it: the response already left, and the job route
+returns `{ ok: true }` without catching anything. The funnel's catch only
+`console.error`d and marked the `runs` row failed, so every background
+failure (script writer, research, TTS, storage) was invisible in Sentry —
+no alert, no grouping, no failure rate for the app's core flow — even
+though the run row held the reason. The fix reports from the funnel
+itself with a stable context tag (`background generation`, never the run
+id — a per-run tag value would explode Sentry tag cardinality), and a
+static test pins that the funnel captures and neither route does, so the
+same failure is never reported twice.
+**Action:** When a route answers 202/accepted and defers work to a queue
+or `after()`, the route's error handling is dead for that work — the
+background funnel must own the report, with a stable context, and a test
+must pin exactly one capture site. A `runs` row is per-run detail, not a
+signal: if Sentry can't count it, the team can't see it failing.

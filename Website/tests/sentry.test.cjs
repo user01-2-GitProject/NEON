@@ -72,3 +72,19 @@ test("sanitizeError reports every server error to Sentry, so routes never captur
   assert.match(caught[1], /friendlyGenerateError\(err\)/);
   assert.match(caught[1], /NextResponse\.json\(\{ error: message \}, \{ status \}\)/);
 });
+
+test("background generation failures reach Sentry from the shared funnel, not the routes", () => {
+  const src = read("lib/run-generation.ts");
+  assert.match(src, /import \{ captureServerException \} from "@\/sentry\.server\.config"/);
+  const caught = src.match(/catch \(err\) \{([\s\S]*?)\n  \}/);
+  assert.ok(caught, "run-generation has a catch block");
+  assert.match(caught[1], /captureServerException\(err, "background generation"\)/);
+  // Both routes answer 202 and hand the work to the funnel, so neither may
+  // capture — the funnel owns the signal and a second capture would double it.
+  for (const route of ["app/api/shows/[id]/generate/route.ts", "app/api/episodes/[id]/regenerate/route.ts"]) {
+    const routeSrc = read(route);
+    assert.doesNotMatch(routeSrc, /captureServerException/, `${route}: no direct capture`);
+    assert.match(routeSrc, /runGenerationInBackground\(/, `${route}: hands off to the funnel`);
+  }
+});
+
