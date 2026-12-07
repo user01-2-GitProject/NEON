@@ -260,7 +260,7 @@ export async function generateEpisode(
       const episode = episodeRows[0];
       if (target) await getStorage().delete(target.episodeId);
 
-      await sql`
+      const saved = (await sql`
         update runs set
           status = 'done',
           episode_id = ${episode.id},
@@ -270,8 +270,13 @@ export async function generateEpisode(
           error = ${checkNote},
           script_qa = ${qaJson}, fact_check = ${fcJson},
           finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
-        where id = ${runId}
-      `;
+        where id = ${runId} and status = 'running'
+        returning id
+      `) as { id: string }[];
+      // Cancelled while the script was being written: drop the new draft.
+      if (!saved[0] && !target) {
+        await sql`delete from episodes where id = ${episode.id} and status = 'draft'`;
+      }
 
       return finish({ episode, runId, scriptQa });
     }

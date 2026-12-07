@@ -1,0 +1,35 @@
+# Builds the audio container (ffmpeg + free Edge voices) and pushes it to the
+# Cloudflare registry, so `npm run cf:deploy` can run on a machine without
+# Docker. Needs repository secret CLOUDFLARE_API_TOKEN (Containers: Edit and
+# Workers Scripts: Edit on the NEON account). The tag must match the "image"
+# in Website/wrangler.jsonc.
+name: Audio container image
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["Website/containers/audio/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Website
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read image tag from wrangler.jsonc
+        id: tag
+        run: echo "tag=$(grep -o 'neon-audio:[A-Za-z0-9._-]*' wrangler.jsonc | head -1)" >> "$GITHUB_OUTPUT"
+      - name: Build and push
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: e67e83b7bfef8bed7cfb691b9c9421fc
+        run: npx --yes wrangler@4 containers build -p -t "${{ steps.tag.outputs.tag }}" containers/audio

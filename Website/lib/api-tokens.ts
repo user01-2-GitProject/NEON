@@ -38,6 +38,25 @@ export function isSelfServicePath(pathname: string): boolean {
   );
 }
 
+// The in-app show creator: any signed-in user may make their own shows and
+// episodes. Each route checks that the caller owns the show (owners may act on
+// any show), and creation and generation are capped by lib/limits.ts. Audio
+// uploads to an episode stay owner-only: only the JSON "make the audio" call
+// is a creator action.
+const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const CREATOR_POSTS = [
+  /^\/api\/shows\/spec$/,
+  new RegExp(`^/api/shows/${UUID}/generate$`, "i"),
+  new RegExp(`^/api/runs/${UUID}/cancel$`, "i"),
+];
+const CREATOR_AUDIO = new RegExp(`^/api/episodes/${UUID}/audio$`, "i");
+
+export function isCreatorPath(pathname: string, method: string, contentType?: string | null): boolean {
+  if (method !== "POST") return false;
+  if (CREATOR_POSTS.some((re) => re.test(pathname))) return true;
+  return CREATOR_AUDIO.test(pathname) && (contentType || "").toLowerCase().includes("application/json");
+}
+
 // Minting tokens needs a browser session: a bearer token may never create
 // another token (owner token admin, agent tokens, or the app's browser sign-in).
 export function bearerForbiddenPath(pathname: string, method: string): boolean {
@@ -58,9 +77,11 @@ export function bearerRequestAllowed(opts: {
   ownerApproved: boolean;
   method: string;
   pathname: string;
+  contentType?: string | null;
 }): boolean {
   if (!scopeAllows(opts.scope, opts.method)) return false;
   if (["GET", "HEAD", "OPTIONS"].includes(opts.method)) return true;
   if (isSelfServicePath(opts.pathname)) return true;
+  if (isCreatorPath(opts.pathname, opts.method, opts.contentType)) return true;
   return opts.role === "owner" && opts.ownerApproved === true;
 }

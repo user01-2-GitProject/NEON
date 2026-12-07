@@ -81,3 +81,15 @@ test("a bearer token cannot mint tokens, even on the member mint route", async (
   const cookie = await request("/api/me/tokens", { email: "member@example.com", role: "member", method: "POST" });
   assert.equal(cookie.headers.get("x-middleware-next"), "1");
 });
+
+test("members reach the show-creator routes; uploads and other show writes stay owner-only", async () => {
+  const id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const member = { email: "member@example.com", role: "member", method: "POST" };
+  for (const path of ["/api/shows/spec", `/api/shows/${id}/generate`, `/api/runs/${id}/cancel`]) {
+    assert.equal((await request(path, member)).status, 200, path);
+  }
+  assert.equal((await request(`/api/episodes/${id}/audio`, member)).status, 403);
+  assert.equal((await request(`/api/shows/${id}`, { ...member, method: "PATCH" })).status, 403);
+  assert.equal((await request(`/api/shows/${id}/generate`, { email: "member@example.com", role: "member" })).status, 200);
+  assert.equal((await request("/api/shows/spec", { method: "POST" })).status, 401);
+});

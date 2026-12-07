@@ -7,6 +7,7 @@ import { friendlyGenerateError, sanitizeError } from "@/lib/errors";
 import { checkGeneration } from "@/lib/limits";
 import { runGenerationInBackground } from "@/lib/run-generation";
 import { enqueueJob } from "@/lib/jobs";
+import { callerCanManageShow } from "@/lib/show-access";
 
 export const runtime = "nodejs";
 // Script generation runs in the background; TTS uses the longer audio route.
@@ -18,6 +19,17 @@ export async function POST(req: Request, { params }: Params) {
   const { id } = await params;
   const caller = await currentCaller({ session: await auth(), authHeader: req.headers.get("authorization"), db: sql });
   if (!caller) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
+  // Members generate only for their own shows (owners for any). Same 404 as a
+  // missing show so the check never confirms someone else's show exists.
+  if (!(await callerCanManageShow(sql, id, caller))) {
+    return NextResponse.json({ error: "We couldn't find that show." }, { status: 404 });
+  }
+  // One episode at a time per show: a second tap returns the run in progress.
+  const active = (await sql`
+    select id from runs where show_id = ${id} and status = 'running' and scheduled_for is null
+    order by started_at desc limit 1
+  `) as { id: string }[];
+  if (active[0]) return NextResponse.json({ runId: active[0].id, already: true }, { status: 202 });
   // Cost guardrail: owners are unlimited, everyone else has a daily cap.
   const decision = await checkGeneration(sql, {
     userId: caller.userId,

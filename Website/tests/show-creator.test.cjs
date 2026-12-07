@@ -1,0 +1,193 @@
+// The in-app show creator: members may create their own shows, generate,
+// make audio and cancel, but only for shows they own; owners keep full access.
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const ts = require("typescript");
+
+const SHOW = "11111111-1111-4111-8111-111111111111";
+const RUN = "22222222-2222-4222-8222-222222222222";
+const EP = "33333333-3333-4333-8333-333333333333";
+const MEMBER = { userId: "user-1", email: "m@example.com", role: "member", ownerApproved: false, tokenId: "t", tokenLabel: "app" };
+
+function load(file, modules) {
+  const compiled = ts.transpileModule(readFileSync(file, "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const exports = {};
+  new Function("require", "exports", compiled)((name) => {
+    if (name in modules) return modules[name];
+    if (name === "next/server") return require("next/server");
+    throw new Error(`unexpected import ${name}`);
+  }, exports);
+  return exports;
+}
+
+// A fake sql tag: answers each query by the first matching pattern.
+function fakeSql(answers) {
+  const calls = [];
+  const fn = async (strings, ...values) => {
+    const text = strings.join("?");
+    calls.push({ text, values });
+    for (const [re, rows] of answers) if (re.test(text)) return typeof rows === "function" ? rows(values) : rows;
+    return [];
+  };
+  fn.calls = calls;
+  return fn;
+}
+
+test("creator paths are open to members, everything else stays owner-only", async () => {
+  const { isCreatorPath, bearerRequestAllowed } = await import("../lib/api-tokens.ts");
+  assert.equal(isCreatorPath("/api/shows/spec", "POST"), true);
+  assert.equal(isCreatorPath(`/api/shows/${SHOW}/generate`, "POST"), true);
+  assert.equal(isCreatorPath(`/api/runs/${RUN}/cancel`, "POST"), true);
+  assert.equal(isCreatorPath(`/api/episodes/${EP}/audio`, "POST", "application/json"), true);
+  // Uploading an mp3 into an episode stays owner-only.
+  assert.equal(isCreatorPath(`/api/episodes/${EP}/audio`, "POST", "multipart/form-data; boundary=x"), false);
+  assert.equal(isCreatorPath(`/api/episodes/${EP}/audio`, "POST", null), false);
+  for (const [path, method] of [
+    ["/api/shows", "POST"],
+    [`/api/shows/${SHOW}`, "PATCH"],
+    [`/api/shows/${SHOW}`, "DELETE"],
+    [`/api/shows/${SHOW}/generate`, "GET"],
+    ["/api/shows/spec/../generate", "POST"],
+    [`/api/episodes/${EP}/regenerate`, "POST"],
+    ["/api/limits", "POST"],
+  ]) {
+    assert.equal(isCreatorPath(path, method, "application/json"), false, `${method} ${path}`);
+  }
+  const member = { scope: "read_write", role: "member", ownerApproved: false };
+  assert.equal(bearerRequestAllowed({ ...member, method: "POST", pathname: "/api/shows/spec" }), true);
+  assert.equal(bearerRequestAllowed({ ...member, scope: "read_only", method: "POST", pathname: "/api/shows/spec" }), false);
+  assert.equal(bearerRequestAllowed({ ...member, method: "POST", pathname: `/api/episodes/${EP}/audio`, contentType: "application/json" }), true);
+  assert.equal(bearerRequestAllowed({ ...member, method: "POST", pathname: `/api/episodes/${EP}/audio`, contentType: "audio/mpeg" }), false);
+});
+
+test("the free show cap counts only non-owners", async () => {
+  const { checkShowCreation, DEFAULT_SHOW_LIMIT } = await import("../lib/limits.ts");
+  const db = (n, value = null) => fakeSql([[/app_settings/, value == null ? [] : [{ value }]], [/count\(\*\)/, [{ n }]]]);
+  assert.equal((await checkShowCreation(db(99), { userId: "o", isOwner: true })).allowed, true);
+  assert.equal((await checkShowCreation(db(DEFAULT_SHOW_LIMIT - 1), { userId: "u", isOwner: false })).allowed, true);
+  const full = await checkShowCreation(db(DEFAULT_SHOW_LIMIT), { userId: "u", isOwner: false });
+  assert.equal(full.allowed, false);
+  assert.equal(full.limit, "shows");
+  assert.equal((await checkShowCreation(db(5, "10"), { userId: "u", isOwner: false })).allowed, true);
+  assert.equal((await checkShowCreation(db(0, "0"), { userId: "u", isOwner: false })).allowed, false);
+});
+
+function generateRoute({ caller = MEMBER, canManage = true, sql, decision = { allowed: true, unlimited: false } }) {
+  const enqueued = [];
+  const mod = load("app/api/shows/[id]/generate/route.ts", {
+    "@/auth": { auth: async () => null },
+    "@/lib/current-user": { currentCaller: async () => caller },
+    "@/lib/db": { sql },
+    "@/lib/generate": { generateEpisode: async () => {} },
+    "@/lib/errors": { friendlyGenerateError: () => ({ message: "x", status: 500 }), sanitizeError: () => "x" },
+    "@/lib/limits": { checkGeneration: async () => decision },
+    "@/lib/run-generation": { runGenerationInBackground: async () => {} },
+    "@/lib/jobs": { enqueueJob: async (job) => { enqueued.push(job); } },
+    "@/lib/show-access": { callerCanManageShow: async () => canManage },
+  });
+  return { mod, enqueued };
+}
+const params = (id) => ({ params: Promise.resolve({ id }) });
+
+test("generate: members only for their own shows, one run at a time, capped per day", async () => {
+  const req = () => new Request(`https://x/api/shows/${SHOW}/generate`, { method: "POST" });
+
+  let sql = fakeSql([]);
+  let { mod, enqueued } = generateRoute({ canManage: false, sql });
+  assert.equal((await mod.POST(req(), params(SHOW))).status, 404);
+  assert.equal(enqueued.length, 0);
+
+  sql = fakeSql([[/status = 'running'/, [{ id: RUN }]]]);
+  ({ mod, enqueued } = generateRoute({ sql }));
+  let res = await mod.POST(req(), params(SHOW));
+  assert.equal(res.status, 202);
+  assert.deepEqual(await res.json(), { runId: RUN, already: true });
+  assert.equal(enqueued.length, 0);
+
+  sql = fakeSql([]);
+  ({ mod } = generateRoute({ sql, decision: { allowed: false, reason: "You've made today's 5 episodes.", limit: "episodes" } }));
+  assert.equal((await mod.POST(req(), params(SHOW))).status, 429);
+
+  sql = fakeSql([[/insert into runs/, [{ id: RUN }]]]);
+  ({ mod, enqueued } = generateRoute({ sql }));
+  res = await mod.POST(req(), params(SHOW));
+  assert.equal(res.status, 202);
+  assert.equal((await res.json()).runId, RUN);
+  assert.equal(enqueued[0].runId, RUN);
+  assert.equal(enqueued[0].args[1], "external");
+
+  ({ mod } = generateRoute({ caller: null, sql: fakeSql([]) }));
+  assert.equal((await mod.POST(req(), params(SHOW))).status, 401);
+});
+
+function cancelRoute(sql, caller = MEMBER) {
+  return load("app/api/runs/[id]/cancel/route.ts", {
+    "@/lib/db": { sql },
+    "@/lib/require-caller": {
+      requireCaller: async () => caller ?? require("next/server").NextResponse.json({ error: "Please sign in first." }, { status: 401 }),
+    },
+  });
+}
+
+test("cancel stops a running run, removes its draft, and never touches other people's runs", async () => {
+  const req = () => new Request(`https://x/api/runs/${RUN}/cancel`, { method: "POST" });
+
+  let sql = fakeSql([[/update runs set status = 'cancelled'/, [{ episode_id: EP }]]]);
+  let res = await cancelRoute(sql).POST(req(), params(RUN));
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { status: "cancelled", cancelled: true });
+  const update = sql.calls[0];
+  assert.match(update.text, /s\.user_id = \?/);
+  assert.ok(update.values.includes("user-1"));
+  assert.ok(sql.calls.some((c) => /delete from episode_audio_chunks/.test(c.text)));
+  assert.ok(sql.calls.some((c) => /delete from episodes where id = \? and status = 'draft'/.test(c.text) && c.values[0] === EP));
+
+  // Someone else's run: no update matched and no row visible -> 404.
+  sql = fakeSql([]);
+  res = await cancelRoute(sql).POST(req(), params(RUN));
+  assert.equal(res.status, 404);
+  assert.ok(!sql.calls.some((c) => /delete/.test(c.text)));
+
+  // Already finished: reported, nothing deleted.
+  sql = fakeSql([[/select r\.status/, [{ status: "done" }]]]);
+  res = await cancelRoute(sql).POST(req(), params(RUN));
+  assert.deepEqual(await res.json(), { status: "done", cancelled: false });
+
+  assert.equal((await cancelRoute(fakeSql([]), null).POST(req(), params(RUN))).status, 401);
+});
+
+test("making audio checks the episode belongs to the caller before any work", async () => {
+  let worked = 0;
+  const mod = (caller, sql) =>
+    load("app/api/episodes/[id]/audio/route.ts", {
+      "@/auth": { auth: async () => null },
+      "@/lib/current-user": { currentCaller: async () => caller },
+      "@/lib/db": { sql },
+      "@/lib/storage": { getStorage: () => ({}) },
+      "@/lib/errors": { sanitizeError: () => "x" },
+      "@/lib/generate-episode-audio": { generateEpisodeAudio: async () => { worked++; return { complete: false }; } },
+    });
+  const req = () =>
+    new Request(`https://x/api/episodes/${EP}/audio`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ runId: RUN }),
+    });
+  let sql = fakeSql([]);
+  let res = await mod(MEMBER, sql).POST(req(), params(EP));
+  assert.equal(res.status, 409);
+  assert.equal(worked, 0);
+  assert.equal(sql.calls.length, 1);
+  assert.equal((await mod(null, fakeSql([])).POST(req(), params(EP))).status, 401);
+
+  sql = fakeSql([
+    [/select 1 as ok/, [{ ok: 1 }]],
+    [/select r\.status as run_status/, [{ run_status: "running", episode_status: "draft" }]],
+  ]);
+  res = await mod(MEMBER, sql).POST(req(), params(EP));
+  assert.equal(res.status, 202);
+  assert.equal(worked, 1);
+});

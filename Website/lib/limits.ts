@@ -23,7 +23,7 @@ export type LimitSubject = { userId: string; isOwner: boolean };
 
 export type LimitDecision =
   | { allowed: true; unlimited: boolean }
-  | { allowed: false; reason: string; limit: "episodes" | "cost" };
+  | { allowed: false; reason: string; limit: "episodes" | "cost" | "shows" };
 
 function parseCap(raw: string | null | undefined, fallback: number): number {
   if (raw == null || !/^\d+$/.test(raw.trim())) return fallback;
@@ -199,4 +199,27 @@ export async function skipScheduledRun(db: SqlFn, runId: string, reason: string)
   `) as { show_id: string; scheduled_for: string | null }[];
   const run = rows[0];
   if (run?.scheduled_for) await advanceShowSlot(db, run.show_id, run.scheduled_for);
+}
+
+// Free tier: how many shows a non-owner may have at once. Owners are
+// unlimited. Stored in app_settings so it can change without a deploy.
+export const SHOW_LIMIT_KEY = "gen_limit_shows_per_user";
+export const DEFAULT_SHOW_LIMIT = 3;
+
+export async function checkShowCreation(db: SqlFn, subject: LimitSubject): Promise<LimitDecision> {
+  if (subject.isOwner) return { allowed: true, unlimited: true };
+  const [settings, counted] = (await Promise.all([
+    db`select value from app_settings where key = ${SHOW_LIMIT_KEY}`,
+    db`select count(*) as n from shows where user_id = ${subject.userId}`,
+  ])) as [{ value: string | null }[], { n: string | number }[]];
+  const cap = parseCap(settings[0]?.value, DEFAULT_SHOW_LIMIT);
+  const have = Number(counted[0]?.n ?? 0);
+  if (have >= cap) {
+    return {
+      allowed: false,
+      limit: "shows",
+      reason: `Free accounts can have ${cap} show${cap === 1 ? "" : "s"}. Delete one to make another.`,
+    };
+  }
+  return { allowed: true, unlimited: false };
 }

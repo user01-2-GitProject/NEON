@@ -101,6 +101,11 @@ async function edgeTts(text: string, voice: string | null | undefined): Promise<
     if (!res.ok) throw new Error(`Free voice failed (Microsoft Edge): ${(await res.text()).slice(0, 200)}`);
     return Buffer.from(await res.arrayBuffer());
   }
+  // On Workers without the container the package below can't open its
+  // WebSocket; say what's actually wrong instead of a confusing socket error.
+  if (onWorkers()) {
+    throw new Error("Free voice failed (Microsoft Edge): the audio container isn't connected to this site (AUDIO_TOOLS binding in wrangler.jsonc)");
+  }
   const { MsEdgeTTS, OUTPUT_FORMAT } = await import("msedge-tts");
   const tts = new MsEdgeTTS();
   try {
@@ -123,6 +128,10 @@ async function edgeTts(text: string, voice: string | null | undefined): Promise<
   } finally {
     try { tts.close(); } catch {}
   }
+}
+
+function onWorkers(): boolean {
+  return typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers";
 }
 
 // The Edge service reads SSML, so <, > and & in a script must be escaped.

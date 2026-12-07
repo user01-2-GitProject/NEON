@@ -36,7 +36,33 @@ require('fs').mkdirSync(OUT, { recursive: true });
   });
   await step('listen', async () => { await (await seen(p.getByLabel('Listen live'))).scrollIntoViewIfNeeded(); await tap(p.getByLabel('Listen live')); await seen(p.getByLabel('Stop listening')); await shot('08-live-room'); });
   await step('library', async () => { await tap(p.getByRole('tab', { name: 'Library' })); await seen(p.getByText(/Nothing downloaded yet/)); await shot('09-library'); });
-  await step('create', async () => { await tap(p.getByRole('tab', { name: 'Create' })); await seen(p.getByText('IN-APP CREATOR COMING SOON')); await shot('10-create'); });
+  await step('create', async () => { await tap(p.getByRole('tab', { name: 'Create' })); await seen(p.getByText("You haven't made a show yet.")); await shot('10-create'); });
+  // The in-app show creator: six questions, review, first episode, play.
+  // Its forms scroll under the mini-player, so these use Playwright's own
+  // click (scrolls the element clear and waits until it can be clicked).
+  const press = async (loc) => { const l = loc.first(); await l.waitFor(); await l.scrollIntoViewIfNeeded(); await l.click(); };
+  await step('creator questions', async () => {
+    await press(p.getByLabel('Make a new show'));
+    await (await seen(p.getByLabel('Show name'))).fill('Garage Robots Weekly'); await shot('13-create-q1');
+    await press(p.getByLabel('Next')); await press(await seen(p.getByLabel('History'))); await shot('14-create-q2');
+    await press(p.getByLabel('Next')); await (await seen(p.getByLabel("What it's about"))).fill('One weekend robot build, start to finish, every week.');
+    await press(p.getByLabel('Next')); await (await seen(p.getByLabel("Who it's for"))).fill('Tinkerers and their kids');
+    await press(p.getByLabel('Next')); await seen(p.getByLabel('Host Arthur')); await shot('15-create-host');
+    await press(p.getByLabel('Next')); await press(await seen(p.getByLabel('Once a week'))); await shot('16-create-schedule');
+    await press(p.getByLabel('Next')); await seen(p.getByText('Ready to make it?')); await shot('17-create-review');
+  });
+  await step('creator first episode', async () => {
+    await press(p.getByLabel('Create show'));
+    await seen(p.getByText('Writing the script')); await shot('18-create-progress');
+    await seen(p.getByText('Your episode is ready.')); await shot('19-create-ready');
+    await press(p.getByLabel('Play it')); await seen(p.getByLabel(/Playback speed/));
+  });
+  await step('creator list + generate confirm', async () => {
+    await press(p.getByRole('tab', { name: 'Create' })); await seen(p.getByText(/Latest: Garage Robots Weekly/));
+    await press(p.getByLabel('Generate now for Garage Robots Weekly')); await seen(p.getByText(/episodes left today/)); await shot('20-create-confirm');
+    await press(p.getByLabel('Yes, make it')); await press(await seen(p.getByLabel('Cancel episode')));
+    await press(await seen(p.getByLabel('Yes, cancel'))); await seen(p.getByText(/Cancelled\. Nothing was published/)); await shot('21-create-cancelled');
+  });
   await step('profile', async () => { await tap(p.getByLabel('Profile', { exact: true })); await seen(p.getByText('Preview mode')); await shot('11-profile'); });
   await step('settings', async () => { await tap(p.getByLabel('Settings', { exact: true })); await seen(p.getByText('Appearance')); await shot('12-settings'); });
   await step('home again', async () => { await tap(p.getByRole('tab', { name: 'Home' })); await seen(p.getByText('PREVIEW')); });

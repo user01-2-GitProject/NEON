@@ -7,7 +7,7 @@
 // every request made with that token here instead of over the network.
 //
 // Pure TypeScript (no React Native imports) so tests can run it directly.
-import type { BrowseShow, FeedEpisode, LiveParticipant, LiveSession, LiveTurn, Me, ShowSummary } from "./api";
+import type { BrowseShow, FeedEpisode, LiveParticipant, LiveSession, LiveTurn, Me, MyShow, ShowSummary } from "./api";
 import type { HomeEpisode, HomeRails, HomeShow } from "./home";
 
 export const DEMO_TOKEN = "neon_preview_mode";
@@ -81,7 +81,16 @@ type State = {
   timeline: LiveTurn[];
   scripted: number;
   liveStartedAt: number;
+  myShows: DemoMyShow[];
+  runs: Map<string, DemoRun>;
+  episodesToday: number;
 };
+
+// Show creator: shows made in preview mode live only in memory.
+type DemoMyShow = MyShow;
+type DemoRun = { showId: string; status: "running" | "done" | "cancelled"; polls: number; audioSteps: number; episodeId: string | null };
+export const DEMO_EPISODE_LIMIT = 5;
+export const DEMO_SHOW_LIMIT = 3;
 
 const freshState = (): State => ({
   following: new Set(["demo-show-1", "demo-show-3"]),
@@ -89,6 +98,9 @@ const freshState = (): State => ({
   timeline: [],
   scripted: 0,
   liveStartedAt: Date.now(),
+  myShows: [],
+  runs: new Map(),
+  episodesToday: 0,
 });
 let state = freshState();
 
@@ -192,6 +204,89 @@ function liveSession(id: string): LiveSession {
   return session;
 }
 
+// --- Show creator ------------------------------------------------------------
+
+// A pretend episode: the script is "written" after two status checks and the
+// audio "recorded" after three audio calls, then it plays the bundled clip.
+function creatorRoute(method: string, parts: string[], body: Record<string, unknown>, now: number): unknown {
+  const route = `${method} /${parts.slice(1).join("/")}`;
+  if (route === "GET /me/shows") return { shows: state.myShows, show_limit: DEMO_SHOW_LIMIT };
+  if (route === "GET /me/usage") {
+    return { episodes_today: state.episodesToday, cost_cents_today: 0, episode_limit: DEMO_EPISODE_LIMIT, cost_limit: 100, role: "member" };
+  }
+  if (route === "POST /shows/spec") {
+    const spec = (body.spec ?? {}) as Record<string, unknown>;
+    const title = String(spec.title ?? "").trim();
+    if (!title) throw new DemoHttpError(400, "title is required");
+    if (state.myShows.length >= DEMO_SHOW_LIMIT) {
+      throw new DemoHttpError(403, `Free accounts can have ${DEMO_SHOW_LIMIT} shows. Delete one to make another.`);
+    }
+    const id = `demo-mine-${state.myShows.length + 1}`;
+    const show: DemoMyShow = {
+      id,
+      title,
+      description: String(spec.tagline ?? ""),
+      image_url: artUri || null,
+      rss_token: `${id}-feed`,
+      cadence: String(spec.cadence ?? "manual"),
+      schedule_time: String(spec.schedule_time ?? "08:00"),
+      timezone: String(spec.timezone ?? "UTC"),
+      next_run_at: null,
+      latest_episode: null,
+      latest_run: null,
+    };
+    state.myShows.unshift(show);
+    return { show: { id, title } };
+  }
+  if (method === "POST" && parts[1] === "shows" && parts[3] === "generate" && parts.length === 4) {
+    const show = state.myShows.find((s) => s.id === parts[2]);
+    if (!show) throw new DemoHttpError(404, "We couldn't find that show.");
+    const active = [...state.runs.entries()].find(([, r]) => r.showId === show.id && r.status === "running");
+    if (active) return { runId: active[0], already: true };
+    if (state.episodesToday >= DEMO_EPISODE_LIMIT) {
+      throw new DemoHttpError(429, `You've made today's ${DEMO_EPISODE_LIMIT} episodes. More tomorrow.`);
+    }
+    const runId = `demo-run-${state.runs.size + 1}`;
+    state.runs.set(runId, { showId: show.id, status: "running", polls: 0, audioSteps: 0, episodeId: null });
+    state.episodesToday++;
+    show.latest_run = { id: runId, status: "running", episode_id: null, error: null, started_at: new Date(now).toISOString() };
+    return { runId };
+  }
+  if (parts[1] === "runs" && parts.length >= 3) {
+    const run = state.runs.get(parts[2]);
+    if (!run) throw new DemoHttpError(404, "We couldn't find that run.");
+    const show = state.myShows.find((s) => s.id === run.showId)!;
+    if (method === "GET" && parts.length === 3) {
+      if (run.status === "running" && !run.episodeId && ++run.polls >= 2) {
+        run.status = "done";
+        run.episodeId = `${run.showId}-ep-${parts[2]}`;
+      }
+      if (show.latest_run?.id === parts[2]) show.latest_run = { ...show.latest_run, status: run.status, episode_id: run.episodeId };
+      return { status: run.status, error: null, episodeId: run.episodeId };
+    }
+    if (method === "POST" && parts[3] === "cancel") {
+      if (run.status === "cancelled") return { status: "cancelled", cancelled: true };
+      const pending = run.status === "running" || (run.status === "done" && run.audioSteps < 3);
+      if (!pending) return { status: run.status, cancelled: false };
+      run.status = "cancelled";
+      state.episodesToday = Math.max(0, state.episodesToday - 1);
+      if (show.latest_run?.id === parts[2]) show.latest_run = { ...show.latest_run, status: "cancelled", error: "Cancelled" };
+      return { status: "cancelled", cancelled: true };
+    }
+  }
+  if (method === "POST" && parts[1] === "episodes" && parts[3] === "audio") {
+    const runId = String(body.runId ?? "");
+    const run = state.runs.get(runId);
+    if (!run || run.episodeId !== parts[2] || run.status === "cancelled") throw new DemoHttpError(409, "That draft could not be found.");
+    run.audioSteps++;
+    if (run.audioSteps < 3) return { runId, complete: false };
+    const show = state.myShows.find((s) => s.id === run.showId)!;
+    show.latest_episode = { id: parts[2], title: `${show.title}: your first episode`, published_at: new Date(now).toISOString(), audio_url: audioUri || null };
+    return { runId, complete: true };
+  }
+  return undefined;
+}
+
 // --- Router ------------------------------------------------------------------
 
 type Init = { method?: string; body?: unknown };
@@ -247,6 +342,9 @@ export function demoRequest(path: string, init: Init = {}, now = Date.now()): un
   if (route === "GET /me") return { user: ME };
   if (route === "DELETE /me") throw new DemoHttpError(400, "Preview mode has no account to delete.");
   if (route === "POST /me/view-as" || route === "POST /me/push-token") return { ok: true };
+
+  const creator = creatorRoute(method, parts, body, now);
+  if (creator !== undefined) return creator;
 
   if (route === "GET /live/sessions") return { sessions: LIVE_SESSIONS };
   if (parts[1] === "live" && parts.length >= 3) {

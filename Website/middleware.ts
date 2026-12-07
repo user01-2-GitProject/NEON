@@ -4,7 +4,7 @@ import authConfig from "@/auth.config";
 import { sql } from "@/lib/db";
 import { GENRES } from "@/lib/genres";
 import { isLegacyPublicPath } from "@/lib/legacy-feeds";
-import { bearerForbiddenPath, bearerToken, bearerRequestAllowed, isSelfServicePath, tokenHash, type ApiTokenScope } from "@/lib/api-tokens";
+import { bearerForbiddenPath, bearerToken, bearerRequestAllowed, isCreatorPath, isSelfServicePath, tokenHash, type ApiTokenScope } from "@/lib/api-tokens";
 
 const GENRE_PATHS = new Set(GENRES.map(({ slug }) => `/${slug}`));
 const PUBLIC_PREFIXES = ["/login", "/art", "/privacy", "/terms", "/api/auth", "/api/cron", "/feed", "/listen", "/_next", "/favicon.ico", "/sw.js", "/manifest.webmanifest", "/brand", "/icon-192.png", "/icon-512.png", "/about", "/robots.txt", "/sitemap.xml", "/og-image.png", "/apple-touch-icon.png"];
@@ -58,6 +58,7 @@ export default auth(async (req) => {
           ownerApproved: row.owner_approved,
           method: req.method,
           pathname,
+          contentType: req.headers.get("content-type"),
         })
       ) {
         return NextResponse.json({ error: "You don't have permission to do that." }, { status: 403 });
@@ -78,7 +79,7 @@ export default auth(async (req) => {
   }
   // Any signed-in user (member or owner) may manage their own subscriptions,
   // devices/tokens, and account deletion.
-  if (isSelfServicePath(pathname)) {
+  if (isSelfServicePath(pathname) || isCreatorPath(pathname, req.method, req.headers.get("content-type"))) {
     return NextResponse.next();
   }
   const allowedOwner = (req.auth?.user as { role?: string } | undefined)?.role === "owner" && (process.env.OWNER_EMAILS || "")

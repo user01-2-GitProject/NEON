@@ -17,14 +17,18 @@ function recordingSql() {
   return fn;
 }
 
-function route(sql) {
+const MEMBER = { userId: "user-1", email: "m@example.com", role: "member", ownerApproved: false, tokenId: null, tokenLabel: null };
+
+function route(sql, { caller = MEMBER, showCheck = async () => ({ allowed: true, unlimited: false }) } = {}) {
   const compiled = ts.transpileModule(readFileSync("app/api/shows/spec/route.ts", "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS },
   }).outputText;
   const modules = {
     "next/server": require("next/server"),
     "@/lib/db": { sql },
-    "@/lib/me": { currentUserId: async () => "user-1" },
+    "@/auth": { auth: async () => null },
+    "@/lib/current-user": { currentCaller: async () => caller },
+    "@/lib/limits": { checkShowCreation: showCheck },
     "@/lib/show-spec": specLib,
     "@/lib/cadence": require("../lib/cadence.ts"),
   };
@@ -113,4 +117,16 @@ test("coerceShowSpec forces types and never trusts shapes", () => {
   assert.ok(Number.isNaN(s.target_minutes));
   assert.ok(specLib.validateShowSpec(s).some((e) => e.includes("target_minutes")));
   assert.deepEqual(specLib.coerceShowSpec(null), specLib.emptyShowSpec());
+});
+
+test("signed-out callers get 401 and members over the free show cap get 403, with nothing written", async () => {
+  const db = recordingSql();
+  const out = await route(db, { caller: null }).POST(post({ markdown: EXAMPLE }));
+  assert.equal(out.status, 401);
+  const capped = await route(db, {
+    showCheck: async () => ({ allowed: false, limit: "shows", reason: "Free accounts can have 3 shows. Delete one to make another." }),
+  }).POST(post({ markdown: EXAMPLE }));
+  assert.equal(capped.status, 403);
+  assert.match((await capped.json()).error, /Free accounts can have 3 shows/);
+  assert.equal(db.calls.length, 0);
 });

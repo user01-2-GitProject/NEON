@@ -1,37 +1,223 @@
-import { Alert, Linking, Pressable, StyleSheet, Text, View } from "react-native";
-import { WEB_URL } from "../../lib/config";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { creatorApi, type MyShow } from "../../lib/api";
+import { useAuth } from "../../lib/auth";
+import { confirmText, outOfEpisodes, type Usage } from "../../lib/creator";
 import { displayFont } from "../../lib/fonts";
+import { usePlayer } from "../../lib/player";
 import { useTheme } from "../../lib/theme-context";
 
-// STUB: the in-app show creator is the next big build (after real sign-in).
-// Until then this tab explains that and hands off to the web wizard.
+const CADENCE_LABEL: Record<string, string> = {
+  manual: "When you tap Generate",
+  daily: "Every day",
+  weekdays: "Weekdays",
+  weekly: "Weekly",
+  twice_daily: "Twice a day",
+  twice_weekly: "Twice a week",
+  days: "On set days",
+};
+
+// The Create tab: your own shows, "Generate now" with a confirm step, and the
+// way into the six-question creator (app/create/new.tsx).
 export default function Create() {
   const { colors: c } = useTheme();
-  function open() {
-    void Linking.openURL(`${WEB_URL}/shows/new`).catch(() => Alert.alert("Couldn't open link", "Open it in a browser instead."));
+  const { token } = useAuth();
+  const router = useRouter();
+  const { play } = usePlayer();
+  const [shows, setShows] = useState<MyShow[] | null>(null);
+  const [limit, setLimit] = useState<number | null>(null);
+  const [usage, setUsage] = useState<Usage | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
+
+  const load = useCallback(async () => {
+    if (!token) return;
+    setRefreshing(true);
+    setError(null);
+    try {
+      const [mine, u] = await Promise.all([creatorApi.myShows(token), creatorApi.usage(token).catch(() => null)]);
+      setShows(mine.shows);
+      setLimit(mine.show_limit);
+      setUsage(u);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong");
+    } finally {
+      setRefreshing(false);
+    }
+  }, [token]);
+
+  // Reload whenever the tab comes back into view (after creating or generating).
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
+
+  async function generate(show: MyShow) {
+    if (!token) return;
+    setStarting(true);
+    setError(null);
+    try {
+      const { runId } = await creatorApi.generate(token, show.id);
+      setConfirming(null);
+      router.push({ pathname: "/create/progress", params: { runId, showId: show.id, title: show.title } });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't start the episode");
+    } finally {
+      setStarting(false);
+    }
   }
+
+  function playLatest(show: MyShow) {
+    const ep = show.latest_episode;
+    if (!ep?.audio_url) return;
+    play({
+      id: ep.id,
+      title: ep.title,
+      published_at: ep.published_at,
+      show_id: show.id,
+      show_title: show.title,
+      rss_token: show.rss_token,
+      audio_url: ep.audio_url,
+      show_image_url: show.image_url,
+    });
+  }
+
+  const atLimit = limit != null && (shows?.length ?? 0) >= limit;
+
   return (
-    <View style={[styles.wrap, { backgroundColor: c.bg }]}>
+    <ScrollView
+      style={{ backgroundColor: c.bg }}
+      contentContainerStyle={styles.wrap}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} tintColor={c.accent} />}
+    >
       <Text style={[styles.title, { color: c.heading, fontFamily: displayFont }]}>Make your own show</Text>
-      <View style={[styles.badge, { borderColor: c.hairline }]} accessibilityLabel="Coming soon">
-        <Text style={[styles.badgeText, { color: c.hairline }]}>IN-APP CREATOR COMING SOON</Text>
-      </View>
       <Text style={[styles.body, { color: c.muted }]}>
-        For now the show builder opens in your browser. Sign in there to start.
+        Answer six quick questions and NEON writes and records each episode for you.
       </Text>
-      <Pressable onPress={open} style={[styles.button, { backgroundColor: c.accent }]} accessibilityRole="link">
-        <Text style={[styles.buttonText, { color: c.onAccent }]}>Open the show builder</Text>
+      <Pressable
+        onPress={() => router.push("/create/new")}
+        disabled={atLimit}
+        style={[styles.button, { backgroundColor: atLimit ? c.border : c.accent }]}
+        accessibilityRole="button"
+        accessibilityLabel="Make a new show"
+      >
+        <Text style={[styles.buttonText, { color: c.onAccent }]}>Make a new show</Text>
       </Pressable>
-    </View>
+      {limit != null ? (
+        <Text style={[styles.small, { color: c.muted }]}>
+          {atLimit
+            ? `Free accounts can have ${limit} shows. You've made them all.`
+            : `Free accounts can have ${limit} shows. ${limit - (shows?.length ?? 0)} left.`}
+        </Text>
+      ) : null}
+
+      {error ? <Text style={[styles.error, { color: c.danger }]}>{error}</Text> : null}
+
+      <Text style={[styles.section, { color: c.heading }]}>Your shows</Text>
+      {shows === null && !error ? <ActivityIndicator color={c.accent} /> : null}
+      {shows?.length === 0 ? (
+        <Text style={[styles.body, { color: c.muted }]}>You haven't made a show yet.</Text>
+      ) : null}
+      {shows?.map((show) => {
+        const run = show.latest_run;
+        const busy = run?.status === "running" || (run?.status === "done" && !!run.episode_id && run.episode_id !== show.latest_episode?.id);
+        return (
+          <View key={show.id} style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]} accessibilityLabel={`Show ${show.title}`}>
+            <Text style={[styles.cardTitle, { color: c.heading }]}>{show.title}</Text>
+            {show.description ? <Text style={[styles.small, { color: c.muted }]}>{show.description}</Text> : null}
+            <Text style={[styles.small, { color: c.muted }]}>
+              New episodes: {CADENCE_LABEL[show.cadence] ?? show.cadence}
+              {show.cadence !== "manual" ? ` at ${show.schedule_time}` : ""}
+            </Text>
+            {show.latest_episode ? (
+              <Text style={[styles.small, { color: c.text }]}>Latest: {show.latest_episode.title}</Text>
+            ) : null}
+            {run?.status === "failed" && run.error ? (
+              <Text style={[styles.small, { color: c.danger }]}>Last try failed: {run.error}</Text>
+            ) : null}
+
+            {confirming === show.id ? (
+              <View style={[styles.confirm, { borderColor: c.hairline }]} accessibilityLabel="Confirm generate">
+                <Text style={[styles.body, { color: c.text, textAlign: "left" }]}>{confirmText(usage)}</Text>
+                <View style={styles.row}>
+                  <Pressable
+                    onPress={() => setConfirming(null)}
+                    style={[styles.ghost, { borderColor: c.border }]}
+                    accessibilityRole="button"
+                    accessibilityLabel="Not now"
+                  >
+                    <Text style={{ color: c.text, fontWeight: "600" }}>Not now</Text>
+                  </Pressable>
+                  {!outOfEpisodes(usage) ? (
+                    <Pressable
+                      onPress={() => generate(show)}
+                      disabled={starting}
+                      style={[styles.small_btn, { backgroundColor: c.accent }]}
+                      accessibilityRole="button"
+                      accessibilityLabel="Yes, make it"
+                    >
+                      <Text style={{ color: c.onAccent, fontWeight: "700" }}>{starting ? "Starting…" : "Yes, make it"}</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              </View>
+            ) : (
+              <View style={styles.row}>
+                {busy && run ? (
+                  <Pressable
+                    onPress={() => router.push({ pathname: "/create/progress", params: { runId: run.id, showId: show.id, title: show.title } })}
+                    style={[styles.small_btn, { backgroundColor: c.accent }]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`See progress for ${show.title}`}
+                  >
+                    <Text style={{ color: c.onAccent, fontWeight: "700" }}>Making an episode… see progress</Text>
+                  </Pressable>
+                ) : (
+                  <Pressable
+                    onPress={() => setConfirming(show.id)}
+                    style={[styles.small_btn, { backgroundColor: c.accent }]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Generate now for ${show.title}`}
+                  >
+                    <Text style={{ color: c.onAccent, fontWeight: "700" }}>Generate now</Text>
+                  </Pressable>
+                )}
+                {show.latest_episode?.audio_url ? (
+                  <Pressable
+                    onPress={() => playLatest(show)}
+                    style={[styles.ghost, { borderColor: c.border }]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Play latest episode of ${show.title}`}
+                  >
+                    <Text style={{ color: c.text, fontWeight: "600" }}>Play latest</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            )}
+          </View>
+        );
+      })}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 12 },
-  title: { fontSize: 26, fontWeight: "600", textAlign: "center" },
-  body: { textAlign: "center" },
-  badge: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
-  badgeText: { fontSize: 11, fontWeight: "800", letterSpacing: 1 },
-  button: { paddingHorizontal: 20, paddingVertical: 12, borderRadius: 999, marginTop: 8 },
-  buttonText: { fontWeight: "700" },
+  wrap: { padding: 20, gap: 12, paddingBottom: 48 },
+  title: { fontSize: 26, fontWeight: "600", textAlign: "center", marginTop: 8 },
+  body: { textAlign: "center", fontSize: 15 },
+  small: { fontSize: 13 },
+  error: { textAlign: "center" },
+  section: { fontSize: 18, fontWeight: "700", marginTop: 12 },
+  button: { alignSelf: "center", paddingHorizontal: 22, paddingVertical: 12, borderRadius: 999 },
+  buttonText: { fontWeight: "700", fontSize: 16 },
+  card: { borderWidth: 1, borderRadius: 14, padding: 14, gap: 6 },
+  cardTitle: { fontSize: 17, fontWeight: "700" },
+  row: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 6 },
+  small_btn: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999 },
+  ghost: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, borderWidth: 1 },
+  confirm: { borderTopWidth: 1, paddingTop: 10, marginTop: 6, gap: 6 },
 });
