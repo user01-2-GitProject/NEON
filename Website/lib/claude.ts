@@ -188,7 +188,7 @@ export async function askModel(system: string, userText: string, maxTokens = 150
     return data.choices?.[0]?.message?.content || "";
   }
   const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) throw new Error("No AI key yet. Add your OpenRouter key in Settings.");
+  if (!apiKey) throw new Error("ANTHROPIC_API_KEY is not set — set it as an environment variable (Settings only stores an OpenRouter key).");
   const client = new Anthropic({ apiKey });
   const message = await withRequestTimeout("Anthropic request", (signal) => client.messages.create({
     model: process.env.ANTHROPIC_MODEL || DEFAULT_MODEL,
@@ -204,7 +204,7 @@ export async function askModel(system: string, userText: string, maxTokens = 150
 
 async function viaAnthropic(system: string, userText: string): Promise<LlmResult> {
   const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) throw new Error("ANTHROPIC_API_KEY is not set");
+  if (!apiKey) throw new Error("ANTHROPIC_API_KEY is not set — set it as an environment variable (Settings only stores an OpenRouter key).");
   const model = process.env.ANTHROPIC_MODEL || DEFAULT_MODEL;
   const client = new Anthropic({ apiKey });
 
@@ -360,7 +360,7 @@ export async function completeText(opts: {
     return { text, model, inputTokens: data.usage?.prompt_tokens ?? 0, outputTokens: data.usage?.completion_tokens ?? 0 };
   }
   const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) throw new Error("ANTHROPIC_API_KEY is not set");
+  if (!apiKey) throw new Error("ANTHROPIC_API_KEY is not set — set it as an environment variable (Settings only stores an OpenRouter key).");
   const model = process.env.ANTHROPIC_MODEL || DEFAULT_MODEL;
   const message = await withRequestTimeout("Anthropic request", (signal) => new Anthropic({ apiKey }).messages.create({
     model,
