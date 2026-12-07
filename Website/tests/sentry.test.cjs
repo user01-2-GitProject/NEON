@@ -14,30 +14,51 @@ test("Sentry SDKs are declared for web and mobile", () => {
   assert.match(json("../MobileApp/package.json").dependencies["@sentry/react-native"], /^\^/);
 });
 
-test("web configs init only in production with a DSN from the env", () => {
-  for (const file of ["sentry.server.config.ts", "sentry.client.config.ts"]) {
-    const src = read(file);
-    assert.match(src, /process\.env\.NODE_ENV === "production"/, `${file}: production gate`);
-    assert.match(src, /process\.env\.NEXT_PUBLIC_SENTRY_DSN/, `${file}: DSN env name`);
-    assert.match(src, /Sentry\.init\(/, `${file}: init call`);
-    assert.ok(
-      src.indexOf('NODE_ENV === "production"') < src.indexOf("Sentry.init("),
-      `${file}: init must come after the production gate`,
-    );
-    assert.doesNotMatch(src, /dsn:\s*"https:/, `${file}: no hardcoded DSN`);
-  }
-  // The server config exports a reusable, equally gated helper for route handlers.
-  const server = read("sentry.server.config.ts");
-  assert.match(server, /sentryEnabled = process\.env\.NODE_ENV === "production" && Boolean\(dsn\)/);
-  assert.match(server, /if \(!sentryEnabled\) return;/);
-  assert.match(server, /Sentry\.captureException\(err, \{ tags: \{ context:/);
+test("browser config inits only in production with a DSN from the env", () => {
+  const src = read("sentry.client.config.ts");
+  assert.match(src, /process\.env\.NODE_ENV === "production"/, "production gate");
+  assert.match(src, /process\.env\.NEXT_PUBLIC_SENTRY_DSN/, "DSN env name");
+  assert.match(src, /Sentry\.init\(/, "init call");
+  assert.ok(src.indexOf('NODE_ENV === "production"') < src.indexOf("Sentry.init("), "init must come after the production gate");
+  assert.doesNotMatch(src, /dsn:\s*"https:/, "no hardcoded DSN");
+  assert.match(src, /__neonClientCapture = Sentry\.captureException/, "exposes the client capture hook");
+  assert.match(read("instrumentation-client.ts"), /import "\.\/sentry\.client\.config"/);
 });
 
-test("Next 16 instrumentation loads both web configs", () => {
-  const server = read("instrumentation.ts");
-  assert.match(server, /NEXT_RUNTIME === "nodejs"/);
-  assert.match(server, /import\("\.\/sentry\.server\.config"\)/);
-  assert.match(read("instrumentation-client.ts"), /import "\.\/sentry\.client\.config"/);
+test("server errors go to Sentry only through the Workers SDK hook in worker.ts", () => {
+  const worker = read("worker.ts");
+  assert.match(worker, /import \* as Sentry from "@sentry\/cloudflare"/);
+  assert.match(worker, /Sentry\.withSentry\(/);
+  assert.match(worker, /__neonCaptureException = Sentry\.captureException/);
+  assert.match(worker, /enabled: Boolean\(env\.NEXT_PUBLIC_SENTRY_DSN\)/);
+  assert.match(worker, /tracesSampleRate: 0/);
+  const server = read("sentry.server.config.ts");
+  assert.match(server, /__neonCaptureException/);
+  assert.match(server, /if \(!capture\) return;/);
+  assert.match(server, /capture\(err, \{ tags: \{ context:/);
+});
+
+// Dec 7 2026: Cloudflare rejected two deploys with "startup exceeded CPU
+// limit"; @sentry/nextjs (with OpenTelemetry) was bundled four times into the
+// worker through sentry.server.config.ts, instrumentation.ts and a client
+// helper rendered on the server. Only the browser entry may import it now.
+test("@sentry/nextjs is imported only by the browser config, never by server code", () => {
+  const allowed = new Set(["sentry.client.config.ts"]);
+  const offenders = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
+      const rel = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (["node_modules", ".next", ".open-next", "tests", "e2e", ".git"].includes(entry.name)) continue;
+        walk(rel);
+      } else if (/\.(ts|tsx|mjs|js)$/.test(entry.name) && !allowed.has(rel)) {
+        if (/from "@sentry\/nextjs"|import\("@sentry\/nextjs"\)|require\("@sentry\/nextjs"\)/.test(read(rel))) offenders.push(rel);
+      }
+    }
+  };
+  walk(".");
+  assert.deepEqual(offenders, []);
+  assert.equal(fs.existsSync(path.join(root, "instrumentation.ts")), false, "no server instrumentation hook loading Sentry");
 });
 
 test("env examples use empty DSN placeholders, never a real DSN", () => {
