@@ -1,0 +1,30 @@
+// NEON Secret Drop: a private, write-only page for pasting API keys.
+// It sits behind Cloudflare Access; see README.md for the one-time setup.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "neon-secret-drop",
+  "main": "src/index.ts",
+  "account_id": "e67e83b7bfef8bed7cfb691b9c9421fc",
+  "compatibility_date": "2026-12-01",
+  // No workers.dev URL: the only way in is the Access-protected custom domain.
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "vault.needlesslyengineeredonlinenetwork.com", "custom_domain": true }
+  ],
+  // Logs stay off so a pasted value can never end up in a log line.
+  "observability": { "enabled": false },
+  "vars": {
+    // Comma-separated. Only these Access identities get in.
+    "ALLOWED_EMAILS": "jimmy@needlesslyengineeredonlinenetwork.com",
+    "GITHUB_REPO": "user01-2-GitProject/NEON",
+    "CF_ACCOUNT_ID": "e67e83b7bfef8bed7cfb691b9c9421fc",
+    "SITE_WORKER": "neon-website",
+    "SELF_WORKER": "neon-secret-drop"
+  }
+  // Set once with `wrangler secret put` (README step 4). Until ACCESS_* exist, every request is refused.
+  //   ACCESS_TEAM_DOMAIN  e.g. neon.cloudflareaccess.com
+  //   ACCESS_AUD          the Access application's Audience (AUD) tag
+  //   GITHUB_TOKEN   fine-grained PAT, NEON repo only, "Secrets: Read and write"
+  //   CF_API_TOKEN   Cloudflare API token, NEON account, "Workers Scripts: Edit"
+}

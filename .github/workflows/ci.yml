@@ -2,10 +2,10 @@ name: CI
 
 on:
   pull_request:
-    paths: ['Website/**', 'MobileApp/**', '.github/workflows/ci.yml']
+    paths: ['Website/**', 'MobileApp/**', 'Tools/secret-drop/**', '.github/workflows/ci.yml']
   push:
     branches: [main]
-    paths: ['Website/**', 'MobileApp/**', '.github/workflows/ci.yml']
+    paths: ['Website/**', 'MobileApp/**', 'Tools/secret-drop/**', '.github/workflows/ci.yml']
 
 jobs:
   check:
@@ -62,3 +62,19 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e -- --trace off
+
+  secret-drop:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Tools/secret-drop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Tools/secret-drop/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
