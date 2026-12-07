@@ -21,6 +21,7 @@ import {
 } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { colors } from "../../lib/theme";
+import { useLiveListen } from "../../lib/useLiveListen";
 
 const TURN_POLL_MS = 2500;
 const SESSION_POLL_MS = 5000;
@@ -219,6 +220,8 @@ export default function LiveSessionScreen() {
     }
   }
 
+  const listen = useLiveListen(turns, token);
+
   // Speech is allowed only for a host or guest who is not muted (server rule).
   const canSpeak = me !== null && (me.role === "host" || me.role === "guest") && !me.muted;
 
@@ -273,6 +276,27 @@ export default function LiveSessionScreen() {
               </Text>
             ) : null}
           </View>
+
+          {session?.status === "live" ? (
+            <View style={styles.panel}>
+              <Text style={styles.section}>Listen</Text>
+              <Pressable
+                onPress={listen.listening ? listen.stop : listen.start}
+                style={[styles.listenBtn, listen.listening && styles.listenOn]}
+                accessibilityRole="button"
+                accessibilityLabel={listen.listening ? "Stop listening" : "Listen live"}
+              >
+                <Text style={styles.listenText}>{listen.listening ? "■ Stop listening" : "▶ Listen live"}</Text>
+              </Pressable>
+              <Text style={styles.meta}>
+                {listen.listening
+                  ? listen.nowPlaying
+                    ? `On air: ${listen.nowPlaying.participant.display_name}`
+                    : "Waiting for the next spoken line…"
+                  : "Hear the hosts' voices as they speak. The transcript keeps updating either way."}
+              </Text>
+            </View>
+          ) : null}
 
           {error ? <Text style={styles.error}>{error}</Text> : null}
           {notice ? <Text style={styles.notice}>{notice}</Text> : null}
@@ -466,6 +490,9 @@ const styles = StyleSheet.create({
   participantHead: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
   turnHead: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
   speaker: { color: colors.text, fontWeight: "700" },
+  listenBtn: { backgroundColor: colors.accent, borderRadius: 999, paddingVertical: 10, alignItems: "center" },
+  listenOn: { backgroundColor: colors.danger },
+  listenText: { color: "#000", fontWeight: "800" },
   kind: { color: colors.accent, fontSize: 11, textTransform: "uppercase" },
   turnText: { color: colors.text, marginTop: 4 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg },

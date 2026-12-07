@@ -6,6 +6,7 @@ import { displayFont } from "../lib/fonts";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MiniPlayer } from "../components";
 import { useTheme } from "../lib/theme-context";
+import { useAuth } from "../lib/auth";
 import { themes } from "../lib/theme";
 import { NavIcon, type NavIconName } from "./NavIcon";
 
@@ -100,6 +101,7 @@ export function AppHeader({ canGoBack }: { canGoBack?: boolean }) {
   const router = useRouter();
   const goTo = useGoTo();
   const insets = useSafeAreaInsets();
+  const { preview } = useAuth();
   return (
     <View style={[styles.header, { backgroundColor: c.bg, paddingTop: insets.top + 6 }]}>
       {canGoBack ? (
@@ -112,6 +114,11 @@ export function AppHeader({ canGoBack }: { canGoBack?: boolean }) {
         <Text style={[styles.eon, { color: c.heading, fontFamily: displayFont }]}>NEON</Text>
       </Pressable>
       <View style={{ flex: 1 }} />
+      {preview ? (
+        <View style={[styles.previewPill, { borderColor: c.hairline }]} accessibilityLabel="Preview mode, sample data">
+          <Text style={[styles.previewText, { color: c.hairline }]}>PREVIEW</Text>
+        </View>
+      ) : null}
       <ProfileCircle />
     </View>
   );
@@ -129,5 +136,7 @@ const styles = StyleSheet.create({
   brand: { flexDirection: "row", alignItems: "center" },
   mark: { width: 38, height: 38 },
   eon: { fontSize: 24, fontWeight: "800", letterSpacing: 2, marginLeft: 8 },
+  previewPill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
+  previewText: { fontSize: 10, fontWeight: "800", letterSpacing: 1 },
   backText: { fontSize: 28, lineHeight: 30 },
 });

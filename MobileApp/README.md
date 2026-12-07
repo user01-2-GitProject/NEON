@@ -10,7 +10,7 @@ Lives at `MobileApp/` in `user01-2-GitProject/NEON`, next to the web app in `Web
 ```bash
 cd MobileApp
 npm install
-EXPO_PUBLIC_API_URL=https://neon-podcasts.vercel.app \
+EXPO_PUBLIC_API_URL=https://www.needlesslyengineeredonlinenetwork.com \
 EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=... \
 EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID=... \
 EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=... \
@@ -18,6 +18,31 @@ npx expo start
 ```
 
 Point `EXPO_PUBLIC_API_URL` at `http://<rig-lan-ip>:3000` to test against the Rig.
+
+## Preview mode (no sign-in)
+
+Real sign-in is still being finished, so the login screen has **Preview the app without signing in**.
+It stores a special token (`lib/demo.ts`, `DEMO_TOKEN`) and every API call made with it is answered
+on the device from sample data: seven shows, episodes that play a bundled chime, three Live Show rooms
+(one live with scripted hosts you can hear, join and chat in). Nothing reaches the server. A PREVIEW pill
+shows in the header; Profile → Exit preview leaves it.
+
+## Tests
+
+```bash
+npm test             # Jest (jest-expo + React Native Testing Library)
+npm run typecheck
+npm run build:web && node scripts/serve-web.cjs dist &   # then:
+npm run smoke:web    # Playwright clicks through every screen in preview mode, screenshots in smoke-shots/
+```
+
+## Android build and emulator (local)
+
+Needs Android Studio's SDK (`ANDROID_HOME`) and JDK 17+.
+
+```bash
+npm run android      # expo run:android: prebuild, build the debug APK, install on the running emulator
+```
 
 ## Release (EAS build + submit)
 
@@ -54,7 +79,7 @@ Set real values for these secrets before building or submitting a release. `EXPO
 - `app.json` uses `com.needlesslyengineeredonlinenetwork.neon` for both the iOS bundle identifier and Android package. Confirm this is the identifier registered in the Apple and Google consoles.
 - Replace the placeholder `assets/icon.png`, `assets/adaptive-icon.png` and `assets/splash.png` with final artwork.
 - Fill real Apple/Google IDs and the Play service-account key path in `eas.json` via EAS credentials/secrets, never in committed files.
-- Set the real `EXPO_PUBLIC_*` secrets and confirm `https://neon-podcasts.vercel.app/privacy` and `/terms` are live.
+- Set the real `EXPO_PUBLIC_*` secrets and confirm `https://www.needlesslyengineeredonlinenetwork.com/privacy` and `/terms` are live.
 - Exercise Settings → Delete account against the deployed account-deletion API before release.
 
 ## Try it on your iPhone (free, Expo Go)

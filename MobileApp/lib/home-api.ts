@@ -1,5 +1,4 @@
-import { api, UnauthorizedError, type BrowseShow, type LiveSession } from "./api";
-import { API_URL } from "./config";
+import { api, apiRequest, type BrowseShow, type LiveSession } from "./api";
 import type { HomeRails } from "./home";
 
 export type HomeData = {
@@ -11,14 +10,11 @@ export type HomeData = {
 
 // One call returns both the shelves and the browse list.
 export async function loadHome(token: string): Promise<HomeData> {
-  const [res, sessions] = await Promise.all([
-    fetch(`${API_URL}/api/browse?rails=1`, { headers: { Authorization: `Bearer ${token}` } }),
+  const [body, sessions] = await Promise.all([
+    apiRequest<{ shows: BrowseShow[]; rails?: HomeRails }>(token, "/api/browse?rails=1"),
     // Home still works if live sessions can't be listed.
     api.listLiveSessions(token).catch((): LiveSession[] => []),
   ]);
-  if (res.status === 401) throw new UnauthorizedError("Session expired");
-  if (!res.ok) throw new Error(`Request failed (${res.status})`);
-  const body = (await res.json()) as { shows: BrowseShow[]; rails?: HomeRails };
   if (!body.rails) throw new Error("This server doesn't send the home feed yet.");
   return { rails: body.rails, shows: body.shows, live: sessions.find((s) => s.status === "live") ?? null };
 }

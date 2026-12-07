@@ -2,6 +2,7 @@ import Constants from "expo-constants";
 import * as SecureStore from "expo-secure-store";
 import { Alert, Platform } from "react-native";
 import { API_URL } from "./config";
+import { isDemoToken } from "./demo";
 
 const DEVICE_ID_KEY = "neon_push_device_id";
 
@@ -30,7 +31,8 @@ async function getDeviceId(): Promise<string> {
 // Best-effort registration after sign-in. Failures (permissions denied, no
 // EAS project id, offline device, rejected POST) never throw or block login.
 export async function registerPushToken(apiToken: string): Promise<void> {
-  if (!canRegisterPush()) return;
+  // Preview mode has no account to attach a device to.
+  if (!canRegisterPush() || isDemoToken(apiToken)) return;
 
   try {
     // Loaded only on a native build that can actually use remote notifications.

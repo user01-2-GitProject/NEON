@@ -1,0 +1,62 @@
+import { formatTime, nextSpeed, positionFromTap, progress } from "../lib/playback";
+import { isAudible, listenStartSeq, nextAudible } from "../lib/live-audio";
+import { buildHome } from "../lib/home";
+import { demoRequest, resetDemo } from "../lib/demo";
+import type { LiveTurn } from "../lib/api";
+import type { HomeRails } from "../lib/home";
+
+test("formatTime", () => {
+  expect(formatTime(0)).toBe("0:00");
+  expect(formatTime(75.9)).toBe("1:15");
+  expect(formatTime(3725)).toBe("1:02:05");
+  expect(formatTime(NaN)).toBe("0:00");
+  expect(formatTime(-3)).toBe("0:00");
+});
+
+test("nextSpeed cycles and recovers from unknown rates", () => {
+  expect(nextSpeed(1)).toBe(1.25);
+  expect(nextSpeed(2)).toBe(0.8);
+  expect(nextSpeed(3)).toBe(1);
+});
+
+test("seek bar math clamps to the track", () => {
+  expect(positionFromTap(50, 100, 600)).toBe(300);
+  expect(positionFromTap(-5, 100, 600)).toBe(0);
+  expect(positionFromTap(500, 100, 600)).toBe(600);
+  expect(positionFromTap(10, 0, 600)).toBe(0);
+  expect(progress(30, 60)).toBe(0.5);
+  expect(progress(30, 0)).toBe(0);
+});
+
+const turn = (seq: number, over: Partial<LiveTurn> = {}): LiveTurn => ({
+  seq,
+  kind: "speech",
+  text: `line ${seq}`,
+  created_at: "",
+  audio_status: "ready",
+  audio_url: `/a/${seq}`,
+  participant: { id: "p", display_name: "Ava", kind: "agent", role: "host" },
+  ...over,
+});
+
+test("live listening only plays ready speech, in order", () => {
+  const turns = [turn(1), turn(2, { kind: "chat" }), turn(3, { audio_status: "pending" }), turn(5), turn(4)];
+  expect(turns.filter(isAudible).map((t) => t.seq)).toEqual([1, 5, 4]);
+  expect(nextAudible(turns, 0)?.seq).toBe(1);
+  expect(nextAudible(turns, 1)?.seq).toBe(4);
+  expect(nextAudible(turns, 5)).toBeNull();
+  expect(listenStartSeq(turns)).toBe(4);
+  expect(listenStartSeq([turn(1, { kind: "chat" })])).toBe(0);
+});
+
+test("home builds from preview data and filters by genre", () => {
+  resetDemo();
+  const { rails } = demoRequest("/api/browse?rails=1") as { rails: HomeRails };
+  const all = buildHome(rails, "all");
+  expect(all.empty).toBe(false);
+  expect(all.feature).not.toBeNull();
+  const crime = buildHome(rails, "crime");
+  expect(crime.grid.map((s) => s.title)).toEqual(["Never Hurt a Fly"]);
+  const tech = buildHome(rails, "tech");
+  expect(tech.empty).toBe(true); // only NEON's own shows carry genres today
+});
