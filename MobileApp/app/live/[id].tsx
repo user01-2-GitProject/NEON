@@ -22,6 +22,7 @@ import {
 import { useAuth } from "../../lib/auth";
 import { colors } from "../../lib/theme";
 import { useLiveListen } from "../../lib/useLiveListen";
+import { isNearBottom } from "../../lib/live-audio";
 
 const TURN_POLL_MS = 2500;
 const SESSION_POLL_MS = 5000;
@@ -60,6 +61,8 @@ export default function LiveSessionScreen() {
   const joinedRef = useRef(false);
   const meRef = useRef<LiveParticipant | null>(null);
   const scrollRef = useRef<ScrollViewInstance>(null);
+  // Follow new lines only while the reader is at the bottom (starts true so the room opens on the latest line).
+  const followRef = useRef(true);
 
   const setJoinedState = useCallback((value: boolean) => {
     joinedRef.current = value;
@@ -145,7 +148,7 @@ export default function LiveSessionScreen() {
   );
 
   useEffect(() => {
-    if (turns.length === 0) return;
+    if (turns.length === 0 || !followRef.current) return;
     scrollRef.current?.scrollToEnd({ animated: false });
   }, [turns.length]);
 
@@ -253,6 +256,10 @@ export default function LiveSessionScreen() {
       ) : (
         <ScrollView
           ref={scrollRef}
+          onScroll={(e) => {
+            followRef.current = isNearBottom(e.nativeEvent);
+          }}
+          scrollEventThrottle={100}
           style={{ backgroundColor: colors.bg }}
           contentContainerStyle={styles.content}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.accent} />}
