@@ -23,7 +23,8 @@ test("home uses one cream feature card inside the gold latest section", () => {
 
 test("featured shows use the brand cream field", () => {
   assert.match(home, /blend-cream home-band home-band-tight home-featured-shows/);
-  assert.match(homeCss, /\.home-featured-shows \{[\s\S]*background: #F9F2E2/);
+  assert.match(homeCss, /\.blend-cream \{[^}]*background: #F9F2E2/);
+  assert.match(homeCss, /\.blend-cream::after \{[^}]*neon-monogram\.jpg[^}]*opacity: 0\.12/);
   assert.match(homeCss, /\.home-featured-shows \.home-card:first-child \{ grid-column: 1 \/ -1/);
   assert.match(home, /home-section-kicker">Network selections/);
 });
