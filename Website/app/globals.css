@@ -617,3 +617,17 @@ body { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
 .site-footer-link { color: var(--muted); text-decoration: none; padding: 0.5rem 0.25rem; }
 .site-footer-link:hover { color: var(--accent); text-decoration: underline; }
 .site-footer-copy { font-size: 0.75rem; margin: 0; }
+
+/* The NEON city pattern behind every page, matching the home page bands.
+   Fixed so it doesn't scroll; sits under all content and ignores clicks. */
+body { isolation: isolate; }
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: url("/brand/editorial-fillers/satellite-campus.webp") center / 760px auto repeat;
+  opacity: .08;
+  mix-blend-mode: luminosity;
+  pointer-events: none;
+}
