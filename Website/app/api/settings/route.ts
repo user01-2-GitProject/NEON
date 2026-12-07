@@ -6,12 +6,19 @@ import {
   SETTING_KEYS,
   type LlmProvider,
 } from "@/lib/settings";
+import { ownerId } from "@/lib/token-owner";
 
 export const runtime = "nodejs";
 
 // Returns the current, effective LLM settings. The raw OpenRouter key is NEVER
 // returned — only whether one is set, where it comes from, and a masked hint.
 export async function GET() {
+  // Owner-only (browser session), like the sibling voice settings route: the
+  // masked hint still exposes the first/last 4 chars of the live OpenRouter
+  // key, and middleware allows every GET to any signed-in member (or a
+  // read_only bearer token). Only the owner ever sees this form — the
+  // settings page renders SettingsForm for owners only.
+  if (!(await ownerId())) return NextResponse.json({ error: "You don't have permission to do that." }, { status: 403 });
   const s = await getSettings();
 
   const dbKey = s[SETTING_KEYS.openRouterApiKey] || null;
