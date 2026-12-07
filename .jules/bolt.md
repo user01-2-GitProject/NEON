@@ -5,6 +5,10 @@ codebase, optimizations that surprisingly didn't work, rejected changes
 with a valuable lesson, codebase-specific patterns or anti-patterns,
 surprising edge cases. Not a log of routine work.
 
+## 2026-12-07 - A page without generateMetadata can hide the same waterfall in its body
+**Learning:** The 2026-12-05 entry claimed all four `generateMetadata` pages were audited — but `/live` has static metadata and still paid for three serialized D1 round-trips in its page body (`listSessions`, `getHomeRails`, channel-id lookup), each in its own try/catch. The metadata audit never looked at it. Same `Promise.allSettled` fix as the show page (allSettled, not all, so each read keeps its own fallback), 3 serialized walls → 1.
+**Action:** When auditing for sequential `await sql` calls, check every server-component page body, not just `generateMetadata` pages — a page with static metadata can hide the same waterfall. The home page has the same shape (rails, then `activeViewers`) and is next if a run wants another round-trip off the landing page.
+
 ## 2026-12-01 - Feed item extraction is not the bottleneck; the DOMParser parse is
 **Learning:** `fetchEpisodes` calls `getElementsByTagName` six times per
 feed item, which looks wasteful — but benchmarked against the real

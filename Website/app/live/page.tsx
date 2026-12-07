@@ -29,25 +29,24 @@ export default async function LivePage() {
   const signedIn = Boolean(session?.user);
   const isOwner = signedIn && (await viewingAsOwner(session));
 
-  let special: LiveSession[] = [];
-  let episodes: RailEpisode[] = [];
-  try {
-    special = await listSessions(sql);
-  } catch {
-    special = [];
-  }
-  try {
-    episodes = (await getHomeRails(sql, null)).fresh_episodes.slice(0, 3);
-  } catch {
-    episodes = [];
-  }
-  let channelId: string | undefined;
-  try {
-    const rows = (await sql`select id from live_sessions where is_channel limit 1`) as { id: string }[];
-    channelId = rows[0]?.id;
-  } catch {
-    channelId = undefined;
-  }
+  // `sql` is the D1 HTTP driver: every query is its own HTTPS round-trip,
+  // so the three reads below used to serialize three round-trips per load
+  // even though none of them depends on another. Fire them together and
+  // keep each one's own fallback (allSettled, not all: a failed sessions
+  // read must not drop the catch-up rail or the channel id).
+  const [sessionsResult, railsResult, channelResult] = await Promise.allSettled([
+    listSessions(sql),
+    getHomeRails(sql, null),
+    (async () => {
+      const rows = (await sql`select id from live_sessions where is_channel limit 1`) as { id: string }[];
+      return rows[0]?.id;
+    })(),
+  ]);
+  const special: LiveSession[] = sessionsResult.status === "fulfilled" ? sessionsResult.value : [];
+  const episodes: RailEpisode[] =
+    railsResult.status === "fulfilled" ? railsResult.value.fresh_episodes.slice(0, 3) : [];
+  const channelId: string | undefined =
+    channelResult.status === "fulfilled" ? channelResult.value : undefined;
   const roomHref = (id: string) => (signedIn ? `/live/${id}` : `/login?next=${encodeURIComponent(`/live/${id}`)}`);
 
   return (
