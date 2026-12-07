@@ -8,6 +8,7 @@ function fakeSql(rows = []) {
     return rows;
   };
   fn.calls = calls;
+  fn.transaction = async (cb) => { const out = []; for (const q of cb((s, ...v) => ({ s, v }))) out.push(await fn(q.s, ...q.v)); return out; };
   return fn;
 }
 

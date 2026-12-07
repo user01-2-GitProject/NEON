@@ -154,7 +154,7 @@ export async function createSession(
 ): Promise<LiveSession> {
   const rows = (await db`
     insert into live_sessions (title, show_id, max_participants, created_by)
-    values (${input.title}, ${input.showId}::uuid, ${input.maxParticipants}, ${caller.userId})
+    values (${input.title}, ${input.showId}, ${input.maxParticipants}, ${caller.userId})
     returning id, show_id, title, status, max_participants, started_at, ended_at, created_at
   `) as LiveSession[];
   return rows[0];
@@ -166,8 +166,8 @@ export async function setSessionStatus(db: SqlFn, sessionId: string, status: unk
   const rows = (await db`
     update live_sessions set
       status = ${status},
-      started_at = case when ${status} = 'live' then now() else started_at end,
-      ended_at = case when ${status} = 'ended' then now() else ended_at end
+      started_at = case when ${status} = 'live' then strftime('%Y-%m-%dT%H:%M:%fZ','now') else started_at end,
+      ended_at = case when ${status} = 'ended' then strftime('%Y-%m-%dT%H:%M:%fZ','now') else ended_at end
     where id = ${sessionId}
       and ((${status} = 'live' and status = 'scheduled') or (${status} = 'ended' and status in ('scheduled', 'live')))
     returning id, show_id, title, status, max_participants, started_at, ended_at, created_at
@@ -181,7 +181,7 @@ export async function setSessionStatus(db: SqlFn, sessionId: string, status: unk
 // stamp left_at so presence and capacity agree. Turns are never touched.
 export async function markDepartedTokens(db: SqlFn, sessionId: string): Promise<void> {
   await db`
-    update live_participants p set left_at = now()
+    update live_participants as p set left_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
     where p.session_id = ${sessionId} and p.left_at is null and p.via = 'token'
       and (p.token_id is null or exists (
         select 1 from api_tokens t where t.id = p.token_id and t.revoked_at is not null
@@ -193,7 +193,7 @@ export async function listParticipants(db: SqlFn, sessionId: string): Promise<Li
   await markDepartedTokens(db, sessionId);
   const rows = (await db`
     select id, display_name, kind, role, muted,
-           last_seen_at < now() - make_interval(secs => ${AWAY_AFTER_SECONDS}) as away
+           last_seen_at < strftime('%Y-%m-%dT%H:%M:%fZ','now', '-' || ${AWAY_AFTER_SECONDS} || ' seconds') as away
     from live_participants
     where session_id = ${sessionId} and left_at is null and not removed
     order by (role = 'host') desc, (role = 'guest') desc, joined_at asc
@@ -210,7 +210,7 @@ export async function listTurns(db: SqlFn, sessionId: string, after: unknown): P
     from live_turns t
     join live_participants p on p.id = t.participant_id
     where t.session_id = ${sessionId} and t.seq > ${afterSeq}
-      and (t.air_at is null or t.air_at <= now()) and not t.dropped
+      and (t.air_at is null or t.air_at <= strftime('%Y-%m-%dT%H:%M:%fZ','now')) and not t.dropped
     order by t.seq asc
     limit ${TURNS_PAGE}
   `) as {
@@ -254,8 +254,8 @@ export async function joinSession(
     select s.status, s.max_participants, s.created_by, s.is_channel,
            (select count(*) from live_participants p
              where p.session_id = s.id and p.left_at is null and not p.removed
-               and not (p.user_id is not distinct from ${caller.userId}::uuid
-                        and p.token_id is not distinct from ${caller.tokenId}::uuid
+               and not (p.user_id is ${caller.userId}
+                        and p.token_id is ${caller.tokenId}
                         and p.via = ${caller.tokenId ? "token" : "browser"})) as others
     from live_sessions s where s.id = ${sessionId} limit 1
   `) as { status: SessionStatus; max_participants: number; created_by: string | null; is_channel?: boolean; others: string | number }[];
@@ -274,7 +274,7 @@ export async function joinSession(
         insert into live_participants (session_id, user_id, token_id, via, kind, role, display_name)
         values (${sessionId}, ${caller.userId}, ${caller.tokenId}, 'token', ${kind}, ${role}, ${displayName})
         on conflict (session_id, token_id) where token_id is not null do update set
-          display_name = excluded.display_name, left_at = null, last_seen_at = now()
+          display_name = excluded.display_name, left_at = null, last_seen_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
         where not live_participants.removed
         returning id, display_name, kind, role, muted, false as away
       `
@@ -282,7 +282,7 @@ export async function joinSession(
         insert into live_participants (session_id, user_id, token_id, via, kind, role, display_name)
         values (${sessionId}, ${caller.userId}, null, 'browser', ${kind}, ${role}, ${displayName})
         on conflict (session_id, user_id) where via = 'browser' do update set
-          display_name = excluded.display_name, left_at = null, last_seen_at = now()
+          display_name = excluded.display_name, left_at = null, last_seen_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
         where not live_participants.removed
         returning id, display_name, kind, role, muted, false as away
       `) as LiveParticipant[];
@@ -293,9 +293,9 @@ export async function joinSession(
 // The caller's own participant row: same user, same token (or none), same entry path.
 export async function heartbeat(db: SqlFn, caller: Caller, sessionId: string): Promise<boolean> {
   const rows = (await db`
-    update live_participants set last_seen_at = now()
+    update live_participants set last_seen_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
     where session_id = ${sessionId} and user_id = ${caller.userId}
-      and token_id is not distinct from ${caller.tokenId}::uuid and via = ${caller.tokenId ? "token" : "browser"}
+      and token_id is ${caller.tokenId} and via = ${caller.tokenId ? "token" : "browser"}
       and left_at is null and not removed
     returning id
   `) as { id: string }[];
@@ -304,9 +304,9 @@ export async function heartbeat(db: SqlFn, caller: Caller, sessionId: string): P
 
 export async function leaveSession(db: SqlFn, caller: Caller, sessionId: string): Promise<boolean> {
   const rows = (await db`
-    update live_participants set left_at = now()
+    update live_participants set left_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
     where session_id = ${sessionId} and user_id = ${caller.userId}
-      and token_id is not distinct from ${caller.tokenId}::uuid and via = ${caller.tokenId ? "token" : "browser"}
+      and token_id is ${caller.tokenId} and via = ${caller.tokenId ? "token" : "browser"}
       and left_at is null
     returning id
   `) as { id: string }[];
@@ -329,14 +329,14 @@ export async function postTurn(
     select p.id, p.role, p.muted, p.removed, p.left_at, s.status,
            exists (
              select 1 from live_turns t
-             where t.participant_id = p.id and t.created_at > now() - make_interval(secs =>
-               case when s.is_channel and p.role <> 'host' then ${CHANNEL_GUEST_COOLDOWN_SECONDS} else ${TURN_COOLDOWN_SECONDS} end)
+             where t.participant_id = p.id and t.created_at > strftime('%Y-%m-%dT%H:%M:%fZ','now', '-' ||
+               (case when s.is_channel and p.role <> 'host' then ${CHANNEL_GUEST_COOLDOWN_SECONDS} else ${TURN_COOLDOWN_SECONDS} end) || ' seconds')
            ) as cooling_down,
            (s.is_channel and p.role <> 'host') as slow_lane
     from live_participants p
     join live_sessions s on s.id = p.session_id
     where p.session_id = ${sessionId} and p.user_id = ${caller.userId}
-      and p.token_id is not distinct from ${caller.tokenId}::uuid and p.via = ${caller.tokenId ? "token" : "browser"}
+      and p.token_id is ${caller.tokenId} and p.via = ${caller.tokenId ? "token" : "browser"}
     limit 1
   `) as {
     id: string;
@@ -386,11 +386,11 @@ export async function updateParticipant(
   const rows = (await db`
     update live_participants set
       role = coalesce(${patch.role ?? null}, role),
-      muted = coalesce(${patch.muted ?? null}::boolean, muted),
-      removed = coalesce(${patch.removed ?? null}::boolean, removed)
+      muted = coalesce(${patch.muted ?? null}, muted),
+      removed = coalesce(${patch.removed ?? null}, removed)
     where id = ${participantId} and session_id = ${sessionId}
     returning id, display_name, kind, role, muted,
-              last_seen_at < now() - make_interval(secs => ${AWAY_AFTER_SECONDS}) as away
+              last_seen_at < strftime('%Y-%m-%dT%H:%M:%fZ','now', '-' || ${AWAY_AFTER_SECONDS} || ' seconds') as away
   `) as LiveParticipant[];
   if (!rows[0]) throw new LiveError("participant not found", 404);
   return { ...rows[0], away: rows[0].away === true };

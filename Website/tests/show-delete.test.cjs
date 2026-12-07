@@ -19,7 +19,10 @@ function load(path, modules) {
 function showRoute(sql, storage) {
   return load("app/api/shows/[id]/route.ts", {
     "next/server": require("next/server"),
+    "@/auth": { auth: async () => null },
     "@/lib/db": { sql },
+    "@/lib/current-user": { currentCaller: async () => null },
+    "@/lib/show-access": { callerCanManageShow: async () => false },
     "@/lib/cadence": require("../lib/cadence.ts"),
     "@/lib/schedule": { scheduleError: () => null },
     "@/lib/show-image": { parseImageUrl: () => null },
@@ -34,18 +37,21 @@ test("DELETE removes the show row before its audio, so the scheduler can't pick 
   const sql = async (strings, ...values) => {
     const text = strings.join("?");
     order.push(text.includes("delete from shows") ? "delete-show" : "sql");
-    if (text.includes("delete from shows")) return [{ deleted: 1, episode_ids: ["ep-1", "ep-2"] }];
+    if (text.includes("delete from shows")) return [{ id: "show-1" }];
+    if (text.includes("select id from episodes")) return [{ id: "ep-1" }, { id: "ep-2" }];
     return [];
   };
+  sql.transaction = async (cb) => { const out = []; for (const q of cb((s, ...v) => ({ s, v }))) out.push(await sql(q.s, ...q.v)); return out; };
   const storage = { delete: async (key) => order.push(`audio:${key}`) };
   const { DELETE } = showRoute(sql, storage);
   const res = await DELETE(new Request("https://app.test/api/shows/show-1", { method: "DELETE" }), params("show-1"));
   assert.equal(res.status, 200);
-  assert.deepEqual(order, ["delete-show", "audio:ep-1", "audio:ep-2"]);
+  assert.deepEqual(order, ["sql", "delete-show", "audio:ep-1", "audio:ep-2"]);
 });
 
 test("DELETE of a show that doesn't exist says so in plain words", async () => {
-  const sql = async () => [{ deleted: 0, episode_ids: [] }];
+  const sql = async () => [];
+  sql.transaction = async () => [[], []];
   const { DELETE } = showRoute(sql, { delete: async () => assert.fail("no audio to delete") });
   const res = await DELETE(new Request("https://app.test/api/shows/nope", { method: "DELETE" }), params("nope"));
   assert.equal(res.status, 404);
@@ -68,6 +74,7 @@ function generate({ publishRows }) {
   const storage = { url: (k) => `/audio/${k}`, put: async () => {}, delete: async (k) => deleted.push(k) };
   const mod = load("lib/generate.ts", {
     "@/lib/db": { sql, getSql: () => ({ transaction: async () => [[]] }) },
+    "@/lib/cadence": require("../lib/cadence.ts"),
     "@/lib/episode-title": require("../lib/episode-title.ts"),
     "@/lib/claude": {
       generateScript: async () => ({ result: { title: "Ep 1", script: "Hello listeners. ".repeat(200), show_notes: "n" }, model: "m", inputTokens: 1, outputTokens: 1 }),

@@ -12,8 +12,6 @@ const nextConfig = {
   // Free Edge voices talk over a WebSocket (msedge-tts -> ws). Load it from
   // node_modules at runtime rather than bundling, so ws's optional native
   // add-ons don't break the build.
-  // Self-contained server bundle for the Cloud Run container (see Dockerfile).
-  output: "standalone",
   async redirects() {
     return [
       { source: "/business", destination: "/money", permanent: true },
@@ -72,7 +70,7 @@ const nextConfig = {
       },
     ];
   },
-  serverExternalPackages: ["msedge-tts", "@electric-sql/pglite"],
+  serverExternalPackages: ["msedge-tts"],
   experimental: {
     // Allow larger request bodies for .md uploads and generated audio handling.
     serverActions: {
@@ -82,3 +80,7 @@ const nextConfig = {
 };
 
 export default nextConfig;
+
+// Lets `next dev` read Cloudflare bindings (D1, R2) through wrangler.
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
+if (process.env.NODE_ENV === "development") initOpenNextCloudflareForDev();

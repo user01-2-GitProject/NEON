@@ -13,10 +13,9 @@ export interface StorageProvider {
 export class DatabaseStorage implements StorageProvider {
   constructor(private readonly db: typeof sql = sql) {}
   async put(key: string, bytes: Buffer, contentType: string) {
-    const audioB64 = bytes.toString("base64");
     await this.db`
       insert into episode_audio (episode_id, content_type, data)
-      values (${key}, ${contentType}, decode(${audioB64}, 'base64'))
+      values (${key}, ${contentType}, ${bytes})
       on conflict (episode_id) do update
         set content_type = excluded.content_type, data = excluded.data
     `;
@@ -38,10 +37,9 @@ export class DatabaseStorage implements StorageProvider {
   }
 
   async putLiveTurn(key: string, bytes: Buffer, contentType: string) {
-    const audioB64 = bytes.toString("base64");
     await this.db`
       insert into live_turn_audio (turn_id, content_type, data)
-      values (${key}, ${contentType}, decode(${audioB64}, 'base64'))
+      values (${key}, ${contentType}, ${bytes})
       on conflict (turn_id) do update set content_type = excluded.content_type, data = excluded.data
     `;
   }
@@ -109,8 +107,59 @@ export class S3Storage implements StorageProvider {
   }
 }
 
+type R2Object = { arrayBuffer(): Promise<ArrayBuffer>; httpMetadata?: { contentType?: string } };
+export type R2BucketLike = {
+  put(key: string, value: ArrayBuffer | Uint8Array, opts?: { httpMetadata?: { contentType?: string } }): Promise<unknown>;
+  get(key: string): Promise<R2Object | null>;
+  delete(key: string): Promise<void>;
+};
+
+// Cloudflare R2 through the Worker's AUDIO binding (no keys needed).
+// Episodes live at episodes/<id>, live-turn clips at live/<id>.
+export class R2Storage implements StorageProvider {
+  constructor(private readonly bucket?: R2BucketLike) {}
+
+  private async b(): Promise<R2BucketLike> {
+    if (this.bucket) return this.bucket;
+    const { getCloudflareContext } = await import("@opennextjs/cloudflare");
+    const { env } = await getCloudflareContext({ async: true });
+    const bucket = (env as unknown as { AUDIO?: R2BucketLike }).AUDIO;
+    if (!bucket) throw new Error("R2 binding AUDIO is not configured");
+    return bucket;
+  }
+
+  private async read(key: string) {
+    const obj = await (await this.b()).get(key);
+    if (!obj) return null;
+    return { bytes: Buffer.from(await obj.arrayBuffer()), contentType: obj.httpMetadata?.contentType || "audio/mpeg" };
+  }
+
+  async put(key: string, bytes: Buffer, contentType: string) {
+    await (await this.b()).put(`episodes/${key}`, bytes, { httpMetadata: { contentType } });
+  }
+  get(key: string) {
+    return this.read(`episodes/${key}`);
+  }
+  async delete(key: string) {
+    await (await this.b()).delete(`episodes/${key}`);
+  }
+  async putLiveTurn(key: string, bytes: Buffer, contentType: string) {
+    await (await this.b()).put(`live/${key}`, bytes, { httpMetadata: { contentType } });
+  }
+  getLiveTurn(key: string) {
+    return this.read(`live/${key}`);
+  }
+  url(key: string) {
+    const base = process.env.S3_PUBLIC_BASE_URL;
+    return base ? `${base.replace(/\/$/, "")}/episodes/${key}` : `/api/episodes/${key}/audio`;
+  }
+}
+
 let provider: StorageProvider | undefined;
 export function getStorage(): StorageProvider {
-  if (!provider) provider = process.env.STORAGE_PROVIDER === "s3" ? new S3Storage() : new DatabaseStorage();
+  if (!provider) {
+    const kind = process.env.STORAGE_PROVIDER;
+    provider = kind === "r2" ? new R2Storage() : kind === "s3" ? new S3Storage() : new DatabaseStorage();
+  }
   return provider;
 }

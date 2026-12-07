@@ -20,7 +20,8 @@ test("audio runs one bounded TTS chunk per request, heartbeats, and publishes wh
       chunks.push({ chunk_index: values[2], content_type: values[3], provider: values[4], data: values[5] });
     }
     if (/select data, content_type/.test(text)) return chunks;
-    if (/with completed as/.test(text)) return [{ id: "episode-1" }];
+    if (/update runs set status = 'done'/.test(text)) return [{ id: "run-1" }];
+    if (/update episodes set audio_url/.test(text)) return [{ id: "episode-1" }];
     return [];
   };
   const stored = [];
@@ -39,8 +40,8 @@ test("audio runs one bounded TTS chunk per request, heartbeats, and publishes wh
   const second = await exports.generateEpisodeAudio("episode-1", "run-1");
   assert.equal(second.complete, true);
   assert.equal(ttsCalls, 2);
-  assert.ok(calls.some((call) => /heartbeat_at = now\(\)/.test(call.text)));
-  const finalize = calls.find((call) => /with completed as/.test(call.text));
+  assert.ok(calls.some((call) => /heartbeat_at = strftime\('%Y-%m-%dT%H:%M:%fZ','now'\)/.test(call.text)));
+  const finalize = calls.find((call) => /update episodes set audio_url/.test(call.text));
   assert.ok(finalize);
   assert.match(finalize.text, /status = 'published'/);
   assert.equal(stored.length, 1);

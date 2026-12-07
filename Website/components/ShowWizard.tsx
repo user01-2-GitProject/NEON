@@ -30,8 +30,8 @@ import {
   composeWizardBody,
   formatIdFromLabel,
   grayedChoices,
-  hostPreset,
   minutesFromLengthAnswer,
+  missingRequired,
   readMulti,
   reviewLines,
   stepsByTab,
@@ -81,7 +81,7 @@ export default function ShowWizard() {
   const step = slot?.step;
   const tabInfo = slot?.tab;
 
-  const progress = step ? wizardProgress(step.id) : { current: 1, total: 1 };
+  const progress = step ? wizardProgress(draft, step.id) : { current: 1, total: 1 };
 
   useEffect(() => {
     firstInput.current?.focus();
@@ -167,6 +167,13 @@ export default function ShowWizard() {
     const previewHost = host1.name;
     const previewVoice = host1.voice;
     const previewAnswer = draft.answers.preview ?? "yes";
+    const missing = missingRequired(draft);
+    const goTo = (id: string) => {
+      const i = flat.findIndex((f) => f.step.id === id);
+      if (i >= 0) setStepIdx(i);
+      setReviewing(false);
+      setConfirming(false);
+    };
     return (
       <div className="wizard">
         <div className="wizard-tab-header">
@@ -215,7 +222,18 @@ export default function ShowWizard() {
             ))}
           </div>
         </div>
-        {error ? <p className="error">{error}</p> : null}
+        {missing.length ? (
+          <p className="error" role="alert">
+            Still needed before Create:{" "}
+            {missing.map((s, i) => (
+              <span key={s.id}>
+                {i ? ", " : ""}
+                <button type="button" className="linklike" onClick={() => goTo(s.id)}>{s.question}</button>
+              </span>
+            ))}
+          </p>
+        ) : null}
+        {error ? <p className="error" role="alert">{error}</p> : null}
         <div className="wizard-nav">
           <button type="button" className="btn secondary" disabled={busy} onClick={() => router.push("/")}>
             Cancel
@@ -233,7 +251,7 @@ export default function ShowWizard() {
               </button>
             </>
           ) : (
-            <button type="button" className="btn primary" disabled={busy || draft.title.trim().length === 0} onClick={() => setConfirming(true)}>
+            <button type="button" className="btn primary" disabled={busy || missing.length > 0} onClick={() => setConfirming(true)}>
               Create show
             </button>
           )}
@@ -312,7 +330,7 @@ export default function ShowWizard() {
           />
         ) : null}
       </div>
-      {error ? <p className="error">{error}</p> : null}
+      {error ? <p className="error" role="alert">{error}</p> : null}
       <div className="wizard-nav">
         <button
           type="button"

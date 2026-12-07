@@ -42,10 +42,12 @@ export default auth(async (req) => {
     if (!raw) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
     try {
       const rows = (await sql`
-        update api_tokens t set last_used_at = now()
-        from users u
-        where t.token_hash = ${await tokenHash(raw)} and t.revoked_at is null and u.id = t.created_by
-        returning t.scope as scope, u.role as role, u.owner_approved as owner_approved
+        update api_tokens set last_used_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+        where token_hash = ${await tokenHash(raw)} and revoked_at is null
+          and exists (select 1 from users u where u.id = api_tokens.created_by)
+        returning scope,
+          (select u.role from users u where u.id = api_tokens.created_by) as role,
+          (select u.owner_approved from users u where u.id = api_tokens.created_by) as owner_approved
       `) as { scope: ApiTokenScope; role: string; owner_approved: boolean }[];
       const row = rows[0];
       if (!row) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });

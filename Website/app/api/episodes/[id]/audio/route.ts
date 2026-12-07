@@ -19,7 +19,7 @@ export async function GET(req: Request, { params }: Params) {
     from episodes e
     join shows s on s.id = e.show_id
     where e.id = ${id}
-      and (${feedToken}::text is null or (e.status = 'published' and s.rss_token = ${feedToken}))
+      and (${feedToken} is null or (e.status = 'published' and s.rss_token = ${feedToken}))
   `) as { title: string; status: string }[];
 
   const row = rows[0];
@@ -114,7 +114,7 @@ export async function POST(req: Request, { params }: Params) {
       return NextResponse.json({ runId, complete: true });
     }
     const claimed = (await sql`
-      update runs set status = 'running', error = null, heartbeat_at = now(), finished_at = null
+      update runs set status = 'running', error = null, heartbeat_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), finished_at = null
       where id = ${runId} and episode_id = ${id} and status in ('done', 'failed')
       returning id
     `) as { id: string }[];

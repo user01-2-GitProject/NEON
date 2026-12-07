@@ -36,6 +36,7 @@ function recordingSql(respond) {
     return respond(text, values);
   };
   fn.calls = calls;
+  fn.transaction = async (cb) => { const out = []; for (const q of cb((s, ...v) => ({ s, v }))) out.push(await fn(q.s, ...q.v)); return out; };
   return fn;
 }
 
@@ -99,7 +100,7 @@ test("PATCH accepts status and badge together without changing status alone", as
   assert.doesNotMatch(statusOnly.calls[0].text, /is_official/);
   const publishOnly = recordingSql(() => [{ id: EPISODE_ID, status: "published" }]);
   assert.equal((await patch(publishOnly, { status: "published" })).status, 200);
-  assert.match(publishOnly.calls[0].text, /published_at = coalesce\(published_at, now\(\)\)/);
+  assert.match(publishOnly.calls[0].text, /published_at = coalesce\(published_at, strftime\('%Y-%m-%dT%H:%M:%fZ','now'\)\)/);
   assert.doesNotMatch(publishOnly.calls[0].text, /is_official/);
 });
 
@@ -168,14 +169,14 @@ function render(owner, official) {
 
 test("only official episodes show the badge, beside the title", () => {
   const html = render(false, true);
-  const badges = html.match(/src="\/brand\/neon-logo-orbit-360-clean\.gif"/g) || [];
+  const badges = html.match(/src="\/brand\/neon-letter-n\.png"/g) || [];
   assert.equal(badges.length, 1);
-  assert.ok(html.indexOf("/brand/neon-logo-orbit-360-clean.gif") < html.indexOf("Markets today"));
-  assert.ok(html.indexOf("/brand/neon-logo-orbit-360-clean.gif") < html.indexOf("Plain episode"));
+  assert.ok(html.indexOf("/brand/neon-letter-n.png") < html.indexOf("Markets today"));
+  assert.ok(html.indexOf("/brand/neon-letter-n.png") < html.indexOf("Plain episode"));
   assert.doesNotMatch(html, /NEON-official/); // no owner toggle for members
 
   const unchanged = render(false, false);
-  assert.doesNotMatch(unchanged, /neon-logo-orbit-360-clean\.gif/);
+  assert.doesNotMatch(unchanged, /neon-letter-n\.png/);
   assert.equal(unchanged.includes("Markets today"), true);
 });
 

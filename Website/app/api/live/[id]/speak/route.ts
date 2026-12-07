@@ -22,7 +22,7 @@ export async function POST(req: Request, { params }: Params) {
       from live_turns t join live_participants p on p.id = t.participant_id
       where t.id = ${body.turn_id} and t.session_id = ${id} and t.kind = 'speech'
         and p.user_id = ${caller.userId}
-        and p.token_id is not distinct from ${caller.tokenId}::uuid
+        and p.token_id is ${caller.tokenId}
         and p.via = ${caller.tokenId ? "token" : "browser"}
     `) as { id: string; audio_status: string }[];
     if (!rows[0]) throw new LiveError("that speech turn cannot be retried", 404);

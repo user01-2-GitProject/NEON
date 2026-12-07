@@ -46,7 +46,7 @@ export async function generateEpisodeAudio(episodeId: string, runId: string): Pr
         values (${runId}, ${episodeId}, ${chunkIndex}, ${tts.contentType}, ${tts.provider}, ${tts.audio})
         on conflict (run_id, chunk_index) do nothing
       `;
-      await sql`update runs set heartbeat_at = now() where id = ${runId} and status = 'running'`;
+      await sql`update runs set heartbeat_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') where id = ${runId} and status = 'running'`;
       if (savedIndices.size + 1 < chunks.length) return { complete: false };
     }
 
@@ -60,25 +60,27 @@ export async function generateEpisodeAudio(episodeId: string, runId: string): Pr
     const contentType = allChunks[0].content_type || "audio/mpeg";
     const storage = getStorage();
     await storage.put(episodeId, audio, contentType);
-    const saved = (await sql`
-      with completed as (
-        update runs set status = 'done', tts_provider = ${allChunks.at(-1)!.provider},
-          error = null, heartbeat_at = now(), finished_at = now()
-        where id = ${runId} and status = 'running'
-        returning id
-      )
-      update episodes set audio_url = ${storage.url(episodeId)}, byte_size = ${audio.length},
-        audio_content_type = ${contentType}, status = 'published', published_at = now()
-      where id = ${episodeId} and exists (select 1 from completed)
+    const completed = (await sql`
+      update runs set status = 'done', tts_provider = ${allChunks.at(-1)!.provider},
+        error = null, heartbeat_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      where id = ${runId} and status = 'running'
       returning id
     `) as { id: string }[];
+    const saved = completed[0]
+      ? ((await sql`
+          update episodes set audio_url = ${storage.url(episodeId)}, byte_size = ${audio.length},
+            audio_content_type = ${contentType}, status = 'published', published_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+          where id = ${episodeId}
+          returning id
+        `) as { id: string }[])
+      : [];
     if (!saved[0]) throw new Error("The generation run ended before its audio could be saved.");
     await sql`delete from episode_audio_chunks where run_id = ${runId}`;
     return { complete: true };
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
     await sql`
-      update runs set status = 'failed', error = ${reason}, finished_at = now()
+      update runs set status = 'failed', error = ${reason}, finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
       where id = ${runId} and status = 'running'
     `;
     throw err;

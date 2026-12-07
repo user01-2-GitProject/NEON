@@ -58,13 +58,13 @@ export default async function GenrePage({ params }: Props) {
         select s.id as show_id, s.title as show_title, s.rss_token,
                e.id, e.title, e.audio_url
         from shows s
-        cross join lateral (
-          select id, title, audio_url, published_at, created_at
+        join episodes e on e.id = (
+          select id
           from episodes
           where show_id = s.id and status = 'published'
           order by published_at desc nulls last, created_at desc, id desc
           limit 1
-        ) e
+        )
         where s.is_active
         order by e.published_at desc nulls last, e.created_at desc, e.id desc
       `) as Episode[];
@@ -81,10 +81,14 @@ export default async function GenrePage({ params }: Props) {
   return (
     <main className="genre-page">
       <header className="genre-hero">
-        <h1>{genre.heading ?? genre.label}</h1>
-        {isNews && <p>The network bulletin</p>}
+        <div className="genre-hero-copy">
+          <p className="genre-kicker">NEON · The {genre.heading ?? genre.label} desk</p>
+          <h1>{genre.heading ?? genre.label}</h1>
+          <p>{isNews ? "The network bulletin" : `The latest in ${genre.heading ?? genre.label}`}</p>
+        </div>
         {lead && (
-          <section className="genre-card">
+          <section className="genre-card genre-lead-card">
+            <p className="genre-card-kicker">Featured</p>
             <h2>Top story</h2>
             <EpisodeCard episode={lead} />
           </section>
@@ -96,8 +100,11 @@ export default async function GenrePage({ params }: Props) {
           <p>Episodes are temporarily unavailable. Please try again later.</p>
         ) : episodes.length ? (
           <ul className="genre-episodes">
-            {episodes.map((episode) => (
-              <li className="genre-card" key={episode.id}><EpisodeCard episode={episode} /></li>
+            {episodes.map((episode, index) => (
+              <li className={`genre-card${index === 0 ? " genre-card-featured" : ""}`} key={episode.id}>
+                {index === 0 && <p className="genre-card-kicker">Featuring</p>}
+                <EpisodeCard episode={episode} />
+              </li>
             ))}
           </ul>
         ) : (

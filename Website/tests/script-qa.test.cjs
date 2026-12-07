@@ -157,7 +157,7 @@ test("generation writes QA notes, returns a run id, and the owner sees a pill", 
   assert.match(generate, /needsRewrite\(issues\)/);
 
   const route = read("app/api/shows/[id]/generate/route.ts");
-  assert.match(route, /after\(\(\) => runGenerationInBackground/);
+  assert.match(route, /enqueueJob\(/);
   assert.match(route, /NextResponse\.json\(\{ runId \}, \{ status: 202 \}\)/);
   const runRoute = read("app/api/runs/[id]/route.ts");
   for (const field of ["status", "model", "error", "episodeId", "startedAt", "finishedAt"]) {

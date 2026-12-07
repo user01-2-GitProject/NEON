@@ -7,7 +7,7 @@ export async function runGenerationInBackground(runId: string, generate: () => P
     const reason = err instanceof Error ? err.message : String(err);
     console.error(`[generation] run ${runId} failed: ${reason}`);
     await sql`
-      update runs set status = 'failed', error = ${reason}, finished_at = now()
+      update runs set status = 'failed', error = ${reason}, finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
       where id = ${runId} and status = 'running'
     `;
   }

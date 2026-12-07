@@ -5,16 +5,13 @@ import { defineConfig, devices } from "@playwright/test";
 const localBaseURL = "http://127.0.0.1:3000";
 const baseURL = (process.env.PLAYWRIGHT_BASE_URL ?? localBaseURL).replace(/\/+$/, "");
 
-// All smoke paths are unauthenticated, so a dummy, local-only database URL is
-// enough to boot Next.js. Nothing here writes to a database.
-const bootEnv = {
-  AUTH_SECRET: "smoke-test-dummy-secret-not-for-production-0123456789",
-  AUTH_TRUST_HOST: "true",
-  DATABASE_URL: "postgresql://dummy:dummy@127.0.0.1:5432/dummy",
-  GOOGLE_CLIENT_ID: "",
-  GOOGLE_CLIENT_SECRET: "",
-  OWNER_EMAILS: "",
-};
+// Smoke tests run against the real Cloudflare Worker build (workerd via
+// wrangler dev) with a local, empty D1 and R2. Secrets come from .dev.vars.
+const devVars = [
+  "AUTH_SECRET=smoke-test-dummy-secret-not-for-production-0123456789",
+  "AUTH_TRUST_HOST=true",
+  "OWNER_EMAILS=",
+].join("\\n");
 
 export default defineConfig({
   testDir: "./e2e",
@@ -26,16 +23,22 @@ export default defineConfig({
   use: {
     baseURL,
     trace: "off",
+    // Use a preinstalled Chromium when one is provided (sandboxes, agents).
+    launchOptions: process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {},
     headless: true,
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  // Phone, tablet and desktop, per the project rule.
+  projects: [
+    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
+    { name: "tablet", use: { ...devices["iPad (gen 7)"], browserName: "chromium" } },
+    { name: "phone", use: { ...devices["Pixel 7"] } },
+  ],
   webServer: process.env.PLAYWRIGHT_BASE_URL
     ? undefined
     : {
-        command: "npm run build && npm run start",
+        command: `printf '${devVars}\\n' > .dev.vars && npm run cf:build && npx wrangler d1 migrations apply neon --local && npx wrangler dev --local --enable-containers=false --port 3000 --ip 127.0.0.1`,
         url: localBaseURL,
         reuseExistingServer: !process.env.CI,
-        timeout: 180_000,
-        env: bootEnv,
+        timeout: 600_000,
       },
 });

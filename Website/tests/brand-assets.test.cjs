@@ -10,6 +10,7 @@ const globals = readFileSync("app/globals.css", "utf8");
 const ASSETS = [
   "neon-logo-orbit-360-clean.gif",
   "neon-logo-orbit-transparent.webm",
+  "neon-letter-n.png",
   "n-removebg-preview.png",
   "NEONspelledout.png",
   "ALneonicon.jpg",
@@ -39,6 +40,8 @@ test("the web badge uses the canonical orbit files with a reduced-motion still",
   assert.match(web, /src="\/brand\/neon-logo-orbit-360-clean\.gif"/);
   assert.match(web, /poster="\/brand\/neon-logo-orbit-still\.png"/);
   assert.match(web, /src="\/brand\/neon-logo-orbit-still\.png"/);
+  assert.match(web, /size < 20/);
+  assert.match(web, /src="\/brand\/neon-letter-n\.png"/);
   assert.match(web, /class(?:Name)?="official-badge-still"/);
   // No component-level CSS import: the offline TSX compiler doesn't handle CSS.
   assert.doesNotMatch(web, /import "\.\/.*\.css"/);
@@ -48,6 +51,7 @@ test("the web badge uses the canonical orbit files with a reduced-motion still",
 
 test("the native badge uses the bundled branded gif", () => {
   assert.match(mobile, /require\("\.\.\/assets\/brand\/neon-logo-orbit-360-clean\.gif"\)/);
+  assert.match(mobile, /require\("\.\.\/assets\/brand\/neon-letter-n\.png"\)/);
   assert.doesNotMatch(mobile, /assets\/neon-official\.gif/);
 });
 

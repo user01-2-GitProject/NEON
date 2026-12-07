@@ -12,6 +12,17 @@ export default function OfficialBadge({
   label?: string;
 }) {
   const title = label === "NEON official" ? "NEON official show" : label;
+  if (size < 20) {
+    return (
+      <span
+        className="official-badge official-badge-compact"
+        style={{ width: size, height: size, marginRight: 5 }}
+        title={title}
+      >
+        <img src="/brand/neon-letter-n.png" alt={label} width={size} height={size} />
+      </span>
+    );
+  }
   return (
     <span
       className="official-badge"

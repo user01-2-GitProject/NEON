@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { sql } from "@/lib/db";
+import { sanitizeError } from "@/lib/errors";
 import { GENRES, genreIncludesShow } from "@/lib/genres";
 
 export const runtime = "nodejs";
@@ -32,7 +33,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       });
     }
   } catch (error) {
-    console.error("Could not load published shows for sitemap", error);
+    // A failed show lookup degrades the sitemap to the base pages only —
+    // crawlers keep getting a 200 with no show URLs. Report it so a
+    // database outage can't silently strip every show from search.
+    sanitizeError(error, "sitemap");
   }
 
   return pages;

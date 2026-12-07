@@ -19,9 +19,10 @@
   --on-accent: #F9F2E2;
   --accent-soft: rgba(61, 90, 126, 0.1);
   --gold-ink: #7A5C2E;    /* gold that reads as text on cream */
-  --show-title-color: #3D5A7E;    /* Slate */
+  /* Text roles: show names gold, episode titles the main ink, descriptions blue. */
+  --show-title-color: #7A5C2E;    /* Gold Ink */
   --episode-title-color: #183341; /* Needlessly Navy */
-  --description-color: #7A5C2E;   /* Gold Ink */
+  --description-color: #3D5A7E;   /* Slate */
   --danger: #A3332B;
   --warn: #7A5C2E;
   --warn-border: #A8895E;
@@ -50,9 +51,10 @@
   --on-accent: #183341;
   --accent-soft: rgba(217, 199, 154, 0.12);
   --gold-ink: #D9C79A;
+  /* Text roles: show names gold, episode titles the main ink, descriptions blue. */
   --show-title-color: #D9C79A;    /* Soft Gold */
   --episode-title-color: #F9F2E2; /* Cream */
-  --description-color: #B9C3C5;   /* Muted brand text */
+  --description-color: #A9BCD0;   /* Light Slate */
   --danger: #FF9A8F;
   --warn: #D9C79A;
   --warn-border: #A8895E;
@@ -165,10 +167,13 @@ a:hover {
 .official-badge .official-badge-motion,
 .official-badge img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 50%; }
 .official-badge .official-badge-still { display: none; }
+.official-badge-compact img { animation: official-badge-blink 1.4s ease-in-out infinite; border-radius: 0; }
+@keyframes official-badge-blink { 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) {
   .show-card { transition: none; }
   .official-badge .official-badge-motion { display: none; }
   .official-badge .official-badge-still { display: block; }
+  .official-badge-compact img { animation: none; }
 }
 @media (max-width: 680px) {
   header.topbar { align-items: flex-start; gap: 12px; flex-wrap: wrap; }
@@ -573,7 +578,7 @@ button.linklike {
   position: sticky;
   top: 0;
   z-index: 95;
-  background: var(--bg);
+  background: var(--navy);
   border-bottom: 1px solid var(--hairline);
 }
 .site-header-row {
@@ -587,7 +592,7 @@ button.linklike {
 @media (min-width: 768px) {
   .site-header-row { padding-left: 24px; padding-right: 24px; }
 }
-.site-brand { display: flex; align-items: center; text-decoration: none; color: var(--heading); }
+.site-brand { display: flex; align-items: center; text-decoration: none; color: var(--cream); }
 .site-brand-mark { width: 38px; height: 38px; object-fit: contain; margin-right: 8px; }
 .site-brand-eon { font-family: var(--font-display); font-size: 24px; font-weight: 800; letter-spacing: 0.08em; }
 .site-header-spacer { flex: 1; }
@@ -596,8 +601,33 @@ button.linklike {
   display: inline-flex; align-items: center; justify-content: center;
   border: 1.5px solid var(--hairline); color: var(--hairline); text-decoration: none; font-weight: 800;
 }
-.site-circle-profile { background: var(--hairline); color: var(--bg); }
+.site-circle-profile { background: var(--cream); border-color: var(--cream); color: var(--navy); }
 .site-header .genre-carousel { border-bottom: 0; }
 
 /* Room for the fixed footer on every page. */
 body { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+
+/* Site footer (components/SiteFooter.tsx). Bottom padding clears the fixed bottom nav. */
+.site-footer { border-top: 1px solid var(--border); padding: 1.25rem 1rem calc(96px + env(safe-area-inset-bottom, 0px)); margin-top: 2rem; color: var(--muted); text-align: center; }
+.site-footer-inner { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 0.75rem; align-items: center; }
+.site-footer-social { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: center; }
+.site-footer-social-link { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; color: var(--text); border: 1px solid var(--border); text-decoration: none; transition: border-color 120ms ease, transform 120ms ease; }
+.site-footer-social-link:hover, .site-footer-social-link:focus-visible { border-color: var(--accent); transform: translateY(-1px); }
+.site-footer-legal { display: flex; gap: 0.6rem; align-items: center; font-size: 0.85rem; }
+.site-footer-link { color: var(--muted); text-decoration: none; padding: 0.5rem 0.25rem; }
+.site-footer-link:hover { color: var(--accent); text-decoration: underline; }
+.site-footer-copy { font-size: 0.75rem; margin: 0; }
+
+/* The NEON city pattern behind every page, matching the home page bands.
+   Fixed so it doesn't scroll; sits under all content and ignores clicks. */
+body { isolation: isolate; }
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: url("/brand/editorial-fillers/satellite-campus.webp") center / 760px auto repeat;
+  opacity: .08;
+  mix-blend-mode: luminosity;
+  pointer-events: none;
+}

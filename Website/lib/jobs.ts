@@ -1,0 +1,30 @@
+// Long work (episode generation) can't run in `after()` on Workers: waitUntil
+// stops 30 seconds after the response. Such work goes on the JOBS queue
+// instead; the queue consumer (worker.ts) replays it through /api/cron/job,
+// where it may run for up to 15 minutes. Without the binding (tests, plain
+// `next dev`) it falls back to after().
+import { after } from "next/server";
+
+export type Job = {
+  kind: "generate";
+  runId: string;
+  args: [showId: string, modeOverride?: string, scheduledRun?: unknown, target?: unknown, existingRunId?: string];
+};
+
+type QueueLike = { send(body: unknown): Promise<void> };
+
+async function queue(): Promise<QueueLike | null> {
+  try {
+    const { getCloudflareContext } = await import("@opennextjs/cloudflare");
+    const { env } = await getCloudflareContext({ async: true });
+    return ((env as unknown as { JOBS?: QueueLike }).JOBS) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function enqueueJob(job: Job, fallback: () => Promise<unknown>): Promise<void> {
+  const q = await queue();
+  if (q) await q.send(job);
+  else after(fallback);
+}

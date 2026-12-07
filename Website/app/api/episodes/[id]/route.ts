@@ -57,9 +57,9 @@ export async function PATCH(req: Request, { params }: Params) {
       // never mentions the new column, so it keeps working before migration 014.
       rows = (await sql`
         update episodes set
-          status = coalesce(${status}::text, status),
+          status = coalesce(${status}, status),
           published_at = case
-            when ${status}::text = 'published' then coalesce(published_at, now())
+            when ${status} = 'published' then coalesce(published_at, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
             else published_at
           end,
           is_official = ${official}
@@ -67,7 +67,7 @@ export async function PATCH(req: Request, { params }: Params) {
       `) as Episode[];
     } else if (status === "published") {
       rows = (await sql`
-          update episodes set status = 'published', published_at = coalesce(published_at, now())
+          update episodes set status = 'published', published_at = coalesce(published_at, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
           where id = ${id} returning *
         `) as Episode[];
     } else {

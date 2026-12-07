@@ -1,15 +1,43 @@
-import type { ReactNode } from "react";
-import { Image, StyleSheet, Text, View, type StyleProp, type TextStyle } from "react-native";
+import { useEffect, useRef, type ReactNode } from "react";
+import { AccessibilityInfo, Animated, Image, StyleSheet, Text, View, type StyleProp, type TextStyle } from "react-native";
 
-// The spinning-N badge beside a NEON-official show's title. Mirrors the web
-// badge (components/OfficialBadge.tsx) using iggy's canonical orbit GIF from
-// the branding shelf. It ships inside the app so it shows offline too.
-// Android plays gifs because Expo turns on expo.gif.enabled in prebuild.
+// Full-size badges spin; compact rows blink the canonical alphabet N so it
+// stays readable. Both assets ship inside the app for offline use.
 export function OfficialBadge({ size = 22 }: { size?: number }) {
+  const compact = size < 20;
+  const opacity = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    if (!compact) return;
+    let animation: Animated.CompositeAnimation | undefined;
+    let cancelled = false;
+    AccessibilityInfo.isReduceMotionEnabled().then((reduced) => {
+      if (reduced || cancelled) return;
+      animation = Animated.loop(Animated.sequence([
+        Animated.timing(opacity, { toValue: 0.35, duration: 700, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 1, duration: 700, useNativeDriver: true }),
+      ]));
+      animation.start();
+    });
+    return () => {
+      cancelled = true;
+      animation?.stop();
+    };
+  }, [compact, opacity]);
+
+  if (compact) {
+    return (
+      <Animated.Image
+        source={require("../assets/brand/neon-letter-n.png")}
+        style={{ width: size, height: size, marginRight: 5, opacity }}
+        accessibilityLabel="NEON official show"
+      />
+    );
+  }
   return (
     <Image
       source={require("../assets/brand/neon-logo-orbit-360-clean.gif")}
-      style={{ width: size, height: size, borderRadius: size / 2, marginRight: size < 20 ? 5 : 8 }}
+      style={{ width: size, height: size, borderRadius: size / 2, marginRight: 8 }}
       accessibilityLabel="NEON official show"
     />
   );

@@ -441,7 +441,7 @@ function UploadAudio({ episodeId }: { episodeId: string }) {
       >
         {busy ? "Uploading…" : "Upload audio"}
       </button>
-      {error ? <span className="error" style={{ marginLeft: 8 }}>{error}</span> : null}
+      {error ? <span className="error" role="alert" style={{ marginLeft: 8 }}>{error}</span> : null}
     </span>
   );
 }
@@ -493,7 +493,7 @@ function MakeAudioButton({ episodeId, runId, redo = false }: { episodeId: string
       <button className={redo && !armed ? "btn secondary" : "btn"} disabled={busy} onClick={makeAudio}>
         {label}
       </button>
-      {error ? <span className="error" style={{ marginLeft: 8 }}>{error}</span> : null}
+      {error ? <span className="error" role="alert" style={{ marginLeft: 8 }}>{error}</span> : null}
     </span>
   );
 }
@@ -542,7 +542,7 @@ function RegenerateButton({ episodeId }: { episodeId: string }) {
             ? "Tap again to replace this episode"
             : "Regenerate with the latest setup"}
       </button>
-      {error ? <span className="error" style={{ marginLeft: 8 }}>{error}</span> : null}
+      {error ? <span className="error" role="alert" style={{ marginLeft: 8 }}>{error}</span> : null}
     </span>
   );
 }
@@ -577,7 +577,7 @@ function PublishButton({ episode }: { episode: Episode }) {
       <button className={publish ? "btn" : "btn secondary"} disabled={busy} onClick={updateStatus}>
         {busy ? "Updating…" : publish ? "Publish" : "Unpublish"}
       </button>
-      {error ? <span className="error" style={{ marginLeft: 8 }}>{error}</span> : null}
+      {error ? <span className="error" role="alert" style={{ marginLeft: 8 }}>{error}</span> : null}
     </span>
   );
 }
@@ -615,7 +615,7 @@ function OfficialToggle({ episodeId, initialOfficial }: { episodeId: string; ini
       <button type="button" className="btn secondary" disabled={busy} onClick={toggle}>
         {busy ? "Saving…" : official ? "Remove episode badge" : "Mark episode official"}
       </button>
-      {error ? <span className="error" style={{ marginLeft: 8 }}>{error}</span> : null}
+      {error ? <span className="error" role="alert" style={{ marginLeft: 8 }}>{error}</span> : null}
     </span>
   );
 }
@@ -723,7 +723,7 @@ export default function EpisodesPanel({
               </p>
             ) : null}
 
-            {ep.audio_url ? <audio controls preload="none" src={ep.audio_url} /> : null}
+            {ep.audio_url ? <audio controls preload="none" src={ep.audio_url} aria-label={`Audio player: ${ep.title}`} /> : null}
 
             {ep.show_notes ? (
               <details style={{ marginTop: 10 }}>

@@ -59,13 +59,13 @@ export async function POST(req: Request) {
   try {
     await sql`
       insert into user_avatars (user_id, content_type, data, updated_at)
-      values (${caller.userId}, ${checked.contentType}, ${bytes}, now())
+      values (${caller.userId}, ${checked.contentType}, ${bytes}, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
       on conflict (user_id) do update
         set content_type = excluded.content_type,
             data = excluded.data,
-            updated_at = now()
+            updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
     `;
-    await sql`update users set avatar_updated_at = now() where id = ${caller.userId}`;
+    await sql`update users set avatar_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') where id = ${caller.userId}`;
   } catch (err) {
     const code = typeof err === "object" && err && "code" in err ? String((err as { code?: unknown }).code) : "";
     if (code === "42P01" || code === "42703") return NextResponse.json({ error: MISSING_TABLE }, { status: 503 });

@@ -9,7 +9,16 @@ import type { Show } from "@/lib/types";
 export const runtime = "nodejs";
 
 export async function GET() {
-  const shows = (await sql`select * from shows order by created_at desc`) as Show[];
+  // A catalog read: public fields only. The full row carries owner workbench
+  // data (the setup guide, the feed token, the owner id, the next run) that
+  // no member needs — the same data the single-show read gates behind
+  // show-manage access — so it never leaves this route.
+  const shows = (await sql`select id, title, description, image_url, video_url,
+    coalesce(is_official, false) as is_official, is_public
+    from shows order by created_at desc`) as Pick<
+    Show,
+    "id" | "title" | "description" | "image_url" | "video_url" | "is_official" | "is_public"
+  >[];
   return NextResponse.json({ shows });
 }
 
@@ -44,7 +53,7 @@ export async function POST(req: Request) {
     values
       (${userId}, ${title}, ${description}, ${voiceId}, ${narrationMode}, ${cadence}, ${scheduleTime},
        ${timezone}, ${targetMinutes},
-       ${firstRun}::timestamptz)
+       ${firstRun})
     returning *
   `) as Show[];
   // Set separately so creating shows keeps working before migration 009.

@@ -13,8 +13,3 @@ if (sentryEnabled) {
     tracesSampleRate: 0,
   });
 }
-
-export function captureMobileException(err: unknown, context?: string): void {
-  if (!sentryEnabled) return;
-  Sentry.captureException(err, { tags: { context: context ?? "mobile" } });
-}

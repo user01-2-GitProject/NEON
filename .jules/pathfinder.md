@@ -137,3 +137,10 @@ tree. When a README version number disagrees with `package.json`,
 `package.json` wins. When a `lint`/`test` script name looks inherited from
 the old stack, check it actually runs on the current framework before
 documenting or relying on it.
+---
+
+## 2026-12-04 - A restructure that moves code breaks the README's front door the same day
+
+**Learning:** PR #203 ("One home", merged 2026-12-01) moved `site/` to `Archive/old-website-site/` and made `Website/` (Next.js) the live website — but the root README still said the website lives in `site/`, linked `site/README.md`, and gave `cd site` as the first setup command. A new developer following the README hits a missing directory on the first command. This is the fourth README-drift instance in this journal (brand tokens 2026-11-16, checklist 2026-11-18, open-PR sentence 2026-11-28) — same pattern, new trigger: the move, not the edit. The same merge also archived a day of live work: the 2026-12-01 palette pin landed against `site/` and now lives only in `Archive/`, and the ready-but-unopened 2026-11-30 shared-`pagePaths()` change lost its target the same way. The fix was prepared 2026-12-02 but its push was blocked when GitHub write approvals timed out repo-wide that day, and again on 2026-12-04, so the root README sat stale while the fix waited.
+
+**Action:** A PR that moves a directory must update every README that names the old path in the same PR — the root README's setup block first. When re-reading a README after a restructure, run its commands verbatim from a clean checkout; a setup block that can't run is a bug, not a stale sentence. And before opening a PR, check whether its target path is about to move — if a restructure is in flight, the change belongs on the new path or waits.

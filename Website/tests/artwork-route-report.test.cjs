@@ -1,0 +1,85 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const ts = require("typescript");
+
+// Load the artwork route with its collaborators mocked, the same way
+// tests/episode-narrate-report.test.cjs loads the narrate route.
+function load(path, modules) {
+  const compiled = ts.transpileModule(readFileSync(path, "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const exports = {};
+  new Function("require", "exports", compiled)((name) => {
+    if (name in modules) return modules[name];
+    if (name.startsWith("node:")) return require(name);
+    throw new Error(`unexpected import ${name}`);
+  }, exports);
+  return exports;
+}
+
+const SHOW_ID = "11111111-1111-4111-8111-111111111111";
+const MISSING_TABLE =
+  "Cover uploads aren't switched on yet (the database needs one small update).";
+
+function harness({ failStore = false } = {}) {
+  const calls = { sanitize: [], queries: [] };
+  const sql = async (strings, ...values) => {
+    const text = strings.join("?");
+    calls.queries.push(text);
+    if (/from shows where id/.test(text)) return [{ id: SHOW_ID }];
+    if (/insert into show_artwork/.test(text)) {
+      if (failStore) throw new Error('relation "show_artwork" does not exist');
+      return [];
+    }
+    if (/update shows set image_url/.test(text)) return [];
+    throw new Error(`unexpected query: ${text}`);
+  };
+  const modules = {
+    "next/server": { NextResponse: { json: (data, init) => Response.json(data, init) } },
+    "@/lib/db": { sql },
+    "@/lib/errors": {
+      sanitizeError: (err, context) => {
+        calls.sanitize.push({ err, context });
+        return "Something went wrong on our end. Try again in a minute.";
+      },
+    },
+    "@/lib/cover-upload": {
+      checkCover: () => ({ contentType: "image/png" }),
+      uploadedCoverPath: (id) => `/art/${id}?u=test`,
+    },
+  };
+  return { route: load("app/api/shows/[id]/artwork/route.ts", modules).POST, calls };
+}
+
+const ctx = { params: Promise.resolve({ id: SHOW_ID }) };
+const post = () => {
+  const form = new FormData();
+  form.append("file", new File([Buffer.from("fake-png")], "cover.png", { type: "image/png" }));
+  return new Request(`https://app.test/api/shows/${SHOW_ID}/artwork`, { method: "POST", body: form });
+};
+
+test("a cover-store failure reports to sanitizeError (Sentry) and keeps the 503", async () => {
+  const { route, calls } = harness({ failStore: true });
+  const res = await route(post(), ctx);
+  assert.equal(res.status, 503);
+  assert.equal((await res.json()).error, MISSING_TABLE);
+  // Without this call the failure would be console-only: the client gets a
+  // friendly JSON error, which ShowArtworkForm surfaces without a Sentry capture.
+  assert.deepEqual(
+    calls.sanitize.map((c) => c.context),
+    ["artwork store"],
+  );
+  assert.match(calls.sanitize[0].err.message, /show_artwork/);
+  // Nothing was stored, so the show's image must not have been re-pointed.
+  assert.ok(!calls.queries.some((q) => /update shows set image_url/.test(q)));
+});
+
+test("a successful upload stores the cover and reports nothing", async () => {
+  const { route, calls } = harness();
+  const res = await route(post(), ctx);
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { image_url: `/art/${SHOW_ID}?u=test` });
+  assert.deepEqual(calls.sanitize, []);
+  assert.ok(calls.queries.some((q) => /update shows set image_url/.test(q)));
+});

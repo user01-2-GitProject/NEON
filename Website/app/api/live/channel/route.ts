@@ -23,8 +23,10 @@ async function ownerCaller(req: Request) {
 // Public: what's on NEON Live. GET ?after=<seq> returns newer aired lines.
 export async function GET(req: Request) {
   const after = Number(new URL(req.url).searchParams.get("after") ?? 0);
-  const ids = await ensureChannel(sql);
-  const caller = await anyCaller(req);
+  // Perf: the channel row and the caller read independent tables, so resolve
+  // them together instead of paying ensureChannel's round-trips before the
+  // caller lookup even starts. Same pattern as feed() below.
+  const [ids, caller] = await Promise.all([ensureChannel(sql), anyCaller(req)]);
   const owner = Boolean(caller && isLiveOwner(caller));
   const body = await feed(sql, ids, Number.isSafeInteger(after) && after >= 0 ? after : 0, owner);
   // Chat rides along with the feed poll: everyone reads; chat_access says who may post.

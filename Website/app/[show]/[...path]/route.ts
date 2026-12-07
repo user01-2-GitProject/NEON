@@ -1,3 +1,4 @@
+import { readFeedText, serveFeedFile } from "@/lib/feed-store";
 import { isLegacyShow, legacyUpstreamUrl, looksLikeFeed, rewriteLegacyFeed } from "@/lib/legacy-feeds";
 
 export const runtime = "nodejs";
@@ -14,6 +15,20 @@ async function handle(req: Request, { params }: Params) {
   const target = legacyUpstreamUrl(show, path);
   if (!target) return notFound();
   const isFeed = path.length === 1 && path[0] === "feed.xml";
+
+  // Copied into R2 already? Serve it from there.
+  if (isFeed) {
+    const stored = await readFeedText(show);
+    if (stored && looksLikeFeed("application/xml", stored)) {
+      return new Response(req.method === "HEAD" ? null : rewriteLegacyFeed(stored), {
+        status: 200,
+        headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=60, stale-while-revalidate=600" },
+      });
+    }
+  } else {
+    const stored = await serveFeedFile(req, show, path);
+    if (stored) return stored;
+  }
 
   const forward = new Headers();
   const range = req.headers.get("range");
