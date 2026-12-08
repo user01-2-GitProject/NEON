@@ -112,7 +112,7 @@ Create a Google Cloud OAuth 2.0 **Web application** client. Configure the Google
 Auth Platform branding and audience; if the app is in testing, add intended users
 as test users. Add these exact Authorized redirect URIs:
 
-- `https://neon-podcasts.vercel.app/api/auth/callback/google`
+- `https://www.needlesslyengineeredonlinenetwork.com/api/auth/callback/google`
 - `http://localhost:3000/api/auth/callback/google`
 
 Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in Vercel and in `.env.local`
