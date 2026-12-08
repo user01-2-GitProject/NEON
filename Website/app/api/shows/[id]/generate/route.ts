@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { currentCaller } from "@/lib/current-user";
 import { sql } from "@/lib/db";
+import { requireCaller } from "@/lib/require-caller";
 import { generateEpisode } from "@/lib/generate";
 import { friendlyGenerateError, sanitizeError } from "@/lib/errors";
 import { checkGeneration } from "@/lib/limits";
@@ -17,8 +16,8 @@ type Params = { params: Promise<{ id: string }> };
 
 export async function POST(req: Request, { params }: Params) {
   const { id } = await params;
-  const caller = await currentCaller({ session: await auth(), authHeader: req.headers.get("authorization"), db: sql });
-  if (!caller) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
+  const caller = await requireCaller(req);
+  if (caller instanceof NextResponse) return caller;
   // Members generate only for their own shows (owners for any). Same 404 as a
   // missing show so the check never confirms someone else's show exists.
   if (!(await callerCanManageShow(sql, id, caller))) {
