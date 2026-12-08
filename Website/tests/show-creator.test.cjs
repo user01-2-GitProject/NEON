@@ -119,6 +119,16 @@ test("generate: members only for their own shows, one run at a time, capped per 
   assert.equal(enqueued[0].runId, RUN);
   assert.equal(enqueued[0].args[1], "external");
 
+  // App and website at the same moment: both pass the first check, but the
+  // single-statement claim lets only one insert; the other gets its run back.
+  sql = fakeSql([[/insert into runs/, []], [/select id from runs/, (v) => (sql.calls.some((c) => /insert into runs/.test(c.text)) ? [{ id: RUN }] : [])]]);
+  ({ mod, enqueued } = generateRoute({ sql }));
+  res = await mod.POST(req(), params(SHOW));
+  assert.equal(res.status, 202);
+  assert.deepEqual(await res.json(), { runId: RUN, already: true });
+  assert.equal(enqueued.length, 0);
+  assert.match(sql.calls.find((c) => /insert into runs/.test(c.text)).text, /where not exists/);
+
   ({ mod } = generateRoute({ caller: null, sql: fakeSql([]) }));
   assert.equal((await mod.POST(req(), params(SHOW))).status, 401);
 });

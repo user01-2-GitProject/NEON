@@ -9,7 +9,9 @@ const EXAMPLE = readFileSync("templates/show.example.md", "utf8");
 function recordingSql() {
   const calls = [];
   const fn = async (strings, ...values) => {
-    calls.push({ text: strings.join("?"), values });
+    const text = strings.join("?");
+    calls.push({ text, values });
+    if (/lower\(trim\(title\)\)/.test(text)) return []; // no existing show with this title
     return [{ id: "show-1", title: values[1] }];
   };
   fn.calls = calls;
@@ -56,7 +58,12 @@ test("file door and form door write identical values", async () => {
   const formRes = await route(formDb).POST(post({ spec: JSON.parse(JSON.stringify(parsed)) }));
   assert.equal(formRes.status, 201);
 
-  assert.equal(fileDb.calls.length, 2);
+  // Title check, then the show and its lexicon.
+  assert.equal(fileDb.calls.length, 3);
+  assert.match(fileDb.calls[0].text, /lower\(trim\(title\)\)/);
+  assert.deepEqual(fileDb.calls[0].values, ["user-1", "5:01 Diamond Hands"]);
+  fileDb.calls.shift();
+  formDb.calls.shift();
   const strip = (calls) => calls.map((c) => c.values.slice(1)); // first value is the new show id
   assert.deepEqual(strip(formDb.calls), strip(fileDb.calls));
   assert.match(fileDb.calls[0].text, /insert into shows/);
@@ -129,4 +136,45 @@ test("signed-out callers get 401 and members over the free show cap get 403, wit
   assert.equal(capped.status, 403);
   assert.match((await capped.json()).error, /Free accounts can have 3 shows/);
   assert.equal(db.calls.length, 0);
+});
+
+test("a second show with the same title (any case/spacing) is refused and points at the first", async () => {
+  const db = recordingSql();
+  const existing = { id: "show-9", title: "5:01 Diamond Hands" };
+  const dup = async (strings, ...values) => {
+    const text = strings.join("?");
+    db.calls.push({ text, values });
+    return /lower\(trim\(title\)\)/.test(text) ? [existing] : [{ id: "x" }];
+  };
+  dup.calls = db.calls;
+  dup.transaction = db.transaction;
+  const res = await route(dup).POST(post({ markdown: EXAMPLE }));
+  assert.equal(res.status, 409);
+  const body = await res.json();
+  assert.equal(body.duplicate, true);
+  assert.deepEqual(body.show, existing);
+  assert.match(body.error, /already have a show called "5:01 Diamond Hands"/);
+  assert.ok(!db.calls.some((c) => /insert into shows/.test(c.text)));
+});
+
+test("two identical creates at once: the unique index stops the second, which gets the first show back", async () => {
+  let checks = 0;
+  const calls = [];
+  const fn = async (strings, ...values) => {
+    const text = strings.join("?");
+    calls.push({ text, values });
+    if (/lower\(trim\(title\)\)/.test(text)) return checks++ === 0 ? [] : [{ id: "show-1", title: "5:01 Diamond Hands" }];
+    return [];
+  };
+  fn.transaction = async () => {
+    throw new Error("D1_ERROR: UNIQUE constraint failed: index 'shows_user_title_uq': SQLITE_CONSTRAINT");
+  };
+  const res = await route(fn).POST(post({ markdown: EXAMPLE }));
+  assert.equal(res.status, 409);
+  assert.equal((await res.json()).show.id, "show-1");
+});
+
+test("the title index migration exists and matches the route's comparison", () => {
+  const mig = readFileSync("db/d1/0004_one_show_per_title.sql", "utf8");
+  assert.match(mig, /create unique index if not exists shows_user_title_uq\s+on shows \(user_id, lower\(trim\(title\)\)\)/);
 });
