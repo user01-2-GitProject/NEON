@@ -5,6 +5,9 @@ import { auth } from "@/auth";
 import { splitIntoSentences } from "@/lib/audio-splice";
 import { sql } from "@/lib/db";
 import ThemeToggle from "@/components/ThemeToggle";
+import EpisodeArtworkForm from "@/components/EpisodeArtworkForm";
+import { artworkPath } from "@/lib/cover";
+import { episodeArtwork } from "@/lib/episode-art";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,6 +20,8 @@ type EpisodeRow = {
   audio_url: string | null;
   status: string;
   show_title: string;
+  image_url: string | null;
+  show_image_url: string | null;
 };
 
 // Owner-only page (middleware gates the splice POST; this gates the screen).
@@ -37,7 +42,7 @@ export default async function EditEpisodePage({
   if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) notFound();
 
   const rows = (await sql`
-    select e.*, s.title as show_title
+    select e.*, s.title as show_title, s.image_url as show_image_url
     from episodes e join shows s on s.id = e.show_id
     where e.id = ${id}
   `) as EpisodeRow[];
@@ -60,6 +65,11 @@ export default async function EditEpisodePage({
         <ThemeToggle />
       </header>
       <div className="container">
+        <EpisodeArtworkForm
+          episodeId={episode.id}
+          imageUrl={episodeArtwork(episode)}
+          showCoverUrl={artworkPath({ id: episode.show_id, title: episode.show_title, image_url: episode.show_image_url })}
+        />
         <div className="panel">
           <h2>Fix one sentence: {episode.title}</h2>
           <p className="muted">

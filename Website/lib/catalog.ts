@@ -1,4 +1,5 @@
 import { artworkPath } from "@/lib/cover";
+import { episodeArtwork } from "@/lib/episode-art";
 // JSON catalogue for the native app (Phase 3b). Same data as the /browse and
 // /subscriptions pages, plus stream URLs the app can play without a cookie.
 
@@ -27,6 +28,8 @@ export type FeedEpisode = {
   audio_url: string | null;
   // The show's artwork, for players' lock-screen art.
   show_image_url: string | null;
+  // The episode's own picture, or null when it uses the show's artwork.
+  image_url: string | null;
   // NEON-official show: the app puts the spinning-N badge beside the show name.
   show_is_official: boolean;
 };
@@ -79,7 +82,7 @@ export async function listBrowse(db: SqlFn, email: string): Promise<BrowseShow[]
 export async function listFollowingFeed(db: SqlFn, email: string, limit = 100): Promise<FeedEpisode[]> {
   const capped = Math.max(1, Math.min(200, Math.floor(limit) || 100));
   const rows = (await db`
-    select e.id, e.title, e.published_at, e.audio_url,
+    select e.id, e.title, e.published_at, e.audio_url, e.image_url,
            s.id as show_id, s.title as show_title, s.rss_token,
            s.image_url as show_image_url,
            coalesce(s.is_official, false) as show_is_official
@@ -92,6 +95,7 @@ export async function listFollowingFeed(db: SqlFn, email: string, limit = 100): 
   `) as FeedEpisode[];
   return rows.map((r) => ({
     ...r,
+    image_url: episodeArtwork(r),
     show_image_url: artworkPath({ id: r.show_id, title: r.show_title, image_url: r.show_image_url }),
     show_is_official: Boolean(r.show_is_official),
     audio_url: publicAudioPath(r.audio_url, r.rss_token),
@@ -115,16 +119,17 @@ export async function getShowByToken(db: SqlFn, rssToken: string): Promise<ShowD
   show.image_url = artworkPath(show);
   show.is_official = Boolean(show.is_official);
   const rows = (await db`
-    select e.id, e.title, e.published_at, e.audio_url
+    select e.id, e.title, e.published_at, e.audio_url, e.image_url
     from episodes e
     where e.show_id = ${show.id} and e.status = 'published'
     order by e.published_at desc nulls last, e.created_at desc
     limit 200
-  `) as { id: string; title: string; published_at: string | null; audio_url: string | null }[];
+  `) as { id: string; title: string; published_at: string | null; audio_url: string | null; image_url: string | null }[];
   return {
     show,
     episodes: rows.map((r) => ({
       ...r,
+      image_url: episodeArtwork(r),
       show_id: show.id,
       show_title: show.title,
       rss_token: show.rss_token,

@@ -32,7 +32,14 @@ export type FeedEpisode = {
   show_image_url?: string | null;
   // Optional for the same reason: older servers and saved downloads lack it.
   show_is_official?: boolean;
+  // The episode's own picture; null or missing means it uses the show's.
+  image_url?: string | null;
 };
+
+/** The picture to show for an episode: its own art, else its show's cover. */
+export function episodeArtUrl(ep: Pick<FeedEpisode, "image_url" | "show_image_url">): string | null {
+  return ep.image_url || ep.show_image_url || null;
+}
 
 // Live API shapes mirror lib/live.ts on the server (snake_case on the wire).
 export type LiveSession = {
@@ -163,7 +170,7 @@ export type MyShow = {
   schedule_time: string;
   timezone: string;
   next_run_at: string | null;
-  latest_episode: { id: string; title: string; published_at: string | null; audio_url: string | null } | null;
+  latest_episode: { id: string; title: string; published_at: string | null; audio_url: string | null; image_url?: string | null } | null;
   latest_run: { id: string; status: string; episode_id: string | null; error: string | null; started_at: string } | null;
 };
 
@@ -187,6 +194,35 @@ export const creatorApi = {
       method: "POST",
       body: JSON.stringify({ runId }),
     }).then((r) => r.complete),
+  /**
+   * Upload a picture for one episode (a square JPEG made by lib/pick-art.ts).
+   * Multipart, so it can't go through apiRequest's JSON headers.
+   */
+  episodeArt: async (token: string, episodeId: string, fileUri: string): Promise<string | null> => {
+    if (isDemoToken(token)) return fileUri; // Preview mode: nothing leaves the device.
+    const form = new FormData();
+    if (/^(blob|data):/.test(fileUri)) {
+      // Web: the picker hands back a blob/data URL.
+      form.append("file", await (await fetch(fileUri)).blob(), "episode-art.jpg");
+    } else {
+      // Native: React Native's FormData reads the file from its uri.
+      form.append("file", { uri: fileUri, name: "episode-art.jpg", type: "image/jpeg" } as unknown as Blob);
+    }
+    const res = await fetch(`${API_URL}/api/episodes/${encodeURIComponent(episodeId)}/artwork`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+    });
+    if (res.status === 401) throw new UnauthorizedError("Session expired");
+    const body = (await res.json().catch(() => null)) as { image_url?: string | null; error?: string } | null;
+    if (!res.ok) throw new Error(body?.error ?? `Upload failed (${res.status})`);
+    return body?.image_url ?? null;
+  },
+  /** Go back to the show's cover for this episode. */
+  removeEpisodeArt: (token: string, episodeId: string) =>
+    isDemoToken(token)
+      ? Promise.resolve(null)
+      : apiRequest<{ image_url: null }>(token, `/api/episodes/${encodeURIComponent(episodeId)}/artwork`, { method: "DELETE" }).then(() => null),
   cancel: (token: string, runId: string) =>
     apiRequest<{ status: string; cancelled: boolean }>(token, `/api/runs/${encodeURIComponent(runId)}/cancel`, { method: "POST" }),
 };

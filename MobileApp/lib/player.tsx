@@ -1,6 +1,6 @@
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { absoluteUrl, type FeedEpisode } from "./api";
+import { absoluteUrl, episodeArtUrl, type FeedEpisode } from "./api";
 import { useDownloads } from "./downloads";
 
 // v1 player: expo-audio with background playback AND lock-screen "Now Playing"
@@ -33,11 +33,12 @@ const PlayerContext = createContext<PlayerState | null>(null);
 // Metadata shown on the lock screen / Now Playing. Album carries the network
 // name; artwork is the show's image when the server provides one.
 function lockMetadata(episode: FeedEpisode) {
+  const art = episodeArtUrl(episode);
   return {
     title: episode.title,
     artist: episode.show_title,
     albumTitle: "NEON",
-    ...(episode.show_image_url ? { artworkUrl: absoluteUrl(episode.show_image_url) } : {}),
+    ...(art ? { artworkUrl: absoluteUrl(art) } : {}),
   };
 }
 

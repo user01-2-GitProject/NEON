@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { EpisodeArtButton } from "../../components/EpisodeArtButton";
 import { creatorApi } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { driveRun, type Stage } from "../../lib/creator";
@@ -32,6 +33,7 @@ export default function Progress() {
   const stopped = useRef(false);
   const cancelRequested = useRef(false);
   const [attempt, setAttempt] = useState(0);
+  const [artUrl, setArtUrl] = useState<string | null>(null);
 
   useEffect(() => {
     if (!token || !runId) return;
@@ -94,6 +96,7 @@ export default function Progress() {
       rss_token: show?.rss_token ?? "",
       audio_url: ep?.audio_url ?? `/api/episodes/${encodeURIComponent(episodeId)}/audio`,
       show_image_url: show?.image_url ?? null,
+      image_url: artUrl ?? ep?.image_url ?? null,
     });
     router.push("/player");
   }
@@ -139,6 +142,12 @@ export default function Progress() {
           <Text style={{ color: c.onAccent, fontWeight: "700" }}>Play it</Text>
         </Pressable>
       ) : null}
+      {stage === "done" && episodeId && token ? (
+        <View style={styles.artBox}>
+          <Text style={{ color: c.muted, textAlign: "center" }}>Give this episode its own picture (optional).</Text>
+          <EpisodeArtButton token={token} episodeId={episodeId} imageUrl={artUrl} onChange={setArtUrl} />
+        </View>
+      ) : null}
 
       {working && !confirmCancel ? (
         <Pressable onPress={() => setConfirmCancel(true)} style={[styles.ghost, { borderColor: c.border }]} accessibilityRole="button" accessibilityLabel="Cancel episode">
@@ -180,4 +189,5 @@ const styles = StyleSheet.create({
   ghost: { alignSelf: "center", paddingHorizontal: 18, paddingVertical: 11, borderRadius: 999, borderWidth: 1 },
   confirm: { borderTopWidth: 1, paddingTop: 12, gap: 10 },
   row: { flexDirection: "row", justifyContent: "center", gap: 10 },
+  artBox: { gap: 6, alignSelf: "stretch" },
 });

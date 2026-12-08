@@ -249,3 +249,59 @@ export async function driveRun(
     return { stage: "failed", error: e instanceof Error ? e.message : "Something went wrong." };
   }
 }
+
+// --- Saved drafts -----------------------------------------------------------
+
+/** An unfinished show kept on the phone, so closing the creator loses nothing. */
+export type SavedDraft = { draft: CreatorDraft; index: number; hostTouched: boolean; savedAt: string };
+
+/** Anything worth keeping? A fresh, untouched creator isn't. */
+export function draftHasContent(d: CreatorDraft): boolean {
+  return Boolean(d.title.trim() || d.about.trim() || d.audience.trim() || d.hostName.trim());
+}
+
+const str = (v: unknown, max: number, fallback: string) => (typeof v === "string" ? v.slice(0, max) : fallback);
+
+/** Reads a saved draft back, dropping anything that doesn't fit today's questions. */
+export function parseSavedDraft(raw: string | null | undefined): SavedDraft | null {
+  if (!raw) return null;
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!data || typeof data !== "object") return null;
+  const o = data as Record<string, unknown>;
+  const d = (o.draft && typeof o.draft === "object" ? o.draft : {}) as Record<string, unknown>;
+  const kind = KINDS.some((k) => k.id === d.kind) ? (d.kind as ShowKind) : EMPTY_DRAFT.kind;
+  const cadence = CADENCES.some((k) => k.id === d.cadence) ? (d.cadence as Cadence) : EMPTY_DRAFT.cadence;
+  const draft: CreatorDraft = {
+    title: str(d.title, TITLE_MAX + 20, ""),
+    kind,
+    about: str(d.about, ABOUT_MAX, ""),
+    audience: str(d.audience, AUDIENCE_MAX, ""),
+    host: HOSTS.some((h) => h.id === d.host) ? (d.host as string) : EMPTY_DRAFT.host,
+    hostName: str(d.hostName, 40, ""),
+    cadence,
+    time: str(d.time, 5, EMPTY_DRAFT.time),
+    minutes: (LENGTHS as readonly number[]).includes(d.minutes as number) ? (d.minutes as number) : EMPTY_DRAFT.minutes,
+    generateNow: typeof d.generateNow === "boolean" ? d.generateNow : EMPTY_DRAFT.generateNow,
+  };
+  if (!draftHasContent(draft)) return null;
+  const index = typeof o.index === "number" && Number.isInteger(o.index) ? Math.max(0, Math.min(STEPS.length, o.index)) : 0;
+  return {
+    draft,
+    index,
+    hostTouched: o.hostTouched === true,
+    savedAt: typeof o.savedAt === "string" ? o.savedAt : new Date(0).toISOString(),
+  };
+}
+
+/** "Saved 3:42 PM" style time for the save buttons and the Create tab. */
+export function savedTimeLabel(iso: string, now: Date = new Date()): string {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return "earlier";
+  const time = at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return at.toDateString() === now.toDateString() ? time : `${at.toLocaleDateString([], { month: "short", day: "numeric" })}, ${time}`;
+}

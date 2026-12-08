@@ -8,7 +8,13 @@ export interface StorageProvider {
   url(key: string): string;
   putLiveTurn(key: string, bytes: Buffer, contentType: string): Promise<void>;
   getLiveTurn(key: string): Promise<{ bytes: Buffer; contentType: string } | null>;
+  /** Episode artwork (one picture per episode), kept beside the audio. */
+  putEpisodeArt(episodeId: string, bytes: Buffer, contentType: string): Promise<void>;
+  getEpisodeArt(episodeId: string): Promise<{ bytes: Buffer; contentType: string } | null>;
+  deleteEpisodeArt(episodeId: string): Promise<void>;
 }
+
+export const EPISODE_ART_NEEDS_BUCKET = "Episode pictures need file storage (R2), which isn't switched on here.";
 
 export class DatabaseStorage implements StorageProvider {
   constructor(private readonly db: typeof sql = sql) {}
@@ -50,6 +56,16 @@ export class DatabaseStorage implements StorageProvider {
     `) as { content_type: string; data: Buffer }[];
     return rows[0] ? { bytes: Buffer.from(rows[0].data), contentType: rows[0].content_type } : null;
   }
+
+  // Pictures stay out of the database (D1 rows are capped at 2 MB), so the
+  // database-only setup used in local dev has no episode art.
+  async putEpisodeArt(): Promise<void> {
+    throw new Error(EPISODE_ART_NEEDS_BUCKET);
+  }
+  async getEpisodeArt() {
+    return null;
+  }
+  async deleteEpisodeArt() {}
 }
 
 export class S3Storage implements StorageProvider {
@@ -101,6 +117,23 @@ export class S3Storage implements StorageProvider {
     }
   }
 
+  async putEpisodeArt(episodeId: string, bytes: Buffer, contentType: string) {
+    await this.put(`episode-art/${episodeId}`, bytes, contentType);
+  }
+
+  async getEpisodeArt(episodeId: string) {
+    try {
+      return await this.get(`episode-art/${episodeId}`);
+    } catch (err) {
+      if (err && typeof err === "object" && "name" in err && err.name === "NoSuchKey") return null;
+      throw err;
+    }
+  }
+
+  async deleteEpisodeArt(episodeId: string) {
+    await this.delete(`episode-art/${episodeId}`);
+  }
+
   url(key: string) {
     const base = process.env.S3_PUBLIC_BASE_URL;
     return base ? `${base.replace(/\/$/, "")}/${key}` : `/api/episodes/${key}/audio`;
@@ -148,6 +181,15 @@ export class R2Storage implements StorageProvider {
   }
   getLiveTurn(key: string) {
     return this.read(`live/${key}`);
+  }
+  async putEpisodeArt(episodeId: string, bytes: Buffer, contentType: string) {
+    await (await this.b()).put(`episode-art/${episodeId}`, bytes, { httpMetadata: { contentType } });
+  }
+  getEpisodeArt(episodeId: string) {
+    return this.read(`episode-art/${episodeId}`);
+  }
+  async deleteEpisodeArt(episodeId: string) {
+    await (await this.b()).delete(`episode-art/${episodeId}`);
   }
   url(key: string) {
     const base = process.env.S3_PUBLIC_BASE_URL;

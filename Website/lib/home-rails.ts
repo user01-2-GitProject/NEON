@@ -5,6 +5,7 @@
 
 import type { Cadence } from "@/lib/cadence";
 import { artworkPath } from "@/lib/cover";
+import { episodeArtwork } from "@/lib/episode-art";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 
@@ -106,7 +107,7 @@ export async function getHomeRails(db: SqlFn, email: string | null, limits: {
       const rows = (await db`
         select e.id, e.title, e.published_at, s.id as show_id, s.title as show_title,
           coalesce(s.is_official, false) as is_official,
-          s.image_url as image_url
+          s.image_url as image_url, e.image_url as episode_image_url
         from episodes e
         join shows s on s.id = e.show_id
         where e.status = 'published' and s.is_active
@@ -115,11 +116,15 @@ export async function getHomeRails(db: SqlFn, email: string | null, limits: {
       `) as (Omit<RailEpisode, "image_url" | "is_official"> & {
         is_official?: boolean | null;
         image_url?: string | null;
+        episode_image_url?: string | null;
       })[];
-      return rows.map((row) => ({
+      // An episode's own picture wins over its show's cover.
+      return rows.map(({ episode_image_url, ...row }) => ({
         ...row,
         is_official: Boolean(row.is_official),
-        image_url: artworkPath({ id: row.show_id, title: row.show_title, image_url: row.image_url ?? null }),
+        image_url:
+          episodeArtwork({ id: row.id, image_url: episode_image_url }) ??
+          artworkPath({ id: row.show_id, title: row.show_title, image_url: row.image_url ?? null }),
       }));
     })(),
     (async () => {

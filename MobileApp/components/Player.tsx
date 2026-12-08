@@ -1,5 +1,5 @@
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
-import { absoluteUrl, type FeedEpisode } from "../lib/api";
+import { absoluteUrl, episodeArtUrl, type FeedEpisode } from "../lib/api";
 import { displayFont } from "../lib/fonts";
 import { usePlayer } from "../lib/player";
 import { useTheme } from "../lib/theme-context";
@@ -12,7 +12,8 @@ import { ShowName } from "./OfficialBadge";
 export function PlayerCard({ episode }: { episode: FeedEpisode }) {
   const { playing, toggle, seekBy } = usePlayer();
   const { colors: c } = useTheme();
-  const artwork = episode.show_image_url ? absoluteUrl(episode.show_image_url) : null;
+  const art = episodeArtUrl(episode);
+  const artwork = art ? absoluteUrl(art) : null;
 
   return (
     <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]} accessibilityLabel="Now playing">

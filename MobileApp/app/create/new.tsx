@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { creatorApi } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
@@ -9,16 +9,19 @@ import {
   buildSpec,
   CADENCES,
   cleanTitle,
+  draftHasContent,
   EMPTY_DRAFT,
   HOSTS,
   KINDS,
   LENGTHS,
+  savedTimeLabel,
   STEPS,
   stepError,
   TITLE_MAX,
   withKind,
   type CreatorDraft,
 } from "../../lib/creator";
+import { clearDraft, loadDraft, saveDraft } from "../../lib/draft-store";
 import { displayFont } from "../../lib/fonts";
 import { useTheme } from "../../lib/theme-context";
 
@@ -41,6 +44,70 @@ export default function NewShow() {
   const [hostTouched, setHostTouched] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Saving: the draft is kept on the phone as you go (and on every Save tap),
+  // and picked back up the next time the creator opens.
+  const [loaded, setLoaded] = useState(false);
+  const [resumed, setResumed] = useState(false);
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [saveNote, setSaveNote] = useState<string | null>(null);
+  const finished = useRef(false);
+
+  useEffect(() => {
+    let live = true;
+    void loadDraft().then((saved) => {
+      if (!live) return;
+      if (saved) {
+        setDraft(saved.draft);
+        setIndex(saved.index);
+        setHostTouched(saved.hostTouched);
+        setSavedAt(saved.savedAt);
+        setResumed(true);
+      }
+      setLoaded(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  // Autosave a moment after each change, so closing the app loses nothing.
+  useEffect(() => {
+    if (!loaded || finished.current || !draftHasContent(draft)) return;
+    const timer = setTimeout(() => {
+      if (finished.current) return;
+      saveDraft({ draft, index, hostTouched })
+        .then((s) => setSavedAt(s.savedAt))
+        .catch(() => {});
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [draft, index, hostTouched, loaded]);
+
+  async function saveNow(exit: boolean) {
+    setSaveNote(null);
+    if (!draftHasContent(draft)) {
+      setSaveNote("Type a show name first, then save.");
+      return;
+    }
+    try {
+      const s = await saveDraft({ draft, index, hostTouched });
+      setSavedAt(s.savedAt);
+      setSaveNote(exit ? null : "Draft saved. Pick it up any time from the Create tab.");
+      if (exit) router.back();
+    } catch {
+      setSaveNote("Couldn't save the draft on this phone. Try again.");
+    }
+  }
+
+  async function startOver() {
+    await clearDraft();
+    setDraft(EMPTY_DRAFT);
+    setIndex(0);
+    setHostTouched(false);
+    setSavedAt(null);
+    setResumed(false);
+    setSaveNote(null);
+    setError(null);
+  }
 
   const reviewing = index >= STEPS.length;
   const step = STEPS[Math.min(index, STEPS.length - 1)];
@@ -71,6 +138,9 @@ export default function NewShow() {
     setError(null);
     try {
       const show = await creatorApi.createShow(token, buildSpec(draft, deviceTimeZone()));
+      // The show exists now, so the draft has done its job.
+      finished.current = true;
+      await clearDraft();
       if (draft.generateNow) {
         try {
           const { runId } = await creatorApi.generate(token, show.id);
@@ -256,6 +326,17 @@ export default function NewShow() {
         ))}
       </View>
 
+      {resumed ? (
+        <View style={[styles.banner, { borderColor: c.border, backgroundColor: c.card }]} accessibilityLabel="Saved draft">
+          <Text style={{ color: c.text, flex: 1 }}>
+            Picked up your saved draft{savedAt ? ` (saved ${savedTimeLabel(savedAt)})` : ""}.
+          </Text>
+          <Pressable onPress={() => void startOver()} disabled={busy} accessibilityRole="button" accessibilityLabel="Start over">
+            <Text style={{ color: c.accent, fontWeight: "700" }}>Start over</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
       {reviewing ? (
         <>
           <Text style={[styles.question, { color: c.heading, fontFamily: displayFont }]}>Ready to make it?</Text>
@@ -304,6 +385,32 @@ export default function NewShow() {
           </Pressable>
         )}
       </View>
+
+      <View style={styles.saveRow}>
+        <Pressable
+          onPress={() => void saveNow(false)}
+          disabled={busy}
+          style={[styles.ghost, { borderColor: c.border }]}
+          accessibilityRole="button"
+          accessibilityLabel="Save draft"
+        >
+          <Text style={{ color: c.text, fontWeight: "600" }}>Save draft</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => void saveNow(true)}
+          disabled={busy}
+          style={[styles.ghost, { borderColor: c.border }]}
+          accessibilityRole="button"
+          accessibilityLabel="Save and finish later"
+        >
+          <Text style={{ color: c.text, fontWeight: "600" }}>{"Save & finish later"}</Text>
+        </Pressable>
+      </View>
+      {saveNote ? (
+        <Text style={[styles.hint, styles.center, { color: c.muted }]} accessibilityLiveRegion="polite">{saveNote}</Text>
+      ) : savedAt ? (
+        <Text style={[styles.hint, styles.center, { color: c.muted }]}>Saved {savedTimeLabel(savedAt)}</Text>
+      ) : null}
     </ScrollView>
   );
 }
@@ -328,5 +435,8 @@ const styles = StyleSheet.create({
   summaryRow: { gap: 2 },
   summaryKey: { fontSize: 12, textTransform: "uppercase", letterSpacing: 1 },
   summaryVal: { fontSize: 15 },
+  saveRow: { flexDirection: "row", justifyContent: "center", flexWrap: "wrap", gap: 10 },
+  center: { textAlign: "center" },
+  banner: { flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 1, borderRadius: 12, padding: 12 },
   toggleRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderTopWidth: 1, paddingTop: 12, marginTop: 6 },
 });

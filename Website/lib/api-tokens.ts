@@ -60,8 +60,12 @@ const CREATOR_POSTS = [
   new RegExp(`^/api/runs/${UUID}/cancel$`, "i"),
 ];
 const CREATOR_AUDIO = new RegExp(`^/api/episodes/${UUID}/audio$`, "i");
+// Episode art: upload (POST, a picture) or go back to the show's cover (DELETE).
+// The route checks the caller owns the episode's show.
+const CREATOR_EPISODE_ART = new RegExp(`^/api/episodes/${UUID}/artwork$`, "i");
 
 export function isCreatorPath(pathname: string, method: string, contentType?: string | null): boolean {
+  if (CREATOR_EPISODE_ART.test(pathname)) return method === "POST" || method === "DELETE";
   if (method !== "POST") return false;
   if (CREATOR_POSTS.some((re) => re.test(pathname))) return true;
   return CREATOR_AUDIO.test(pathname) && (contentType || "").toLowerCase().includes("application/json");

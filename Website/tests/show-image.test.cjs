@@ -132,6 +132,7 @@ function feedRoute(showRow) {
   return loadRoute("app/feed/[token]/route.ts", {
     "@/lib/db": { sql: (strings) => (strings.join("?").includes("from shows") ? [showRow] : []) },
     "@/lib/cover": require("../lib/cover.ts"),
+    "@/lib/episode-art": require("../lib/episode-art.ts"),
   }).GET;
 }
 

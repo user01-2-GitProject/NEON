@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import Image from "next/image";
 import { publicAudioPath } from "@/lib/catalog";
+import { artworkPath } from "@/lib/cover";
+import { episodeArtwork } from "@/lib/episode-art";
 import { sql } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -17,18 +20,20 @@ type PublicEpisode = {
   audio_url: string | null;
   rss_token: string;
   published_at: string | null;
+  image_url: string | null;
+  show_image_url: string | null;
 };
 
 const getEpisode = cache(async (id: string) => {
   if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) notFound();
   const [episode] = (await sql`
-    select e.title, e.show_id, e.show_notes, e.script, e.audio_url, e.published_at,
-           s.title as show_title, s.rss_token
+    select e.title, e.show_id, e.show_notes, e.script, e.audio_url, e.published_at, e.image_url,
+           s.title as show_title, s.rss_token, s.image_url as show_image_url
     from episodes e join shows s on s.id = e.show_id
     where e.id = ${id} and e.status = 'published' and s.is_active
   `) as PublicEpisode[];
   if (!episode) notFound();
-  return episode;
+  return { ...episode, id: id.toLowerCase() };
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -49,6 +54,14 @@ export default async function EpisodePage({ params }: Props) {
   return (
     <main className="container">
       <article className="panel">
+        <Image
+          src={episodeArtwork(episode) ?? artworkPath({ id: episode.show_id, title: episode.show_title, image_url: episode.show_image_url })}
+          alt=""
+          width={240}
+          height={240}
+          unoptimized
+          style={{ borderRadius: 12, display: "block", marginBottom: 12 }}
+        />
         <Link href={`/shows/${episode.show_id}`} className="show-title-text">{episode.show_title}</Link>
         <h1 className="episode-title-text">{episode.title}</h1>
         {date && <p><time dateTime={date.toISOString()}>{date.toLocaleDateString("en-US", { dateStyle: "long", timeZone: "America/Detroit" })}</time></p>}
