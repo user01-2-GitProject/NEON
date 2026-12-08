@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type PressableProps } from "react-native";
 import { PlayerCard } from "../components/Player";
 import { formatTime, nextSpeed, positionFromTap, progress } from "../lib/playback";
 import { usePlayer } from "../lib/player";
@@ -33,12 +33,13 @@ export default function NowPlaying() {
     "aria-valuemax": canSeek ? Math.round(duration) : undefined,
     "aria-valuenow": canSeek ? Math.round(position) : undefined,
     "aria-valuetext": canSeek ? formatTime(position) + " of " + formatTime(duration) : "Duration unavailable",
-    onKeyDown: (event: { key: string; preventDefault: () => void }) => {
+    onKeyDown: (event: Parameters<NonNullable<PressableProps["onKeyDown"]>>[0]) => {
       if (!canSeek) return;
-      if (event.key === "ArrowRight" || event.key === "ArrowUp") move(15);
-      else if (event.key === "ArrowLeft" || event.key === "ArrowDown") move(-15);
-      else if (event.key === "Home") seekTo(0);
-      else if (event.key === "End") seekTo(duration);
+      const key = "key" in event ? event.key : undefined;
+      if (key === "ArrowRight" || key === "ArrowUp") move(15);
+      else if (key === "ArrowLeft" || key === "ArrowDown") move(-15);
+      else if (key === "Home") seekTo(0);
+      else if (key === "End") seekTo(duration);
       else return;
       event.preventDefault();
     },
