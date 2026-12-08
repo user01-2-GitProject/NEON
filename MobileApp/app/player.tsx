@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { PlayerCard } from "../components/Player";
 import { formatTime, nextSpeed, positionFromTap, progress } from "../lib/playback";
 import { usePlayer } from "../lib/player";
@@ -28,6 +28,21 @@ export default function NowPlaying() {
   const move = (offset: number) => {
     if (canSeek) seekTo(Math.min(duration, Math.max(0, position + offset)));
   };
+  const webSeek = Platform.OS === "web" ? {
+    "aria-valuemin": canSeek ? 0 : undefined,
+    "aria-valuemax": canSeek ? Math.round(duration) : undefined,
+    "aria-valuenow": canSeek ? Math.round(position) : undefined,
+    "aria-valuetext": canSeek ? formatTime(position) + " of " + formatTime(duration) : "Duration unavailable",
+    onKeyDown: (event: { key: string; preventDefault: () => void }) => {
+      if (!canSeek) return;
+      if (event.key === "ArrowRight" || event.key === "ArrowUp") move(15);
+      else if (event.key === "ArrowLeft" || event.key === "ArrowDown") move(-15);
+      else if (event.key === "Home") seekTo(0);
+      else if (event.key === "End") seekTo(duration);
+      else return;
+      event.preventDefault();
+    },
+  } : undefined;
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.wrap}>
       <PlayerCard episode={current} />
@@ -38,12 +53,15 @@ export default function NowPlaying() {
           <Text style={[styles.time, { color: c.muted }]}>{canSeek ? formatTime(duration) + " total" : "Duration unavailable"}</Text>
         </View>
         <Pressable
+          {...webSeek}
           disabled={!canSeek}
           onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
           onPress={(e) => {
             if (!canSeek || barWidth <= 0) return;
-            const x = e.nativeEvent.locationX;
-            if (Number.isFinite(x)) seekTo(positionFromTap(x, barWidth, duration));
+            // RN Web provides the pointer offset through the underlying mouse event.
+            const event = e.nativeEvent as typeof e.nativeEvent & { offsetX?: number };
+            const x = Platform.OS === "web" ? event.offsetX : event.locationX;
+            if (typeof x === "number" && Number.isFinite(x)) seekTo(positionFromTap(x, barWidth, duration));
           }}
           style={styles.seek}
           accessibilityRole="adjustable"
