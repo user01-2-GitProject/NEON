@@ -1,5 +1,6 @@
 import { sql } from "@/lib/db";
 import { artworkPath } from "@/lib/cover";
+import { episodeArtwork } from "@/lib/episode-art";
 import type { Show } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -15,6 +16,7 @@ type FeedEpisode = {
   content_type: string;
   duration_seconds: number | null;
   published_at: string;
+  image_url: string | null;
 };
 type FeedSetting = { key: string; value: string | null };
 
@@ -44,7 +46,7 @@ export async function GET(req: Request, { params }: Params) {
   if (!show) return new Response("Not found", { status: 404 });
 
   const episodes = (await sql`
-    select e.id, e.title, e.show_notes, e.audio_url, e.byte_size,
+    select e.id, e.title, e.show_notes, e.audio_url, e.byte_size, e.image_url,
            e.audio_content_type as content_type, e.duration_seconds, e.published_at
     from episodes e
     where e.show_id = ${show.id} and e.status = 'published'
@@ -73,6 +75,7 @@ export async function GET(req: Request, { params }: Params) {
     const episodeNumber = episodes.length - index;
     const audio = new URL(episode.audio_url, origin);
     const episodeDuration = duration(episode.duration_seconds);
+    const episodeArt = episodeArtwork(episode);
     if (audio.origin === origin && /^\/api\/episodes\/[^/]+\/audio$/.test(audio.pathname)) {
       audio.searchParams.set("feed", token);
     }
@@ -87,6 +90,7 @@ export async function GET(req: Request, { params }: Params) {
       <itunes:episodeType>full</itunes:episodeType>
       <itunes:explicit>${explicit}</itunes:explicit>
       ${episodeDuration == null ? "" : `<itunes:duration>${episodeDuration}</itunes:duration>`}
+      ${episodeArt ? `<itunes:image href="${xml(new URL(episodeArt, origin).href)}" />` : ""}
     </item>`;
   }).join("\n");
 

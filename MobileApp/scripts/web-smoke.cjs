@@ -46,6 +46,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
     await (await seen(p.getByLabel('Show name'))).fill('Garage Robots Weekly'); await shot('13-create-q1');
     await press(p.getByLabel('Next')); await press(await seen(p.getByLabel('History'))); await shot('14-create-q2');
     await press(p.getByLabel('Next')); await (await seen(p.getByLabel("What it's about"))).fill('One weekend robot build, start to finish, every week.');
+    await press(p.getByLabel('Save draft')); await seen(p.getByText(/Draft saved/)); await shot('13b-create-saved');
     await press(p.getByLabel('Next')); await (await seen(p.getByLabel("Who it's for"))).fill('Tinkerers and their kids');
     await press(p.getByLabel('Next')); await seen(p.getByLabel('Host Arthur')); await shot('15-create-host');
     await press(p.getByLabel('Next')); await press(await seen(p.getByLabel('Once a week'))); await shot('16-create-schedule');
@@ -54,7 +55,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
   await step('creator first episode', async () => {
     await press(p.getByLabel('Create show'));
     await seen(p.getByText('Writing the script')); await shot('18-create-progress');
-    await seen(p.getByText('Your episode is ready.')); await shot('19-create-ready');
+    await seen(p.getByText('Your episode is ready.')); await seen(p.getByLabel('Add episode art')); await shot('19-create-ready');
     await press(p.getByLabel('Play it')); await seen(p.getByLabel(/Playback speed/));
   });
   await step('creator list + generate confirm', async () => {

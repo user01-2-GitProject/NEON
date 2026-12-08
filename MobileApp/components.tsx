@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { Alert, Image, Linking, Pressable, StyleSheet, Text, View } from "react-native";
-import { absoluteUrl, type FeedEpisode } from "./lib/api";
+import { absoluteUrl, episodeArtUrl, type FeedEpisode } from "./lib/api";
 import { PRIVACY_URL, TERMS_URL } from "./lib/config";
 import { useDownloads } from "./lib/downloads";
 import { playedBars, waveform } from "./lib/home";
@@ -52,8 +52,8 @@ export function MiniPlayer() {
   return (
     <View style={[styles.mini, { backgroundColor: c.bg }]}>
       <View style={styles.miniRow}>
-        {current.show_image_url ? (
-          <Image source={{ uri: absoluteUrl(current.show_image_url) }} style={styles.miniArt} />
+        {episodeArtUrl(current) ? (
+          <Image source={{ uri: absoluteUrl(episodeArtUrl(current) as string) }} style={styles.miniArt} />
         ) : null}
         <Pressable onPress={() => router.push("/player")} style={{ flex: 1 }} accessibilityRole="button" accessibilityLabel="Open now playing">
           <Text style={[styles.title, { color: c.text }]} numberOfLines={1}>{current.title}</Text>

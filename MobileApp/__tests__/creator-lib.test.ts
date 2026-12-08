@@ -1,4 +1,5 @@
-import { buildSpec, cleanTitle, confirmText, driveRun, EMPTY_DRAFT, HOSTS, outOfEpisodes, STEPS, stepError, withKind } from "../lib/creator";
+import { buildSpec, cleanTitle, confirmText, draftHasContent, driveRun, EMPTY_DRAFT, HOSTS, outOfEpisodes, parseSavedDraft, STEPS, stepError, withKind } from "../lib/creator";
+import { squareCrop } from "../lib/episode-art";
 
 const draft = { ...EMPTY_DRAFT, title: "  N.E.O.N. - Sunday   Markets ", about: "What moved the market this week. Without jargon.", audience: "Casual investors" };
 
@@ -88,4 +89,23 @@ test("driveRun resumes recording, reports failures and stops when cancelled", as
   });
   expect(await driveRun("r", { run: async () => ({ status: "done", episodeId: "ep" }), audio: slowAudio }, { delay: noDelay, isCancelled: () => cancelled })).toEqual({ stage: "cancelled" });
   expect(slowAudio).toHaveBeenCalledTimes(1);
+});
+
+test("saved drafts read back safely", () => {
+  expect(parseSavedDraft(null)).toBeNull();
+  expect(parseSavedDraft("not json")).toBeNull();
+  // An untouched creator isn't worth keeping.
+  expect(parseSavedDraft(JSON.stringify({ draft: EMPTY_DRAFT, index: 0 }))).toBeNull();
+  expect(draftHasContent(EMPTY_DRAFT)).toBe(false);
+  const saved = parseSavedDraft(
+    JSON.stringify({ draft: { title: "Night Shift", kind: "weird", host: "nobody", minutes: 7, cadence: "daily", about: "x".repeat(900) }, index: 99, hostTouched: true, savedAt: "2026-12-08T15:42:00.000Z" }),
+  );
+  expect(saved).toMatchObject({ index: STEPS.length, hostTouched: true, savedAt: "2026-12-08T15:42:00.000Z" });
+  expect(saved?.draft).toMatchObject({ title: "Night Shift", kind: "news", host: "sterling", minutes: 5, cadence: "daily" });
+  expect(saved?.draft.about).toHaveLength(600);
+});
+
+test("episode art is centre-cropped to a square", () => {
+  expect(squareCrop(4000, 3000)).toEqual({ originX: 500, originY: 0, width: 3000, height: 3000 });
+  expect(squareCrop(1080, 1920)).toEqual({ originX: 0, originY: 420, width: 1080, height: 1080 });
 });

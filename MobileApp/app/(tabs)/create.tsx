@@ -1,9 +1,11 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { EpisodeArtButton } from "../../components/EpisodeArtButton";
 import { creatorApi, type MyShow } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
-import { confirmText, outOfEpisodes, type Usage } from "../../lib/creator";
+import { cleanTitle, confirmText, outOfEpisodes, savedTimeLabel, STEPS, type SavedDraft, type Usage } from "../../lib/creator";
+import { clearDraft, loadDraft } from "../../lib/draft-store";
 import { displayFont } from "../../lib/fonts";
 import { usePlayer } from "../../lib/player";
 import { useTheme } from "../../lib/theme-context";
@@ -32,9 +34,11 @@ export default function Create() {
   const [refreshing, setRefreshing] = useState(false);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
+  const [saved, setSaved] = useState<SavedDraft | null>(null);
 
   const load = useCallback(async () => {
     if (!token) return;
+    void loadDraft().then(setSaved);
     setRefreshing(true);
     setError(null);
     try {
@@ -83,6 +87,7 @@ export default function Create() {
       rss_token: show.rss_token,
       audio_url: ep.audio_url,
       show_image_url: show.image_url,
+      image_url: ep.image_url ?? null,
     });
   }
 
@@ -98,15 +103,45 @@ export default function Create() {
       <Text style={[styles.body, { color: c.muted }]}>
         Answer six quick questions and NEON writes and records each episode for you.
       </Text>
-      <Pressable
-        onPress={() => router.push("/create/new")}
-        disabled={atLimit}
-        style={[styles.button, { backgroundColor: atLimit ? c.border : c.accent }]}
-        accessibilityRole="button"
-        accessibilityLabel="Make a new show"
-      >
-        <Text style={[styles.buttonText, { color: c.onAccent }]}>Make a new show</Text>
-      </Pressable>
+      {saved ? (
+        <View style={[styles.card, { backgroundColor: c.card, borderColor: c.accent }]} accessibilityLabel="Unfinished show">
+          <Text style={[styles.cardTitle, { color: c.heading }]}>Unfinished: {cleanTitle(saved.draft.title) || "Untitled show"}</Text>
+          <Text style={[styles.small, { color: c.muted }]}>
+            {saved.index >= STEPS.length ? "Ready to check over" : `Question ${saved.index + 1} of ${STEPS.length}`} · saved {savedTimeLabel(saved.savedAt)}
+          </Text>
+          <View style={styles.row}>
+            <Pressable
+              onPress={() => router.push("/create/new")}
+              disabled={atLimit}
+              style={[styles.small_btn, { backgroundColor: atLimit ? c.border : c.accent }]}
+              accessibilityRole="button"
+              accessibilityLabel="Continue draft"
+            >
+              <Text style={{ color: c.onAccent, fontWeight: "700" }}>Continue</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => void clearDraft().then(() => setSaved(null))}
+              style={[styles.ghost, { borderColor: c.border }]}
+              accessibilityRole="button"
+              accessibilityLabel="Discard draft"
+            >
+              <Text style={{ color: c.text, fontWeight: "600" }}>Discard</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
+      {/* One draft at a time: finish or discard it before starting another. */}
+      {!saved ? (
+        <Pressable
+          onPress={() => router.push("/create/new")}
+          disabled={atLimit}
+          style={[styles.button, { backgroundColor: atLimit ? c.border : c.accent }]}
+          accessibilityRole="button"
+          accessibilityLabel="Make a new show"
+        >
+          <Text style={[styles.buttonText, { color: c.onAccent }]}>Make a new show</Text>
+        </Pressable>
+      ) : null}
       {limit != null ? (
         <Text style={[styles.small, { color: c.muted }]}>
           {atLimit
@@ -135,6 +170,20 @@ export default function Create() {
             </Text>
             {show.latest_episode ? (
               <Text style={[styles.small, { color: c.text }]}>Latest: {show.latest_episode.title}</Text>
+            ) : null}
+            {show.latest_episode && token ? (
+              <EpisodeArtButton
+                key={show.latest_episode.id}
+                token={token}
+                episodeId={show.latest_episode.id}
+                imageUrl={show.latest_episode.image_url}
+                fallbackUrl={show.image_url}
+                onChange={(image_url) =>
+                  setShows((list) =>
+                    list?.map((s) => (s.id === show.id && s.latest_episode ? { ...s, latest_episode: { ...s.latest_episode, image_url } } : s)) ?? list,
+                  )
+                }
+              />
             ) : null}
             {run?.status === "failed" && run.error ? (
               <Text style={[styles.small, { color: c.danger }]}>Last try failed: {run.error}</Text>
