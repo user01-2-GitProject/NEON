@@ -42,7 +42,7 @@ export function isSelfServicePath(pathname: string): boolean {
     pathname === "/api/me/tokens" ||
     pathname.startsWith("/api/me/tokens/") ||
     pathname === "/api/me" ||
-    // NEON Plus: confirming your own Google Play purchase.
+    // NEON Glow: confirming your own Google Play purchase.
     pathname === "/api/billing/play/verify" ||
     LIVE_SELF_SERVICE.test(pathname)
   );

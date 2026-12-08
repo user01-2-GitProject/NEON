@@ -29,13 +29,13 @@ import { ThemeProvider } from "../lib/theme-context";
 
 const STATUS: PlusStatus = {
   enabled: true,
-  productId: "neon_plus",
+  productId: "neon_glow",
   accountId: "a".repeat(64),
   plus: { active: false, source: null, expiresAt: null, autoRenewing: false },
   perks: { shows: 10, episodesPerDay: 20 },
 };
 const PRODUCT = {
-  id: "neon_plus",
+  id: "neon_glow",
   displayPrice: "$4.99",
   subscriptionOffers: [{ id: "monthly", basePlanIdAndroid: "monthly", offerTokenAndroid: "offer-tok", displayPrice: "$4.99" }],
 };
@@ -84,18 +84,18 @@ test("the purchase request carries the offer token and the account id", () => {
   expect(pickOffer({ id: "x", displayPrice: "", subscriptionOffers: [] })).toBeNull();
   const trial = { id: "trial", basePlanIdAndroid: "monthly", offerTokenAndroid: "trial-tok", offerTagsAndroid: ["free-trial"] };
   expect(pickOffer({ ...PRODUCT, subscriptionOffers: [...PRODUCT.subscriptionOffers, trial] })?.offerTokenAndroid).toBe("trial-tok");
-  expect(subscriptionRequest("neon_plus", "offer-tok", "acct")).toEqual({
+  expect(subscriptionRequest("neon_glow", "offer-tok", "acct")).toEqual({
     type: "subs",
-    request: { google: { skus: ["neon_plus"], subscriptionOffers: [{ sku: "neon_plus", offerToken: "offer-tok" }], obfuscatedAccountId: "acct" } },
+    request: { google: { skus: ["neon_glow"], subscriptionOffers: [{ sku: "neon_glow", offerToken: "offer-tok" }], obfuscatedAccountId: "acct" } },
   });
-  expect(manageUrl("neon_plus")).toBe(
-    "https://play.google.com/store/account/subscriptions?sku=neon_plus&package=com.needlesslyengineeredonlinenetwork.neon",
+  expect(manageUrl("neon_glow")).toBe(
+    "https://play.google.com/store/account/subscriptions?sku=neon_glow&package=com.needlesslyengineeredonlinenetwork.neon",
   );
 });
 
 test("a purchase is verified by the server before it's finished", async () => {
   const calls = serverSays({ ...STATUS, plus: { ...STATUS.plus, active: true, source: "play" } });
-  const store = fakeStore(({ ok }) => ok({ productId: "neon_plus", purchaseToken: "tok-123", purchaseState: "purchased" }));
+  const store = fakeStore(({ ok }) => ok({ productId: "neon_glow", purchaseToken: "tok-123", purchaseState: "purchased" }));
   const r = await buyPlus(store, "user-token", STATUS, PRODUCT);
   expect(r.kind).toBe("active");
   expect(calls[0].url).toMatch(/\/api\/billing\/play\/verify$/);
@@ -105,7 +105,7 @@ test("a purchase is verified by the server before it's finished", async () => {
 
 test("if the server refuses, the transaction is left unfinished", async () => {
   serverSays(STATUS, 409);
-  const store = fakeStore(({ ok }) => ok({ productId: "neon_plus", purchaseToken: "tok-123", purchaseState: "purchased" }));
+  const store = fakeStore(({ ok }) => ok({ productId: "neon_glow", purchaseToken: "tok-123", purchaseState: "purchased" }));
   const r = await buyPlus(store, "user-token", STATUS, PRODUCT);
   expect(r).toEqual({ kind: "error", message: "That purchase belongs to another NEON account." });
   expect(store.finishTransaction).not.toHaveBeenCalled();
@@ -115,20 +115,20 @@ test("cancel and pending are reported, not errors", async () => {
   serverSays(STATUS);
   let store = fakeStore(({ err }) => err({ code: "user-cancelled" }));
   expect(await buyPlus(store, "t", STATUS, PRODUCT)).toEqual({ kind: "cancelled" });
-  store = fakeStore(({ ok }) => ok({ productId: "neon_plus", purchaseToken: "tok", purchaseState: "pending" }));
+  store = fakeStore(({ ok }) => ok({ productId: "neon_glow", purchaseToken: "tok", purchaseState: "pending" }));
   expect(await buyPlus(store, "t", STATUS, PRODUCT)).toEqual({ kind: "pending" });
   expect(store.finishTransaction).not.toHaveBeenCalled();
 });
 
-test("restore re-sends only NEON Plus purchases that went through", async () => {
+test("restore re-sends only NEON Glow purchases that went through", async () => {
   const calls = serverSays({ ...STATUS, plus: { ...STATUS.plus, active: true, source: "play" } });
   const store = fakeStore(() => {});
   store.getAvailablePurchases.mockResolvedValue([
-    { productId: "neon_plus", purchaseToken: "a-token", purchaseState: "purchased" },
-    { productId: "neon_plus", purchaseToken: "p-token", purchaseState: "pending" },
+    { productId: "neon_glow", purchaseToken: "a-token", purchaseState: "purchased" },
+    { productId: "neon_glow", purchaseToken: "p-token", purchaseState: "pending" },
     { productId: "other", purchaseToken: "o-token", purchaseState: "purchased" },
   ]);
-  const s = await restorePlus(store, "t", "neon_plus");
+  const s = await restorePlus(store, "t", "neon_glow");
   expect(s?.plus.active).toBe(true);
   expect(calls.map((c) => c.body)).toEqual([{ purchaseToken: "a-token" }]);
 });
@@ -147,5 +147,5 @@ test("the Plus screen lists the perks and keeps purchases off in preview mode", 
   expect(await screen.findByText("• Up to 10 shows of your own")).toBeTruthy();
   expect(screen.getByText("• Up to 20 new episodes a day")).toBeTruthy();
   expect(screen.getByText(/Purchases are off in preview mode/)).toBeTruthy();
-  expect(screen.queryByLabelText("Subscribe to NEON Plus")).toBeNull();
+  expect(screen.queryByLabelText("Subscribe to NEON Glow")).toBeNull();
 });
