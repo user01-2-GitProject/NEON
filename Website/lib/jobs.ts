@@ -1,15 +1,18 @@
-// Long work (episode generation) can't run in `after()` on Workers: waitUntil
+// Long work (episode generation, NEON Live voicing) can't run in `after()` on Workers: waitUntil
 // stops 30 seconds after the response. Such work goes on the JOBS queue
 // instead; the queue consumer (worker.ts) replays it through /api/cron/job,
 // where it may run for up to 15 minutes. Without the binding (tests, plain
 // `next dev`) it falls back to after().
 import { after } from "next/server";
 
-export type Job = {
-  kind: "generate";
-  runId: string;
-  args: [showId: string, modeOverride?: string, scheduledRun?: unknown, target?: unknown, existingRunId?: string];
-};
+export type Job =
+  | {
+      kind: "generate";
+      runId: string;
+      args: [showId: string, modeOverride?: string, scheduledRun?: unknown, target?: unknown, existingRunId?: string];
+    }
+  // NEON Live: write, voice and retry channel lines (lib/live-channel-runtime.ts).
+  | { kind: "live-channel"; wake: boolean; force: boolean };
 
 type QueueLike = { send(body: unknown): Promise<void> };
 

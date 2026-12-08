@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ChannelFeed, FeedEpisode, FeedTurn } from "@/lib/live-channel";
+import type { Bumper, ChannelFeed, FeedEpisode, FeedTurn } from "@/lib/live-channel";
+import { shouldFill } from "@/lib/live-fill";
 import { GENRES } from "@/lib/genres";
 import LiveChat from "@/components/LiveChat";
 
@@ -23,7 +24,7 @@ function stillListeningMs(): number {
 }
 
 type QueueItem = FeedTurn & { air_in: number };
-type Playing = { kind: "turn"; turn: FeedTurn } | { kind: "episode"; episode: FeedEpisode } | null;
+type Playing = { kind: "turn"; turn: FeedTurn } | { kind: "episode"; episode: FeedEpisode } | { kind: "bumper"; bumper: Bumper } | null;
 
 function viewerId(): string {
   const key = "neon_live_viewer";
@@ -56,6 +57,8 @@ export default function LiveChannelPlayer({ signedIn, isOwner }: { signedIn: boo
   tunedInRef.current = tunedIn;
   const playedSeq = useRef(0);
   const episodeIdx = useRef(0);
+  const bumperIdx = useRef(0);
+  const fillersInARow = useRef(0);
   const audioRef = useRef<HTMLAudioElement>(null);
   const lastSeq = useRef(0);
   const id = useMemo(() => (typeof window === "undefined" ? "" : viewerId()), []);
@@ -175,8 +178,29 @@ export default function LiveChannelPlayer({ signedIn, isOwner }: { signedIn: boo
       backlog = backlog.slice(-MAX_BACKLOG);
     }
     const nextTurn = backlog[0];
+    // The next line isn't out yet (or still has no voice): a commercial beats dead air.
+    const fill = () => {
+      if (!data || !shouldFill({
+        mode: data.mode,
+        nextAirIn: data.next_air_in,
+        nextLineWaiting: Boolean(nextTurn && !nextTurn.audio_url),
+        fillersInARow: fillersInARow.current,
+        hasBumpers: (data.bumpers?.length ?? 0) > 0,
+      })) return false;
+      const bumper = data.bumpers[bumperIdx.current % data.bumpers.length];
+      bumperIdx.current += 1;
+      fillersInARow.current += 1;
+      setPlaying({ kind: "bumper", bumper });
+      audio.src = bumper.audio_url;
+      void audio.play().catch(() => setPlaying(null));
+      return true;
+    };
     if (nextTurn) {
-      if (!nextTurn.audio_url) return; // voice still being made; the poll brings it
+      if (!nextTurn.audio_url) {
+        fill(); // voice still being made; the poll brings it
+        return;
+      }
+      fillersInARow.current = 0;
       setPlaying({ kind: "turn", turn: nextTurn });
       audio.src = nextTurn.audio_url;
       void audio.play().catch(() => setPlaying(null));
@@ -189,7 +213,9 @@ export default function LiveChannelPlayer({ signedIn, isOwner }: { signedIn: boo
       setPlaying({ kind: "episode", episode });
       audio.src = episode.audio_url;
       void audio.play().catch(() => setPlaying(null));
+      return;
     }
+    fill();
   }, [tunedIn, playing, turns, data]);
 
   // A host line arriving cuts an episode short: live beats replay.

@@ -12,8 +12,14 @@
 //    or switch the host off (kill switch).
 //  - People and agents in the room speak immediately (air_at null); the host
 //    answers them after a short reply delay.
+//  - A line only airs once its audio is ready: holdUnready() pushes a line that
+//    is about to air without audio (and everything after it) a few seconds
+//    later. While the hosts are held, players fill the gap with "commercials":
+//    station IDs and show promos voiced once and stored as bumper masters
+//    (segment 'bumper', dropped, negative seq, so they never show as lines).
 import { GENRES } from "@/lib/genres";
 import { artworkPath } from "@/lib/cover";
+export { FILL_GAP_SECONDS, MAX_FILLERS_IN_A_ROW, shouldFill } from "@/lib/live-fill";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 
@@ -21,6 +27,22 @@ export const VIEWER_TTL_SECONDS = 60;
 export const BUFFER_TARGET_SECONDS = 120;
 export const REPLY_DELAY_SECONDS = 30;
 export const LOCK_SECONDS = 90;
+/** A line due within this many seconds without audio gets held. Covers one player poll. */
+export const HOLD_AHEAD_SECONDS = 6;
+/** Lines that aired more than this long ago are history: never held or voiced again. */
+export const AIRED_GRACE_SECONDS = 30;
+/** Give up on a line whose audio still isn't ready this long after it was written. */
+export const GIVE_UP_SECONDS = 300;
+/** One voicing job owns a line this long before another may retry it. */
+export const VOICE_CLAIM_SECONDS = 60;
+/** Fixed station IDs voiced once and reused as filler between host lines. */
+export const STATION_IDS = [
+  "You're listening to NEON Live, on the Needlessly Engineered Online Network.",
+  "This is NEON Live. Stay with us, there's more in a moment.",
+  "Stick around. NEON Live is right back after this.",
+  "NEON, the Needlessly Engineered Online Network. Find every show in the NEON app.",
+];
+const TOPIC_CARD_PREFIX = "Today on NEON Live:";
 // Free models first; a cheap paid model (the fact-checker's backup) only when
 // none of them answer, e.g. the account's daily free allowance is used up.
 export const FREE_HOST_MODELS = [
@@ -53,7 +75,15 @@ export type ChannelState = {
 
 export type ChannelIds = { sessionId: string; participants: Record<Speaker, string> };
 
-export type ScriptLine = { speaker: Speaker; text: string; segment: "leadin" | "host" };
+export type ScriptLine = {
+  speaker: Speaker;
+  text: string;
+  segment: "leadin" | "host";
+  /** Already-voiced audio to reuse (a bumper master's), so the line is ready at once. */
+  audio_url?: string;
+};
+
+export type Bumper = { id: string; text: string; audio_url: string };
 
 export type PromoShow = { title: string; description: string };
 
@@ -109,8 +139,21 @@ export function leadInScript(genre: string, shows: PromoShow[]): ScriptLine[] {
     const pitch = show.description.trim() ? ` ${firstSentence(show.description)}` : "";
     lines.push({ speaker: "announcer", segment: "leadin", text: `Catch ${show.title}, only on NEON.${pitch}` });
   }
-  lines.push({ speaker: "announcer", segment: "leadin", text: `Today on NEON Live: ${label}. Here are Rex and Nova.` });
+  lines.push({ speaker: "announcer", segment: "leadin", text: `${TOPIC_CARD_PREFIX} ${label}. Here are Rex and Nova.` });
   return lines;
+}
+
+/**
+ * Every announcer line worth voicing once and keeping: the lead-in (so a cold
+ * start plays at once) plus the fixed station IDs. Deduped, in order.
+ */
+export function bumperScript(genre: string, shows: PromoShow[]): string[] {
+  return [...new Set([...leadInScript(genre, shows).map((l) => l.text), ...STATION_IDS])];
+}
+
+/** Filler may be any bumper except the topic card, which only makes sense in the lead-in. */
+export function isFiller(text: string): boolean {
+  return !text.startsWith(TOPIC_CARD_PREFIX);
 }
 
 /** Parse the host's reply: "REX: …" / "NOVA: …" lines, or a JSON array. */
@@ -347,9 +390,10 @@ export async function queueLines(db: SqlFn, ids: ChannelIds, lines: ScriptLine[]
     const line = lines[i];
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
+        const status = line.audio_url ? "ready" : "pending";
         const rows = (await db`
-          insert into live_turns (session_id, participant_id, seq, kind, text, audio_status, air_at, segment)
-          select ${ids.sessionId}, ${ids.participants[line.speaker]}, coalesce(max(seq), 0) + 1, 'speech', ${line.text}, 'pending', ${times[i].toISOString()}, ${line.segment}
+          insert into live_turns (session_id, participant_id, seq, kind, text, audio_status, audio_url, air_at, segment)
+          select ${ids.sessionId}, ${ids.participants[line.speaker]}, max(coalesce(max(seq), 0), 0) + 1, 'speech', ${line.text}, ${status}, ${line.audio_url ?? null}, ${times[i].toISOString()}, ${line.segment}
           from live_turns where session_id = ${ids.sessionId}
           returning id
         `) as { id: string }[];
@@ -409,8 +453,156 @@ export async function wake(db: SqlFn, ids: ChannelIds, state: ChannelState): Pro
     returning woke_at
   `) as unknown[];
   if (claimed.length === 0) return [];
-  const script = leadInScript(state.genre, await promoShows(db, state.genre));
+  // Lines already voiced as bumper masters reuse that audio, so a cold start
+  // has something to play straight away; the rest are voiced as usual.
+  const [shows, masters] = await Promise.all([promoShows(db, state.genre), bumperMasters(db, ids.sessionId)]);
+  const ready = new Map(masters.filter((m) => m.audio_status === "ready" && m.audio_url).map((m) => [m.text, m.audio_url as string]));
+  const script = leadInScript(state.genre, shows).map((line) => (ready.has(line.text) ? { ...line, audio_url: ready.get(line.text) } : line));
   return queueLines(db, ids, script, Date.now() + 1500);
+}
+
+// ---------- bumpers ("commercials") ----------
+
+type MasterRow = { id: string; text: string; audio_status: string; audio_url: string | null };
+
+export async function bumperMasters(db: SqlFn, sessionId: string): Promise<MasterRow[]> {
+  return (await db`
+    select id, text, audio_status, audio_url from live_turns
+    where session_id = ${sessionId} and segment = 'bumper' and dropped and seq < 0
+  `) as MasterRow[];
+}
+
+/**
+ * Make sure every bumper line for this genre exists as a master. Masters sit
+ * below seq 0 and are dropped, so feeds, cursors and the host's memory never
+ * see them. Returns the ids still waiting for audio.
+ */
+export async function ensureBumpers(db: SqlFn, ids: ChannelIds, genre: string): Promise<string[]> {
+  const [existing, shows] = await Promise.all([bumperMasters(db, ids.sessionId), promoShows(db, genre)]);
+  const have = new Set(existing.map((m) => m.text));
+  const unready = existing.filter((m) => m.audio_status !== "ready").map((m) => m.id);
+  for (const text of bumperScript(genre, shows)) {
+    if (have.has(text)) continue;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const rows = (await db`
+          insert into live_turns (session_id, participant_id, seq, kind, text, audio_status, dropped, segment)
+          select ${ids.sessionId}, ${ids.participants.announcer}, min(coalesce(min(seq), 0), 0) - 1, 'speech', ${text}, 'pending', 1, 'bumper'
+          from live_turns where session_id = ${ids.sessionId}
+          returning id
+        `) as { id: string }[];
+        unready.push(rows[0].id);
+        break;
+      } catch (err) {
+        if (attempt === 2) throw err;
+      }
+    }
+  }
+  return unready;
+}
+
+/** Voiced filler clips players may play while the hosts are held. */
+export async function readyBumpers(db: SqlFn, sessionId: string, limit = 8): Promise<Bumper[]> {
+  const rows = (await bumperMasters(db, sessionId)).filter((m) => m.audio_status === "ready" && m.audio_url && isFiller(m.text));
+  // Shuffle so listeners don't all hear the same order.
+  for (let i = rows.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [rows[i], rows[j]] = [rows[j], rows[i]];
+  }
+  return rows.slice(0, limit).map((m) => ({ id: m.id, text: m.text, audio_url: m.audio_url as string }));
+}
+
+// ---------- airing only what has audio ----------
+
+/**
+ * Keep the clock honest: a host line airs only once its audio is ready.
+ *  1. Lines that already aired without audio become 'failed', so players skip
+ *     them instead of waiting forever.
+ *  2. A due line whose voicing failed, or that has waited GIVE_UP_SECONDS, is
+ *     dropped so it can't hold the show forever.
+ *  3. The earliest due line still being voiced, and every queued line after
+ *     it, moves to HOLD_AHEAD_SECONDS from now. Players fill that gap with
+ *     bumpers. Each statement is atomic, so viewers polling at once can't
+ *     double-shift: after the first shift nothing is due any more.
+ * Cheap when nothing is due, so it runs on every channel poll.
+ */
+export async function holdUnready(db: SqlFn, sessionId: string): Promise<void> {
+  await db`
+    update live_turns set audio_status = 'failed'
+    where session_id = ${sessionId} and kind = 'speech' and not dropped and audio_status = 'pending'
+      and air_at is not null and air_at < strftime('%Y-%m-%dT%H:%M:%fZ','now', '-' || ${AIRED_GRACE_SECONDS} || ' seconds')
+  `;
+  await db`
+    update live_turns set dropped = 1
+    where session_id = ${sessionId} and kind = 'speech' and not dropped and air_at is not null
+      and air_at >= strftime('%Y-%m-%dT%H:%M:%fZ','now', '-' || ${AIRED_GRACE_SECONDS} || ' seconds')
+      and air_at <= strftime('%Y-%m-%dT%H:%M:%fZ','now', '+' || ${HOLD_AHEAD_SECONDS} || ' seconds')
+      and (audio_status = 'failed'
+        or (audio_status = 'pending' and created_at < strftime('%Y-%m-%dT%H:%M:%fZ','now', '-' || ${GIVE_UP_SECONDS} || ' seconds')))
+  `;
+  await db`
+    with held as (
+      select min(air_at) as at from live_turns
+      where session_id = ${sessionId} and kind = 'speech' and not dropped and audio_status = 'pending' and air_at is not null
+        and air_at >= strftime('%Y-%m-%dT%H:%M:%fZ','now', '-' || ${AIRED_GRACE_SECONDS} || ' seconds')
+        and air_at <= strftime('%Y-%m-%dT%H:%M:%fZ','now', '+' || ${HOLD_AHEAD_SECONDS} || ' seconds')
+    )
+    update live_turns
+    set air_at = strftime('%Y-%m-%dT%H:%M:%fZ',
+      julianday(air_at) + (julianday('now', '+' || ${HOLD_AHEAD_SECONDS} || ' seconds') - julianday((select at from held))))
+    where session_id = ${sessionId} and not dropped and air_at is not null
+      and (select at from held) is not null and air_at >= (select at from held)
+  `;
+}
+
+/** Queued lines still needing audio, earliest air first, then unvoiced bumper masters. */
+export async function unvoicedLines(db: SqlFn, sessionId: string, limit = 12): Promise<string[]> {
+  const rows = (await db`
+    select id from live_turns
+    where session_id = ${sessionId} and kind = 'speech' and audio_status in ('pending', 'failed')
+      and ((not dropped and air_at is not null
+            and air_at >= strftime('%Y-%m-%dT%H:%M:%fZ','now', '-' || ${AIRED_GRACE_SECONDS} || ' seconds'))
+        or (segment = 'bumper' and dropped and seq < 0))
+    order by (seq < 0), air_at asc, seq asc
+    limit ${limit}
+  `) as { id: string }[];
+  return rows.map((r) => r.id);
+}
+
+/**
+ * Claim a line for voicing so concurrent jobs don't synthesize it twice. The
+ * claim lives in `voice` (replaced by the real voice once audio is ready) and
+ * expires after VOICE_CLAIM_SECONDS, so a crashed job's lines get retried.
+ */
+export async function claimVoicing(db: SqlFn, turnId: string): Promise<boolean> {
+  const rows = (await db`
+    update live_turns set voice = 'voicing@' || strftime('%Y-%m-%dT%H:%M:%fZ','now')
+    where id = ${turnId} and audio_status in ('pending', 'failed')
+      and (voice is null or voice not like 'voicing@%'
+        or voice < 'voicing@' || strftime('%Y-%m-%dT%H:%M:%fZ','now', '-' || ${VOICE_CLAIM_SECONDS} || ' seconds'))
+    returning id
+  `) as unknown[];
+  return rows.length > 0;
+}
+
+/** Does a heartbeat need to start a channel job? Waiting audio, a thin queue, or missing bumpers. */
+export async function channelNeedsWork(db: SqlFn, sessionId: string): Promise<boolean> {
+  const rows = (await db`
+    select
+      (select count(*) from live_turns
+        where session_id = ${sessionId} and kind = 'speech' and audio_status in ('pending', 'failed')
+          and ((not dropped and air_at >= strftime('%Y-%m-%dT%H:%M:%fZ','now', '-' || ${AIRED_GRACE_SECONDS} || ' seconds'))
+            or (segment = 'bumper' and dropped and seq < 0))) as waiting,
+      (select count(*) from live_turns where session_id = ${sessionId} and segment = 'bumper' and dropped and seq < 0) as masters,
+      (select state.enabled from live_channel_state state where state.id) as enabled
+  `) as { waiting: number; masters: number; enabled: boolean | number | null }[];
+  const row = rows[0];
+  if (!row) return true;
+  if (Number(row.waiting) > 0 || Number(row.masters) === 0) return true;
+  if (row.enabled === false || row.enabled === 0) return false;
+  const state = await getState(db);
+  const { bufferedSeconds } = await queueEndMs(db, sessionId);
+  return bufferedSeconds < bufferTarget(state.delay_seconds);
 }
 
 /**
@@ -440,7 +632,7 @@ export async function topUp(db: SqlFn, ids: ChannelIds, chat: ChatFn | null, opt
       select p.display_name, t.text, (p.user_id is not null or p.token_id is not null) as is_guest, t.air_at
       from live_turns t join live_participants p on p.id = t.participant_id
       where t.session_id = ${ids.sessionId} and t.kind = 'speech' and not t.dropped
-        and coalesce(t.segment, '') <> 'leadin' and t.created_at > strftime('%Y-%m-%dT%H:%M:%fZ','now','-30 minutes')
+        and coalesce(t.segment, '') not in ('leadin', 'bumper') and t.created_at > strftime('%Y-%m-%dT%H:%M:%fZ','now','-30 minutes')
       order by t.seq desc limit 14
     `) as { display_name: string; text: string; is_guest: boolean; air_at: string | null }[];
     const ordered = recentRows.reverse();
@@ -535,6 +727,8 @@ export type ChannelFeed = {
   notice: string | null;
   episodes: FeedEpisode[];
   queue?: (FeedTurn & { air_in: number })[];
+  /** Filler clips to play while the next host line is still being voiced. */
+  bumpers: Bumper[];
   // Added by GET /api/live/channel (see lib/live-chat.ts).
   chat?: import("@/lib/live-chat").ChatMessage[];
   chat_access?: import("@/lib/live-chat").ChatAccess;
@@ -567,19 +761,19 @@ export async function feed(db: SqlFn, ids: ChannelIds, after: number, owner: boo
   // recent episodes), so fire them in one Promise.all and pay ~one round-trip
   // of wait instead. getState's insert-if-missing touches only
   // live_channel_state, which none of the other four read.
-  type AiredRow = { id: string; seq: string | number; speaker: string; text: string; segment: string | null; audio_status: string; air_at: string | Date | null };
+  type AiredRow = { id: string; seq: string | number; speaker: string; text: string; segment: string | null; audio_status: string; audio_url: string | null; air_at: string | Date | null };
   type EpisodeRow = { id: string; title: string; show_id: string; show_title: string; rss_token: string; image_url: string | null };
-  const [state, aired, queued, viewers, episodes] = await Promise.all([
+  const [state, aired, queued, viewers, episodes, bumpers] = await Promise.all([
     getState(db),
     db`
-      select t.id, t.seq, p.display_name as speaker, t.text, t.segment, t.audio_status, t.air_at
+      select t.id, t.seq, p.display_name as speaker, t.text, t.segment, t.audio_status, t.audio_url, t.air_at
       from live_turns t join live_participants p on p.id = t.participant_id
       where t.session_id = ${ids.sessionId} and t.kind = 'speech' and not t.dropped
         and (t.air_at is null or t.air_at <= strftime('%Y-%m-%dT%H:%M:%fZ','now')) and t.seq > ${after}
       order by t.seq desc limit 30
     ` as Promise<AiredRow[]>,
     db`
-      select t.id, t.seq, p.display_name as speaker, t.text, t.segment, t.audio_status, t.air_at,
+      select t.id, t.seq, p.display_name as speaker, t.text, t.segment, t.audio_status, t.audio_url, t.air_at,
         ((julianday(t.air_at) - julianday('now')) * 86400) as air_in
       from live_turns t join live_participants p on p.id = t.participant_id
       where t.session_id = ${ids.sessionId} and not t.dropped and t.air_at > strftime('%Y-%m-%dT%H:%M:%fZ','now')
@@ -593,6 +787,7 @@ export async function feed(db: SqlFn, ids: ChannelIds, after: number, owner: boo
       where e.status = 'published' and s.is_active and e.audio_url is not null
       order by e.published_at desc nulls last limit 6
     ` as Promise<EpisodeRow[]>,
+    readyBumpers(db, ids.sessionId),
   ]);
   const toTurn = (r: typeof aired[number]): FeedTurn => ({
     id: r.id,
@@ -601,7 +796,8 @@ export async function feed(db: SqlFn, ids: ChannelIds, after: number, owner: boo
     text: r.text,
     segment: r.segment,
     audio_status: r.audio_status,
-    audio_url: r.audio_status === "ready" ? turnUrl(r.id) : null,
+    // Lead-in lines can reuse a bumper master's audio, so prefer the stored URL.
+    audio_url: r.audio_status === "ready" ? (r.audio_url || turnUrl(r.id)) : null,
     air_at: r.air_at ? new Date(r.air_at).toISOString() : null,
   });
   const turns = aired.reverse().map(toTurn);
@@ -628,6 +824,7 @@ export async function feed(db: SqlFn, ids: ChannelIds, after: number, owner: boo
       image_url: artworkPath({ id: e.show_id, title: e.show_title, image_url: e.image_url }),
       audio_url: `/api/episodes/${e.id}/audio?feed=${encodeURIComponent(e.rss_token)}`,
     })),
+    bumpers,
     ...(owner ? { queue: queued.map((q) => ({ ...toTurn(q), air_in: Math.round(q.air_in) })) } : {}),
   };
 }

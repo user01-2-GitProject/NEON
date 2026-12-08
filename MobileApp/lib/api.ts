@@ -51,6 +51,19 @@ export type LiveSession = {
   started_at: string | null;
   ended_at: string | null;
   created_at: string;
+  /** The always-on NEON Live channel. Older servers don't send it. */
+  is_channel?: boolean;
+};
+
+/** A canned station ID or show promo, played while the next host line is voiced. */
+export type LiveBumper = { id: string; text: string; audio_url: string };
+
+/** The NEON Live channel summary (GET /api/live/channel; the app only needs these fields). */
+export type LiveChannel = {
+  session_id: string;
+  mode: "warming" | "live" | "episodes" | "off";
+  viewers: number;
+  genre_label: string;
 };
 
 export type LiveParticipant = {
@@ -145,6 +158,14 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ kind, text }),
     }).then((r) => r.seq),
+  // NEON Live channel: the session the server never lists, plus its "someone
+  // is listening" heartbeat, which wakes the hosts and returns filler clips.
+  getChannel: (token: string) => apiRequest<LiveChannel>(token, "/api/live/channel"),
+  channelHeartbeat: (token: string, viewerId: string) =>
+    apiRequest<{ ok: true; session_id?: string; bumpers?: LiveBumper[] }>(token, "/api/live/channel/heartbeat", {
+      method: "POST",
+      body: JSON.stringify({ viewer_id: viewerId }),
+    }),
   heartbeatLive: (token: string, sessionId: string) =>
     apiRequest<{ ok: true; away_after_seconds: number }>(
       token,

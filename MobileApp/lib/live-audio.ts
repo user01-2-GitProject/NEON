@@ -14,6 +14,32 @@ export function nextAudible(turns: LiveTurn[], lastPlayedSeq: number): LiveTurn 
   return best;
 }
 
+/** Wait this long with nothing to play before filling with a bumper. */
+export const FILL_DELAY_MS = 3000;
+/** After this many bumpers back to back, wait quietly: the hosts are really away. */
+export const MAX_FILLERS_IN_A_ROW = 4;
+
+/**
+ * Should the player fill dead air with a bumper ("commercial")? Mirrors
+ * Website/lib/live-fill.ts; the app has no mode from the server, so it leans
+ * on the short delay and the cap instead.
+ */
+export function shouldFill(bumperCount: number, fillersInARow: number): boolean {
+  return bumperCount > 0 && fillersInARow < MAX_FILLERS_IN_A_ROW;
+}
+
+/** Bumpers in rotation: the next one after `index`, wrapping. */
+export function pickBumper<T>(bumpers: T[], index: number): T | null {
+  return bumpers.length ? bumpers[index % bumpers.length] : null;
+}
+
+/** A random id for the channel heartbeat (the server wants 8–64 of A-Z a-z 0-9 _ -). */
+export function newViewerId(random: () => number = Math.random): string {
+  let id = "app";
+  while (id.length < 24) id += Math.floor(random() * 36).toString(36);
+  return id;
+}
+
 /**
  * Where to start when the listener taps Listen: just before the latest audible
  * turn, so they hear the line that is "on air" now rather than the whole backlog.
