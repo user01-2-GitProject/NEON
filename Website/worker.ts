@@ -12,6 +12,22 @@ export class AudioTools extends Container {
   sleepAfter = "5m";
 }
 
+// Cloned voices: Chatterbox on CPU (containers/voice). Model load takes a
+// while, so it stays up 10 idle minutes between passages of an episode.
+export class VoiceClone extends Container {
+  defaultPort = 8080;
+  sleepAfter = "10m";
+
+  // The image is big (torch + model), so a cold start needs longer than the
+  // library's default 20 s to open its port.
+  override async fetch(request: Request): Promise<Response> {
+    if (!this.ctx.container?.running) {
+      await this.startAndWaitForPorts(this.defaultPort, { portReadyTimeoutMS: 180_000, instanceGetTimeoutMS: 60_000 });
+    }
+    return this.containerFetch(request);
+  }
+}
+
 type Env = {
   CRON_SECRET?: string;
   NEXT_PUBLIC_SENTRY_DSN?: string;
@@ -22,7 +38,7 @@ type Env = {
 const TABLES = [
   "users", "api_tokens", "shows", "show_briefings", "show_pronunciations", "episodes", "runs",
   "subscriptions", "push_tokens", "app_settings", "live_sessions", "live_participants", "live_turns",
-  "live_channel_state", "live_chat_messages", "live_chat_mutes",
+  "live_channel_state", "live_chat_messages", "live_chat_mutes", "voice_clones",
 ];
 
 function internal(env: Env, path: string, init: RequestInit = {}) {

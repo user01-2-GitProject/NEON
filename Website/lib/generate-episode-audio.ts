@@ -6,11 +6,11 @@ import { getStorage } from "@/lib/storage";
 export async function generateEpisodeAudio(episodeId: string, runId: string): Promise<{ complete: boolean }> {
   try {
     const rows = (await sql`
-      select e.script, s.voice_id, s.hosts
+      select e.script, e.show_id, s.voice_id, s.hosts
       from episodes e join shows s on s.id = e.show_id
       join runs r on r.show_id = e.show_id and r.episode_id = e.id
       where e.id = ${episodeId} and r.id = ${runId} and r.status = 'running'
-    `) as { script: string; voice_id: string | null; hosts: TtsHost[] | null }[];
+    `) as { script: string; show_id: string; voice_id: string | null; hosts: TtsHost[] | null }[];
     const episode = rows[0];
     if (!episode) throw new Error("The draft or generation run could not be found.");
 
@@ -40,7 +40,7 @@ export async function generateEpisodeAudio(episodeId: string, runId: string): Pr
 
     if (chunkIndex !== -1) {
       const unit = chunks[chunkIndex];
-      const tts = await synthesize(unit.text, unit.voice || episode.voice_id);
+      const tts = await synthesize(unit.text, unit.voice || episode.voice_id, null, { showId: episode.show_id });
       await sql`
         insert into episode_audio_chunks (run_id, episode_id, chunk_index, content_type, provider, data)
         values (${runId}, ${episodeId}, ${chunkIndex}, ${tts.contentType}, ${tts.provider}, ${tts.audio})

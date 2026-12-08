@@ -189,6 +189,8 @@ export function voiceName(voiceId: string): string {
 export function voiceLabel(voiceId: string | null | undefined): string {
   const v = (voiceId || "").trim();
   if (!v) return "Default voice";
+  // A show's own cloned voice (lib/voice-clones.ts); the Voices panel names it.
+  if (/^clone:/i.test(v)) return "Cloned voice";
   return VOICE_CATALOG.find((c) => c.id === v || c.id === `edge:${v}`)?.label ?? "Custom voice";
 }
 

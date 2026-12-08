@@ -70,6 +70,15 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
   // The setup's fingerprint when it was loaded; sent back on save so a change
   // made meanwhile in the app (or another tab) isn't silently overwritten.
   const etag = useRef<string | null>(null);
+  // Editing: this show's own cloned voices, offered in the voice picker.
+  const [clones, setClones] = useState<{ voice: string; name: string }[]>([]);
+  useEffect(() => {
+    if (!editShowId) return;
+    fetch(`/api/shows/${editShowId}/voices`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : { voices: [] }))
+      .then((d: { voices?: { voice: string; name: string }[] }) => setClones(d.voices || []))
+      .catch(() => {});
+  }, [editShowId]);
   useEffect(() => {
     if (restored.current) return;
     restored.current = true;
@@ -460,7 +469,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
               <label htmlFor="spec-voice">Voice</label>
               {(() => {
                 const v = host(0).voice;
-                const isKnown = !v || VOICE_CATALOG.some((o) => o.id === v);
+                const isKnown = !v || VOICE_CATALOG.some((o) => o.id === v) || clones.some((o) => o.voice === v);
                 const CUSTOM = "__custom__";
                 return (
                   <>
@@ -473,6 +482,13 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                       }}
                     >
                       <option value="">Default (your Settings voice)</option>
+                      {clones.length ? (
+                        <optgroup label="Cloned voices (this show)">
+                          {clones.map((o) => (
+                            <option key={o.voice} value={o.voice}>{o.name} (cloned voice)</option>
+                          ))}
+                        </optgroup>
+                      ) : null}
                       <optgroup label="Free voices">
                         {VOICE_CATALOG.filter((o) => o.source === "edge").map((o) => (
                           <option key={o.id} value={o.id}>{o.label}</option>

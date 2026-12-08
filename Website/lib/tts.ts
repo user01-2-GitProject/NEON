@@ -12,6 +12,7 @@ import { joinMp3 } from "@/lib/mp3";
 import { pickOpenAiVoice, resolveTtsConfig, type TtsConfig, type TtsProvider } from "@/lib/settings";
 import { DEFAULT_EDGE_VOICE, voiceName, voiceSource } from "@/lib/voices";
 import { fetchWithTimeout } from "@/lib/request-timeout";
+import { cloneIdOf, isCloneVoice } from "@/lib/voice-clones";
 
 const MAX_CHARS_PER_CHUNK = 3500;
 
@@ -22,6 +23,9 @@ export interface TtsResult {
 }
 
 export interface TtsHost { name: string; voice: string }
+
+/** Which show is being read. A cloned voice ("clone:<id>") reads only its own show. */
+export interface TtsContext { showId?: string | null }
 
 export function speakerRuns(script: string, hosts: TtsHost[]): { text: string; voice: string | null }[] {
   const byName = new Map(hosts.map((h) => [h.name.trim().toLowerCase(), h.voice]));
@@ -39,18 +43,47 @@ export function speakerRuns(script: string, hosts: TtsHost[]): { text: string; v
   return runs.filter((r) => r.text.trim());
 }
 
-export async function synthesize(script: string, voiceOverride?: string | null, hosts?: TtsHost[] | null): Promise<TtsResult> {
+export async function synthesize(
+  script: string,
+  voiceOverride?: string | null,
+  hosts?: TtsHost[] | null,
+  ctx: TtsContext = {},
+): Promise<TtsResult> {
   if (hosts && hosts.length > 1) {
     const runs = speakerRuns(script, hosts);
     if (runs.length) {
-      const rendered = await Promise.all(runs.map((run) => synthesizeText(run.text, run.voice || voiceOverride || null)));
+      // Cloned voices run on one CPU container, so read those runs in order
+      // instead of all at once (they'd only queue up and time out).
+      const anyClone = runs.some((run) => isCloneVoice(run.voice || voiceOverride));
+      const rendered = anyClone
+        ? await inOrder(runs, (run) => synthesizeText(run.text, run.voice || voiceOverride || null, ctx))
+        : await Promise.all(runs.map((run) => synthesizeText(run.text, run.voice || voiceOverride || null, ctx)));
       return { audio: joinMp3(rendered.map((r) => r.audio)), contentType: "audio/mpeg", provider: rendered[0].provider };
     }
   }
-  return synthesizeText(script, voiceOverride);
+  return synthesizeText(script, voiceOverride, ctx);
 }
 
-async function synthesizeText(script: string, voiceOverride?: string | null): Promise<TtsResult> {
+async function inOrder<T, R>(items: T[], fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = [];
+  for (const item of items) out.push(await fn(item));
+  return out;
+}
+
+// A host whose voice is "clone:<id>": the show's own cloned voice
+// (lib/voice-clones.ts), spoken by Chatterbox in the voice container.
+async function clonedTts(script: string, voiceId: string, ctx: TtsContext): Promise<TtsResult> {
+  const cloneId = cloneIdOf(voiceId);
+  if (!cloneId) throw new Error("That cloned voice id isn't valid. Pick the voice again in the show's settings.");
+  const [{ sql }, engine] = await Promise.all([import("@/lib/db"), import("@/lib/voice-clone-engine")]);
+  const clone = await engine.cloneForShow(sql, cloneId, ctx.showId);
+  const buffers: Buffer[] = [];
+  for (const chunk of chunkText(script, engine.CLONE_MAX_CHARS)) buffers.push(await engine.speakCloned(chunk, clone));
+  return { audio: joinMp3(buffers), contentType: "audio/mpeg", provider: "clone" };
+}
+
+async function synthesizeText(script: string, voiceOverride?: string | null, ctx: TtsContext = {}): Promise<TtsResult> {
+  if (isCloneVoice(voiceOverride)) return clonedTts(script, voiceOverride!, ctx);
   const config = await resolveTtsConfig();
   const provider = providerFor(voiceOverride, config.provider);
   const voice = voiceOverride ? voiceName(voiceOverride) : voiceOverride;

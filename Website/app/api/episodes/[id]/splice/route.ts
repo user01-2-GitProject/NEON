@@ -123,7 +123,7 @@ export async function POST(req: Request, { params }: Params) {
 
   let replacement: Awaited<ReturnType<typeof synthesize>>;
   try {
-    replacement = await synthesize(applyPronunciations(retold, pronunciations), episode.voice_id, episode.hosts);
+    replacement = await synthesize(applyPronunciations(retold, pronunciations), episode.voice_id, episode.hosts, { showId: episode.show_id });
   } catch (err) {
     // Same friendly-error blind spot as narrate: report the voice failure
     // here so a dead TTS voice reaches Sentry.

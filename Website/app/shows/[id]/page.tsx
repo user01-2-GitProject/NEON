@@ -13,6 +13,7 @@ import { buildCouncilPrompt } from "@/lib/fact-check";
 import ShowHero from "@/components/ShowHero";
 import ShareButton from "@/components/ShareButton";
 import ShowSpecPanel from "@/components/ShowSpecPanel";
+import VoiceClonesPanel from "@/components/VoiceClonesPanel";
 import { auth } from "@/auth";
 import ThemeToggle from "@/components/ThemeToggle";
 
@@ -160,6 +161,8 @@ export default async function ShowPage({
           {owner ? <ShowSpecPanel showId={id} /> : null}
 
           {owner ? <SteeringPanel showId={id} initialStyleGuide={show.style_guide} initialRules={pronunciations} /> : null}
+
+          {owner && show.narration_mode !== "external" ? <VoiceClonesPanel showId={id} showTitle={show.title} /> : null}
 
           <EpisodesPanel
             initialEpisodes={episodes}
