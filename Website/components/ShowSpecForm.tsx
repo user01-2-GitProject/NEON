@@ -67,12 +67,19 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
   // before leaving the page with unsaved work.
   const [dirty, setDirty] = useState(false);
   const restored = useRef(false);
+  // The setup's fingerprint when it was loaded; sent back on save so a change
+  // made meanwhile in the app (or another tab) isn't silently overwritten.
+  const etag = useRef<string | null>(null);
   useEffect(() => {
     if (restored.current) return;
     restored.current = true;
     if (editShowId) {
       fetch(`/api/shows/${editShowId}/spec?format=json`, { cache: "no-store" })
-        .then((r) => (r.ok ? r.json() : Promise.reject(new Error("We couldn't load this show. Check your connection and refresh the page."))))
+        .then((r) => {
+          if (!r.ok) return Promise.reject(new Error("We couldn't load this show. Check your connection and refresh the page."));
+          etag.current = r.headers.get("etag");
+          return r.json();
+        })
         .then((data: { spec: ShowSpec }) => fill(data.spec))
         .catch((err) => setErrors([err instanceof Error ? err.message : String(err)]));
       return;
@@ -201,7 +208,10 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
     try {
       const res = await fetch(editShowId ? `/api/shows/${editShowId}/spec` : "/api/shows/spec", {
         method: editShowId ? "PUT" : "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(editShowId && etag.current ? { "If-Match": etag.current } : {}),
+        },
         body: JSON.stringify({ spec: s }),
       });
       const data = await res.json().catch(() => ({}));
