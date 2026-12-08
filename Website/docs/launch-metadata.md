@@ -4,7 +4,8 @@ Strings ready to paste when the developer accounts are open. Every limit below i
 `tests/launch-metadata.test.cjs`, so edits that run over a store's limit fail `npm test`.
 
 Only features the app ships today are described (Following, Browse, Live, Downloads, lock-screen
-controls, 15-second skip, Google sign-in). Update this file when that list changes.
+controls, 15-second skip, Google or email-code sign-in, the in-app show creator, NEON Plus).
+Update this file when that list changes.
 
 Fields marked **(decide)** need a call from Jimmy before submission.
 
@@ -18,11 +19,12 @@ Fields marked **(decide)** need a call from Jimmy before submission.
 | Secondary category (Apple) | News |
 | Support URL | https://needlesslyengineeredonlinenetwork.com |
 | Marketing URL (Apple, optional) | https://needlesslyengineeredonlinenetwork.com |
-| Privacy policy URL | https://neon-podcasts.vercel.app/privacy **(decide: confirm this host is public at submit time, or move it under needlesslyengineeredonlinenetwork.com/privacy)** |
-| Terms URL | https://neon-podcasts.vercel.app/terms |
+| Privacy policy URL | https://www.needlesslyengineeredonlinenetwork.com/privacy (public, no sign-in; the old vercel.app host is retired) |
+| Terms URL | https://www.needlesslyengineeredonlinenetwork.com/terms |
 | Support email | jimmy@needlesslyengineeredonlinenetwork.com (the public contact on the brand sheet) |
 | Copyright (Apple) | © 2026 Needlessly Engineered Online Network **(decide: add "LLC" if that's the registered name)** |
-| Price | Free, no in-app purchases |
+| Price | Free download, with an in-app subscription (NEON Plus, Google Play product id `neon_plus`) |
+| Contains ads | No |
 
 ## Apple App Store
 
@@ -69,8 +71,14 @@ Save episodes to your phone and play them with no signal, on a plane or in the s
 JOIN LIVE SHOWS
 See which shows are live right now and follow along as they happen.
 
+MAKE YOUR OWN SHOW
+Answer six quick questions and NEON writes and voices your own show, then keeps new episodes coming on your schedule.
+
+NEON PLUS
+An optional monthly subscription for more of your own shows, more new episodes a day, and posting in Live chat. Billed through Google Play; cancel anytime.
+
 ONE ACCOUNT
-Sign in with Google. The same account works on the NEON website, where show owners set up and schedule their shows.
+Sign in with Google or with a code sent to your email. The same account works on the NEON website.
 
 YOUR DATA
 We don't sell your information. You can delete your account at any time from Settings, in the app or on the website.
@@ -79,7 +87,7 @@ We don't sell your information. You can delete your account at any time from Set
 **What's New** (first release)
 
 ```text
-First release: follow NEON shows, listen with lock-screen controls, download episodes, and join live shows.
+First release: follow NEON shows, listen with lock-screen controls, download episodes, join live shows, and make your own show.
 ```
 
 **Age rating answers:** no violence, no sexual content, no gambling, no unrestricted web access,
@@ -110,7 +118,7 @@ NEON Podcasts
 **Short description** (80)
 
 ```text
-Follow NEON's shows, listen offline, and catch live episodes as they happen.
+Make your own AI podcast, follow NEON's shows, listen offline and join live.
 ```
 
 **Full description** (4000): same text as the Apple description above.
@@ -118,20 +126,35 @@ Follow NEON's shows, listen offline, and catch live episodes as they happen.
 **Category:** Entertainment. **Tags:** Podcasts, News.
 
 **Content rating questionnaire (IARC):** reference app category "Entertainment"; user
-interaction = users can't talk to each other in the app; user-generated content = yes (owner-made
-shows); no violence, sexual content, gambling or controlled substances.
+interaction = **yes** (Live chat: subscribers can post; owners moderate with hide/mute);
+user-generated content = yes (members make their own AI-written shows); digital purchases = yes
+(NEON Plus); no violence, sexual content, gambling or controlled substances.
 
 **Data safety form**
-- Data collected: Personal info → Name, Email address (required, from Google sign-in). App
-  activity → Other user-generated content (follows).
-- Shared with third parties: No.
+- Data collected: Personal info → Name, Email address (required, from sign-in). App activity →
+  Other user-generated content (follows, shows you make, Live chat posts). Financial info →
+  Purchase history (NEON Plus status from Google Play; no card data). App info and performance →
+  Crash logs, Diagnostics (Sentry error reports).
+- Shared with third parties: No (Google Play processes payments as the store, which Play doesn't
+  count as sharing; Sentry is a service provider).
 - Encrypted in transit: Yes (HTTPS only).
-- Users can request deletion: Yes. In-app (Settings → Delete account) and on the web.
-- Purpose: App functionality, Account management.
+- Users can request deletion: Yes. In-app (Settings → Delete account) and on the web. Account
+  deletion URL for the form: https://www.needlesslyengineeredonlinenetwork.com/settings
+- Purpose: App functionality, Account management, Analytics (crash reports only).
 
-**Target audience:** 13+ (not designed for children).
+**Monetization → Subscriptions (Play Console)**
+- Product id `neon_plus`, name "NEON Plus", one auto-renewing base plan `monthly` (P1M).
+  Price: **(decide)**. The app reads the price from Play, so nothing in code changes when it does.
+- Benefits list (Play shows up to 4): "Up to 10 of your own shows", "Up to 20 new episodes a day",
+  "Post in Live chat".
+- Caps live in D1 `app_settings` (`plus_limit_shows_per_user`, `plus_limit_episodes_per_day`,
+  `plus_limit_cost_cents_per_day`), so a pricing change doesn't need an app update.
 
-**Ads:** No ads.
+**App access (for review):** the release build keeps the login screen's **Preview the app
+without signing in** button (built with `EXPO_PUBLIC_PREVIEW_MODE=1`), so in Play Console → App
+access choose "All or some functionality is restricted" and tell reviewers: "Tap *Preview the app
+without signing in* on the first screen to see every screen with sample shows. Real accounts sign
+in with Google or an emailed code." Purchases are switched off in preview.
 
 ## Screenshots to take
 

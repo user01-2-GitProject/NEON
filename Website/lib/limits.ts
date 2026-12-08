@@ -18,8 +18,20 @@ export const DEFAULT_LIMITS: Limits = { episodesPerDay: 5, costCentsPerDay: 100 
 
 export type Usage = { episodes: number; costCents: number };
 
-// Whose usage is checked: the user and whether they are an approved owner.
-export type LimitSubject = { userId: string; isOwner: boolean };
+// Whose usage is checked: the user, whether they are an approved owner, and
+// (when already known) whether they have NEON Plus. Left out, it's looked up.
+export type LimitSubject = { userId: string; isOwner: boolean; isSubscriber?: boolean };
+
+// NEON Plus caps (users.is_subscriber). Like the free caps they live in
+// app_settings so pricing tweaks don't need a deploy. A Plus cap never lowers
+// a free cap: the larger of the two wins.
+export const PLUS_KEYS = {
+  shows: "plus_limit_shows_per_user",
+  episodesPerDay: "plus_limit_episodes_per_day",
+  costCentsPerDay: "plus_limit_cost_cents_per_day",
+} as const;
+export type PlusCaps = { shows: number; episodesPerDay: number; costCentsPerDay: number };
+export const DEFAULT_PLUS_CAPS: PlusCaps = { shows: 10, episodesPerDay: 20, costCentsPerDay: 400 };
 
 export type LimitDecision =
   | { allowed: true; unlimited: boolean }
@@ -35,6 +47,34 @@ export function parseLimits(settings: Record<string, string | null | undefined>)
     episodesPerDay: parseCap(settings[LIMIT_KEYS.episodesPerDay], DEFAULT_LIMITS.episodesPerDay),
     costCentsPerDay: parseCap(settings[LIMIT_KEYS.costCentsPerDay], DEFAULT_LIMITS.costCentsPerDay),
   };
+}
+
+export async function getPlusCaps(db: SqlFn): Promise<PlusCaps> {
+  const rows = (await db`
+    select key, value from app_settings
+    where key in (${PLUS_KEYS.shows}, ${PLUS_KEYS.episodesPerDay}, ${PLUS_KEYS.costCentsPerDay})
+  `) as { key: string; value: string | null }[];
+  const v = Object.fromEntries(rows.map((row) => [row.key, row.value]));
+  return {
+    shows: parseCap(v[PLUS_KEYS.shows], DEFAULT_PLUS_CAPS.shows),
+    episodesPerDay: parseCap(v[PLUS_KEYS.episodesPerDay], DEFAULT_PLUS_CAPS.episodesPerDay),
+    costCentsPerDay: parseCap(v[PLUS_KEYS.costCentsPerDay], DEFAULT_PLUS_CAPS.costCentsPerDay),
+  };
+}
+
+/** Daily caps for a Plus member: the larger of the free and Plus caps. */
+export function withPlus(limits: Limits, plus: PlusCaps): Limits {
+  return {
+    episodesPerDay: Math.max(limits.episodesPerDay, plus.episodesPerDay),
+    costCentsPerDay: Math.max(limits.costCentsPerDay, plus.costCentsPerDay),
+  };
+}
+
+async function hasPlus(db: SqlFn, subject: LimitSubject): Promise<boolean> {
+  if (subject.isSubscriber !== undefined) return subject.isSubscriber;
+  const rows = (await db`select is_subscriber from users where id = ${subject.userId} limit 1`) as { is_subscriber: unknown }[];
+  const v = rows[0]?.is_subscriber;
+  return v === true || v === 1 || v === "1";
 }
 
 export async function getLimits(db: SqlFn): Promise<Limits> {
@@ -121,20 +161,22 @@ export function decideGeneration(opts: { isOwner: boolean; usage: Usage; limits:
 // create shows then, so they are treated as owner shows (unlimited).
 export async function showSubject(db: SqlFn, showId: string): Promise<LimitSubject | null> {
   const rows = (await db`
-    select u.id, u.role, u.owner_approved
+    select u.id, u.role, u.owner_approved, u.is_subscriber
     from shows s join users u on u.id = s.user_id
     where s.id = ${showId}
     limit 1
-  `) as { id: string; role: string; owner_approved: boolean }[];
+  `) as { id: string; role: string; owner_approved: boolean; is_subscriber?: unknown }[];
   const row = rows[0];
-  return row ? { userId: row.id, isOwner: row.role === "owner" && row.owner_approved === true } : null;
+  if (!row) return null;
+  const isSubscriber = row.is_subscriber === true || row.is_subscriber === 1 || row.is_subscriber === "1";
+  return { userId: row.id, isOwner: row.role === "owner" && row.owner_approved === true, isSubscriber };
 }
 
 // One check for an on-demand generation.
 export async function checkGeneration(db: SqlFn, subject: LimitSubject | null): Promise<LimitDecision> {
   if (!subject || subject.isOwner) return { allowed: true, unlimited: true };
-  const [usage, limits] = await Promise.all([getUsage(db, subject.userId), getLimits(db)]);
-  return decideGeneration({ isOwner: false, usage, limits });
+  const [usage, limits, plus] = await Promise.all([getUsage(db, subject.userId), getLimits(db), hasPlus(db, subject)]);
+  return decideGeneration({ isOwner: false, usage, limits: plus ? withPlus(limits, await getPlusCaps(db)) : limits });
 }
 
 export type ScheduledCandidate = { runId: string; subject: LimitSubject | null };
@@ -146,6 +188,7 @@ export function planScheduledRuns(
   candidates: ScheduledCandidate[],
   usageByUser: Map<string, Usage>,
   limits: Limits,
+  plusLimits: Limits = limits,
 ): { allowed: string[]; skipped: { runId: string; reason: string }[] } {
   const allowed: string[] = [];
   const skipped: { runId: string; reason: string }[] = [];
@@ -160,7 +203,7 @@ export function planScheduledRuns(
     const decision = decideGeneration({
       isOwner: false,
       usage: { episodes: prior.episodes + approved, costCents: prior.costCents },
-      limits,
+      limits: subject.isSubscriber ? plusLimits : limits,
     });
     if (decision.allowed) {
       allowed.push(runId);
@@ -182,10 +225,12 @@ export async function decideScheduledBatch(
   const limited = [...new Set(candidates.flatMap((c) => (c.subject && !c.subject.isOwner ? [c.subject.userId] : [])))];
   if (limited.length === 0) return { allowed: claimed.map((run) => run.id), skipped: [] };
   const limits = await getLimits(db);
+  const anyPlus = candidates.some((c) => c.subject?.isSubscriber && !c.subject.isOwner);
+  const plusLimits = anyPlus ? withPlus(limits, await getPlusCaps(db)) : limits;
   const claimedIds = claimed.map((run) => run.id);
   const usageByUser = new Map<string, Usage>();
   for (const userId of limited) usageByUser.set(userId, await getUsage(db, userId, claimedIds));
-  return planScheduledRuns(candidates, usageByUser, limits);
+  return planScheduledRuns(candidates, usageByUser, limits, plusLimits);
 }
 
 // Records a scheduled run as skipped (not retried) and moves the show to its
@@ -212,13 +257,17 @@ export async function checkShowCreation(db: SqlFn, subject: LimitSubject): Promi
     db`select value from app_settings where key = ${SHOW_LIMIT_KEY}`,
     db`select count(*) as n from shows where user_id = ${subject.userId}`,
   ])) as [{ value: string | null }[], { n: string | number }[]];
-  const cap = parseCap(settings[0]?.value, DEFAULT_SHOW_LIMIT);
+  let cap = parseCap(settings[0]?.value, DEFAULT_SHOW_LIMIT);
+  const plus = await hasPlus(db, subject);
+  if (plus) cap = Math.max(cap, (await getPlusCaps(db)).shows);
   const have = Number(counted[0]?.n ?? 0);
   if (have >= cap) {
     return {
       allowed: false,
       limit: "shows",
-      reason: `Free accounts can have ${cap} show${cap === 1 ? "" : "s"}. Delete one to make another.`,
+      reason: plus
+        ? `NEON Plus accounts can have ${cap} show${cap === 1 ? "" : "s"}. Delete one to make another.`
+        : `Free accounts can have ${cap} show${cap === 1 ? "" : "s"}. Delete one to make another, or get NEON Plus for more.`,
     };
   }
   return { allowed: true, unlimited: false };
