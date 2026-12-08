@@ -36,3 +36,11 @@ test("S3Storage.delete sends a DeleteObjectCommand for the bucket and key", asyn
   assert.equal(commands.length, 1);
   assert.deepEqual(commands[0].input, { Bucket: "audio-bucket", Key: "episode-456" });
 });
+
+// Production stores audio in R2 through the Worker binding; the AWS SDK must
+// stay out of module scope so the Worker never evaluates it at startup.
+test("lib/storage.ts imports the AWS SDK lazily, never at module scope", () => {
+  const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../lib/storage.ts"), "utf8");
+  assert.doesNotMatch(src, /^import \{[^}]*\} from "@aws-sdk\/client-s3"/m);
+  assert.match(src, /import\("@aws-sdk\/client-s3"\)/);
+});
