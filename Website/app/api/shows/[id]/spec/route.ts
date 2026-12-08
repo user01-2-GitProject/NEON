@@ -55,6 +55,13 @@ export async function GET(req: Request, { params }: Params) {
 // statement. Briefings, episodes, rss_token and is_public are untouched.
 export async function PUT(req: Request, { params }: Params) {
   const { id } = await params;
+  // The show's creator (from the app's show settings) or an owner. Anyone
+  // else gets the same 404 as a missing show.
+  const caller = await currentCaller({ session: await auth(), authHeader: req.headers.get("authorization"), db: sql });
+  if (!caller) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
+  if (!(await callerCanManageShow(sql, id, caller))) {
+    return NextResponse.json({ error: "We couldn't find that show." }, { status: 404 });
+  }
   const raw = await req.text();
   if (raw.length > MAX_SPEC_BYTES * 2) {
     return NextResponse.json({ error: "That's too big to send. Try something smaller." }, { status: 413 });

@@ -198,3 +198,13 @@ test("the RSS item carries <itunes:image> only for episodes with their own art",
   assert.match(items[0], new RegExp(`<itunes:image href="https://pods\\.example/episode-art/${EP}\\?u=abc" />`));
   assert.doesNotMatch(items[1], /itunes:image/);
 });
+
+test("members may edit their own show's setup and cover from the app", async () => {
+  const { isCreatorPath } = await import("../lib/api-tokens.ts");
+  assert.equal(isCreatorPath(`/api/shows/${SHOW}/spec`, "PUT"), true);
+  assert.equal(isCreatorPath(`/api/shows/${SHOW}/spec`, "DELETE"), false);
+  assert.equal(isCreatorPath(`/api/shows/${SHOW}/artwork`, "POST"), true);
+  assert.equal(isCreatorPath(`/api/shows/${SHOW}/artwork`, "DELETE"), true);
+  assert.equal(isCreatorPath(`/api/shows/${SHOW}`, "PATCH"), false); // owner-only settings stay owner-only
+  assert.equal(isCreatorPath(`/api/shows/${SHOW}`, "DELETE"), false);
+});

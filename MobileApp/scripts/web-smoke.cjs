@@ -64,6 +64,14 @@ require('fs').mkdirSync(OUT, { recursive: true });
     await press(p.getByLabel('Yes, make it')); await press(await seen(p.getByLabel('Cancel episode')));
     await press(await seen(p.getByLabel('Yes, cancel'))); await seen(p.getByText(/Cancelled\. Nothing was published/)); await shot('21-create-cancelled');
   });
+  await step('show settings', async () => {
+    await press(p.getByLabel('Back to my shows'));
+    await press(await seen(p.getByLabel('Settings for Garage Robots Weekly')));
+    await seen(p.getByText('Show settings')); await press(p.getByLabel('Host 1 voice Jack')); await press(p.getByLabel('Every day'));
+    await shot('23-show-settings');
+    await press(p.getByLabel('Save changes')); await seen(p.getByText(/Saved\. New episodes use these settings/));
+    await press(p.getByLabel('Done')); await seen(p.getByText(/New episodes: Every day/));
+  });
   await step('profile', async () => { await tap(p.getByLabel('Profile', { exact: true })); await seen(p.getByText('Preview mode')); await shot('11-profile'); });
   await step('neon plus', async () => { await tap(p.getByLabel('NEON Plus', { exact: true })); await seen(p.getByText(/Purchases are off in preview mode/)); await shot('22-plus'); await p.goBack(); await seen(p.getByText('Preview mode')); });
   await step('settings', async () => { await tap(p.getByLabel('Settings', { exact: true })); await seen(p.getByText('Appearance')); await shot('12-settings'); });

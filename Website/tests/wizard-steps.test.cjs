@@ -194,3 +194,17 @@ test("missingRequired flags an empty host name so Create can't fail on it", asyn
   assert.deepEqual(w.missingRequired(draft).map((s) => s.id), ["host2_name"]);
   assert.deepEqual(w.missingRequired({ ...draft, host_count: 1 }).map((s) => s.id), []);
 });
+
+test("the wizard asks for a schedule, and the time only when it isn't manual", async () => {
+  const w = await import("../lib/wizard-steps.ts");
+  const base = { ...w.EMPTY_WIZARD };
+  const ids = (d) => w.visibleSteps(d).map((s) => s.id);
+  assert.ok(ids(base).includes("cadence"));
+  assert.ok(!ids(base).includes("schedule_time"));
+  assert.ok(!ids({ ...base, answers: { cadence: "Manually" } }).includes("schedule_time"));
+  assert.ok(ids({ ...base, answers: { cadence: "Every day" } }).includes("schedule_time"));
+  // The schedule goes on the show row, not into the writer's brief.
+  const body = w.composeWizardBody({ ...base, answers: { cadence: "Every day", schedule_time: "07:00" } });
+  assert.doesNotMatch(body, /Every day|07:00/);
+  for (const t of w.SCHEDULE_TIMES) assert.match(t, /^([01]\d|2[0-3]):[0-5]\d$/);
+});
