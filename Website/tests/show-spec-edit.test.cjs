@@ -116,24 +116,29 @@ test("GET is 404 for a signed-in member who doesn't manage the show", async () =
   assert.equal(res.status, 404);
 });
 
+// The title-clash check finds nothing; every other query sees the stored show.
+const TITLE_CHECK = /lower\(trim\(title\)\)/;
+const savedDb = () => fakeSql((text) => (TITLE_CHECK.test(text) ? [] : [storedShow(parsed)]));
+
 test("PUT updates the show, then swaps pronunciations in one batch", async () => {
-  const db = fakeSql(() => [{ id: "show-1" }]);
+  const db = savedDb();
   const res = await route(db).PUT(put({ markdown: EXAMPLE }), ctx);
   assert.equal(res.status, 200);
-  assert.equal(db.calls.length, 3);
-  assert.match(db.calls[0].text, /update shows set/);
-  assert.ok(db.calls[0].values.includes("show-1"));
-  assert.match(db.calls[1].text, /delete from show_pronunciations where show_id = \?/);
-  assert.match(db.calls[2].text, /insert into show_pronunciations/);
-  assert.deepEqual(db.calls[2].values.at(-1), [
+  assert.equal(db.calls.length, 4);
+  assert.match(db.calls[0].text, /lower\(trim\(title\)\)/);
+  assert.match(db.calls[1].text, /update shows set/);
+  assert.ok(db.calls[1].values.includes("show-1"));
+  assert.match(db.calls[2].text, /delete from show_pronunciations where show_id = \?/);
+  assert.match(db.calls[3].text, /insert into show_pronunciations/);
+  assert.deepEqual(db.calls[3].values.at(-1), [
     { term: "FOMC", say_as: "F O M C", match_mode: "word" },
     { term: "0DTE", say_as: "zero D T E", match_mode: "word" },
   ]);
 });
 
 test("PUT via the form door writes the same values as the file door", async () => {
-  const a = fakeSql(() => [{ id: "show-1" }]);
-  const b = fakeSql(() => [{ id: "show-1" }]);
+  const a = savedDb();
+  const b = savedDb();
   await route(a).PUT(put({ markdown: EXAMPLE }), ctx);
   await route(b).PUT(put({ spec: JSON.parse(JSON.stringify(parsed)) }), ctx);
   assert.deepEqual(b.calls.map((c) => c.values), a.calls.map((c) => c.values));
@@ -150,4 +155,58 @@ test("PUT rejects bad input without writing, and 404s an unknown show", async ()
   assert.equal(big.status, 413);
   const missing = await route(fakeSql(() => [])).PUT(put({ markdown: EXAMPLE }), ctx);
   assert.equal(missing.status, 404);
+});
+
+test("GET sends an ETag; PUT with a stale If-Match is refused and writes nothing", async () => {
+  const db = fakeSql((text) => {
+    if (text.includes("select 1 as ok")) return [];
+    if (TITLE_CHECK.test(text)) return [];
+    return text.includes("from shows") || text.includes("update shows") ? [storedShow(parsed)] : storedProns(parsed);
+  });
+  const got = await route(db).GET(new Request("https://app.test/api/shows/show-1/spec?format=json"), ctx);
+  const etag = got.headers.get("etag");
+  assert.match(etag, /^"[0-9a-f]{24}"$/);
+
+  // Fresh copy: the save goes through and hands back the new ETag.
+  const fresh = new Request("https://app.test/api/shows/show-1/spec", {
+    method: "PUT",
+    headers: { "If-Match": etag },
+    body: JSON.stringify({ markdown: EXAMPLE }),
+  });
+  const ok = await route(db).PUT(fresh, ctx);
+  assert.equal(ok.status, 200);
+  assert.ok(ok.headers.get("etag"));
+
+  // Stale copy (the show was changed in the app meanwhile): 412, no update.
+  const stale = fakeSql((text) => {
+    if (text.includes("from shows")) return [{ ...storedShow(parsed), title: "Renamed in the app" }];
+    return storedProns(parsed);
+  });
+  const res = await route(stale).PUT(
+    new Request("https://app.test/api/shows/show-1/spec", {
+      method: "PUT",
+      headers: { "If-Match": etag },
+      body: JSON.stringify({ markdown: EXAMPLE }),
+    }),
+    ctx,
+  );
+  assert.equal(res.status, 412);
+  assert.equal((await res.json()).conflict, true);
+  assert.ok(!stale.calls.some((c) => /update shows/.test(c.text)));
+});
+
+test("specEtag ignores pronunciation order", async () => {
+  const flipped = { ...parsed, pronunciations: [...parsed.pronunciations].reverse() };
+  assert.equal(await specLib.specEtag(parsed), await specLib.specEtag(flipped));
+  assert.notEqual(await specLib.specEtag(parsed), await specLib.specEtag({ ...parsed, title: "Other" }));
+});
+
+test("PUT refuses to rename onto another of the person's shows", async () => {
+  const db = fakeSql((text) => (TITLE_CHECK.test(text) ? [{ id: "show-2", title: "5:01 Diamond Hands" }] : [storedShow(parsed)]));
+  const res = await route(db).PUT(put({ markdown: EXAMPLE }), ctx);
+  assert.equal(res.status, 409);
+  const body = await res.json();
+  assert.equal(body.duplicate, true);
+  assert.equal(body.show.id, "show-2");
+  assert.ok(!db.calls.some((c) => /update shows/.test(c.text)));
 });
