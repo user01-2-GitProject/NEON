@@ -30,6 +30,16 @@ function shortDate(iso: string): string {
 export default async function HomePage() {
   const session = await auth();
   const email = subscriberEmail(session);
+  // `sql` is the D1 HTTP driver: every query is its own HTTPS round-trip,
+  // so the rails read and the live-viewer count below used to serialize two
+  // round-trips per home-page load even though neither depends on the other.
+  // Fire them together and keep each one's own fallback (allSettled, not
+  // all: a failed rails read must still show its error panel, and a failed
+  // viewer count must still render the page with no live strip).
+  const [railsResult, viewersResult] = await Promise.allSettled([
+    getHomeRails(sql, email),
+    activeViewers(sql),
+  ]);
   let rails = {
     your_shows: [],
     official: [],
@@ -37,18 +47,14 @@ export default async function HomePage() {
     everything: [],
   } as Awaited<ReturnType<typeof getHomeRails>>;
   let dbError: string | null = null;
-  try {
-    rails = await getHomeRails(sql, email);
-  } catch (err) {
+  if (railsResult.status === "fulfilled") {
+    rails = railsResult.value;
+  } else {
+    const err = railsResult.reason;
     dbError = err instanceof Error ? err.message : String(err);
   }
   // NEON Live runs only while someone is listening; flag it when it is.
-  let listening = 0;
-  try {
-    listening = await activeViewers(sql);
-  } catch {
-    listening = 0;
-  }
+  const listening = viewersResult.status === "fulfilled" ? viewersResult.value : 0;
 
   const featured = rails.everything[0] ?? rails.official[0] ?? null;
   const gridShows = rails.official.length >= 4
