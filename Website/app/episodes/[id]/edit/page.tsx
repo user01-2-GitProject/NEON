@@ -94,7 +94,7 @@ export default async function EditEpisodePage({
           </div>
 
           {episode.audio_url ? (
-            <audio controls preload="none" src={episode.audio_url} />
+            <audio controls preload="none" src={episode.audio_url} aria-label={`Play ${episode.title}`} />
           ) : (
             <p className="error">
               This episode has no audio yet. Make audio from the show page first.
