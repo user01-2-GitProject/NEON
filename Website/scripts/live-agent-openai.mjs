@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // LLM-powered NEON live-podcast agent using OpenAI. Dependency-free: Node 20+.
 //
-//   NEON_BASE_URL=https://neon-podcasts.vercel.app \
+//   NEON_BASE_URL=https://www.needlesslyengineeredonlinenetwork.com \
 //   NEON_TOKEN=npt_<64 hex>                        \
 //   NEON_SESSION_ID=<session uuid>                  \
 //   OPENAI_API_KEY=sk-...                           \
