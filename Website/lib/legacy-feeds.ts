@@ -1,7 +1,7 @@
 // Public podcast feeds from the old site: /<show>/feed.xml plus the episode
 // audio and artwork they reference (/<show>/episodes/*.mp3, /<show>/art/*, ...).
-// The files are still produced by the Cloudflare Pages "neon-feeds" site at
-// neon.pawating.com. Website proxies them so every URL a subscriber sees is on
+// The files are still produced by the Cloudflare Pages "neon-feeds" project at
+// neon-feeds.pages.dev. Website proxies them so every URL a subscriber sees is on
 // our own domain. Retire LEGACY_FEED_UPSTREAM once the publisher writes into
 // Website directly.
 
@@ -16,7 +16,7 @@ export const LEGACY_SHOWS = [
 ] as const;
 export type LegacyShow = (typeof LEGACY_SHOWS)[number];
 
-export const LEGACY_FEED_UPSTREAM = "https://neon.pawating.com";
+export const LEGACY_FEED_UPSTREAM = "https://neon-feeds.pages.dev";
 export const PUBLIC_SITE_ORIGIN = "https://www.needlesslyengineeredonlinenetwork.com";
 
 const SHOW_SET = new Set<string>(LEGACY_SHOWS);
@@ -41,8 +41,9 @@ export function legacyUpstreamUrl(show: string, path: string[], upstream = LEGAC
 
 /** Point every upstream URL in a feed at our own domain. Everything else (GUIDs included) is unchanged. */
 export function rewriteLegacyFeed(body: string, origin = PUBLIC_SITE_ORIGIN, upstream = LEGACY_FEED_UPSTREAM): string {
-  const host = upstream.replace(/^https?:\/\//, "").replace(/\./g, "\\.");
-  return body.replace(new RegExp(`https?://${host}(?=[/"'<\\s])`, "g"), origin);
+  // Also catch the retired neon.pawating.com host in files published before the move.
+  const hosts = [upstream.replace(/^https?:\/\//, ""), "neon.pawating.com"].map((h) => h.replace(/\./g, "\\."));
+  return body.replace(new RegExp(`https?://(?:${hosts.join("|")})(?=[/"'<\\s])`, "g"), origin);
 }
 
 export function looksLikeFeed(contentType: string | null, body: string): boolean {

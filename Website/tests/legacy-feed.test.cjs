@@ -42,7 +42,7 @@ test("isLegacyPublicPath only opens paths under a legacy show", () => {
 });
 
 test("legacyUpstreamUrl rejects traversal and unknown shows", () => {
-  assert.equal(lib.legacyUpstreamUrl("the-going-rate", ["feed.xml"]), "https://neon.pawating.com/the-going-rate/feed.xml");
+  assert.equal(lib.legacyUpstreamUrl("the-going-rate", ["feed.xml"]), "https://neon-feeds.pages.dev/the-going-rate/feed.xml");
   assert.equal(lib.legacyUpstreamUrl("the-going-rate", ["..", "x"]), null);
   assert.equal(lib.legacyUpstreamUrl("the-going-rate", ["a..b"]), null);
   assert.equal(lib.legacyUpstreamUrl("the-going-rate", []), null);
@@ -60,7 +60,7 @@ test("GET feed.xml proxies and rewrites the upstream feed", async () => {
   let asked;
   global.fetch = async (url) => { asked = url; return new Response(FEED, { headers: { "content-type": "application/xml" } }); };
   const res = await call(GET, "four-season-parenting", ["feed.xml"]);
-  assert.equal(asked, "https://neon.pawating.com/four-season-parenting/feed.xml");
+  assert.equal(asked, "https://neon-feeds.pages.dev/four-season-parenting/feed.xml");
   assert.equal(res.status, 200);
   assert.match(res.headers.get("content-type"), /application\/xml/);
   const body = await res.text();
