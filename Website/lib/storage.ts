@@ -1,4 +1,4 @@
-import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import type { S3Client } from "@aws-sdk/client-s3";
 import { sql } from "@/lib/db";
 
 export interface StorageProvider {
@@ -68,31 +68,47 @@ export class DatabaseStorage implements StorageProvider {
   async deleteEpisodeArt() {}
 }
 
+// The AWS SDK is only imported when STORAGE_PROVIDER=s3. Production runs on
+// R2 through the Worker binding, so keeping it out of module scope saves the
+// Worker from evaluating ~700 KB of SDK code it never uses.
+const s3sdk = () => import("@aws-sdk/client-s3");
+type S3Sender = Pick<S3Client, "send">;
+
 export class S3Storage implements StorageProvider {
-  private readonly client: S3Client;
+  private clientPromise?: Promise<S3Sender>;
   private readonly bucket = process.env.S3_BUCKET!;
 
-  constructor(client?: S3Client) {
+  constructor(private readonly injected?: S3Sender) {
     const endpoint = process.env.S3_ENDPOINT;
     const accessKeyId = process.env.S3_ACCESS_KEY_ID;
     const secretAccessKey = process.env.S3_SECRET_ACCESS_KEY;
     if (!endpoint || !this.bucket || !accessKeyId || !secretAccessKey) {
       throw new Error("S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID, and S3_SECRET_ACCESS_KEY are required when STORAGE_PROVIDER=s3");
     }
-    this.client = client || new S3Client({
-      endpoint,
-      region: process.env.S3_REGION || (endpoint.includes("r2.cloudflarestorage.com") ? "auto" : "us-east-1"),
-      credentials: { accessKeyId, secretAccessKey },
-      forcePathStyle: true,
+  }
+
+  private client(): Promise<S3Sender> {
+    if (this.injected) return Promise.resolve(this.injected);
+    this.clientPromise ??= s3sdk().then(({ S3Client }) => {
+      const endpoint = process.env.S3_ENDPOINT!;
+      return new S3Client({
+        endpoint,
+        region: process.env.S3_REGION || (endpoint.includes("r2.cloudflarestorage.com") ? "auto" : "us-east-1"),
+        credentials: { accessKeyId: process.env.S3_ACCESS_KEY_ID!, secretAccessKey: process.env.S3_SECRET_ACCESS_KEY! },
+        forcePathStyle: true,
+      });
     });
+    return this.clientPromise;
   }
 
   async put(key: string, bytes: Buffer, contentType: string) {
-    await this.client.send(new PutObjectCommand({ Bucket: this.bucket, Key: key, Body: bytes, ContentType: contentType }));
+    const { PutObjectCommand } = await s3sdk();
+    await (await this.client()).send(new PutObjectCommand({ Bucket: this.bucket, Key: key, Body: bytes, ContentType: contentType }));
   }
 
   async get(key: string) {
-    const result = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
+    const { GetObjectCommand } = await s3sdk();
+    const result = await (await this.client()).send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
     if (!result.Body) return null;
     return {
       bytes: Buffer.from(await result.Body.transformToByteArray()),
@@ -101,7 +117,8 @@ export class S3Storage implements StorageProvider {
   }
 
   async delete(key: string) {
-    await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
+    const { DeleteObjectCommand } = await s3sdk();
+    await (await this.client()).send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
   }
 
   async putLiveTurn(key: string, bytes: Buffer, contentType: string) {

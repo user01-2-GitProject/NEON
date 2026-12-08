@@ -1,4 +1,4 @@
-import * as Sentry from "@sentry/nextjs";
+import { reportClientError } from "./report-client";
 
 export async function readJson<T>(res: Response, context: string): Promise<T> {
   const type = res.headers.get("content-type") || "";
@@ -12,7 +12,7 @@ export async function readJson<T>(res: Response, context: string): Promise<T> {
       } catch {}
       if (message) throw new Error(message);
     }
-    Sentry.captureException(new Error("Unexpected API response"), { extra: { context, status: res.status, contentType: type, response: raw.slice(0, 2000) } });
+    reportClientError(new Error("Unexpected API response"), { context, status: res.status, contentType: type, response: raw.slice(0, 2000) });
     throw new Error("Generation didn't finish — try again");
   }
   return res.json() as Promise<T>;

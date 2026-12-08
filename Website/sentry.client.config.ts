@@ -11,4 +11,8 @@ if (process.env.NODE_ENV === "production" && dsn) {
     // Errors only: keep the free-tier 5k events/month budget for issues.
     tracesSampleRate: 0,
   });
+  // Client components report through this hook (components/report-client.ts)
+  // instead of importing @sentry/nextjs themselves, which would also pull the
+  // SDK into the server-rendering bundle on Workers.
+  (globalThis as { __neonClientCapture?: typeof Sentry.captureException }).__neonClientCapture = Sentry.captureException;
 }
