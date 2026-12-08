@@ -42,10 +42,10 @@ export function PlayerCard({ episode }: { episode: FeedEpisode }) {
         </View>
       </View>
       <View style={styles.controls}>
-        <Pressable onPress={() => seekBy(-15)} style={[styles.skip, { borderColor: c.hairline }]} accessibilityRole="button" accessibilityLabel="Back 15 seconds">
+        <Pressable onPress={() => seekBy(-15)} style={({ pressed }) => [styles.skip, { borderColor: c.hairline, opacity: pressed ? 0.72 : 1 }]} accessibilityRole="button" accessibilityLabel="Back 15 seconds">
           <Text style={[styles.skipText, { color: c.text }]}>⟲15</Text>
         </Pressable>
-        <Pressable onPress={toggle} style={[styles.play, { backgroundColor: c.accent }]} accessibilityRole="button" accessibilityLabel={playing ? "Pause" : "Play"}>
+        <Pressable onPress={toggle} style={({ pressed }) => [styles.play, { backgroundColor: c.accent, opacity: pressed ? 0.72 : 1 }]} accessibilityRole="button" accessibilityLabel={playing ? "Pause" : "Play"}>
           <Text style={[styles.playText, { color: c.onAccent }]}>{playing ? "Pause" : "Play"}</Text>
         </Pressable>
         <Pressable onPress={() => seekBy(15)} style={[styles.skip, { borderColor: c.hairline }]} accessibilityRole="button" accessibilityLabel="Forward 15 seconds">
@@ -67,9 +67,9 @@ const styles = StyleSheet.create({
   title: { fontSize: 21, fontWeight: "600" },
   hairline: { height: 1, width: "100%" },
   show: { fontSize: 13 },
-  controls: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 16, marginTop: 2 },
-  skip: { paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderRadius: 8 },
+  controls: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, marginTop: 2, flexWrap: "wrap" },
+  skip: { paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderRadius: 8, minHeight: 48, minWidth: 48, alignItems: "center", justifyContent: "center" },
   skipText: { fontWeight: "600", fontSize: 13 },
-  play: { paddingHorizontal: 22, paddingVertical: 9, borderRadius: 8 },
+  play: { paddingHorizontal: 22, paddingVertical: 9, borderRadius: 8, minHeight: 48, minWidth: 90, alignItems: "center", justifyContent: "center" },
   playText: { fontWeight: "700" },
 });
