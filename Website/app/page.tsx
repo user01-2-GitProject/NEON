@@ -197,14 +197,16 @@ export default async function HomePage() {
           </section>
         ) : null}
         {/* Parked lower for a future Shorts rail: the original tall 9:16
-            episode cards, kept intact below the home page's main sections. */}
+            episode cards, kept intact below the home page's main sections.
+            The tiles carry the tall deco monument art (Jimmy, 2026-12-09):
+            the square show covers read badly stretched into 9:16. */}
         {carouselEpisodes.length > 0 ? (
           <section className="blend-navy home-band home-tall-parked" aria-label="Tall episode cards">
             <div className="home-wrap">
               <div className="home-carousel">
                 {carouselEpisodes.map((ep) => (
                   <Link href={`/episodes/${ep.id}`} key={ep.id} className="home-tall">
-                    <Image className="home-tall-art" src={ep.image_url} alt="" width={360} height={640} unoptimized />
+                    <Image className="home-tall-art" src="/brand/editorial-fillers/deco-monument-tall.webp" alt="" width={360} height={640} unoptimized />
                     <span className="home-tall-shade" aria-hidden="true" />
                     <span className="home-tall-body">
                       <span className="home-tall-title episode-title-text">{ep.title}</span>
