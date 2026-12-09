@@ -100,7 +100,7 @@ export async function POST(req: Request) {
   if (!script) return NextResponse.json({ error: "The writer came back empty. Try again." }, { status: 502 });
 
   try {
-    const tts = await synthesize(script.slice(0, MAX_PREVIEW_CHARS), voice || null);
+    const tts = await synthesize(script.slice(0, MAX_PREVIEW_CHARS), voice || null, null, { userId: caller.userId });
     return NextResponse.json({
       script,
       audio_base64: tts.audio.toString("base64"),
@@ -111,7 +111,9 @@ export async function POST(req: Request) {
     const raw = err instanceof Error ? err.message : String(err);
     const error = /^No OpenAI voice key/.test(raw)
       ? "There's no voice key yet. An owner can add one under Settings → Voice, or pick a free voice."
-      : "That voice didn't work just now. Try another voice, or try again in a minute.";
+      : /^No Fish Audio key/.test(raw)
+        ? raw
+        : "That voice didn't work just now. Try another voice, or try again in a minute.";
     // The script is sent back so trying another voice doesn't pay for it again.
     return NextResponse.json({ error, script }, { status: 502 });
   }

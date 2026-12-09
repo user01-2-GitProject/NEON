@@ -15,11 +15,13 @@ test("voice ids route to the right engine", async () => {
   assert.equal(voiceSource("edge:en-GB-RyanNeural"), "edge");
   assert.equal(voiceSource("en-GB-RyanNeural"), "edge");
   assert.equal(voiceSource("kokoro:bm_george"), "kokoro");
+  assert.equal(voiceSource("fish:8afa9a38f85e4c09a4d691735475e123"), "fish");
   assert.equal(voiceSource("onyx"), "openai");
   assert.equal(voiceSource("my-cloned-jimmy"), null);
   assert.equal(voiceSource(""), null);
   assert.equal(voiceName("edge:en-GB-RyanNeural"), "en-GB-RyanNeural");
   assert.equal(voiceName("kokoro:bm_george"), "bm_george");
+  assert.equal(voiceName("fish:8afa9a38f85e4c09a4d691735475e123"), "8afa9a38f85e4c09a4d691735475e123");
   assert.equal(voiceName("onyx"), "onyx");
 });
 
@@ -29,6 +31,7 @@ test("voice labels are generic, stable, and unique", async () => {
   assert.equal(new Set(labels).size, labels.length);
   assert.ok(labels.every((label) => /^(British|American|Australian|Irish|Canadian|Indian|South African) (male|female) \d+$/.test(label)));
   assert.equal(voiceLabel("edge:en-GB-RyanNeural"), "British male 1");
+  assert.equal(voiceLabel("fish:8afa9a38f85e4c09a4d691735475e123"), "Fish Audio voice");
   assert.equal(voiceLabel("unknown-custom-id"), "Custom voice");
 });
 
@@ -36,6 +39,8 @@ test("a free voice stays free whatever the app-wide provider is", async () => {
   const { providerFor } = await import("../lib/tts.ts");
   assert.equal(providerFor("edge:en-GB-RyanNeural", "openai"), "edge");
   assert.equal(providerFor("kokoro:bm_george", "openai"), "local");
+  assert.equal(providerFor("fish:8afa9a38f85e4c09a4d691735475e123", "openai"), "fish");
+  assert.equal(providerFor("fish:8afa9a38f85e4c09a4d691735475e123", "edge"), "fish");
   assert.equal(providerFor("onyx", "openai"), "openai");
   assert.equal(providerFor("onyx", "edge"), "edge");
   assert.equal(providerFor(null, "edge"), "edge");
