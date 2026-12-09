@@ -160,6 +160,9 @@ test("a show that asks for it gets its look-up as a briefing, sources in the not
         return { notes: "- Fact [1]", sources: [{ url: "https://espn.com/a", title: "A" }], model: "m", inputTokens: 5, outputTokens: 5 };
       },
     },
+    // generate.ts reports manual voice failures to Sentry; this path never
+    // reaches the voice step, so the hook is a no-op here.
+    "@/sentry.server.config": { captureServerException: () => {} },
   });
   const out = await gen.generateEpisode("s1");
   const looked = writerDocs.find((d) => d.filename.startsWith("looked-up-"));
