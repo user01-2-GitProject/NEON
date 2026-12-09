@@ -44,29 +44,37 @@ function hasAscii(buf: Uint8Array, start: number, end: number, word: string): bo
   return false;
 }
 
+// A piece can arrive as a plain ArrayBuffer instead of a Uint8Array — that
+// is what D1 hands back for a BLOB column, while the local sqlite driver
+// returns a Buffer. Both are just bytes here, so normalize once at the door.
+export function toUint8Array(input: Uint8Array | ArrayBuffer): Uint8Array {
+  return input instanceof Uint8Array ? input : new Uint8Array(input);
+}
+
 // One piece with its tags and length header removed. Anything we can't
 // recognize is passed through unchanged rather than risk cutting audio.
-export function stripMp3Metadata(input: Uint8Array): Uint8Array {
-  let start = Math.min(id3v2Size(input), input.length);
-  let end = input.length;
-  if (end - start >= 128 && input[end - 128] === 0x54 && input[end - 127] === 0x41 && input[end - 126] === 0x47) {
+export function stripMp3Metadata(input: Uint8Array | ArrayBuffer): Uint8Array {
+  const bytes = toUint8Array(input);
+  let start = Math.min(id3v2Size(bytes), bytes.length);
+  let end = bytes.length;
+  if (end - start >= 128 && bytes[end - 128] === 0x54 && bytes[end - 127] === 0x41 && bytes[end - 126] === 0x47) {
     end -= 128; // ID3v1 "TAG" at the very end
   }
   // Skip any junk before the first frame (a few bytes at most).
   let first = start;
-  while (first < Math.min(end, start + 4096) && frameLength(input, first) === 0) first++;
-  if (first >= end || frameLength(input, first) === 0) return input.subarray(start, end);
+  while (first < Math.min(end, start + 4096) && frameLength(bytes, first) === 0) first++;
+  if (first >= end || frameLength(bytes, first) === 0) return bytes.subarray(start, end);
   start = first;
-  const len = frameLength(input, start);
-  if (start + len <= end && (hasAscii(input, start + 4, start + Math.min(len, 64), "Xing") ||
-      hasAscii(input, start + 4, start + Math.min(len, 64), "Info") ||
-      hasAscii(input, start + 4, start + Math.min(len, 64), "VBRI"))) {
+  const len = frameLength(bytes, start);
+  if (start + len <= end && (hasAscii(bytes, start + 4, start + Math.min(len, 64), "Xing") ||
+      hasAscii(bytes, start + 4, start + Math.min(len, 64), "Info") ||
+      hasAscii(bytes, start + 4, start + Math.min(len, 64), "VBRI"))) {
     start += len;
   }
-  return input.subarray(start, end);
+  return bytes.subarray(start, end);
 }
 
-export function joinMp3(pieces: Uint8Array[]): Buffer {
+export function joinMp3(pieces: (Uint8Array | ArrayBuffer)[]): Buffer {
   if (pieces.length === 1) return Buffer.from(stripMp3Metadata(pieces[0]));
   return Buffer.concat(pieces.map((p) => stripMp3Metadata(p)));
 }
