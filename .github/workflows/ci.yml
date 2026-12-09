@@ -10,6 +10,8 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: Website
@@ -29,6 +31,8 @@ jobs:
 
   mobile:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: MobileApp
@@ -45,6 +49,8 @@ jobs:
 
   web-smoke:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: Website
@@ -65,6 +71,8 @@ jobs:
 
   secret-drop:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: Tools/secret-drop
