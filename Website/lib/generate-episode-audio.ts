@@ -31,10 +31,12 @@ export async function generateEpisodeAudio(episodeId: string, runId: string): Pr
       units = chunkText(episode.script, 2500).map((text) => ({ text, voice: null }));
     }
     const chunks = units;
+    // D1 returns the data BLOB as an ArrayBuffer (the local sqlite driver
+    // returns a Buffer); joinMp3 normalizes either, so type it as both.
     const existing = (await sql`
       select chunk_index, data, content_type, provider from episode_audio_chunks
       where run_id = ${runId} and episode_id = ${episodeId} order by chunk_index
-    `) as { chunk_index: number; data: Buffer; content_type: string; provider: string }[];
+    `) as { chunk_index: number; data: Uint8Array | ArrayBuffer; content_type: string; provider: string }[];
     const savedIndices = new Set(existing.map((chunk) => chunk.chunk_index));
     const chunkIndex = chunks.findIndex((_, index) => !savedIndices.has(index));
 
@@ -53,7 +55,7 @@ export async function generateEpisodeAudio(episodeId: string, runId: string): Pr
     const allChunks = (await sql`
       select data, content_type, provider from episode_audio_chunks
       where run_id = ${runId} and episode_id = ${episodeId} order by chunk_index
-    `) as { data: Buffer; content_type: string; provider: string }[];
+    `) as { data: Uint8Array | ArrayBuffer; content_type: string; provider: string }[];
     if (allChunks.length !== chunks.length) return { complete: false };
 
     const audio = joinMp3(allChunks.map((chunk) => chunk.data));
