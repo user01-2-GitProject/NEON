@@ -73,3 +73,24 @@ scripts remain — dark mode and the SEO schema break silently.
 **Learning:** In this codebase the middleware only gates API *writes* to owners; GETs are open to any session and each handler must enforce ownership itself. A page-side fix creates a false sense of coverage — the panels fetch through API routes, and those routes are separate enforcement points.
 
 **Prevention:** Whenever a data class is gated on a page (or anywhere), grep every API route that selects from the same tables and gate each read with the same predicate (`callerCanManageShow` in `lib/show-access.ts`). The `draft-visibility.test.cjs` suite now pins the three reads; extend it whenever a new owner-only read is added.
+
+## 2026-12-08 - An upsert that reassigns user_id on conflict transfers ownership
+
+**Vulnerability:** `POST /api/me/push-token` stored Expo tokens with
+`on conflict (expo_push_token) do update set user_id = excluded.user_id` —
+any signed-in member who submitted another user's token silently took over
+that device's push row, so the victim's pushes went to the attacker. Expo
+tokens are device identifiers, not secrets, and membership is open to any
+Google account, so obtaining one (shared device, leaked log) is plausible.
+
+**Learning:** An `ON CONFLICT DO UPDATE` that writes the owner column is a
+cross-user transfer, not an idempotency trick: the conflict path runs for
+whoever submits the key, not just its owner. The same shape appears in
+`play_subscriptions`, but there the code checks the bound owner (409) before
+the upsert — push-tokens skipped that check.
+
+**Prevention:** Before any upsert that touches an owner column, look up the
+row's current owner and refuse (409) when it belongs to someone else; keep
+a `WHERE <table>.user_id = excluded.user_id` guard on the `DO UPDATE` so a
+concurrent registration cannot win the race. Reuse the ownership-lookup fake
+in `push-token.test.cjs` when a new token-bound table lands.
