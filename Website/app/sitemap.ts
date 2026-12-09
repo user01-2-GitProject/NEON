@@ -21,6 +21,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       group by s.id
     `) as { id: string; title: string; latest_at: string | null }[];
 
+    const episodes = (await sql`
+      select e.id, e.published_at
+      from episodes e join shows s on s.id = e.show_id
+      where e.status = 'published' and s.is_active
+    `) as { id: string; published_at: string | null }[];
+
     for (const genre of GENRES) {
       if (shows.some((show) => genre.slug === "news" || genreIncludesShow(genre, show))) {
         pages.push({ url: `${base}/${genre.slug}` });
@@ -32,9 +38,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         lastModified: show.latest_at ?? undefined,
       });
     }
+    for (const episode of episodes) {
+      pages.push({
+        url: `${base}/episodes/${episode.id.toLowerCase()}`,
+        lastModified: episode.published_at ?? undefined,
+      });
+    }
   } catch (error) {
-    // A failed show lookup degrades the sitemap to the base pages only —
-    // crawlers keep getting a 200 with no show URLs. Report it so a
+    // A failed show/episode lookup degrades the sitemap to the base pages only —
+    // crawlers keep getting a 200 with no show/episode URLs. Report it so a
     // database outage can't silently strip every show from search.
     sanitizeError(error, "sitemap");
   }

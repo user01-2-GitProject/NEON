@@ -66,18 +66,16 @@ export default function Login() {
   // Opens the NEON website, where the user signs in with Google and taps
   // "Connect app". The site sends back a one-time code (never a token), which
   // only this app can redeem because only it knows the PKCE verifier.
-  async function signInWithBrowser() {
-    setError(null);
-    const { verifier, challenge } = await createPkce();
-    const redirect = Linking.createURL("auth");
-    const result = await WebBrowser.openAuthSessionAsync(browserSignInUrl(API_URL, redirect, challenge), redirect);
-    if (result.type !== "success") return;
-    const oneTimeCode = codeFromRedirect(result.url);
-    if (!oneTimeCode) {
-      setError("Sign-in didn't finish. Try again.");
-      return;
-    }
-    await run(() => signInWithBrowserCode(oneTimeCode, verifier));
+  function signInWithBrowser() {
+    return run(async () => {
+      const { verifier, challenge } = await createPkce();
+      const redirect = Linking.createURL("auth");
+      const result = await WebBrowser.openAuthSessionAsync(browserSignInUrl(API_URL, redirect, challenge), redirect);
+      if (result.type !== "success") return;
+      const oneTimeCode = codeFromRedirect(result.url);
+      if (!oneTimeCode) throw new Error("Sign-in didn't finish. Try again.");
+      await signInWithBrowserCode(oneTimeCode, verifier);
+    });
   }
 
   function sendCode() {

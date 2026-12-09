@@ -39,11 +39,24 @@ const getEpisode = cache(async (id: string) => {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const episode = await getEpisode(id);
+  const episodeArt = episodeArtwork(episode) ?? artworkPath({ id: episode.show_id, title: episode.show_title, image_url: episode.show_image_url });
+  const title = `${episode.title} | ${episode.show_title}`;
+  const description = episode.show_notes?.replace(/\s+/g, " ").trim().slice(0, 155) || `Listen to ${episode.title} from ${episode.show_title} on NEON.`;
   return {
-    title: `${episode.title} | ${episode.show_title}`,
-    description: episode.show_notes?.replace(/\s+/g, " ").trim().slice(0, 155) || `Listen to ${episode.title} from ${episode.show_title} on NEON.`,
+    title,
+    description,
     alternates: { canonical: `/episodes/${id.toLowerCase()}` },
     robots: { index: Boolean(episode.show_notes?.trim() && episode.audio_url), follow: true },
+    openGraph: {
+      type: "article",
+      title,
+      description,
+      url: `/episodes/${id.toLowerCase()}`,
+      images: [{ url: episodeArt, alt: `${episode.title} artwork` }],
+      publishedTime: episode.published_at ?? undefined,
+      authors: [episode.show_title],
+    },
+    twitter: { card: "summary_large_image", title, description, images: [episodeArt] },
   };
 }
 

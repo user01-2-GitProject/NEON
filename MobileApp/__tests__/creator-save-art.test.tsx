@@ -24,7 +24,7 @@ jest.mock("../lib/draft-store", () => {
   const { parseSavedDraft } = jest.requireActual("../lib/creator");
   return {
     loadDraft: jest.fn(async () => parseSavedDraft(mockDraftFile)),
-    saveDraft: jest.fn(async (s: object) => {
+    saveDraft: jest.fn(async (_token: string, s: object) => {
       const full = { ...s, savedAt: "2026-12-08T15:42:00.000Z" };
       mockDraftFile = JSON.stringify(full);
       return full;

@@ -5,7 +5,7 @@ import { formatTrickyWords, parseTrickyWords } from "@/lib/pronounce";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CADENCES, CADENCE_LABELS, DAY_SHORT } from "@/lib/cadence";
-import { TIMEZONE_OPTIONS, HOST_PRESETS, VOICE_CATALOG } from "@/lib/voices";
+import { TIMEZONE_OPTIONS, HOST_PRESETS, VOICE_CATALOG, type CatalogVoice } from "@/lib/voices";
 import {
   BODY_TEMPLATE,
   emptyShowSpec,
@@ -62,17 +62,40 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
+  // Fish Audio's library is too big to ship in the page; it arrives from
+  // /api/voices, and only when a Fish key can speak for this user.
+  const [fishVoices, setFishVoices] = useState<CatalogVoice[]>([]);
+  useEffect(() => {
+    let live = true;
+    fetch("/api/voices")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!live || !Array.isArray(data?.voices)) return;
+        setFishVoices((data.voices as CatalogVoice[]).filter((v) => v.source === "fish"));
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
 
   // Keep what's typed: restore an unsaved draft, save as you go, and warn
   // before leaving the page with unsaved work.
   const [dirty, setDirty] = useState(false);
   const restored = useRef(false);
+  // The setup's fingerprint when it was loaded; sent back on save so a change
+  // made meanwhile in the app (or another tab) isn't silently overwritten.
+  const etag = useRef<string | null>(null);
   useEffect(() => {
     if (restored.current) return;
     restored.current = true;
     if (editShowId) {
       fetch(`/api/shows/${editShowId}/spec?format=json`, { cache: "no-store" })
-        .then((r) => (r.ok ? r.json() : Promise.reject(new Error("We couldn't load this show. Check your connection and refresh the page."))))
+        .then((r) => {
+          if (!r.ok) return Promise.reject(new Error("We couldn't load this show. Check your connection and refresh the page."));
+          etag.current = r.headers.get("etag");
+          return r.json();
+        })
         .then((data: { spec: ShowSpec }) => fill(data.spec))
         .catch((err) => setErrors([err instanceof Error ? err.message : String(err)]));
       return;
@@ -201,7 +224,10 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
     try {
       const res = await fetch(editShowId ? `/api/shows/${editShowId}/spec` : "/api/shows/spec", {
         method: editShowId ? "PUT" : "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(editShowId && etag.current ? { "If-Match": etag.current } : {}),
+        },
         body: JSON.stringify({ spec: s }),
       });
       const data = await res.json().catch(() => ({}));
@@ -450,7 +476,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
               <label htmlFor="spec-voice">Voice</label>
               {(() => {
                 const v = host(0).voice;
-                const isKnown = !v || VOICE_CATALOG.some((o) => o.id === v);
+                const isKnown = !v || VOICE_CATALOG.some((o) => o.id === v) || fishVoices.some((o) => o.id === v);
                 const CUSTOM = "__custom__";
                 return (
                   <>
@@ -478,6 +504,13 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                           <option key={o.id} value={o.id}>{o.label}</option>
                         ))}
                       </optgroup>
+                      {fishVoices.length ? (
+                        <optgroup label="Fish Audio voices (paid, needs a Fish key)">
+                          {fishVoices.map((o) => (
+                            <option key={o.id} value={o.id}>{o.label}</option>
+                          ))}
+                        </optgroup>
+                      ) : null}
                       <option value={CUSTOM}>Custom (type a voice name below)</option>
                     </select>
                     {!isKnown ? (

@@ -23,8 +23,12 @@ const CADENCE_LABEL: Record<string, string> = {
 // The Create tab: your own shows, "Generate now" with a confirm step, and the
 // way into the six-question creator (app/create/new.tsx).
 export default function Create() {
-  const { colors: c } = useTheme();
   const { token } = useAuth();
+  return token ? <CreateSession token={token} /> : null;
+}
+
+function CreateSession({ token }: { token: string }) {
+  const { colors: c } = useTheme();
   const router = useRouter();
   const { play } = usePlayer();
   const [shows, setShows] = useState<MyShow[] | null>(null);
@@ -38,7 +42,7 @@ export default function Create() {
 
   const load = useCallback(async () => {
     if (!token) return;
-    void loadDraft().then(setSaved);
+    void loadDraft(token).then(setSaved);
     setRefreshing(true);
     setError(null);
     try {
@@ -120,7 +124,7 @@ export default function Create() {
               <Text style={{ color: c.onAccent, fontWeight: "700" }}>Continue</Text>
             </Pressable>
             <Pressable
-              onPress={() => void clearDraft().then(() => setSaved(null))}
+              onPress={() => void clearDraft(token).then(() => setSaved(null))}
               style={[styles.ghost, { borderColor: c.border }]}
               accessibilityRole="button"
               accessibilityLabel="Discard draft"

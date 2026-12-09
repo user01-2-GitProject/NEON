@@ -73,7 +73,7 @@ No Apple Developer account or Google Cloud client IDs needed for this path.
 
 ## How auth works
 
-**Browser sign-in (default, works in Expo Go):** the app opens `/mobile-connect?redirect=<app deep link>`; after Google sign-in on the website the user taps Connect, `POST /api/me/tokens/connect` mints a per-user token and redirects to the deep link (only `exp://`, `exps://`, `neonpodcasts://` are allowed). Revoke it under Settings, Devices.
+**Browser sign-in (default, works in Expo Go):** the app opens `/mobile-connect?redirect=<app deep link>`; after website sign-in the user taps Connect. The site returns a one-time code; the app exchanges it with its PKCE verifier for a per-user token. Revoke it under Settings, Devices.
 
 **Native Google sign-in (needs OAuth client IDs, store builds):**
 
@@ -117,3 +117,16 @@ The player plays the local file when one exists, otherwise it streams `audio_url
 ## Not yet (later phases)
 
 Lock-screen controls and queue (react-native-track-player, 3c), push (3d), EAS builds to TestFlight / Play internal (3e).
+
+
+### Mobile privacy boundaries
+
+- Release API origins must use HTTPS. Local development may use an HTTP Rig.
+- Account credentials are kept in SecureStore; new iOS sign-ins keep the token
+  on the original device only. Only the configured NEON live-audio route
+  receives the account bearer from the media player.
+- Creator drafts stay local and resume within the same sign-in session.
+  Older drafts do not have an owner stamp and are intentionally not loaded
+  across the upgrade. Saved shows and public downloads are unchanged.
+- Optional Sentry error reporting omits built-in breadcrumbs and the request,
+  user, and extra fields. Do not put customer data in exception messages.

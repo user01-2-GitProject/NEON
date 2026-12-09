@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import {
+  DEFAULT_FISH_MODEL,
   DEFAULT_OPENAI_VOICE,
+  FISH_MODELS,
   OPENAI_VOICES,
   SETTING_KEYS,
   TTS_PROVIDERS,
@@ -18,6 +20,7 @@ async function view() {
   const s = await getSettings();
   const cfg = ttsConfigFrom(s, process.env);
   const dbKey = s[SETTING_KEYS.openAiTtsApiKey] || null;
+  const dbFishKey = s[SETTING_KEYS.fishApiKey] || null;
   return {
     provider: cfg.provider,
     openai_voice: cfg.openAiVoice,
@@ -26,6 +29,14 @@ async function view() {
     openai_key_set: Boolean(cfg.openAiApiKey),
     openai_key_source: dbKey ? "settings" : process.env.OPENAI_API_KEY ? "env" : "none",
     openai_key_hint: maskSecret(dbKey),
+    // Fish Audio: the site key (an owner's own key here, or FISH_API_KEY in
+    // the environment) covers every user until bring-your-own-key mode is on.
+    fish_key_set: Boolean(cfg.fishApiKey),
+    fish_key_source: dbFishKey ? "settings" : process.env.FISH_API_KEY ? "env" : "none",
+    fish_key_hint: maskSecret(dbFishKey),
+    fish_model: cfg.fishModel,
+    fish_models: FISH_MODELS,
+    fish_byok_required: cfg.fishByokRequired,
   };
 }
 
@@ -55,12 +66,31 @@ export async function POST(req: Request) {
     }
     updates[SETTING_KEYS.openAiTtsVoice] = body.openai_voice === DEFAULT_OPENAI_VOICE ? null : body.openai_voice;
   }
+  if (body.fish_model !== undefined) {
+    if (!(FISH_MODELS as readonly string[]).includes(body.fish_model)) {
+      return NextResponse.json({ error: "We don't know that Fish Audio engine. Pick one from the list." }, { status: 400 });
+    }
+    updates[SETTING_KEYS.fishModel] = body.fish_model === DEFAULT_FISH_MODEL ? null : body.fish_model;
+  }
+  if (body.fish_byok_required !== undefined) {
+    if (typeof body.fish_byok_required !== "boolean") {
+      return NextResponse.json({ error: "That request didn't come through right. Try again." }, { status: 400 });
+    }
+    updates[SETTING_KEYS.fishByokRequired] = body.fish_byok_required ? "1" : null;
+  }
   if (body.clear_openai_api_key === true) {
     updates[SETTING_KEYS.openAiTtsApiKey] = null;
   } else if (typeof body.openai_api_key === "string" && body.openai_api_key.trim() !== "") {
     const key = body.openai_api_key.trim();
     if (key.length > 300 || /\s/.test(key)) return NextResponse.json({ error: "That doesn't look like a voice key. Copy the whole key from OpenAI and paste it again." }, { status: 400 });
     updates[SETTING_KEYS.openAiTtsApiKey] = key;
+  }
+  if (body.clear_fish_api_key === true) {
+    updates[SETTING_KEYS.fishApiKey] = null;
+  } else if (typeof body.fish_api_key === "string" && body.fish_api_key.trim() !== "") {
+    const key = body.fish_api_key.trim();
+    if (key.length > 300 || /\s/.test(key)) return NextResponse.json({ error: "That doesn't look like a Fish Audio key. Copy the whole key from Fish Audio and paste it again." }, { status: 400 });
+    updates[SETTING_KEYS.fishApiKey] = key;
   }
 
   if (Object.keys(updates).length) await setSettings(updates);
