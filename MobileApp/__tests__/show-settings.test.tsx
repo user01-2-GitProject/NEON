@@ -176,3 +176,27 @@ test("the Create tab opens a show's settings, and the cover can be changed", asy
   await fireEvent.press(screen.getByLabelText("Use free cover"));
   expect(await screen.findByText(/Back to the free cover/)).toBeTruthy();
 });
+
+test("a show's cloned voices can be given to a host from the app", async () => {
+  const showId = await makeShowInApp();
+  const api = jest.requireActual("../lib/api");
+  const cleo = { id: "0f8fad5b-d9cb-469f-a165-70867728950e", voice: "clone:0f8fad5b-d9cb-469f-a165-70867728950e", name: "Cleo" };
+  const spy = jest.spyOn(api.creatorApi, "voices").mockResolvedValue([cleo]);
+  mockParams = { showId };
+  await wrap(<ShowSettingsScreen />);
+  await fireEvent.press(await screen.findByLabelText("Host 1 voice Cleo, cloned"));
+  expect(screen.getByText("Voice (now: Cleo (cloned voice))")).toBeTruthy();
+  expect(screen.getByText("Cleo's own voice, cloned with their agreement.")).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText("Save changes"));
+  expect(await screen.findByText("Saved. New episodes use these settings.")).toBeTruthy();
+  const { spec } = demoRequest(`/api/shows/${showId}/spec?format=json`) as { spec: ShowSpec };
+  expect(spec.hosts[0].voice).toBe(cleo.voice);
+  spy.mockRestore();
+});
+
+test("voice labels name cloned voices", () => {
+  const { voiceLabel } = jest.requireActual("../lib/show-settings");
+  expect(voiceLabel("clone:abc", [{ voice: "clone:abc", name: "Patrick" }])).toBe("Patrick (cloned voice)");
+  expect(voiceLabel("clone:abc")).toBe("Cloned voice");
+  expect((demoRequest("/api/shows/x/voices") as { voices: unknown[] }).voices).toEqual([]);
+});

@@ -242,6 +242,9 @@ function creatorRoute(method: string, parts: string[], body: Record<string, unkn
     state.specs.set(id, { ...spec, title, image_url: "" });
     return { show: { id, title } };
   }
+  if (method === "GET" && parts[1] === "shows" && parts[3] === "voices" && parts.length === 4) {
+    return { voices: [] };
+  }
   if (parts[1] === "shows" && parts[3] === "spec" && parts.length === 4) {
     const show = state.myShows.find((s) => s.id === parts[2]);
     const spec = state.specs.get(parts[2]);

@@ -197,6 +197,9 @@ async function uploadPicture(token: string, path: string, fileUri: string): Prom
   return body?.image_url ?? null;
 }
 
+/** A show's cloned voice: a host reading in a real person's own voice. */
+export type CloneVoice = { id: string; voice: string; name: string };
+
 export const creatorApi = {
   myShows: (token: string) =>
     apiRequest<{ shows: MyShow[]; show_limit: number | null }>(token, "/api/me/shows"),
@@ -225,6 +228,9 @@ export const creatorApi = {
     isDemoToken(token)
       ? Promise.resolve(null)
       : apiRequest<{ image_url: null }>(token, `/api/episodes/${encodeURIComponent(episodeId)}/artwork`, { method: "DELETE" }).then(() => null),
+  /** The show's own cloned voices (set up on the website), for the host voice picker. */
+  voices: (token: string, showId: string) =>
+    apiRequest<{ voices: CloneVoice[] }>(token, `/api/shows/${encodeURIComponent(showId)}/voices`).then((r) => r.voices ?? []),
   /** A show's full setup, for show settings. */
   spec: (token: string, showId: string) =>
     apiRequest<{ spec: ShowSpec }>(token, `/api/shows/${encodeURIComponent(showId)}/spec?format=json`).then((r) => r.spec),

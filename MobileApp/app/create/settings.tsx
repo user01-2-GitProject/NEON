@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { absoluteUrl, creatorApi } from "../../lib/api";
+import { absoluteUrl, creatorApi, type CloneVoice } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { ABOUT_MAX, HOSTS, TITLE_MAX } from "../../lib/creator";
 import { displayFont } from "../../lib/fonts";
@@ -35,6 +35,7 @@ export default function ShowSettingsScreen() {
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [clones, setClones] = useState<CloneVoice[]>([]);
 
   useEffect(() => {
     if (!token || !showId) return;
@@ -47,6 +48,11 @@ export default function ShowSettingsScreen() {
         setS(settingsFromSpec(loaded));
       })
       .catch((e) => live && setError(e instanceof Error ? e.message : "Couldn't load the show."));
+    // Cloned voices are optional: a show without any (or an older server) just shows the free hosts.
+    creatorApi
+      .voices(token, showId)
+      .then((v) => live && setClones(v))
+      .catch(() => {});
     return () => {
       live = false;
     };
@@ -154,19 +160,32 @@ export default function ShowSettingsScreen() {
       />
 
       {s.hosts.map((h, i) => {
-        const preset = HOSTS.some((p) => p.voice === h.voice);
+        const preset = HOSTS.some((p) => p.voice === h.voice) || clones.some((v) => v.voice === h.voice);
+        const clone = clones.find((v) => v.voice === h.voice);
         return (
           <View key={i} style={styles.group}>
             <Text style={[styles.section, { color: c.heading }]}>{s.hosts.length > 1 ? `Host ${i + 1}` : "Host"}</Text>
             <Text style={[styles.label, { color: c.muted }]}>Name on air</Text>
             <TextInput value={h.name} onChangeText={(name) => setHost(i, { name })} maxLength={40} style={input} accessibilityLabel={`Host ${i + 1} name`} />
-            <Text style={[styles.label, { color: c.muted }]}>Voice (now: {voiceLabel(h.voice)})</Text>
+            <Text style={[styles.label, { color: c.muted }]}>Voice (now: {voiceLabel(h.voice, clones)})</Text>
             <View style={styles.row}>
               {!preset ? (
                 <View style={chip(true)}>
                   <Text style={chipText(true)}>Custom voice</Text>
                 </View>
               ) : null}
+              {clones.map((v) => (
+                <Pressable
+                  key={v.id}
+                  onPress={() => setHost(i, { voice: v.voice })}
+                  style={chip(h.voice === v.voice)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: h.voice === v.voice }}
+                  accessibilityLabel={`Host ${i + 1} voice ${v.name}, cloned`}
+                >
+                  <Text style={chipText(h.voice === v.voice)}>{v.name} (cloned)</Text>
+                </Pressable>
+              ))}
               {HOSTS.map((p) => (
                 <Pressable
                   key={p.id}
@@ -180,7 +199,7 @@ export default function ShowSettingsScreen() {
                 </Pressable>
               ))}
             </View>
-            <Text style={[styles.hint, { color: c.muted }]}>{HOSTS.find((p) => p.voice === h.voice)?.blurb ?? "A voice set up on the website."}</Text>
+            <Text style={[styles.hint, { color: c.muted }]}>{clone ? `${clone.name}'s own voice, cloned with their agreement.` : HOSTS.find((p) => p.voice === h.voice)?.blurb ?? "A voice set up on the website."}</Text>
           </View>
         );
       })}

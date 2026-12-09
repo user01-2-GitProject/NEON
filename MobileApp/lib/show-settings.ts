@@ -132,8 +132,11 @@ export function applySettings(spec: ShowSpec, s: ShowSettings): ShowSpec {
   };
 }
 
-/** The voice's friendly name: a free host's name, else "Custom voice". */
-export function voiceLabel(voice: string): string {
+/** The voice's friendly name: a free host's name, the show's cloned voice, else "Custom voice". */
+export function voiceLabel(voice: string, clones: { voice: string; name: string }[] = []): string {
+  const clone = clones.find((c) => c.voice === voice);
+  if (clone) return `${clone.name} (cloned voice)`;
+  if (/^clone:/i.test(voice)) return "Cloned voice";
   return HOSTS.find((h) => h.voice === voice)?.name ?? "Custom voice";
 }
 
