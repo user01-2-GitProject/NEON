@@ -23,14 +23,14 @@ export async function POST(req: Request, { params }: Params) {
   const body = (await req.json().catch(() => ({}))) as { redo?: unknown };
   const redo = body?.redo === true;
   const rows = (await sql`
-    select e.id, e.show_id, e.script, e.audio_url, s.voice_id, s.hosts,
+    select e.id, e.show_id, e.script, e.audio_url, s.voice_id, s.hosts, s.user_id,
       (s.fact_check_council and coalesce((
         select r.fact_check->'council'->>'verdict' from runs r
         where r.episode_id = e.id order by r.started_at desc limit 1
       ), '') <> 'pass') as hold_for_council
     from episodes e join shows s on s.id = e.show_id
     where e.id = ${id}
-  `) as { id: string; show_id: string; script: string | null; audio_url: string | null; voice_id: string | null; hosts: { name: string; voice: string }[] | null; hold_for_council: boolean }[];
+  `) as { id: string; show_id: string; script: string | null; audio_url: string | null; voice_id: string | null; hosts: { name: string; voice: string }[] | null; user_id: string | null; hold_for_council: boolean }[];
   const ep = rows[0];
   if (!ep) return NextResponse.json({ error: "We couldn't find that episode." }, { status: 404 });
   if (ep.audio_url && !redo) return NextResponse.json({ error: "This episode already has audio" }, { status: 409 });
@@ -42,7 +42,7 @@ export async function POST(req: Request, { params }: Params) {
 
   let tts: Awaited<ReturnType<typeof synthesize>>;
   try {
-    tts = await synthesize(applyPronunciations(ep.script, pronunciations), ep.voice_id, ep.hosts);
+    tts = await synthesize(applyPronunciations(ep.script, pronunciations), ep.voice_id, ep.hosts, { userId: ep.user_id });
   } catch (err) {
     // Friendly JSON error, so the client surfaces it without a Sentry
     // capture (readJson only reports non-JSON responses) — report here so
