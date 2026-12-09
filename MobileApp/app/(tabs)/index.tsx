@@ -277,7 +277,7 @@ export default function Home() {
           >
             {home.grid.map((show) => (
               <Pressable key={show.id} onPress={() => openShow(show.id)} style={styles.clip} accessibilityRole="button" accessibilityLabel={show.title}>
-                <Image source={art(show.image_url)} style={styles.fill} resizeMode="cover" />
+                <Image source={art("/brand/editorial-fillers/deco-monument-tall.webp")} style={styles.fill} resizeMode="cover" />
               </Pressable>
             ))}
           </ScrollView>
