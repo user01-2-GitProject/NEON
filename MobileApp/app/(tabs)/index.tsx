@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useMemo, useRef, useState } from "react";
-import { Alert, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
+import { Alert, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from "react-native";
 import { ErrorBanner, ListMessage } from "../../components";
 import { absoluteUrl, api, showByToken } from "../../lib/api";
 import { displayFont } from "../../lib/fonts";
@@ -14,6 +14,10 @@ import { useApi } from "../../lib/useApi";
 // The slate band behind the word card: BRAND.md slate with cream type.
 const SLATE: ThemeColors = { ...themes.dark, bg: themes.light.accent, muted: themes.light.bg };
 
+const SQUARE_SLOT = 176;
+const SQUARE_GAP = 16;
+const SQUARE_SIZE = 150;
+
 const art = (url: string) => ({ uri: absoluteUrl(url) });
 
 export default function Home() {
@@ -23,6 +27,7 @@ export default function Home() {
   const router = useRouter();
   const feed = useRef<ScrollViewInstance>(null);
   const [genre, setGenre] = useState<GenreId>("all");
+  const [focusedShowIndex, setFocusedShowIndex] = useState(0);
   const home = useMemo(() => (data ? buildHome(data.rails, genre) : null), [data, genre]);
 
   const ground = (section: HomeSection): ThemeColors => {
@@ -37,6 +42,12 @@ export default function Home() {
     }
     setGenre(id);
     feed.current?.scrollTo({ y: 0, animated: false });
+  }
+
+  function updateFocusedShow(event: NativeSyntheticEvent<NativeScrollEvent>) {
+    const maxIndex = Math.max(0, (home?.grid.length ?? 1) - 1);
+    const index = Math.round(event.nativeEvent.contentOffset.x / (SQUARE_SLOT + SQUARE_GAP));
+    setFocusedShowIndex(Math.max(0, Math.min(maxIndex, index)));
   }
 
   const browseShow = (id: string) => data?.shows.find((s) => s.id === id);
@@ -152,21 +163,38 @@ export default function Home() {
           </View>
         ) : null}
 
-        {/* Clips: tall 9:16 tiles (vertical-video size), only ever in this sideways row. */}
+        {/* Lead cover carousel: show art at its natural 1:1 ratio. The
+            snapped, focused cover is slightly larger than its neighbours. */}
         {home && home.grid.length > 0 ? (
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            snapToInterval={CLIP_W + 8}
+            snapToInterval={SQUARE_SLOT + SQUARE_GAP}
+            snapToAlignment="center"
             decelerationRate="fast"
             style={{ backgroundColor: ground("grid").bg }}
-            contentContainerStyle={styles.clips}
+            contentContainerStyle={styles.squareClips}
+            onScroll={updateFocusedShow}
+            onMomentumScrollEnd={updateFocusedShow}
+            scrollEventThrottle={16}
           >
-            {home.grid.map((show) => (
-              <Pressable key={show.id} onPress={() => openShow(show.id)} style={styles.clip} accessibilityRole="button" accessibilityLabel={show.title}>
-                <Image source={art(show.image_url)} style={styles.fill} resizeMode="cover" />
-              </Pressable>
-            ))}
+            {home.grid.map((show, index) => {
+              const focusedIndex = Math.min(focusedShowIndex, home.grid.length - 1);
+              const focused = index === focusedIndex;
+              return (
+                <View key={show.id} style={styles.squareSlot}>
+                  <Pressable
+                    onPress={() => openShow(show.id)}
+                    style={[styles.squareClip, { opacity: focused ? 1 : 0.86, transform: [{ scale: focused ? 1.08 : 0.94 }] }]}
+                    accessibilityRole="button"
+                    accessibilityLabel={show.title}
+                    accessibilityState={{ selected: focused }}
+                  >
+                    <Image source={art(show.image_url)} style={styles.fill} resizeMode="cover" />
+                  </Pressable>
+                </View>
+              );
+            })}
           </ScrollView>
         ) : null}
 
@@ -234,6 +262,25 @@ export default function Home() {
               <EpisodeRow key={episode.id} number={i + 1} episode={episode} colors={ground("latest")} onPlay={() => void playEpisode(episode)} />
             ))}
           </View>
+        ) : null}
+
+        {/* Parked lower for a future Shorts row: the original tall 9:16
+            cover tiles, kept intact below the main home sections. */}
+        {home && home.grid.length > 0 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            snapToInterval={CLIP_W + 8}
+            decelerationRate="fast"
+            style={{ backgroundColor: ground("grid").bg }}
+            contentContainerStyle={styles.clips}
+          >
+            {home.grid.map((show) => (
+              <Pressable key={show.id} onPress={() => openShow(show.id)} style={styles.clip} accessibilityRole="button" accessibilityLabel={show.title}>
+                <Image source={art(show.image_url)} style={styles.fill} resizeMode="cover" />
+              </Pressable>
+            ))}
+          </ScrollView>
         ) : null}
       </ScrollView>
     </View>
@@ -329,6 +376,9 @@ const styles = StyleSheet.create({
   badgeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "800", letterSpacing: 1 },
   brand: { paddingHorizontal: 14, paddingVertical: 6 },
   wordmark: { width: "100%", height: undefined, aspectRatio: 2774 / 821, maxHeight: 76 },
+  squareClips: { gap: SQUARE_GAP, paddingHorizontal: 28, paddingVertical: 24, alignItems: "center" },
+  squareSlot: { width: SQUARE_SLOT, height: SQUARE_SLOT, alignItems: "center", justifyContent: "center", overflow: "visible" },
+  squareClip: { width: SQUARE_SIZE, height: SQUARE_SIZE, borderRadius: 12, overflow: "hidden" },
   clips: { gap: 8, padding: 12 },
   clip: { width: CLIP_W, aspectRatio: 9 / 16, borderRadius: 10, overflow: "hidden" },
   fill: { width: "100%", height: "100%" },
