@@ -1,11 +1,22 @@
 import Constants from "expo-constants";
 
 // EXPO_PUBLIC_API_URL wins (e.g. http://<rig-ip>:3000 for local dev), else app.json extra.apiUrl.
-const baseUrl = (value: string | undefined, fallback: string) => (value ?? fallback).replace(/\/+$/, "");
+export function baseUrl(value: string | undefined, fallback: string, dev: boolean): string {
+  const url = value?.trim().replace(/\/+$/, "");
+  if (!url) return fallback;
+  // Release overrides must be HTTPS origins. Dev can still point to a local Rig.
+  if (!dev && !/^https:\/\/[a-z0-9.-]+(?::[0-9]+)?$/i.test(url)) {
+    throw new Error("NEON release endpoints must be HTTPS origins.");
+  }
+  return url;
+}
+
+const DEV = typeof __DEV__ !== "undefined" && __DEV__;
 
 export const API_URL: string = baseUrl(
   process.env.EXPO_PUBLIC_API_URL ?? (Constants.expoConfig?.extra?.apiUrl as string | undefined),
   "https://www.needlesslyengineeredonlinenetwork.com",
+  DEV,
 );
 
 // The public web app hosts the legal pages. It shares the deployed origin with
@@ -13,6 +24,7 @@ export const API_URL: string = baseUrl(
 export const WEB_URL: string = baseUrl(
   process.env.EXPO_PUBLIC_WEB_URL ?? (Constants.expoConfig?.extra?.webUrl as string | undefined),
   API_URL,
+  DEV,
 );
 export const PRIVACY_URL = `${WEB_URL}/privacy`;
 export const TERMS_URL = `${WEB_URL}/terms`;
