@@ -82,6 +82,8 @@ type State = {
   scripted: number;
   liveStartedAt: number;
   myShows: DemoMyShow[];
+  /** The full setup of each show made in preview (what show settings edits). */
+  specs: Map<string, Record<string, unknown>>;
   runs: Map<string, DemoRun>;
   episodesToday: number;
 };
@@ -99,6 +101,7 @@ const freshState = (): State => ({
   scripted: 0,
   liveStartedAt: Date.now(),
   myShows: [],
+  specs: new Map(),
   runs: new Map(),
   episodesToday: 0,
 });
@@ -236,7 +239,34 @@ function creatorRoute(method: string, parts: string[], body: Record<string, unkn
       latest_run: null,
     };
     state.myShows.unshift(show);
+    state.specs.set(id, { ...spec, title, image_url: "" });
     return { show: { id, title } };
+  }
+  if (method === "GET" && parts[1] === "shows" && parts[3] === "voices" && parts.length === 4) {
+    return { voices: [] };
+  }
+  if (parts[1] === "shows" && parts[3] === "spec" && parts.length === 4) {
+    const show = state.myShows.find((s) => s.id === parts[2]);
+    const spec = state.specs.get(parts[2]);
+    if (!show || !spec) throw new DemoHttpError(404, "We couldn't find that show.");
+    if (method === "GET") return { spec: { ...spec, image_url: show.image_url ?? "" } };
+    if (method === "PUT") {
+      const next = (body.spec ?? {}) as Record<string, unknown>;
+      const title = String(next.title ?? "").trim();
+      if (!title) throw new DemoHttpError(400, "title is required");
+      if (next.schedule_time !== undefined && !/^([01]\d|2[0-3]):[0-5]\d$/.test(String(next.schedule_time))) {
+        throw new DemoHttpError(400, "schedule_time must be HH:MM (24-hour)");
+      }
+      state.specs.set(show.id, { ...next, title });
+      Object.assign(show, {
+        title,
+        description: String(next.tagline ?? show.description ?? ""),
+        cadence: String(next.cadence ?? show.cadence),
+        schedule_time: String(next.schedule_time ?? show.schedule_time),
+        timezone: String(next.timezone ?? show.timezone),
+      });
+      return { show: { id: show.id, title } };
+    }
   }
   if (method === "POST" && parts[1] === "shows" && parts[3] === "generate" && parts.length === 4) {
     const show = state.myShows.find((s) => s.id === parts[2]);

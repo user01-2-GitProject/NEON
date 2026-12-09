@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { currentCaller } from "@/lib/current-user";
 import { sql } from "@/lib/db";
+import { callerCanManageShow } from "@/lib/show-access";
 import { checkCover, uploadedCoverPath } from "@/lib/cover-upload";
 import { sanitizeError } from "@/lib/errors";
 
@@ -9,12 +12,23 @@ type Params = { params: Promise<{ id: string }> };
 
 const MISSING_TABLE = "Cover uploads aren't switched on yet (the database needs one small update).";
 
-// Upload a cover picture (form field "file"). Owner-only, like every non-GET
-// /api route (middleware). The picture is checked against Apple's rules
+// May this caller change the show's cover? Its creator or an owner; anyone
+// else gets the same 404 as a missing show.
+async function mayManage(req: Request, id: string): Promise<NextResponse | null> {
+  const caller = await currentCaller({ session: await auth(), authHeader: req.headers.get("authorization"), db: sql });
+  if (!caller) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
+  if (!(await callerCanManageShow(sql, id, caller))) return NextResponse.json({ error: "We couldn't find that show." }, { status: 404 });
+  return null;
+}
+
+// Upload a cover picture (form field "file"). Owners, and members for their
+// own shows (the app's show settings). The picture is checked against Apple's rules
 // before it's stored, then served from /art/[id].
 export async function POST(req: Request, { params }: Params) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "We couldn't find that show." }, { status: 404 });
+  const denied = await mayManage(req, id);
+  if (denied) return denied;
   const shows = (await sql`select id from shows where id = ${id}`) as { id: string }[];
   if (!shows[0]) return NextResponse.json({ error: "We couldn't find that show." }, { status: 404 });
 
@@ -49,9 +63,11 @@ export async function POST(req: Request, { params }: Params) {
 }
 
 // Go back to the free cover made from the show's name.
-export async function DELETE(_req: Request, { params }: Params) {
+export async function DELETE(req: Request, { params }: Params) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "We couldn't find that show." }, { status: 404 });
+  const denied = await mayManage(req, id);
+  if (denied) return denied;
   await sql`delete from show_artwork where show_id = ${id}`.catch(() => undefined);
   await sql`update shows set image_url = null where id = ${id}`;
   return NextResponse.json({ image_url: null });
