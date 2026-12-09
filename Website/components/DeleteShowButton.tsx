@@ -43,7 +43,7 @@ export default function DeleteShowButton({
         <button className="danger" type="button" onClick={() => setConfirming(true)}>
           Delete show
         </button>
-        {error ? <div className="error">{error}</div> : null}
+        {error ? <div className="error" role="alert">{error}</div> : null}
       </div>
     );
   }
@@ -66,7 +66,7 @@ export default function DeleteShowButton({
           Cancel
         </button>
       </div>
-      {error ? <div className="error">{error}</div> : null}
+      {error ? <div className="error" role="alert">{error}</div> : null}
     </div>
   );
 }
