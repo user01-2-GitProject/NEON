@@ -17,7 +17,9 @@ export function OfficialBadge({ size = 22 }: { size?: number }) {
   return (
     <Image
       source={require("../assets/brand/neon-logo-orbit-360-clean.gif")}
-      style={{ width: size, height: size, borderRadius: size / 2, marginRight: 8 }}
+      // The orbit art is a cream disc; the navy border is its edge on the cream
+      // page (navy is the ink on cream), same treatment as the web badge.
+      style={{ width: size, height: size, borderRadius: size / 2, marginRight: 8, borderWidth: 2, borderColor: "#183341" }}
       accessibilityLabel="NEON official show"
     />
   );
