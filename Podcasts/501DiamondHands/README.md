@@ -35,3 +35,8 @@ No audio produced or publication initiated. This record banks the module; it is 
 - [[SHOW_BIBLE]]
 - [[STANDING_PROMPT_MARKETS_DAILY]]
 - [[markets-log]]
+
+## Episodes & Art
+
+- Previous episodes: [[Previous-Episodes/11-2-26-am]]
+- Artwork: [Artwork folder](Artwork/)
