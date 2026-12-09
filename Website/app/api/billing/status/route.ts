@@ -7,7 +7,7 @@ import { plusStatus } from "@/lib/play-billing";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// The app's NEON Plus screen: whether purchases are on, the Play product, the
+// The app's NEON Glow screen: whether purchases are on, the Play product, the
 // caller's account id to hand Play, their Plus state and what Plus unlocks.
 export async function GET(req: Request) {
   const caller = await requireCaller(req);

@@ -65,7 +65,7 @@ require('fs').mkdirSync(OUT, { recursive: true });
     await press(await seen(p.getByLabel('Yes, cancel'))); await seen(p.getByText(/Cancelled\. Nothing was published/)); await shot('21-create-cancelled');
   });
   await step('profile', async () => { await tap(p.getByLabel('Profile', { exact: true })); await seen(p.getByText('Preview mode')); await shot('11-profile'); });
-  await step('neon plus', async () => { await tap(p.getByLabel('NEON Plus', { exact: true })); await seen(p.getByText(/Purchases are off in preview mode/)); await shot('22-plus'); await p.goBack(); await seen(p.getByText('Preview mode')); });
+  await step('neon plus', async () => { await tap(p.getByLabel('NEON Glow', { exact: true })); await seen(p.getByText(/Purchases are off in preview mode/)); await shot('22-plus'); await p.goBack(); await seen(p.getByText('Preview mode')); });
   await step('settings', async () => { await tap(p.getByLabel('Settings', { exact: true })); await seen(p.getByText('Appearance')); await shot('12-settings'); });
   await step('home again', async () => { await tap(p.getByRole('tab', { name: 'Home' })); await seen(p.getByText('PREVIEW')); });
   console.log('ERRORS', JSON.stringify([...new Set(errors)].slice(0, 15), null, 1));

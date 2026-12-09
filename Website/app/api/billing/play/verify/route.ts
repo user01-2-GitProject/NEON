@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   const caller = await requireCaller(req);
   if (caller instanceof NextResponse) return caller;
   const cfg = playConfig();
-  if (!cfg) return NextResponse.json({ error: "NEON Plus isn't on sale yet." }, { status: 503 });
+  if (!cfg) return NextResponse.json({ error: "NEON Glow isn't on sale yet." }, { status: 503 });
 
   const hit = await limiter.hit(`billing:${caller.userId}`);
   if (!hit.ok) return NextResponse.json({ error: "Too many tries. Wait a minute." }, { status: 429 });

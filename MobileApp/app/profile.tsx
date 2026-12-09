@@ -26,8 +26,8 @@ export default function Profile() {
 
       <View style={{ flex: 1 }} />
 
-      <Pressable onPress={() => router.push("/plus")} style={[styles.row, { borderTopColor: c.border }]} accessibilityRole="button" accessibilityLabel="NEON Plus">
-        <Text style={[styles.rowText, { color: c.text }]}>★  NEON Plus</Text>
+      <Pressable onPress={() => router.push("/plus")} style={[styles.row, { borderTopColor: c.border }]} accessibilityRole="button" accessibilityLabel="NEON Glow">
+        <Text style={[styles.rowText, { color: c.text }]}>★  NEON Glow</Text>
         <Text style={[styles.rowText, { color: c.muted }]}>›</Text>
       </Pressable>
       <Pressable onPress={() => router.push("/settings")} style={[styles.row, { borderTopColor: c.border }]} accessibilityRole="button" accessibilityLabel="Settings">

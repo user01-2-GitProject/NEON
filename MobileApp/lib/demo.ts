@@ -343,7 +343,7 @@ export function demoRequest(path: string, init: Init = {}, now = Date.now()): un
   if (route === "GET /billing/status") {
     return {
       enabled: false,
-      productId: "neon_plus",
+      productId: "neon_glow",
       accountId: "preview",
       plus: { active: false, source: null, expiresAt: null, autoRenewing: false },
       perks: { shows: 10, episodesPerDay: 20 },

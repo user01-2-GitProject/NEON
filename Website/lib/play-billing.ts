@@ -1,4 +1,5 @@
-// NEON Plus through Google Play Billing.
+// NEON Glow through Google Play Billing.
+// (The subscription is sold as "NEON Glow"; code and settings keep the older internal name "plus".)
 //
 // The app buys the subscription with Play's billing sheet, then hands the
 // purchase token to POST /api/billing/play/verify. We never trust the app's
@@ -15,7 +16,7 @@ type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<un
 type FetchFn = typeof fetch;
 
 export const PACKAGE_NAME = "com.needlesslyengineeredonlinenetwork.neon";
-export const DEFAULT_PLUS_PRODUCT_ID = "neon_plus";
+export const DEFAULT_PLUS_PRODUCT_ID = "neon_glow";
 
 export type PlayConfig = {
   packageName: string;
@@ -44,7 +45,7 @@ export function playConfig(env: Env = process.env): PlayConfig | null {
   }
 }
 
-/** Whether the app should offer NEON Plus: Play is configured and not switched off. */
+/** Whether the app should offer NEON Glow: Play is configured and not switched off. */
 export function billingEnabled(env: Env = process.env): boolean {
   return env.PLAY_BILLING_ENABLED === "1" && playConfig(env) !== null;
 }
@@ -240,7 +241,7 @@ export async function syncPurchase(
   const sub = await fetchSubscription(cfg, purchaseToken, fetchFn);
   const ent = entitlementOf(sub, cfg.productId, deps.now);
   if (!ent.productId) {
-    if (userId) throw new BillingError("That purchase isn't NEON Plus.", 400);
+    if (userId) throw new BillingError("That purchase isn't NEON Glow.", 400);
     return { userId: null, entitlement: null };
   }
 
@@ -299,7 +300,7 @@ export type PlusStatus = {
   perks: { shows: number; episodesPerDay: number };
 };
 
-/** What the app's NEON Plus screen shows. */
+/** What the app's NEON Glow screen shows. */
 export async function plusStatus(db: SqlFn, userId: string, perks: PlusStatus["perks"], env: Env = process.env): Promise<PlusStatus> {
   const [users, subs] = (await Promise.all([
     db`select is_subscriber, plus_source from users where id = ${userId} limit 1`,
