@@ -22,7 +22,7 @@ type Env = {
 const TABLES = [
   "users", "api_tokens", "shows", "show_briefings", "show_pronunciations", "episodes", "runs",
   "subscriptions", "push_tokens", "app_settings", "live_sessions", "live_participants", "live_turns",
-  "live_channel_state", "live_chat_messages", "live_chat_mutes",
+  "live_channel_state", "live_chat_messages", "live_chat_mutes", "play_subscriptions",
 ];
 
 function internal(env: Env, path: string, init: RequestInit = {}) {
