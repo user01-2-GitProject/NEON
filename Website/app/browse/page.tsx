@@ -34,22 +34,32 @@ export default async function BrowsePage() {
   let followed: string[] = [];
   let dbError: string | null = null;
   try {
-    shows = (await sql`
-      select s.id, s.title, s.description, s.rss_token, coalesce(s.is_official, false) as is_official,
-        count(e.id) filter (where e.status = 'published') as published_count,
-        max(e.published_at) as latest_at
-      from shows s
-      left join episodes e on e.show_id = s.id
-      where s.is_active
-      group by s.id
-      having count(e.id) filter (where e.status = 'published') > 0
-      order by case s.id
-        when ${EXAMPLE_SHOWS[0].id} then 0
-        when ${EXAMPLE_SHOWS[1].id} then 1
-        else 2
-      end, latest_at desc nulls last
-    `) as BrowseShow[];
-    followed = email ? await listFollows(sql, email) : [];
+    // `sql` is the D1 HTTP driver: every query is its own HTTPS round-trip,
+    // so the show list and the follow list used to serialize two round-trips
+    // per load even though neither depends on the other. Fire them together;
+    // Promise.all (not allSettled) keeps the existing failure semantics —
+    // either read failing still shows the page-level error.
+    const [loadedShows, loadedFollowed] = await Promise.all([
+      (async () =>
+        (await sql`
+          select s.id, s.title, s.description, s.rss_token, coalesce(s.is_official, false) as is_official,
+            count(e.id) filter (where e.status = 'published') as published_count,
+            max(e.published_at) as latest_at
+          from shows s
+          left join episodes e on e.show_id = s.id
+          where s.is_active
+          group by s.id
+          having count(e.id) filter (where e.status = 'published') > 0
+          order by case s.id
+            when ${EXAMPLE_SHOWS[0].id} then 0
+            when ${EXAMPLE_SHOWS[1].id} then 1
+            else 2
+          end, latest_at desc nulls last
+        `) as BrowseShow[])(),
+      email ? listFollows(sql, email) : Promise.resolve([] as string[]),
+    ]);
+    shows = loadedShows;
+    followed = loadedFollowed;
   } catch (err) {
     dbError = err instanceof Error ? err.message : String(err);
   }
