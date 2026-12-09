@@ -94,3 +94,11 @@ row's current owner and refuse (409) when it belongs to someone else; keep
 a `WHERE <table>.user_id = excluded.user_id` guard on the `DO UPDATE` so a
 concurrent registration cannot win the race. Reuse the ownership-lookup fake
 in `push-token.test.cjs` when a new token-bound table lands.
+
+## 2026-12-09 - Page gates read the session role; the owner predicate lives in the DB
+
+**Vulnerability:** The "view as" chain (`resolveViewAs`, `viewForSession` / `viewingAsOwner`, `POST /api/me/view-as`, `GET /api/me`) gated on the session's `role` alone, while every other owner check in the codebase requires role + `owner_approved` (`isLiveOwner`, `callerCanManageShow`, `ownerId`). A stored owner who has not been approved — mobile and email-code sign-ins leave `owner_approved` at its `false` default — therefore got the owner view: the episode edit page renders draft scripts server-side behind `viewingAsOwner` alone, while the sibling script API 404s the same caller. One page (`app/live/[sessionId]/page.tsx`) already worked around it with an inline `owner_approved` lookup.
+
+**Learning:** The NextAuth session carries `role` but not `owner_approved`, and the JWT is minted at sign-in, so any gate built on the session alone is role-only by construction — including for a stale token after an owner is removed from `OWNER_EMAILS`. The approval flag has to be re-read from the users table on each gated decision, the way the API routes already do through `currentCaller`.
+
+**Prevention:** Owner gates on pages must go through `viewForSession` / `viewingAsOwner` (which now reads `owner_approved` fresh and fails closed) or `ownerId()` — never the raw session role. If a new page needs an owner check, use one of those; if a new sign-in flow mints users, it must set `owner_approved` explicitly like the Google flow does, not rely on the column default.

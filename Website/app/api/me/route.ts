@@ -13,7 +13,7 @@ export async function GET(req: Request) {
   if (caller instanceof NextResponse) return caller;
   // The app sends its switch as a header; the website uses the cookie.
   const requested = req.headers.get("x-neon-view-as") ?? (await cookies()).get(VIEW_AS_COOKIE)?.value;
-  const view = resolveViewAs(caller.role, requested);
+  const view = resolveViewAs(caller.role, caller.ownerApproved, requested);
   const profile = await getUserProfile(sql, caller.userId);
   return NextResponse.json(
     {
