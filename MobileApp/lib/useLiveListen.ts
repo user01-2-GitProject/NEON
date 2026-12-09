@@ -1,8 +1,8 @@
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { absoluteUrl, type LiveTurn } from "./api";
 import { isDemoToken } from "./demo";
-import { listenStartSeq, nextAudible } from "./live-audio";
+import { isLiveAudioPath, listenStartSeq, nextAudible } from "./live-audio";
 import { usePlayer } from "./player";
 
 // Plays a Live Show's spoken turns one after another as they arrive. Uses its
@@ -14,6 +14,10 @@ export function useLiveListen(turns: LiveTurn[], token: string | null) {
   const episode = usePlayer();
   const [listening, setListening] = useState(false);
   const [nowPlaying, setNowPlaying] = useState<LiveTurn | null>(null);
+  const playable = useMemo(
+    () => turns.filter((turn) => turn.audio_url && (isDemoToken(token) || isLiveAudioPath(turn.audio_url))),
+    [turns, token],
+  );
   const lastPlayed = useRef(0);
   const busy = useRef(false);
 
@@ -37,17 +41,17 @@ export function useLiveListen(turns: LiveTurn[], token: string | null) {
     if (!listening) return;
     if (busy.current && !status.didJustFinish) return;
     busy.current = false;
-    const next = nextAudible(turns, lastPlayed.current);
+    const next = nextAudible(playable, lastPlayed.current);
     if (next) playTurn(next);
     else setNowPlaying(null);
-  }, [listening, turns, status.didJustFinish, playTurn]);
+  }, [listening, playable, status.didJustFinish, playTurn]);
 
   const start = useCallback(() => {
     if (episode.playing) episode.pause();
-    lastPlayed.current = listenStartSeq(turns);
+    lastPlayed.current = listenStartSeq(playable);
     busy.current = false;
     setListening(true);
-  }, [episode, turns]);
+  }, [episode, playable]);
 
   const stop = useCallback(() => {
     setListening(false);
