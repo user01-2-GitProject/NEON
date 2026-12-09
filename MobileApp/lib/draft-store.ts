@@ -1,40 +1,45 @@
-// Where the creator keeps an unfinished show: a small JSON file on the phone
-// (localStorage on the web build). One draft at a time.
+// A draft belongs to the signed-in session, not to everyone using this phone.
+import * as Crypto from "expo-crypto";
 import { File, Paths } from "expo-file-system";
 import { Platform } from "react-native";
 import { parseSavedDraft, type SavedDraft } from "./creator";
 
-const KEY = "neon.creator.draft.v1";
-const file = () => new File(Paths.document, "creator-draft.json");
-
-function readRaw(): string | null {
-  if (Platform.OS === "web") return globalThis.localStorage?.getItem(KEY) ?? null;
-  const f = file();
-  return f.exists ? f.textSync() : null;
+async function storageKey(token: string) {
+  // Never put the bearer itself in filenames or browser storage. Legacy drafts
+  // had no owner, so they cannot safely be loaded into any signed-in session.
+  const digest = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, token);
+  return `neon.creator.draft.v2.${digest}`;
 }
 
-export async function loadDraft(): Promise<SavedDraft | null> {
+const file = (key: string) => new File(Paths.document, `${key}.json`);
+
+export async function loadDraft(token: string): Promise<SavedDraft | null> {
   try {
-    return parseSavedDraft(readRaw());
+    const key = await storageKey(token);
+    if (Platform.OS === "web") return parseSavedDraft(globalThis.localStorage?.getItem(key) ?? null);
+    const f = file(key);
+    return parseSavedDraft(f.exists ? f.textSync() : null);
   } catch {
     return null;
   }
 }
 
 /** Saves the draft and returns when it was saved. Throws if the phone refused. */
-export async function saveDraft(saved: Omit<SavedDraft, "savedAt">): Promise<SavedDraft> {
+export async function saveDraft(token: string, saved: Omit<SavedDraft, "savedAt">): Promise<SavedDraft> {
+  const key = await storageKey(token);
   const full: SavedDraft = { ...saved, savedAt: new Date().toISOString() };
   const raw = JSON.stringify(full);
-  if (Platform.OS === "web") globalThis.localStorage?.setItem(KEY, raw);
-  else file().writeSync(raw);
+  if (Platform.OS === "web") globalThis.localStorage?.setItem(key, raw);
+  else file(key).writeSync(raw);
   return full;
 }
 
-export async function clearDraft(): Promise<void> {
+export async function clearDraft(token: string): Promise<void> {
   try {
-    if (Platform.OS === "web") globalThis.localStorage?.removeItem(KEY);
+    const key = await storageKey(token);
+    if (Platform.OS === "web") globalThis.localStorage?.removeItem(key);
     else {
-      const f = file();
+      const f = file(key);
       if (f.exists) f.delete();
     }
   } catch {

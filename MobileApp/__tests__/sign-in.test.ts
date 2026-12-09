@@ -15,3 +15,20 @@ test("browserSignInUrl carries the redirect and the challenge", () => {
   expect(url.searchParams.get("redirect")).toBe("neonpodcasts://auth");
   expect(url.searchParams.get("challenge")).toBe("abc_DEF-123");
 });
+
+test("PKCE uses Expo's async secure random generator", async () => {
+  const { createPkce } = require("../lib/sign-in") as typeof import("../lib/sign-in");
+  const crypto = require("expo-crypto") as typeof import("expo-crypto");
+  const random = jest.spyOn(crypto, "getRandomBytesAsync").mockResolvedValue(new Uint8Array(32));
+  const hash = jest.spyOn(crypto, "digestStringAsync").mockResolvedValue("+/8=");
+  try {
+    await expect(createPkce()).resolves.toEqual({ verifier: "A".repeat(43), challenge: "-_8" });
+    expect(random).toHaveBeenCalledWith(32);
+    expect(hash).toHaveBeenCalledWith(crypto.CryptoDigestAlgorithm.SHA256, "A".repeat(43), {
+      encoding: crypto.CryptoEncoding.BASE64,
+    });
+  } finally {
+    random.mockRestore();
+    hash.mockRestore();
+  }
+});

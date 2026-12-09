@@ -30,7 +30,20 @@ export function parsePushTokenInput(body: unknown): PushTokenInput | null {
 // row. A rotated token retires the previous token for that device (so old rows
 // are never treated as live) while the unique token constraint lets a token
 // issued again after a reinstall be reactivated.
-export async function storePushToken(db: SqlFn, userId: string, input: PushTokenInput): Promise<void> {
+//
+// A token is bound to the account that first registered it. If another
+// account already holds this token, refuse instead of silently reassigning
+// the row — otherwise anyone who learns a token (shared device, leaked log)
+// could steal that device's pushes. The upsert below can only reactivate
+// the caller's own token: its WHERE clause keeps a concurrent registration
+// from another account from winning the race (the insert then no-ops and
+// the token stays with its owner). A revoked token stays bound to its
+// owner too — only that owner may reactivate it.
+export async function storePushToken(db: SqlFn, userId: string, input: PushTokenInput): Promise<boolean> {
+  const owner = (await db`
+    select user_id from push_tokens where expo_push_token = ${input.expoPushToken} limit 1
+  `) as { user_id: string }[];
+  if (owner[0] && owner[0].user_id !== userId) return false;
   await db`
       update push_tokens
          set revoked_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
@@ -47,7 +60,9 @@ export async function storePushToken(db: SqlFn, userId: string, input: PushToken
       device_id = excluded.device_id,
       revoked_at = null,
       updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+    where push_tokens.user_id = excluded.user_id
   `;
+  return true;
 }
 
 // Accepts the app's bearer token or a browser cookie via currentUserId(), like
@@ -69,6 +84,9 @@ export async function POST(req: Request) {
   const input = parsePushTokenInput(body);
   if (!input) return NextResponse.json({ error: "invalid push token payload" }, { status: 400 });
 
-  await storePushToken(sql, userId, input);
+  // A token already held by another account is not this caller's to claim.
+  if (!(await storePushToken(sql, userId, input))) {
+    return NextResponse.json({ error: "That push token belongs to another account." }, { status: 409 });
+  }
   return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
 }

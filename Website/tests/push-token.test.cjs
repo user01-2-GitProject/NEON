@@ -4,13 +4,17 @@ const { readFileSync } = require("node:fs");
 const ts = require("typescript");
 
 const USER = "11111111-1111-1111-1111-111111111111";
+const OTHER = "22222222-2222-2222-2222-222222222222";
 const TOKEN = "ExpoPushToken[dbf9a0c1-1234-5678-9abc-def012345678]";
 const DEVICE = "android-m1g7x-4k9p2wq8";
 
-function fakeSql() {
+// ownerRows: rows the ownership lookup returns (default: no prior owner).
+function fakeSql(ownerRows = []) {
   const calls = [];
   const fn = async (strings, ...values) => {
     calls.push({ text: strings.join("?"), values });
+    // The ownership lookup finds no prior row by default.
+    if (strings.join(" ").includes("select user_id from push_tokens")) return ownerRows;
     return [{ id: "row-1" }];
   };
   fn.calls = calls;
@@ -81,19 +85,41 @@ test("push payload rejects malformed, oversized, and non-object input", () => {
   }
 });
 
-test("storing a token retires the device's old token and binds the caller id", async () => {
+test("storing a token checks the owner first, then retires the device's old token and binds the caller id", async () => {
   const { storePushToken } = loadRoute().route;
   const db = fakeSql();
-  await storePushToken(db, USER, { expoPushToken: TOKEN, deviceId: DEVICE });
-  assert.equal(db.calls.length, 2);
-  const text = db.calls[0].text + db.calls[1].text;
-  const values = [...db.calls[0].values, ...db.calls[1].values];
+  assert.equal(await storePushToken(db, USER, { expoPushToken: TOKEN, deviceId: DEVICE }), true);
+  assert.equal(db.calls.length, 3);
+  const text = db.calls.map((c) => c.text).join(" ");
+  const values = db.calls.flatMap((c) => c.values);
+  assert.match(text, /select user_id from push_tokens where expo_push_token =/); // ownership first
   assert.match(text, /update push_tokens/);
   assert.match(text, /set revoked_at = strftime\('%Y-%m-%dT%H:%M:%fZ','now'\)/);
   assert.match(text, /expo_push_token <>/); // rotation: only the old token is retired
   assert.match(text, /insert into push_tokens \(user_id, device_id, expo_push_token\)/);
   assert.match(text, /on conflict \(expo_push_token\) do update set/);
-  assert.deepEqual(values, [USER, DEVICE, TOKEN, USER, DEVICE, TOKEN]);
+  assert.match(text, /where push_tokens\.user_id = excluded\.user_id/); // upsert cannot steal another owner's token
+  assert.deepEqual(values, [TOKEN, USER, DEVICE, TOKEN, USER, DEVICE, TOKEN]);
+});
+
+test("a token owned by another account is refused with 409 and nothing is written", async () => {
+  const { storePushToken } = loadRoute().route;
+  const db = fakeSql([{ user_id: OTHER }]);
+  assert.equal(await storePushToken(db, USER, { expoPushToken: TOKEN, deviceId: DEVICE }), false);
+  assert.equal(db.calls.length, 1); // only the ownership lookup ran
+
+  const { route, sql } = loadRoute({ sql: fakeSql([{ user_id: OTHER }]) });
+  const res = await route.POST(post({ expo_push_token: TOKEN, device_id: DEVICE }));
+  assert.equal(res.status, 409);
+  assert.deepEqual(await res.json(), { error: "That push token belongs to another account." });
+  assert.equal(sql.calls.length, 1);
+});
+
+test("the same account re-registering its own token reactivates it", async () => {
+  const { storePushToken } = loadRoute().route;
+  const db = fakeSql([{ user_id: USER }]);
+  assert.equal(await storePushToken(db, USER, { expoPushToken: TOKEN, deviceId: DEVICE }), true);
+  assert.equal(db.calls.length, 3);
 });
 
 test("route refuses unauthenticated, invalid, and oversized bodies without writing", async () => {
@@ -121,8 +147,8 @@ test("route stores a valid registration and answers ok", async () => {
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { ok: true });
   assert.equal(res.headers.get("cache-control"), "no-store");
-  assert.equal(sql.calls.length, 2);
-  assert.deepEqual([...sql.calls[0].values, ...sql.calls[1].values], [USER, DEVICE, TOKEN, USER, DEVICE, TOKEN]);
+  assert.equal(sql.calls.length, 3);
+  assert.deepEqual(sql.calls.flatMap((c) => c.values), [TOKEN, USER, DEVICE, TOKEN, USER, DEVICE, TOKEN]);
 });
 
 test("native registration is wired to sign-in but guarded for web and Expo Go", () => {

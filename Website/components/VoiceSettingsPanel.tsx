@@ -4,21 +4,32 @@ import { useEffect, useState } from "react";
 import VoiceAudition from "@/components/VoiceAudition";
 
 type VoiceView = {
-  provider: "openai" | "elevenlabs" | "local" | "edge";
+  provider: "openai" | "elevenlabs" | "local" | "edge" | "fish";
   openai_voice: string;
   voices: string[];
   openai_key_set: boolean;
   openai_key_source: "settings" | "env" | "none";
   openai_key_hint: string | null;
+  fish_key_set: boolean;
+  fish_key_source: "settings" | "env" | "none";
+  fish_key_hint: string | null;
+  fish_model: string;
+  fish_models: string[];
+  fish_byok_required: boolean;
 };
+
+type ProviderChoice = "edge" | "openai" | "fish";
 
 // Owner-only: the hosted voice that auto-narrated shows use. One OpenAI key
 // here gives every show an mp3 with no local voice server or Muse needed.
 export default function VoiceSettingsPanel() {
   const [view, setView] = useState<VoiceView | null>(null);
   const [voice, setVoice] = useState("alloy");
-  const [source, setSource] = useState<"edge" | "openai">("edge");
+  const [source, setSource] = useState<ProviderChoice>("edge");
   const [apiKey, setApiKey] = useState("");
+  const [fishApiKey, setFishApiKey] = useState("");
+  const [fishModel, setFishModel] = useState("s3-pro");
+  const [fishByok, setFishByok] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -29,7 +40,9 @@ export default function VoiceSettingsPanel() {
     if (!res.ok) throw new Error(data.error || "Request failed");
     setView(data);
     setVoice(data.openai_voice);
-    setSource(data.provider === "openai" ? "openai" : "edge");
+    setSource(data.provider === "openai" ? "openai" : data.provider === "fish" ? "fish" : "edge");
+    setFishModel(data.fish_model);
+    setFishByok(data.fish_byok_required);
   }
 
   useEffect(() => {
@@ -43,6 +56,7 @@ export default function VoiceSettingsPanel() {
     try {
       await send({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       setApiKey("");
+      setFishApiKey("");
       setSaved(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -53,8 +67,14 @@ export default function VoiceSettingsPanel() {
 
   function save(e: React.FormEvent) {
     e.preventDefault();
-    const payload: Record<string, unknown> = { provider: source, openai_voice: voice };
+    const payload: Record<string, unknown> = {
+      provider: source,
+      openai_voice: voice,
+      fish_model: fishModel,
+      fish_byok_required: fishByok,
+    };
     if (apiKey.trim()) payload.openai_api_key = apiKey.trim();
+    if (fishApiKey.trim()) payload.fish_api_key = fishApiKey.trim();
     void post(payload);
   }
 
@@ -65,6 +85,13 @@ export default function VoiceSettingsPanel() {
         ? "Set via environment — paste a key here to override"
         : "sk-...";
 
+  const fishPlaceholder =
+    view?.fish_key_source === "settings"
+      ? `Saved: ${view.fish_key_hint ?? "••••"} — paste a new key to replace`
+      : view?.fish_key_source === "env"
+        ? "Set via environment — paste a key here to override"
+        : "Paste your Fish Audio key";
+
   return (
     <div className="panel">
       <h2>Voice</h2>
@@ -73,7 +100,7 @@ export default function VoiceSettingsPanel() {
         whatever you choose here. Shows set to Script only are unaffected.
       </p>
       {view === null && !error ? <p className="muted">Loading…</p> : null}
-      {view && view.provider !== "openai" && view.provider !== "edge" ? (
+      {view && view.provider !== "openai" && view.provider !== "edge" && view.provider !== "fish" ? (
         <p className="muted">
           Currently using <code>{view.provider}</code> voices. Saving here switches away from them.
         </p>
@@ -100,6 +127,17 @@ export default function VoiceSettingsPanel() {
               Needs your key. Roughly $0.15–0.20 for a 12-minute episode.
             </span>
           </button>
+          <button
+            type="button"
+            className={`wizard-choice${source === "fish" ? " wizard-choice-selected" : ""}`}
+            aria-pressed={source === "fish"}
+            onClick={() => setSource("fish")}
+          >
+            <span className="wizard-choice-title">Fish Audio voices</span>
+            <span className="muted" style={{ display: "block", fontSize: 13 }}>
+              Fish Audio&rsquo;s whole voice library. Needs a Fish Audio key below.
+            </span>
+          </button>
         </div>
         <label htmlFor="voice-key">OpenAI API key (only for OpenAI voices)</label>
         <input
@@ -123,6 +161,41 @@ export default function VoiceSettingsPanel() {
         <p className="muted" style={{ marginTop: 4, fontSize: 13 }}>
           A show whose voice is one of these names uses it; any other show uses this default.
         </p>
+        <h3 style={{ margin: "18px 0 4px", fontSize: 15 }}>Fish Audio</h3>
+        <p className="muted" style={{ fontSize: 13, margin: "0 0 8px" }}>
+          Any show can pick any voice from Fish Audio&rsquo;s library, whatever the choice above says — a Fish
+          voice always speaks through Fish. The site key below covers everyone, until bring-your-own-key
+          mode is on.
+        </p>
+        <label htmlFor="fish-key">Fish Audio API key (site key)</label>
+        <input
+          id="fish-key"
+          type="password"
+          autoComplete="off"
+          value={fishApiKey}
+          onChange={(e) => setFishApiKey(e.target.value)}
+          placeholder={fishPlaceholder}
+        />
+        <label htmlFor="fish-model" style={{ marginTop: 12 }}>
+          Fish Audio engine
+        </label>
+        <select id="fish-model" value={fishModel} onChange={(e) => setFishModel(e.target.value)}>
+          {(view?.fish_models ?? ["s3-pro"]).map((m) => (
+            <option key={m} value={m}>
+              {m}
+            </option>
+          ))}
+        </select>
+        <label style={{ marginTop: 12, display: "flex", gap: 8, alignItems: "flex-start" }}>
+          <input type="checkbox" checked={fishByok} onChange={(e) => setFishByok(e.target.checked)} style={{ marginTop: 3 }} />
+          <span>
+            Bring-your-own-key mode
+            <span className="muted" style={{ display: "block", fontSize: 13 }}>
+              When on, the site key stops covering Fish voices and each user needs their own Fish Audio key
+              saved in their Settings. Leave off to run Fish on the site key for everyone.
+            </span>
+          </span>
+        </label>
         {error ? <p className="error">{error}</p> : null}
         {saved ? <p className="muted" style={{ marginTop: 8 }}>✅ Saved</p> : null}
         <div style={{ marginTop: 14, display: "flex", gap: 8 }}>
@@ -132,6 +205,11 @@ export default function VoiceSettingsPanel() {
           {view?.openai_key_source === "settings" ? (
             <button type="button" className="secondary" disabled={busy} onClick={() => void post({ clear_openai_api_key: true })}>
               Clear saved key
+            </button>
+          ) : null}
+          {view?.fish_key_source === "settings" ? (
+            <button type="button" className="secondary" disabled={busy} onClick={() => void post({ clear_fish_api_key: true })}>
+              Clear saved Fish key
             </button>
           ) : null}
         </div>

@@ -11,11 +11,21 @@ export const SETTING_KEYS = {
   openAiTtsApiKey: "openai_tts_api_key",
   openAiTtsVoice: "openai_tts_voice",
   openAiTtsModel: "openai_tts_model",
+  fishApiKey: "fish_api_key",
+  fishModel: "fish_tts_model",
+  fishByokRequired: "fish_byok_required",
 } as const;
 
 // "edge" = free Microsoft Edge voices (no key). See lib/voices.ts.
-export type TtsProvider = "openai" | "elevenlabs" | "local" | "edge";
-export const TTS_PROVIDERS: TtsProvider[] = ["openai", "elevenlabs", "local", "edge"];
+export type TtsProvider = "openai" | "elevenlabs" | "local" | "edge" | "fish";
+export const TTS_PROVIDERS: TtsProvider[] = ["openai", "elevenlabs", "local", "edge", "fish"];
+
+// Fish Audio engines, selected with the `model` header on POST /v1/tts
+// (docs.fish.audio OpenAPI spec). s3-pro is Fish's recommended default.
+export const FISH_MODELS = [
+  "s3-pro", "s3-pro-free", "s2.1-pro", "s2.1-pro-free", "s2-pro", "drama-3", "s1",
+] as const;
+export const DEFAULT_FISH_MODEL = "s3-pro";
 
 // OpenAI's built-in speech voices. A show voice_id outside this list (e.g. a
 // local cloned-voice name) falls back to the default voice with OpenAI.
@@ -77,6 +87,14 @@ export interface TtsConfig {
   openAiApiKey: string | null;
   openAiVoice: string;
   openAiModel: string;
+  // The site's own Fish Audio key (Settings → Voice, or FISH_API_KEY env).
+  // Per-user keys live under their own setting names — see resolveFishApiKey.
+  fishApiKey: string | null;
+  fishModel: string;
+  // Bring-your-own-key mode for Fish: when on, the site key no longer covers
+  // anyone and each user needs their own saved Fish key. A stored setting,
+  // read on every call, so flipping it needs no deploy.
+  fishByokRequired: boolean;
 }
 
 // Effective voice config. In-app settings override env vars, so an owner can
@@ -84,16 +102,55 @@ export interface TtsConfig {
 export function ttsConfigFrom(s: Record<string, string>, env: Record<string, string | undefined>): TtsConfig {
   const raw = (s[SETTING_KEYS.ttsProvider] || env.TTS_PROVIDER || "openai").toLowerCase();
   const provider = (TTS_PROVIDERS as string[]).includes(raw) ? (raw as TtsProvider) : "openai";
+  const rawFishModel = (s[SETTING_KEYS.fishModel] || env.FISH_TTS_MODEL || DEFAULT_FISH_MODEL).toLowerCase();
   return {
     provider,
     openAiApiKey: s[SETTING_KEYS.openAiTtsApiKey] || env.OPENAI_API_KEY || null,
     openAiVoice: s[SETTING_KEYS.openAiTtsVoice] || env.OPENAI_TTS_VOICE || DEFAULT_OPENAI_VOICE,
     openAiModel: s[SETTING_KEYS.openAiTtsModel] || env.OPENAI_TTS_MODEL || DEFAULT_OPENAI_TTS_MODEL,
+    fishApiKey: s[SETTING_KEYS.fishApiKey] || env.FISH_API_KEY || null,
+    fishModel: (FISH_MODELS as readonly string[]).includes(rawFishModel) ? rawFishModel : DEFAULT_FISH_MODEL,
+    fishByokRequired: s[SETTING_KEYS.fishByokRequired] === "1",
   };
 }
 
 export async function resolveTtsConfig(): Promise<TtsConfig> {
   return ttsConfigFrom(await getSettings(), process.env);
+}
+
+// --- Fish Audio keys ---------------------------------------------------------
+
+// A user's own Fish key lives in app_settings under their user id, the same
+// namespacing the preview counters use (preview_uses:<userId>:<date>).
+export function fishUserKeySetting(userId: string): string {
+  return `fish_api_key:${userId}`;
+}
+
+export interface FishKeyResolution {
+  apiKey: string | null;
+  byokRequired: boolean;
+  // True when the returned key is the user's own saved key.
+  ownKey: boolean;
+}
+
+// Which Fish key speaks for this user. A saved personal key always wins.
+// With bring-your-own-key mode OFF, the site key (Settings → Voice, else the
+// FISH_API_KEY env var) covers everyone else; with it ON, there is no site
+// fallback and a user without their own key gets null.
+export function fishKeyFrom(
+  s: Record<string, string>,
+  env: Record<string, string | undefined>,
+  userId?: string | null,
+): FishKeyResolution {
+  const cfg = ttsConfigFrom(s, env);
+  const own = userId ? s[fishUserKeySetting(userId)] || null : null;
+  if (own) return { apiKey: own, byokRequired: cfg.fishByokRequired, ownKey: true };
+  if (cfg.fishByokRequired) return { apiKey: null, byokRequired: true, ownKey: false };
+  return { apiKey: cfg.fishApiKey, byokRequired: false, ownKey: false };
+}
+
+export async function resolveFishKey(userId?: string | null): Promise<FishKeyResolution> {
+  return fishKeyFrom(await getSettings(), process.env, userId);
 }
 
 /** The voice OpenAI should use: the show's voice if it's an OpenAI voice, else the default. */
