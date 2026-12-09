@@ -5,11 +5,16 @@
 // `next dev`) it falls back to after().
 import { after } from "next/server";
 
-export type Job = {
-  kind: "generate";
-  runId: string;
-  args: [showId: string, modeOverride?: string, scheduledRun?: unknown, target?: unknown, existingRunId?: string];
-};
+export type Job =
+  | {
+      kind: "generate";
+      runId: string;
+      args: [showId: string, modeOverride?: string, scheduledRun?: unknown, target?: unknown, existingRunId?: string];
+      // After the script is saved, also make the audio on the server, so the
+      // episode finishes even if the page that asked for it is gone.
+      finishAudio?: boolean;
+    }
+  | { kind: "audio"; runId: string };
 
 type QueueLike = { send(body: unknown): Promise<void> };
 

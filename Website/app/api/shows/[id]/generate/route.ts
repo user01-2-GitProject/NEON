@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { requireCaller } from "@/lib/require-caller";
-import { generateEpisode } from "@/lib/generate";
 import { friendlyGenerateError, sanitizeError } from "@/lib/errors";
 import { checkGeneration } from "@/lib/limits";
-import { runGenerationInBackground } from "@/lib/run-generation";
-import { enqueueJob } from "@/lib/jobs";
+import { runJob } from "@/lib/run-job";
+import { enqueueJob, type Job } from "@/lib/jobs";
 import { callerCanManageShow } from "@/lib/show-access";
 
 export const runtime = "nodejs";
@@ -55,12 +54,13 @@ export async function POST(req: Request, { params }: Params) {
       return NextResponse.json({ error: "Couldn't start that episode. Try again." }, { status: 503 });
     }
     const runId = runs[0].id;
-    // Save the script first. For auto narration, the client then POSTs
-    // { runId } to /api/episodes/[episodeId]/audio until it returns complete: true.
-    await enqueueJob(
-      { kind: "generate", runId, args: [id, "external", undefined, undefined, runId] },
-      () => runGenerationInBackground(runId, () => generateEpisode(id, "external", undefined, undefined, runId)),
-    );
+    // Save the script first, then make the audio on the server too (finishAudio),
+    // so the episode finishes even if the phone that asked for it locks or
+    // reloads. A page that is still open can keep POSTing { runId } to
+    // /api/episodes/[episodeId]/audio: while the server holds the audio lease
+    // that answers "not done yet" without voicing anything twice.
+    const job: Job = { kind: "generate", runId, args: [id, "external", undefined, undefined, runId], finishAudio: true };
+    await enqueueJob(job, () => runJob(job));
     return NextResponse.json({ runId }, { status: 202 });
   } catch (err) {
     sanitizeError(err, "generateEpisode"); // logs the full details and reports to Sentry

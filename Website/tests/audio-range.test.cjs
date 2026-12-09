@@ -20,6 +20,7 @@ function route() {
     if (name === "@/lib/errors") return { sanitizeError: String };
     if (name === "next/server") return { NextResponse: { json: Response.json }, after: () => {} };
     if (name === "@/lib/generate-episode-audio") return { generateEpisodeAudio: async () => {} };
+    if (name === "@/lib/audio-lease") return { audioLeaseActive: async () => false };
     if (name === "@/lib/run-generation") return { runGenerationInBackground: async () => {} };
     if (name === "@/auth") return { auth: async () => null };
     if (name === "@/lib/current-user") return { currentCaller: async () => caller };

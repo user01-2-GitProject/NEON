@@ -6,6 +6,7 @@ import { sql } from "@/lib/db";
 import { getStorage } from "@/lib/storage";
 import { sanitizeError } from "@/lib/errors";
 import { generateEpisodeAudio } from "@/lib/generate-episode-audio";
+import { audioLeaseActive } from "@/lib/audio-lease";
 
 export const runtime = "nodejs";
 
@@ -122,6 +123,11 @@ export async function POST(req: Request, { params }: Params) {
     if (!state[0]) return NextResponse.json({ error: "That draft could not be found." }, { status: 409 });
     if (state[0].run_status === "done" && state[0].episode_status === "published") {
       return NextResponse.json({ runId, complete: true });
+    }
+    // The server is already making this audio (see lib/finish-episode-audio.ts).
+    // Don't voice a chunk here too: answer "not done yet" and let the page keep asking.
+    if (await audioLeaseActive(runId)) {
+      return NextResponse.json({ runId, complete: false }, { status: 202 });
     }
     const claimed = (await sql`
       update runs set status = 'running', error = null, heartbeat_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), finished_at = null

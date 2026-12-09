@@ -102,10 +102,15 @@ test("background generation failures reach Sentry from the shared funnel, not th
   assert.match(caught[1], /captureServerException\(err, "background generation"\)/);
   // Both routes answer 202 and hand the work to the funnel, so neither may
   // capture — the funnel owns the signal and a second capture would double it.
-  for (const route of ["app/api/shows/[id]/generate/route.ts", "app/api/episodes/[id]/regenerate/route.ts"]) {
+  // The generate route hands off through runJob (lib/run-job.ts), which runs the funnel.
+  assert.match(read("lib/run-job.ts"), /runGenerationInBackground\(/, "run-job: hands off to the funnel");
+  for (const [route, handoff] of [
+    ["app/api/shows/[id]/generate/route.ts", /runJob\(/],
+    ["app/api/episodes/[id]/regenerate/route.ts", /runGenerationInBackground\(/],
+  ]) {
     const routeSrc = read(route);
     assert.doesNotMatch(routeSrc, /captureServerException/, `${route}: no direct capture`);
-    assert.match(routeSrc, /runGenerationInBackground\(/, `${route}: hands off to the funnel`);
+    assert.match(routeSrc, handoff, `${route}: hands off to the funnel`);
   }
 });
 

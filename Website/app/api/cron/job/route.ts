@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { generateEpisode } from "@/lib/generate";
 import type { Job } from "@/lib/jobs";
-import { runGenerationInBackground } from "@/lib/run-generation";
+import { runJob } from "@/lib/run-job";
 
 export const runtime = "nodejs";
 
@@ -12,10 +11,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
   }
   const job = (await req.json().catch(() => null)) as Job | null;
-  if (job?.kind !== "generate" || !job.runId || !Array.isArray(job.args)) {
+  const valid =
+    (job?.kind === "generate" && Boolean(job.runId) && Array.isArray(job.args)) ||
+    (job?.kind === "audio" && Boolean(job.runId));
+  if (!job || !valid) {
     return NextResponse.json({ error: "Unknown job." }, { status: 400 });
   }
-  const [showId, mode, scheduledRun, target, existingRunId] = job.args as Parameters<typeof generateEpisode>;
-  await runGenerationInBackground(job.runId, () => generateEpisode(showId, mode, scheduledRun, target, existingRunId));
+  await runJob(job);
   return NextResponse.json({ ok: true });
 }
