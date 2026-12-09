@@ -6,6 +6,7 @@ import { SCHEDULED_CADENCES, advanceShowSlot, firstSlot } from "@/lib/cadence";
 import { reapStuckRuns } from "@/lib/reap-runs";
 import { purgeExpiredSignInCodes } from "@/lib/app-sign-in";
 import { sweepLapsedPlus } from "@/lib/play-billing";
+import { captureServerException } from "@/sentry.server.config";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -104,16 +105,31 @@ export async function GET(req: Request) {
   }
   const allowed = new Set(plan.allowed);
 
+  const dispatched = claimed.filter((run) => allowed.has(run.id));
   const settled = await Promise.allSettled(
-    claimed
-      .filter((run) => allowed.has(run.id))
-      .map((run) =>
-        generateEpisode(run.show_id, undefined, {
-          id: run.id,
-          scheduledFor: run.scheduled_for,
-        }),
-      ),
+    dispatched.map((run) =>
+      generateEpisode(run.show_id, undefined, {
+        id: run.id,
+        scheduledFor: run.scheduled_for,
+      }),
+    ),
   );
+
+  // A rejected run is a scheduled generation that threw. The response
+  // already counts it in `failed`, but nothing reports it — unlike the
+  // jobs queue, dispatch calls generateEpisode directly instead of
+  // through the shared funnel, so a broken scheduled flow is invisible
+  // in Sentry. Report each rejection here. Context stays fixed: a
+  // per-run tag value would explode Sentry tag cardinality; the run id
+  // is in the log line and the runs row.
+  settled.forEach((result, i) => {
+    if (result.status === "rejected") {
+      const run = dispatched[i];
+      const reason = result.reason instanceof Error ? result.reason.message : String(result.reason);
+      console.error(`[dispatch] run ${run.id} failed: ${reason}`);
+      captureServerException(result.reason, "scheduled dispatch");
+    }
+  });
 
   return NextResponse.json({
     dispatched: claimed.length,

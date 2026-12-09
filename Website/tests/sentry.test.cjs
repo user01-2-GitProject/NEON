@@ -94,6 +94,19 @@ test("sanitizeError reports every server error to Sentry, so routes never captur
   assert.match(caught[1], /NextResponse\.json\(\{ error: message \}, \{ status \}\)/);
 });
 
+test("scheduled dispatch failures reach Sentry from the dispatch route", () => {
+  const src = read("app/api/cron/dispatch/route.ts");
+  assert.match(src, /import \{ captureServerException \} from "@\/sentry\.server\.config"/);
+  // Dispatch calls generateEpisode directly instead of through the shared
+  // funnel, so each rejected run must be reported here — the response
+  // already counts it in `failed`, but nothing else sees it.
+  assert.match(src, /Promise\.allSettled\(/);
+  // Each rejection is reported with a fixed context — never the run id,
+  // which would explode Sentry tag cardinality. The id is in the log line.
+  assert.match(src, /captureServerException\(result\.reason, "scheduled dispatch"\)/);
+  assert.match(src, /console\.error\(`\[dispatch\] run \$\{run\.id\} failed:/);
+});
+
 test("background generation failures reach Sentry from the shared funnel, not the routes", () => {
   const src = read("lib/run-generation.ts");
   assert.match(src, /import \{ captureServerException \} from "@\/sentry\.server\.config"/);
