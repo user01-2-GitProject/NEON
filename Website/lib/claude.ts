@@ -8,7 +8,9 @@ export interface GeneratedScript {
   show_notes: string; // markdown description for the episode
 }
 
-export const DEFAULT_MODEL = "claude-sonnet-5-5";
+// Haiku 5.5 writes scripts by default: about 1 cent an episode, so NEON Glow
+// ($4.99/mo) stays profitable at its caps. Override with ANTHROPIC_MODEL.
+export const DEFAULT_MODEL = "claude-haiku-5-5";
 // Default model slug used when routing through OpenRouter. Override with
 // OPENROUTER_MODEL (any slug from https://openrouter.ai/models, e.g. openai/gpt-4o).
 export const DEFAULT_OPENROUTER_MODEL = "anthropic/claude-sonnet-4.5";
@@ -308,14 +310,25 @@ function parseScriptJson(text: string): GeneratedScript {
 
 // Rough cost estimate in cents (Claude-sonnet-class pricing). Approximate for
 // OpenRouter, where per-model pricing varies — treat runs.cost_cents as a guide.
-export function estimateCostCents(inputTokens: number, outputTokens: number): number {
-  const inputPerMTok = 300; // $3.00 / Mtok
-  const outputPerMTok = 1500; // $15.00 / Mtok
-  const cents = (inputTokens / 1_000_000) * inputPerMTok + (outputTokens / 1_000_000) * outputPerMTok;
+// US dollars per million tokens [input, output], matched by model name. An
+// unknown model is priced like Sonnet 4.x so the daily cost caps err high.
+const PRICES: [RegExp, number, number][] = [
+  [/haiku-5[.-]5/, 0.1, 0.5],
+  [/haiku/, 1, 5],
+  [/sonnet-5/, 2, 10],
+  [/opus-5[.-]5/, 4, 20],
+  [/opus/, 5, 25],
+];
+const FALLBACK_PRICE: [number, number] = [3, 15];
+
+export function estimateCostCents(inputTokens: number, outputTokens: number, model?: string | null): number {
+  const hit = model ? PRICES.find(([re]) => re.test(model)) : undefined;
+  const [inUsd, outUsd] = hit ? [hit[1], hit[2]] : FALLBACK_PRICE;
+  const cents = ((inputTokens / 1_000_000) * inUsd + (outputTokens / 1_000_000) * outUsd) * 100;
   // runs.cost_cents is an INTEGER column, so this MUST be a whole number —
-  // returning a fractional value (e.g. 1.07) makes the run INSERT fail with
-  // "invalid input syntax for type integer", which 500s every generation.
-  return Math.round(cents);
+  // a fractional value makes the run INSERT fail. Round up so a real call
+  // is never free: the daily cost caps then count every episode.
+  return Math.ceil(cents);
 }
 
 // A short free-text completion (no JSON), for small jobs like the wizard's

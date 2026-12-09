@@ -206,7 +206,7 @@ export async function generateEpisode(
     }
 
     const duration = estimateDurationSeconds(result.script);
-    const costCents = estimateCostCents(inputTokens, outputTokens) + (research ? SEARCH_COST_CENTS : 0);
+    const costCents = estimateCostCents(inputTokens, outputTokens, model) + (research ? SEARCH_COST_CENTS : 0);
 
     if (mode === "external") {
       if (scheduledRun) {

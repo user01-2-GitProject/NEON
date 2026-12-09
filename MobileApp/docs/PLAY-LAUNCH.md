@@ -83,5 +83,5 @@ npm run cf:deploy
   account (Play's obfuscatedAccountId must match a hash of the caller's id), acknowledges it,
   and sets `users.is_subscriber`. Notifications and an hourly sweep keep it current.
 - What Plus unlocks lives in D1 `app_settings` (`plus_limit_shows_per_user`,
-  `plus_limit_episodes_per_day`, `plus_limit_cost_cents_per_day`; defaults 10 / 20 / 400¢), so
+  `plus_limit_episodes_per_day`, `plus_limit_cost_cents_per_day`; defaults 3 / 2 / 10¢; free is 1 show, 1 episode a day, 5¢), so
   changing it needs no app update.

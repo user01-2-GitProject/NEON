@@ -85,8 +85,8 @@ test("GET /api/limits is owner-only and returns current caps with defaults", asy
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), {
     episodes_per_day: 9,
-    cost_cents_per_day: 100, // unset → default
-    defaults: { episodes_per_day: 5, cost_cents_per_day: 100 },
+    cost_cents_per_day: 5, // unset → default
+    defaults: { episodes_per_day: 1, cost_cents_per_day: 5 },
   });
   assert.match(db.calls[0].text, /from app_settings/);
   assert.deepEqual(db.calls[0].values, [EPISODES, COST]);
@@ -118,7 +118,7 @@ test("POST /api/limits is owner-only, validates, then writes the limit keys", as
   assert.deepEqual(await res.json(), {
     episodes_per_day: 0,
     cost_cents_per_day: 250,
-    defaults: { episodes_per_day: 5, cost_cents_per_day: 100 },
+    defaults: { episodes_per_day: 1, cost_cents_per_day: 5 },
   });
   assert.deepEqual(stored, { [EPISODES]: "0", [COST]: "250" });
   assert.equal(db.calls.filter((c) => /insert into app_settings/.test(c.text)).length, 1);
