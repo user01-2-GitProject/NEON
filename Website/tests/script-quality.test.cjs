@@ -72,6 +72,33 @@ test("joining voice pieces drops each piece's tags and length header", async () 
   assert.equal(stripMp3Metadata(junk).length, 50);
 });
 
+test("D1-shaped ArrayBuffer pieces join the same as Uint8Array pieces", async () => {
+  const { joinMp3, stripMp3Metadata, toUint8Array } = await import("../lib/mp3.ts");
+  const id3 = cat([0x49, 0x44, 0x33, 4, 0, 0, 0, 0, 0, 5], [1, 2, 3, 4, 5]);
+  const piece = (fill) => cat(id3, frame(0x22, "Xing"), frame(fill), frame(fill));
+  const a = piece(0xaa);
+  const b = piece(0xbb);
+  // D1 hands BLOB columns back as plain ArrayBuffers, not Uint8Arrays —
+  // the final join step of episode generation crashed on `.subarray`
+  // until pieces were normalized at the door (run 3a1d1c55).
+  const asBuffer = (u) => u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength);
+  const aBuf = asBuffer(a);
+  const bBuf = asBuffer(b);
+  assert.ok(!(aBuf instanceof Uint8Array), "test input must be a plain ArrayBuffer");
+  assert.equal(stripMp3Metadata(aBuf).length, 417 * 2);
+  const joined = joinMp3([aBuf, bBuf]);
+  assert.equal(joined.length, 417 * 4, "only audio frames remain");
+  assert.equal(joined[0], 0xff);
+  assert.ok(!joined.includes(Buffer.from("Xing")));
+  // Mixed shapes join identically to the all-Uint8Array case.
+  assert.deepEqual(joinMp3([aBuf, b]), joinMp3([a, b]));
+  // A single ArrayBuffer piece joins, too (the one-piece path).
+  assert.equal(joinMp3([aBuf]).length, 417 * 2);
+  // Normalization passes a Uint8Array through unchanged.
+  assert.equal(toUint8Array(a), a);
+  assert.deepEqual(toUint8Array(aBuf), a);
+});
+
 test("long run-on sentences are split so no voice request is too big", async () => {
   const { chunkText } = await import("../lib/tts.ts");
   const runOn = Array.from({ length: 1200 }, () => "word").join(" ");

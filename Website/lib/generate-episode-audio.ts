@@ -3,14 +3,17 @@ import { joinMp3 } from "@/lib/mp3";
 import { synthesize, chunkText, speakerRuns, type TtsHost } from "@/lib/tts";
 import { getStorage } from "@/lib/storage";
 
+const CLONE_UNIT_CHARS = 600;
+const isCloneVoice = (v: string | null | undefined) => /^\s*clone:/i.test(v || "");
+
 export async function generateEpisodeAudio(episodeId: string, runId: string): Promise<{ complete: boolean }> {
   try {
     const rows = (await sql`
-      select e.script, s.voice_id, s.hosts, s.user_id
+      select e.script, e.show_id, s.voice_id, s.hosts, s.user_id
       from episodes e join shows s on s.id = e.show_id
       join runs r on r.show_id = e.show_id and r.episode_id = e.id
       where e.id = ${episodeId} and r.id = ${runId} and r.status = 'running'
-    `) as { script: string; voice_id: string | null; hosts: TtsHost[] | null; user_id: string | null }[];
+    `) as { script: string; show_id: string; voice_id: string | null; hosts: TtsHost[] | null; user_id: string | null }[];
     const episode = rows[0];
     if (!episode) throw new Error("The draft or generation run could not be found.");
 
@@ -30,7 +33,13 @@ export async function generateEpisodeAudio(episodeId: string, runId: string): Pr
     if (units.length === 0) {
       units = chunkText(episode.script, 2500).map((text) => ({ text, voice: null }));
     }
-    const chunks = units;
+    // A cloned voice records each piece in a queue message of its own (at
+    // most 15 minutes), so its pieces stay short: ~40 seconds of speech.
+    const chunks = units.flatMap((unit) =>
+      isCloneVoice(unit.voice || episode.voice_id)
+        ? chunkText(unit.text, CLONE_UNIT_CHARS).map((text) => ({ text, voice: unit.voice }))
+        : [unit],
+    );
     // D1 returns the data BLOB as an ArrayBuffer (the local sqlite driver
     // returns a Buffer); joinMp3 normalizes either, so type it as both.
     const existing = (await sql`
@@ -42,7 +51,7 @@ export async function generateEpisodeAudio(episodeId: string, runId: string): Pr
 
     if (chunkIndex !== -1) {
       const unit = chunks[chunkIndex];
-      const tts = await synthesize(unit.text, unit.voice || episode.voice_id, null, { userId: episode.user_id });
+      const tts = await synthesize(unit.text, unit.voice || episode.voice_id, null, { userId: episode.user_id, showId: episode.show_id });
       await sql`
         insert into episode_audio_chunks (run_id, episode_id, chunk_index, content_type, provider, data)
         values (${runId}, ${episodeId}, ${chunkIndex}, ${tts.contentType}, ${tts.provider}, ${tts.audio})

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { Job } from "@/lib/jobs";
 import { runJob } from "@/lib/run-job";
+import { cloneRenderStep } from "@/lib/clone-render";
 
 export const runtime = "nodejs";
 
@@ -16,6 +17,18 @@ export async function POST(req: Request) {
     (job?.kind === "audio" && Boolean(job.runId));
   if (!job || !valid) {
     return NextResponse.json({ error: "Unknown job." }, { status: 400 });
+  }
+  // Episodes read in cloned voices record one short piece per job
+  // (lib/clone-render.ts); everything else runs through runJob.
+  if (job.kind === "audio" && job.episodeId) {
+    try {
+      await cloneRenderStep(job.episodeId, job.runId);
+    } catch (err) {
+      // The run is marked failed with the reason; retrying the message
+      // wouldn't help, so it's acknowledged.
+      console.error(`[clone-render] ${job.episodeId}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    return NextResponse.json({ ok: true });
   }
   await runJob(job);
   return NextResponse.json({ ok: true });

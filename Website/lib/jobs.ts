@@ -14,7 +14,9 @@ export type Job =
       // episode finishes even if the page that asked for it is gone.
       finishAudio?: boolean;
     }
-  | { kind: "audio"; runId: string };
+  // Finish an episode's audio on the server. `episodeId` is set for episodes
+  // read in cloned voices (lib/clone-render.ts), which record one piece per job.
+  | { kind: "audio"; runId: string; episodeId?: string };
 
 type QueueLike = { send(body: unknown): Promise<void> };
 
