@@ -45,6 +45,32 @@ _lock = asyncio.Lock()
 _conds: "OrderedDict[str, object]" = OrderedDict()
 
 
+def weights_dir() -> str:
+    """The model files, joined back from the image's pieces (see the Dockerfile)."""
+    d = os.environ.get("CHATTERBOX_DIR", "/models/chatterbox")
+    work = "/tmp/chatterbox"
+    os.makedirs(work, exist_ok=True)
+    for name in ("ve.safetensors", "tokenizer.json", "conds.pt"):
+        dst = os.path.join(work, name)
+        if not os.path.exists(dst):
+            os.symlink(os.path.join(d, name), dst)
+    for stem, out in (("t3_cfg", "t3_cfg.safetensors"), ("s3gen", "s3gen.safetensors")):
+        dst = os.path.join(work, out)
+        if os.path.exists(dst):
+            continue
+        parts = sorted(p for p in os.listdir(d) if p.startswith(stem + ".part."))
+        if not parts:
+            raise RuntimeError(f"model pieces for {out} are missing")
+        tmp = dst + ".tmp"
+        with open(tmp, "wb") as f:
+            for p in parts:
+                with open(os.path.join(d, p), "rb") as src:
+                    while chunk := src.read(16 * 1024 * 1024):
+                        f.write(chunk)
+        os.replace(tmp, dst)
+    return work
+
+
 def model():
     # Imported here so the port opens quickly on a cold start; the first
     # passage pays for loading the model (~20-40 s), later ones don't.
@@ -52,7 +78,7 @@ def model():
     if _model is None:
         from chatterbox.tts import ChatterboxTTS
 
-        _model = ChatterboxTTS.from_pretrained("cpu")
+        _model = ChatterboxTTS.from_local(weights_dir(), "cpu")
     return _model
 
 
