@@ -70,11 +70,16 @@ export function withPlus(limits: Limits, plus: PlusCaps): Limits {
   };
 }
 
+// A D1/SQLite flag can arrive as boolean true, the number 1, or the
+// string "1" depending on the driver and round-trip; all three mean "on".
+function isFlag(value: unknown): boolean {
+  return value === true || value === 1 || value === "1";
+}
+
 async function hasPlus(db: SqlFn, subject: LimitSubject): Promise<boolean> {
   if (subject.isSubscriber !== undefined) return subject.isSubscriber;
   const rows = (await db`select is_subscriber from users where id = ${subject.userId} limit 1`) as { is_subscriber: unknown }[];
-  const v = rows[0]?.is_subscriber;
-  return v === true || v === 1 || v === "1";
+  return isFlag(rows[0]?.is_subscriber);
 }
 
 export async function getLimits(db: SqlFn): Promise<Limits> {
@@ -168,7 +173,7 @@ export async function showSubject(db: SqlFn, showId: string): Promise<LimitSubje
   `) as { id: string; role: string; owner_approved: boolean; is_subscriber?: unknown }[];
   const row = rows[0];
   if (!row) return null;
-  const isSubscriber = row.is_subscriber === true || row.is_subscriber === 1 || row.is_subscriber === "1";
+  const isSubscriber = isFlag(row.is_subscriber);
   return { userId: row.id, isOwner: row.role === "owner" && row.owner_approved === true, isSubscriber };
 }
 
