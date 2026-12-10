@@ -124,3 +124,13 @@ test("manual voice failures reach Sentry from generate.ts, not the routes", () =
   assert.match(caught[1], /captureServerException\(voiceErr, "manual voice"\)/);
 });
 
+test("failed scheduled generations reach Sentry from the dispatch route", () => {
+  const src = read("app/api/cron/dispatch/route.ts");
+  assert.match(src, /import \{ captureServerException \} from "@\/sentry\.server\.config"/);
+  // Promise.allSettled swallows the reason, and the response counts are not
+  // kept anywhere: the rejected branch must report or the failure is invisible.
+  assert.match(src, /result\.status === "rejected"/);
+  assert.match(src, /captureServerException\(result\.reason, "scheduled generation"\)/);
+  // Stable context only: a per-run value would explode Sentry tag cardinality.
+  assert.doesNotMatch(src, /captureServerException\([^)]*\$\{/);
+});
