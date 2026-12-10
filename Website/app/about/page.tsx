@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 export const runtime = "nodejs";
 
 const description =
-  "Meet NEON — the Needlessly Engineered Online Network: openly AI-made podcasts on Washington sports, markets, true crime, women's history, and everyday prices.";
+  "Meet NEON — the Needlessly Engineered Online Network: openly AI-made podcasts on Washington sports, markets, true crime, women's history, family field trips, and everyday prices.";
 
 export const metadata: Metadata = {
   title: "Who is NEON? · NEON Podcasts",
@@ -43,6 +43,7 @@ export default function AboutPage() {
         <li><strong>District Daily Dose</strong> — a daily, numbers-forward briefing on Washington football, basketball, hockey, and baseball, hosted by Sonny and Coach.</li>
         <li><strong>5:01 Diamond Hands</strong> — a markets podcast that airs twice every weekday, at 5:01 AM and 5:01 PM ET. Market information and mechanics, never financial advice.</li>
         <li><strong>The Going Rate</strong> — a prices podcast comparing what everyday things cost coast to coast, place by place, hosted by Rusty.</li>
+        <li><strong>4 Season Parenting</strong> — a family field-trip show for parents of kids six to eight: every trip planned twice, the dad&rsquo;s frank version and Ellen&rsquo;s version with every worry answered.</li>
       </ul>
 
       <h2>How the shows are made</h2>
