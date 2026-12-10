@@ -31,6 +31,13 @@ function shortDate(iso: string): string {
 export default async function HomePage() {
   const session = await auth();
   const email = subscriberEmail(session);
+
+  // `sql` is a per-query HTTPS round-trip, so awaiting the rails and then the
+  // live-viewer count serialized two round-trips on the landing page even
+  // though neither read depends on the other. Fire them together and keep
+  // each one's own fallback (allSettled, not all: a failed viewer count must
+  // not blank the shelves, and a failed rails read must not drop the live
+  // strip).
   let rails = {
     your_shows: [],
     official: [],
@@ -38,17 +45,20 @@ export default async function HomePage() {
     everything: [],
   } as Awaited<ReturnType<typeof getHomeRails>>;
   let dbError: string | null = null;
-  try {
-    rails = await getHomeRails(sql, email);
-  } catch (err) {
-    dbError = err instanceof Error ? err.message : String(err);
-  }
   // NEON Live runs only while someone is listening; flag it when it is.
   let listening = 0;
-  try {
-    listening = await activeViewers(sql);
-  } catch {
-    listening = 0;
+  const [railsResult, viewersResult] = await Promise.allSettled([
+    getHomeRails(sql, email),
+    activeViewers(sql),
+  ]);
+  if (railsResult.status === "fulfilled") {
+    rails = railsResult.value;
+  } else {
+    const err: unknown = railsResult.reason;
+    dbError = err instanceof Error ? err.message : String(err);
+  }
+  if (viewersResult.status === "fulfilled") {
+    listening = viewersResult.value;
   }
 
   const featured = rails.everything[0] ?? rails.official[0] ?? null;
