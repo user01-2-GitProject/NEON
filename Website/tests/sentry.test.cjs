@@ -109,3 +109,18 @@ test("background generation failures reach Sentry from the shared funnel, not th
   }
 });
 
+test("manual voice failures reach Sentry from generate.ts, not the routes", () => {
+  const src = read("lib/generate.ts");
+  assert.match(src, /import \{ captureServerException \} from "@\/sentry\.server\.config"/);
+  const caught = src.match(/catch \(voiceErr\) \{([\s\S]*?)\n    \}/);
+  assert.ok(caught, "voice catch exists");
+  // Scheduled runs rethrow before the capture, so the background funnel owns
+  // them and a manual failure is never reported twice.
+  assert.ok(
+    caught[1].indexOf("if (scheduledRun) throw voiceErr;") <
+      caught[1].indexOf('captureServerException(voiceErr, "manual voice")'),
+    "scheduled runs rethrow before the capture",
+  );
+  assert.match(caught[1], /captureServerException\(voiceErr, "manual voice"\)/);
+});
+

@@ -89,6 +89,9 @@ function generate({ publishRows }) {
     "@/lib/script-qa": { runScriptQa: async () => ({ notes: [], model: null, checked_at: "2026-01-01T00:00:00.000Z" }) },
     "@/lib/fact-check": { runFactCheck: async () => ({ notes: [], model: null, checked_at: "2026-01-01T00:00:00.000Z" }) },
     "@/lib/research": { researchBrief: () => null },
+    // generate.ts reports manual voice failures to Sentry; these runs
+    // succeed at the voice step, so the hook is a no-op here.
+    "@/sentry.server.config": { captureServerException: () => {} },
   });
   return { ...mod, deleted };
 }

@@ -16,6 +16,7 @@ import { getStorage } from "@/lib/storage";
 import { selectBriefings, todayIn } from "@/lib/episode-spec";
 import { researchBrief, lookUp, researchBriefing, sourcesNote, SEARCH_COST_CENTS } from "@/lib/research";
 import type { Show, Briefing, Episode, NarrationMode, Pronunciation } from "@/lib/types";
+import { captureServerException } from "@/sentry.server.config";
 
 export const MAX_SCHEDULED_ATTEMPTS = 5;
 
@@ -306,6 +307,11 @@ export async function generateEpisode(
       if (scheduledRun) throw voiceErr;
       const raw = voiceErr instanceof Error ? voiceErr.message : String(voiceErr);
       console.error(`[voice] ${raw}`);
+      // A pressed run returns the draft instead of throwing, so the
+      // background funnel never sees this failure — report here or a
+      // manual voice failure is invisible in Sentry. Scheduled runs
+      // rethrow above and are reported by the funnel instead.
+      captureServerException(voiceErr, "manual voice");
       if (target) {
         // Leave the existing episode exactly as it was: a regeneration that
         // couldn't make audio must not take a working mp3 offline.
