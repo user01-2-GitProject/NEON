@@ -9,7 +9,7 @@ on:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
     permissions:
       contents: read
     defaults:
@@ -30,7 +30,7 @@ jobs:
       - run: npm run build
 
   mobile:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
     permissions:
       contents: read
     defaults:
@@ -48,7 +48,7 @@ jobs:
       - run: npm test
 
   web-smoke:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
     permissions:
       contents: read
     defaults:
@@ -67,10 +67,14 @@ jobs:
           cache-dependency-path: Website/package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+        if: runner.environment == 'github-hosted'
+      # Self-hosted (omarchy, Arch): no apt, so install the browser only.
+      - run: npx playwright install chromium
+        if: runner.environment != 'github-hosted'
       - run: npm run test:e2e -- --trace off
 
   secret-drop:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
     permissions:
       contents: read
     defaults:
