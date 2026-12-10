@@ -45,12 +45,27 @@
       "image": "registry.cloudflare.com/e67e83b7bfef8bed7cfb691b9c9421fc/neon-audio:v1",
       "max_instances": 2,
       "instance_type": "basic"
+    },
+    {
+      // Cloned voices (Chatterbox, CPU): containers/voice, pushed by the
+      // "Voice container image" workflow. One instance reads one passage at a
+      // time; it sleeps after 10 idle minutes, so it only costs while reading.
+      "class_name": "VoiceClone",
+      "image": "registry.cloudflare.com/e67e83b7bfef8bed7cfb691b9c9421fc/neon-voice:v1",
+      "max_instances": 1,
+      "instance_type": "standard-4"
     }
   ],
   "durable_objects": {
-    "bindings": [{ "name": "AUDIO_TOOLS", "class_name": "AudioTools" }]
+    "bindings": [
+      { "name": "AUDIO_TOOLS", "class_name": "AudioTools" },
+      { "name": "VOICE_CLONE", "class_name": "VoiceClone" }
+    ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AudioTools"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["AudioTools"] },
+    { "tag": "v2", "new_sqlite_classes": ["VoiceClone"] }
+  ],
   // Hourly scheduler (replaces Vercel daily cron + GitHub hourly curl) and 04:00 UTC backup.
   "routes": [
     { "pattern": "needlesslyengineeredonlinenetwork.com", "custom_domain": true },

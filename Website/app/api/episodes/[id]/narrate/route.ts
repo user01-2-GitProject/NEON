@@ -42,7 +42,7 @@ export async function POST(req: Request, { params }: Params) {
 
   let tts: Awaited<ReturnType<typeof synthesize>>;
   try {
-    tts = await synthesize(applyPronunciations(ep.script, pronunciations), ep.voice_id, ep.hosts, { userId: ep.user_id });
+    tts = await synthesize(applyPronunciations(ep.script, pronunciations), ep.voice_id, ep.hosts, { userId: ep.user_id, showId: ep.show_id });
   } catch (err) {
     // Friendly JSON error, so the client surfaces it without a Sentry
     // capture (readJson only reports non-JSON responses) — report here so

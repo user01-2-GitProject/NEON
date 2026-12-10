@@ -39,6 +39,13 @@ export interface ScheduledRunContext {
   scheduledFor: string;
 }
 
+// Same test as showUsesClone() in lib/clone-render.ts, kept inline so this
+// module doesn't load the cloned-voice code unless a show needs it.
+const usesCloneVoice = (show: { voice_id?: string | null; hosts?: { voice: string }[] | null }) =>
+  [show.voice_id, ...(Array.isArray(show.hosts) ? show.hosts.map((h) => h?.voice) : [])].some((v) => /^\s*clone:/i.test(v || ""));
+const startCloneRender = async (episodeId: string, runId: string) =>
+  (await import("@/lib/clone-render")).startCloneRender(episodeId, runId);
+
 // A regeneration reuses an existing episode row (and its id, so RSS listeners
 // keep getting the same URL) and an existing run row created by the API route.
 export interface RegenerateTarget {
@@ -65,6 +72,10 @@ export async function generateEpisode(
 
   const mode: NarrationMode =
     modeOverride ?? (show.narration_mode === "external" ? "external" : "auto");
+  // Cloned voices are recorded on the server piece by piece, which takes far
+  // longer than this run may last (lib/clone-render.ts): the script is saved as
+  // a draft, like "external", and recording starts right after.
+  const cloneRender = mode === "auto" && usesCloneVoice(show);
 
   const briefings = (await sql`
     select * from show_briefings
@@ -208,7 +219,7 @@ export async function generateEpisode(
     const duration = estimateDurationSeconds(result.script);
     const costCents = estimateCostCents(inputTokens, outputTokens) + (research ? SEARCH_COST_CENTS : 0);
 
-    if (mode === "external") {
+    if (mode === "external" || cloneRender) {
       if (scheduledRun) {
         const episodeId = randomUUID();
         const results = await getSql().transaction((tx) => [
@@ -233,7 +244,9 @@ export async function generateEpisode(
             where id = ${showId} and next_run_at = ${scheduledRun.scheduledFor}
           `,
         ]);
-        return finish({ episode: (results[0] as Episode[])[0], runId, scriptQa });
+        const draft = (results[0] as Episode[])[0];
+        if (cloneRender) await startCloneRender(draft.id, runId);
+        return finish({ episode: draft, runId, scriptQa });
       }
 
       // Script-only: create a draft episode, no TTS. The user uploads the mp3.
@@ -277,6 +290,7 @@ export async function generateEpisode(
       if (!saved[0] && !target) {
         await sql`delete from episodes where id = ${episode.id} and status = 'draft'`;
       }
+      if (saved[0] && cloneRender) await startCloneRender(episode.id, runId);
 
       return finish({ episode, runId, scriptQa });
     }
@@ -285,7 +299,7 @@ export async function generateEpisode(
     // handed to TTS; the episode row below still stores the original script.
     let tts: Awaited<ReturnType<typeof synthesize>>;
     try {
-      tts = await synthesize(applyPronunciations(result.script, pronunciations), show.voice_id, show.hosts, { userId: show.user_id });
+      tts = await synthesize(applyPronunciations(result.script, pronunciations), show.voice_id, show.hosts, { userId: show.user_id, showId: show.id });
     } catch (voiceErr) {
       // Scheduled runs retry the whole run. A run someone pressed keeps the
       // script as a draft, so a voice problem never throws away the writing.

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { generateEpisode } from "@/lib/generate";
 import type { Job } from "@/lib/jobs";
 import { runGenerationInBackground } from "@/lib/run-generation";
+import { cloneRenderStep } from "@/lib/clone-render";
 
 export const runtime = "nodejs";
 
@@ -12,6 +13,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
   }
   const job = (await req.json().catch(() => null)) as Job | null;
+  if (job?.kind === "audio" && job.runId && job.episodeId) {
+    try {
+      await cloneRenderStep(job.episodeId, job.runId);
+    } catch (err) {
+      // The run is marked failed with the reason; retrying the message
+      // wouldn't help, so it's acknowledged.
+      console.error(`[clone-render] ${job.episodeId}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    return NextResponse.json({ ok: true });
+  }
   if (job?.kind !== "generate" || !job.runId || !Array.isArray(job.args)) {
     return NextResponse.json({ error: "Unknown job." }, { status: 400 });
   }

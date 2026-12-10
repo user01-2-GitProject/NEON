@@ -13,6 +13,7 @@ import { joinMp3 } from "@/lib/mp3";
 import { pickOpenAiVoice, resolveFishKey, resolveTtsConfig, type TtsConfig, type TtsProvider } from "@/lib/settings";
 import { DEFAULT_EDGE_VOICE, voiceName, voiceSource } from "@/lib/voices";
 import { fetchWithTimeout } from "@/lib/request-timeout";
+import { cloneIdOf, isCloneVoice } from "@/lib/voice-clones";
 
 const MAX_CHARS_PER_CHUNK = 3500;
 
@@ -27,7 +28,11 @@ export interface TtsHost { name: string; voice: string }
 // Callers that know whose show (or whose preview) this is pass the user id,
 // so a Fish voice can speak with that user's own Fish key when they have one
 // (and must, when bring-your-own-key mode is on — see lib/settings.ts).
-export interface TtsOptions { userId?: string | null }
+//
+// showId: which show is being read. A cloned voice ("clone:<id>") reads only
+// its own show.
+export interface TtsOptions { userId?: string | null; showId?: string | null }
+
 
 export function speakerRuns(script: string, hosts: TtsHost[]): { text: string; voice: string | null }[] {
   const byName = new Map(hosts.map((h) => [h.name.trim().toLowerCase(), h.voice]));
@@ -45,25 +50,54 @@ export function speakerRuns(script: string, hosts: TtsHost[]): { text: string; v
   return runs.filter((r) => r.text.trim());
 }
 
-export async function synthesize(script: string, voiceOverride?: string | null, hosts?: TtsHost[] | null, opts?: TtsOptions): Promise<TtsResult> {
+export async function synthesize(
+  script: string,
+  voiceOverride?: string | null,
+  hosts?: TtsHost[] | null,
+  opts: TtsOptions = {},
+): Promise<TtsResult> {
   if (hosts && hosts.length > 1) {
     const runs = speakerRuns(script, hosts);
     if (runs.length) {
-      const rendered = await Promise.all(runs.map((run) => synthesizeText(run.text, run.voice || voiceOverride || null, opts)));
+      // Cloned voices run on one CPU container, so read those runs in order
+      // instead of all at once (they'd only queue up and time out).
+      const anyClone = runs.some((run) => isCloneVoice(run.voice || voiceOverride));
+      const rendered = anyClone
+        ? await inOrder(runs, (run) => synthesizeText(run.text, run.voice || voiceOverride || null, opts))
+        : await Promise.all(runs.map((run) => synthesizeText(run.text, run.voice || voiceOverride || null, opts)));
       return { audio: joinMp3(rendered.map((r) => r.audio)), contentType: "audio/mpeg", provider: rendered[0].provider };
     }
   }
   return synthesizeText(script, voiceOverride, opts);
 }
 
-async function synthesizeText(script: string, voiceOverride?: string | null, opts?: TtsOptions): Promise<TtsResult> {
+async function inOrder<T, R>(items: T[], fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = [];
+  for (const item of items) out.push(await fn(item));
+  return out;
+}
+
+// A host whose voice is "clone:<id>": the show's own cloned voice
+// (lib/voice-clones.ts), spoken by Chatterbox in the voice container.
+async function clonedTts(script: string, voiceId: string, opts: TtsOptions): Promise<TtsResult> {
+  const cloneId = cloneIdOf(voiceId);
+  if (!cloneId) throw new Error("That cloned voice id isn't valid. Pick the voice again in the show's settings.");
+  const [{ sql }, engine] = await Promise.all([import("@/lib/db"), import("@/lib/voice-clone-engine")]);
+  const clone = await engine.cloneForShow(sql, cloneId, opts.showId);
+  const buffers: Buffer[] = [];
+  for (const chunk of chunkText(script, engine.CLONE_MAX_CHARS)) buffers.push(await engine.speakCloned(chunk, clone));
+  return { audio: joinMp3(buffers), contentType: "audio/mpeg", provider: "clone" };
+}
+
+async function synthesizeText(script: string, voiceOverride?: string | null, opts: TtsOptions = {}): Promise<TtsResult> {
+  if (isCloneVoice(voiceOverride)) return clonedTts(script, voiceOverride!, opts);
   const config = await resolveTtsConfig();
   const provider = providerFor(voiceOverride, config.provider);
   const voice = voiceOverride ? voiceName(voiceOverride) : voiceOverride;
   const chunks = chunkText(script, provider === "edge" ? EDGE_MAX_CHARS : MAX_CHARS_PER_CHUNK);
   const buffers: Buffer[] = [];
   // Resolved once for the whole script, not per chunk.
-  const fishKey = provider === "fish" ? (await resolveFishKey(opts?.userId)).apiKey : null;
+  const fishKey = provider === "fish" ? (await resolveFishKey(opts.userId)).apiKey : null;
 
   for (const chunk of chunks) {
     if (provider === "edge") {
