@@ -23,6 +23,9 @@ function route() {
     if (name === "@/lib/run-generation") return { runGenerationInBackground: async () => {} };
     if (name === "@/auth") return { auth: async () => null };
     if (name === "@/lib/current-user") return { currentCaller: async () => caller };
+    // POST-only import: these GET tests never call it (POST is covered by
+    // show-creator.test.cjs), but the module load resolves every import.
+    if (name === "@/lib/require-caller") return { requireCaller: async () => caller ?? Response.json({ error: "Please sign in first." }, { status: 401 }) };
     throw new Error(`Unexpected import: ${name}`);
   }, exports);
   return exports.GET;

@@ -157,6 +157,22 @@ test("PUT rejects bad input without writing, and 404s an unknown show", async ()
   assert.equal(missing.status, 404);
 });
 
+test("PUT lets a member edit their own show, and 404s anyone else's without writing", async () => {
+  // callerCanManageShow looks the show up by owner; this member owns it.
+  const mine = fakeSql((text) => (/select 1 as ok from shows/.test(text) ? [{ ok: 1 }] : /update shows set/.test(text) ? [{ id: "show-1" }] : []));
+  const ok = await route(mine, memberCaller).PUT(put({ markdown: EXAMPLE }), ctx);
+  assert.equal(ok.status, 200);
+  assert.ok(mine.calls.some((c) => /update shows set/.test(c.text)));
+
+  const theirs = fakeSql(() => []);
+  const no = await route(theirs, memberCaller).PUT(put({ markdown: EXAMPLE }), ctx);
+  assert.equal(no.status, 404);
+  assert.ok(!theirs.calls.some((c) => /update shows/.test(c.text)));
+
+  const signedOut = await route(fakeSql(() => []), null).PUT(put({ markdown: EXAMPLE }), ctx);
+  assert.equal(signedOut.status, 401);
+});
+
 test("GET sends an ETag; PUT with a stale If-Match is refused and writes nothing", async () => {
   const db = fakeSql((text) => {
     if (text.includes("select 1 as ok")) return [];

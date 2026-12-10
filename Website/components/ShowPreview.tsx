@@ -122,7 +122,7 @@ export default function ShowPreview({ draft, hostName, voice, onVoiceChange }: {
         </button>
       </div>
       {audioUrl ? (
-        <audio ref={player} key={audioUrl} src={audioUrl} controls autoPlay style={{ width: "100%", marginTop: 12 }} />
+        <audio ref={player} key={audioUrl} src={audioUrl} controls autoPlay aria-label={`Audio player: ${draft.title || "show preview"}`} style={{ width: "100%", marginTop: 12 }} />
       ) : null}
       {error ? <p className="error">{error}</p> : null}
     </div>

@@ -1,14 +1,13 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { currentCaller } from "@/lib/current-user";
 import { sql } from "@/lib/db";
+import { requireCaller } from "@/lib/require-caller";
 import { reapStuckRuns } from "@/lib/reap-runs";
 
 type Params = { params: Promise<{ id: string }> };
 
 export async function GET(req: Request, { params }: Params) {
-  const caller = await currentCaller({ session: await auth(), authHeader: req.headers.get("authorization"), db: sql });
-  if (!caller) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
+  const caller = await requireCaller(req);
+  if (caller instanceof NextResponse) return caller;
 
   await reapStuckRuns();
   const { id } = await params;

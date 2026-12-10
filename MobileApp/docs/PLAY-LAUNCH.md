@@ -37,12 +37,12 @@ npm run android:release             # prebuild + ./gradlew bundleRelease
    New personal developer accounts need **12+ testers opted in for 14 days in a row** before
    Production access unlocks. The $30 phone's account counts as tester 1.
 
-## 3. NEON Plus subscription **(you)**
+## 3. NEON Glow subscription **(you)**
 
 Play only lets you create subscriptions after a build that includes the billing library is
 uploaded (step 2.4 does that).
 
-1. Monetize → Products → Subscriptions → Create: product id **`neon_plus`**, name "NEON Plus".
+1. Monetize → Products → Subscriptions → Create: product id **`neon_glow`**, name "NEON Glow".
    Add base plan **`monthly`**, auto-renewing, 1 month, set the price, activate.
 2. Settings → License testing: add your Google account and testers, so their purchases are free
    test purchases (they renew every few minutes and show "Test" in the app's records).
@@ -57,7 +57,7 @@ uploaded (step 2.4 does that).
    - `PLAY_SERVICE_ACCOUNT_JSON` = the whole JSON file
    - `PLAY_RTDN_TOKEN` = any long random string (e.g. `openssl rand -hex 24`)
    - `PLAY_BILLING_ENABLED` = `1` when you want the Subscribe button to appear.
-     Leave it unset and the app says "NEON Plus is coming soon."
+     Leave it unset and the app says "NEON Glow is coming soon."
 5. Real-time notifications (renewals, cancels, refunds):
    - Cloud console → Pub/Sub → create topic `play-neon`. On the topic, grant
      `google-play-developer-notifications@system.gserviceaccount.com` the **Pub/Sub Publisher** role.
@@ -76,7 +76,7 @@ npm run cf:deploy
 
 ## What the code does (for reference)
 
-- App: `MobileApp/lib/billing.ts` + `app/plus.tsx` (Profile → NEON Plus). Price comes from Play.
+- App: `MobileApp/lib/billing.ts` + `app/plus.tsx` (Profile → NEON Glow). Price comes from Play.
   The app sends the purchase token to the server and only finishes the purchase after the server
   confirms it; anything unconfirmed is re-sent on the next visit or "Restore purchases".
 - Server: `Website/lib/play-billing.ts`. Checks every token with Google, binds it to one NEON

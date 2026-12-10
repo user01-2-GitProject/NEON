@@ -78,8 +78,9 @@ test("the free show cap counts only non-owners", async () => {
 function generateRoute({ caller = MEMBER, canManage = true, sql, decision = { allowed: true, unlimited: false } }) {
   const enqueued = [];
   const mod = load("app/api/shows/[id]/generate/route.ts", {
-    "@/auth": { auth: async () => null },
-    "@/lib/current-user": { currentCaller: async () => caller },
+    "@/lib/require-caller": {
+      requireCaller: async () => caller ?? require("next/server").NextResponse.json({ error: "Please sign in first." }, { status: 401 }),
+    },
     "@/lib/db": { sql },
     "@/lib/generate": { generateEpisode: async () => {} },
     "@/lib/errors": { friendlyGenerateError: () => ({ message: "x", status: 500 }), sanitizeError: () => "x" },
@@ -175,6 +176,9 @@ test("making audio checks the episode belongs to the caller before any work", as
     load("app/api/episodes/[id]/audio/route.ts", {
       "@/auth": { auth: async () => null },
       "@/lib/current-user": { currentCaller: async () => caller },
+      "@/lib/require-caller": {
+        requireCaller: async () => caller ?? require("next/server").NextResponse.json({ error: "Please sign in first." }, { status: 401 }),
+      },
       "@/lib/db": { sql },
       "@/lib/storage": { getStorage: () => ({}) },
       "@/lib/errors": { sanitizeError: () => "x" },

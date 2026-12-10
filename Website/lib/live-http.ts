@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { currentCaller, type Caller } from "@/lib/current-user";
-import { sql } from "@/lib/db";
+import { requireCaller } from "@/lib/require-caller";
+import { type Caller } from "@/lib/current-user";
 import { LiveError, UUID_RE, isLiveOwner } from "@/lib/live";
 
 // Shared plumbing for /api/live/* route handlers: resolve the caller from the
@@ -11,8 +10,8 @@ export async function liveRoute(
   opts: { sessionId?: string; ownerOnly?: boolean },
   handler: (caller: Caller) => Promise<Response>,
 ): Promise<Response> {
-  const caller = await currentCaller({ session: await auth(), authHeader: req.headers.get("authorization"), db: sql });
-  if (!caller) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
+  const caller = await requireCaller(req);
+  if (caller instanceof NextResponse) return caller;
   // Middleware already gates owner routes; this keeps the handler safe on its own.
   if (opts.ownerOnly && !isLiveOwner(caller)) return NextResponse.json({ error: "You don't have permission to do that." }, { status: 403 });
   if (opts.sessionId !== undefined && !UUID_RE.test(opts.sessionId)) {

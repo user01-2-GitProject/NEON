@@ -19,10 +19,10 @@ export const DEFAULT_LIMITS: Limits = { episodesPerDay: 5, costCentsPerDay: 100 
 export type Usage = { episodes: number; costCents: number };
 
 // Whose usage is checked: the user, whether they are an approved owner, and
-// (when already known) whether they have NEON Plus. Left out, it's looked up.
+// (when already known) whether they have NEON Glow. Left out, it's looked up.
 export type LimitSubject = { userId: string; isOwner: boolean; isSubscriber?: boolean };
 
-// NEON Plus caps (users.is_subscriber). Like the free caps they live in
+// NEON Glow caps (users.is_subscriber). Like the free caps they live in
 // app_settings so pricing tweaks don't need a deploy. A Plus cap never lowers
 // a free cap: the larger of the two wins.
 export const PLUS_KEYS = {
@@ -266,8 +266,8 @@ export async function checkShowCreation(db: SqlFn, subject: LimitSubject): Promi
       allowed: false,
       limit: "shows",
       reason: plus
-        ? `NEON Plus accounts can have ${cap} show${cap === 1 ? "" : "s"}. Delete one to make another.`
-        : `Free accounts can have ${cap} show${cap === 1 ? "" : "s"}. Delete one to make another, or get NEON Plus for more.`,
+        ? `NEON Glow accounts can have ${cap} show${cap === 1 ? "" : "s"}. Delete one to make another.`
+        : `Free accounts can have ${cap} show${cap === 1 ? "" : "s"}. Delete one to make another, or get NEON Glow for more.`,
     };
   }
   return { allowed: true, unlimited: false };

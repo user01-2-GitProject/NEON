@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { currentCaller } from "@/lib/current-user";
+import { requireCaller } from "@/lib/require-caller";
 import { sql } from "@/lib/db";
 import { getStorage } from "@/lib/storage";
 import { sanitizeError } from "@/lib/errors";
@@ -112,8 +113,8 @@ export async function POST(req: Request, { params }: Params) {
     const runId = typeof body?.runId === "string" ? body.runId : "";
     if (!runId) return NextResponse.json({ error: "A run id is required to make audio." }, { status: 400 });
     // Members (the in-app creator) may make audio only for their own shows.
-    const caller = await currentCaller({ session: await auth(), authHeader: req.headers.get("authorization"), db: sql });
-    if (!caller) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
+    const caller = await requireCaller(req);
+    if (caller instanceof NextResponse) return caller;
     const isOwner = caller.role === "owner" && caller.ownerApproved;
     const mine = (await sql`
       select 1 as ok, s.voice_id, s.hosts from episodes e join shows s on s.id = e.show_id
