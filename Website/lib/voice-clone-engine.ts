@@ -15,7 +15,7 @@ type Fetcher = { fetch(input: string, init?: RequestInit): Promise<Response> };
 
 // Each call reads at most this much text; the container splits it further
 // into sentences (Chatterbox speaks ~40 seconds per pass at most).
-export const CLONE_MAX_CHARS = 1200;
+export const CLONE_MAX_CHARS = 600;
 // The model is CPU-bound: a long passage can take a few minutes.
 const CLONE_TIMEOUT_MS = 12 * 60_000;
 const RETRIES_WHILE_STARTING = 4;

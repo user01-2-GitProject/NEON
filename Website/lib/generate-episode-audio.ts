@@ -3,6 +3,9 @@ import { joinMp3 } from "@/lib/mp3";
 import { synthesize, chunkText, speakerRuns, type TtsHost } from "@/lib/tts";
 import { getStorage } from "@/lib/storage";
 
+const CLONE_UNIT_CHARS = 600;
+const isCloneVoice = (v: string | null | undefined) => /^\s*clone:/i.test(v || "");
+
 export async function generateEpisodeAudio(episodeId: string, runId: string): Promise<{ complete: boolean }> {
   try {
     const rows = (await sql`
@@ -30,7 +33,13 @@ export async function generateEpisodeAudio(episodeId: string, runId: string): Pr
     if (units.length === 0) {
       units = chunkText(episode.script, 2500).map((text) => ({ text, voice: null }));
     }
-    const chunks = units;
+    // A cloned voice records each piece in a queue message of its own (at
+    // most 15 minutes), so its pieces stay short: ~40 seconds of speech.
+    const chunks = units.flatMap((unit) =>
+      isCloneVoice(unit.voice || episode.voice_id)
+        ? chunkText(unit.text, CLONE_UNIT_CHARS).map((text) => ({ text, voice: unit.voice }))
+        : [unit],
+    );
     // D1 returns the data BLOB as an ArrayBuffer (the local sqlite driver
     // returns a Buffer); joinMp3 normalizes either, so type it as both.
     const existing = (await sql`

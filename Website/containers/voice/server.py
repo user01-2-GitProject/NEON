@@ -4,8 +4,8 @@
   POST /tts   multipart: text, reference (audio), exaggeration, cfg_weight,
               temperature                        -> audio/mpeg (24 kHz mono, like the free voices)
 
-Text is split into sentences (Chatterbox speaks ~40 s per pass at most) and
-the pieces are joined with a short pause. Each reference recording's voice
+Text is read one sentence per pass, the production method the Cleo and
+Patrick clones were ear-approved with (see the constants below). Each reference recording's voice
 "conditionals" are cached by content hash, so a show's host isn't
 re-analysed for every passage. Chatterbox adds its inaudible Perth watermark
 to everything it speaks.
@@ -17,6 +17,7 @@ import os
 import re
 import subprocess
 import tempfile
+import zlib
 from collections import OrderedDict
 
 import numpy as np
@@ -27,8 +28,16 @@ from fastapi.responses import JSONResponse, Response
 torch.set_num_threads(max(1, os.cpu_count() or 1))
 
 MAX_TEXT = 6000
-MAX_PIECE = 260
-PAUSE_SECONDS = 0.18
+# The production method the Cleo and Patrick clones were ear-approved with
+# (~/neon/chatterbox/render_chatterbox.py, Jimmy's rules 2026-11-14): one
+# sentence per pass (never paragraphs; Patrick runs far too fast unsplit),
+# fixed seeds, a retry for runaway takes, trimmed edges, 0.12 s gaps, and
+# loudness normalized to -16 dBFS RMS with a -1.5 dBFS peak ceiling.
+MAX_SENTENCES_PER_CHUNK = 1
+MAX_WORDS_PER_CHUNK = 45
+CHUNK_GAP_S = 0.12
+TARGET_RMS_DBFS = -16.0
+PEAK_CEILING_DBFS = -1.5
 
 app = FastAPI()
 _model = None
@@ -47,27 +56,48 @@ def model():
     return _model
 
 
-def pieces(text: str) -> list[str]:
-    """Sentences, packed up to MAX_PIECE chars; long sentences split at commas, then words."""
+def split_sentences(text: str) -> list[str]:
     text = re.sub(r"\s+", " ", text).strip()
-    sentences = re.split(r"(?<=[.!?…])\s+", text)
-    out: list[str] = []
-    for s in sentences:
-        while len(s) > MAX_PIECE:
-            cut = max(s.rfind(", ", 0, MAX_PIECE), s.rfind("; ", 0, MAX_PIECE))
-            if cut < MAX_PIECE // 3:
-                cut = s.rfind(" ", 0, MAX_PIECE)
-            if cut <= 0:
-                cut = MAX_PIECE
-            out.append(s[: cut + 1].strip())
-            s = s[cut + 1 :].strip()
-        if not s:
-            continue
-        if out and len(out[-1]) + 1 + len(s) <= MAX_PIECE and not out[-1].endswith(("?", "!")):
-            out[-1] = f"{out[-1]} {s}"
-        else:
-            out.append(s)
-    return [p for p in out if re.search(r"\w", p)]
+    if not text:
+        return []
+    parts = re.split(r"(?<=[.!?…])\s+(?=[A-Z0-9“\"'‘])", text)
+    return [p.strip() for p in parts if p.strip()]
+
+
+def pieces(text: str) -> list[str]:
+    """Sentence chunks: up to MAX_SENTENCES_PER_CHUNK sentences / ~MAX_WORDS_PER_CHUNK words."""
+    chunks, cur, cur_words = [], [], 0
+    for s in split_sentences(text):
+        w = len(s.split())
+        if cur and (len(cur) >= MAX_SENTENCES_PER_CHUNK or cur_words + w > MAX_WORDS_PER_CHUNK):
+            chunks.append(" ".join(cur))
+            cur, cur_words = [], 0
+        cur.append(s)
+        cur_words += w
+    if cur:
+        chunks.append(" ".join(cur))
+    return [c for c in chunks if re.search(r"\w", c)]
+
+
+def trim_edges(x: np.ndarray, sr: int, thresh_db: float = -45.0) -> np.ndarray:
+    if x.size == 0:
+        return x
+    peak = np.max(np.abs(x)) + 1e-12
+    idx = np.where(np.abs(x) > peak * (10 ** (thresh_db / 20.0)))[0]
+    if idx.size == 0:
+        return x
+    pad = int(0.03 * sr)
+    return x[max(0, idx[0] - pad) : min(x.size, idx[-1] + pad + 1)]
+
+
+def normalize(x: np.ndarray) -> np.ndarray:
+    if x.size == 0:
+        return x
+    rms = float(np.sqrt(np.mean(x.astype(np.float64) ** 2))) + 1e-12
+    y = x * ((10 ** (TARGET_RMS_DBFS / 20.0)) / rms)
+    peak = float(np.max(np.abs(y))) + 1e-12
+    ceiling = 10 ** (PEAK_CEILING_DBFS / 20.0)
+    return y * (ceiling / peak) if peak > ceiling else y
 
 
 def conditionals(m, ref: bytes, exaggeration: float):
@@ -102,15 +132,27 @@ def to_mp3(samples: np.ndarray, sr: int) -> bytes:
 def render(text: str, ref: bytes, exaggeration: float, cfg_weight: float, temperature: float) -> bytes:
     m = model()
     m.conds = conditionals(m, ref, exaggeration)
-    pause = np.zeros(int(m.sr * PAUSE_SECONDS), dtype=np.float32)
-    parts: list[np.ndarray] = []
-    for p in pieces(text):
-        wav = m.generate(p, exaggeration=exaggeration, cfg_weight=cfg_weight, temperature=temperature)
-        parts.append(wav.squeeze(0).numpy().astype(np.float32))
-        parts.append(pause)
-    if not parts:
+    gap = np.zeros(int(CHUNK_GAP_S * m.sr), dtype=np.float32)
+    out: list[np.ndarray] = []
+    for chunk in pieces(text):
+        words = len(chunk.split())
+        audio = None
+        for attempt in (0, 1):
+            # Fixed seed per sentence, so the same line reads the same way.
+            torch.manual_seed(zlib.crc32(chunk.encode()) + attempt)
+            wav = m.generate(chunk, exaggeration=exaggeration, cfg_weight=cfg_weight, temperature=temperature)
+            arr = wav.squeeze(0).detach().cpu().numpy().astype(np.float32)
+            # Runaway guard: slower than ~1 word/sec is a bad take; retry once.
+            if attempt == 0 and arr.size / m.sr > max(15.0, words * 1.0):
+                continue
+            audio = arr
+            break
+        if out:
+            out.append(gap)
+        out.append(trim_edges(audio, m.sr))
+    if not out:
         raise HTTPException(400, "nothing to say")
-    return to_mp3(np.concatenate(parts[:-1]), m.sr)
+    return to_mp3(normalize(np.concatenate(out)), m.sr)
 
 
 @app.get("/health")

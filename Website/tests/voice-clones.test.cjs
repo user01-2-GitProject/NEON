@@ -239,10 +239,86 @@ test("members may manage their own shows' voices through the app (routes check o
 
 test("the voice server splits text into sentence-sized pieces", () => {
   const src = readFileSync("containers/voice/server.py", "utf8");
-  assert.match(src, /MAX_PIECE = 260/);
+  assert.match(src, /MAX_SENTENCES_PER_CHUNK = 1/, "one sentence per pass, like the ear-approved renders");
   assert.match(src, /-ar", "24000"/, "24 kHz mono, matching the free voices so joined mp3s play through");
 });
 
 test("nightly backup includes the consent records", () => {
   assert.match(readFileSync("worker.ts", "utf8"), /"voice_clones"/);
+});
+
+test("an episode in cloned voices records on the server, one short piece per queue message, then publishes", async () => {
+  const owner = await user("jimmy@example.com");
+  const showId = await show(owner);
+  const r = await routes(caller(owner));
+  const cleo = (await (await r.list.POST(upload(showId, { speaker: "Cleo", consent: "yes" }), params(showId))).json()).voice;
+  const patrick = (await (await r.list.POST(upload(showId, { speaker: "Patrick", consent: "yes" }), params(showId))).json()).voice;
+  await sql`update shows set hosts = ${JSON.stringify([{ name: "Cleo", voice: cleo.voice }, { name: "Patrick", voice: patrick.voice }])} where id = ${showId}`;
+  const long = "This is a sentence about history that goes on a while. ".repeat(13).trim(); // ~720 chars
+  const script = `Cleo: ${long}\nPatrick: Huh. Okay.`;
+  const episodeId = (await sql`insert into episodes (show_id, title, script) values (${showId}, 'Ep 1', ${script}) returning id`)[0].id;
+  const runId = (await sql`insert into runs (show_id, episode_id, status) values (${showId}, ${episodeId}, 'done') returning id`)[0].id;
+
+  const queued = [];
+  const render = load("lib/clone-render.ts", {
+    "@/lib/db": { sql },
+    "@/lib/jobs": { enqueueJob: async (job) => void queued.push(job) },
+    "@/lib/voice-clones": await import("../lib/voice-clones.ts"),
+    "@/lib/generate-episode-audio": await import("../lib/generate-episode-audio.ts"),
+  });
+  assert.equal(render.showUsesClone({ voice_id: null, hosts: [{ name: "Cleo", voice: cleo.voice }] }), true);
+  assert.equal(render.showUsesClone({ voice_id: "edge:en-US-AndrewNeural", hosts: "[]" }), false);
+
+  assert.equal(await render.startCloneRender(episodeId, runId), true);
+  assert.equal(await render.startCloneRender(episodeId, runId), false, "a second caller doesn't start it twice");
+  assert.equal(queued.length, 1);
+
+  let steps = 0;
+  while (queued.length) {
+    const job = queued.shift();
+    assert.equal(job.kind, "audio");
+    await render.cloneRenderStep(job.episodeId, job.runId);
+    steps++;
+  }
+  assert.equal(steps, 3, "Cleo's long run is split in two pieces, then Patrick's");
+  assert.ok(engineCalls.every((c) => c.text.length <= 600));
+  const ep = (await sql`select status, audio_url from episodes where id = ${episodeId}`)[0];
+  assert.equal(ep.status, "published");
+  const run = (await sql`select status, tts_provider from runs where id = ${runId}`)[0];
+  assert.deepEqual([run.status, run.tts_provider], ["done", "clone"]);
+
+  // A finished episode isn't recorded again.
+  assert.equal(await render.startCloneRender(episodeId, runId), false);
+});
+
+test("a failed piece stops the recording; asking again resumes from the last finished piece", async () => {
+  const owner = await user("jimmy@example.com");
+  const showId = await show(owner);
+  const r = await routes(caller(owner));
+  const cleo = (await (await r.list.POST(upload(showId, { speaker: "Cleo", consent: "yes" }), params(showId))).json()).voice;
+  await sql`update shows set voice_id = ${cleo.voice}, hosts = ${JSON.stringify([{ name: "Cleo", voice: cleo.voice }])} where id = ${showId}`;
+  const script = "Line one is here. ".repeat(60).trim(); // ~1080 chars -> 2500-char unit, then 2 clone pieces
+  const episodeId = (await sql`insert into episodes (show_id, title, script) values (${showId}, 'Ep', ${script}) returning id`)[0].id;
+  const runId = (await sql`insert into runs (show_id, episode_id, status) values (${showId}, ${episodeId}, 'done') returning id`)[0].id;
+  const queued = [];
+  const render = load("lib/clone-render.ts", {
+    "@/lib/db": { sql },
+    "@/lib/jobs": { enqueueJob: async (job) => void queued.push(job) },
+    "@/lib/voice-clones": await import("../lib/voice-clones.ts"),
+    "@/lib/generate-episode-audio": await import("../lib/generate-episode-audio.ts"),
+  });
+  const engine = await import("../lib/voice-clone-engine.ts");
+  let calls = 0;
+  engine.useVoiceEngine({
+    fetch: async () => (++calls === 2 ? new Response("boom", { status: 500 }) : new Response(new Uint8Array([0xff, 0xfb, calls]))),
+  });
+  await render.startCloneRender(episodeId, runId);
+  await render.cloneRenderStep(episodeId, runId); // piece 1 ok
+  await assert.rejects(() => render.cloneRenderStep(episodeId, runId), /Cloned voice failed \(500\)/);
+  assert.equal((await sql`select status from runs where id = ${runId}`)[0].status, "failed");
+  queued.length = 0;
+  assert.equal(await render.startCloneRender(episodeId, runId), true, "retry re-claims the failed run");
+  await render.cloneRenderStep(episodeId, runId);
+  assert.equal((await sql`select status from episodes where id = ${episodeId}`)[0].status, "published");
+  assert.equal(calls, 3, "the finished first piece wasn't recorded again");
 });
