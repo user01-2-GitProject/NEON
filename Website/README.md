@@ -20,7 +20,7 @@ and subscriptions.
 
 ## Stack
 
-- **Next.js 16** (App Router, TypeScript) — deploy to Vercel
+- **Next.js 16** (App Router, TypeScript) — deployed to Cloudflare Workers via OpenNext (`wrangler.jsonc`, `worker.ts`)
 - **Cloudflare D1** (SQLite) — the `DB` binding in `wrangler.jsonc`
 - **Script LLM** — Claude via `@anthropic-ai/sdk`, **or OpenRouter** (one key for
   Claude + OpenAI + more). Pick with `LLM_PROVIDER`.
@@ -90,9 +90,9 @@ published/draft status.
 This needs the `ffmpeg` executable on the server (and `ffprobe` for an exact
 input length; without it the length is estimated from the script). Both are
 installed in the current Linux dev container (`/usr/bin/ffmpeg`,
-`/usr/bin/ffprobe`). On Vercel or another serverless host, provide ffmpeg in the
-runtime image or this endpoint will answer 502 — no script or audio is changed
-when the splice fails.
+`/usr/bin/ffprobe`); in production they live in the `containers/audio`
+sidecar (see `wrangler.jsonc`). In a runtime with no ffmpeg reachable, this
+endpoint will answer 502 — no script or audio is changed when the splice fails.
 
 **Accuracy limit:** the current TTS providers return audio bytes but no
 per-sentence timestamps, so the join point is *stubbed*: the stored script is
@@ -116,7 +116,7 @@ as test users. Add these exact Authorized redirect URIs:
 - `https://www.needlesslyengineeredonlinenetwork.com/api/auth/callback/google`
 - `http://localhost:3000/api/auth/callback/google`
 
-Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in Vercel and in `.env.local`
+Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` as Worker secrets and in `.env.local`
 for local development. Google sign-in requires a verified Google email, creates
 or updates the matching user, and grants owner access only when that email is in
 `OWNER_EMAILS`. It does not use `OWNER_SIGNUP_SECRET`. Signing in with Google
@@ -215,11 +215,11 @@ Prefer Piper/Coqui/XTTS voices? Run
 [openedai-speech](https://github.com/matatonic/openedai-speech) instead (same
 OpenAI-compatible API) and set `LOCAL_TTS_URL` to its `/v1/audio/speech` URL.
 
-⚠️ **Reachability:** when the app is deployed on Vercel it runs in the cloud and
+⚠️ **Reachability:** the deployed app runs on Cloudflare Workers and
 **cannot reach your machine's `localhost`.** Local voices work when you (a) run the
-app locally (`npm run dev`), or (b) expose the TTS engine at a URL Vercel can reach
-(a tunnel like cloudflared/ngrok, or a self-hosted box). Hosted providers (OpenAI /
-ElevenLabs) have no such constraint.
+app locally (`npm run dev`), or (b) expose the TTS engine at a URL the Worker can
+reach (a tunnel like cloudflared/ngrok, or a self-hosted box). Hosted providers
+(OpenAI / ElevenLabs) have no such constraint.
 
 ## NEON Live channel
 
@@ -238,25 +238,37 @@ calls.
 - **Joining:** people and agents join the channel's room like any live
   session (same API). The hosts answer them within about 30 seconds.
 
-### Running it locally without the real database
+### Running it locally
+
+Local dev uses the same D1 database as production, served locally by
+wrangler — there is no separate local database to configure. Apply the
+schema once with `npm run db:migrate:local` (Setup step 3), then run the
+channel with canned hosts:
 
 ```bash
-PGLITE_DIR=/tmp/neon-pg LIVE_CHANNEL_DEMO_HOSTS=1 npx next dev --port 3001
+LIVE_CHANNEL_DEMO_HOSTS=1 npm run dev -- --port 3001
 ```
 
-`PGLITE_DIR` runs an in-process Postgres (PGlite) in that folder, with every
-migration applied. `npm run seed:examples` with the same `PGLITE_DIR` adds
-example shows. `LIVE_CHANNEL_DEMO_HOSTS=1` swaps in canned hosts when there is
-no model key. Neither setting works in production.
+`LIVE_CHANNEL_DEMO_HOSTS=1` swaps in canned hosts when there is no model
+key. It only works outside production; to hear the real hosts locally,
+set `OPENROUTER_API_KEY` instead.
 
-## Deploy (Vercel)
+## Deploy (Cloudflare Workers)
 
-Set the same environment variables in the Vercel project settings, connect this
-repo, and deploy. Run `npm run db:migrate` once to apply the `db/d1`
-migrations to the production D1 database (`wrangler d1 migrations apply neon --remote`).
+Production is the `neon-website` Worker (`wrangler.jsonc`): it owns both
+custom domains, the D1/R2/queue/container bindings, and the cron triggers.
+From `Website/`:
 
-The Hobby plan dispatches scheduled episodes daily at 08:00 UTC. Per-minute
-cron precision requires a Vercel Pro plan.
+```bash
+npm run db:migrate   # apply db/d1 migrations to production D1 (--remote)
+npm run cf:deploy    # opennextjs-cloudflare build && deploy
+```
+
+Non-secret config lives in `wrangler.jsonc` `vars`; secrets are set on the
+Worker itself (`wrangler secret put`, or the Secret Drop page), never committed. Note `npm run secrets:push` still sends
+`SECRETS.env` to the old Vercel project — it does not update the Worker.
+Scheduled episodes dispatch hourly (`5 * * * *`) and the D1 backup runs at
+04:00 UTC, both from the Worker's cron triggers in `wrangler.jsonc`.
 
 ## Project layout
 

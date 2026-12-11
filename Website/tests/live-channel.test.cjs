@@ -114,7 +114,7 @@ test("matchAired marks only comments whose writer the hosts named", () => {
   assert.deepEqual(ch.matchAired(comments, lines, ["t1", "t2", "t3"]), [{ commentId: 1, turnId: "t2" }]);
 });
 
-test("feed fires its five reads concurrently, not one after another", async () => {
+test("feed fires its six reads concurrently, not one after another", async () => {
   // Regression test for the Promise.all in feed(): Neon's sql is one HTTPS
   // round-trip per query, so serialized reads cost ~5 round-trips per poll.
   // The mock holds every query open until all five have started, then answers.
@@ -128,7 +128,7 @@ test("feed fires its five reads concurrently, not one after another", async () =
     started.push(text);
     inFlight += 1;
     maxInFlight = Math.max(maxInFlight, inFlight);
-    if (started.length === 5) resolveGate();
+    if (started.length === 6) resolveGate();
     await gate;
     inFlight -= 1;
     if (text.includes("live_channel_state")) return [{ genre: "news", delay_seconds: 90, enabled: true, woke_at: null, generating_until: null, last_error: null }];
@@ -136,12 +136,13 @@ test("feed fires its five reads concurrently, not one after another", async () =
     if (text.includes("from episodes")) return [];
     return [];
   };
-  // Safety net: a sequential implementation would never reach 5 in flight,
+  // Safety net: a sequential implementation would never reach 6 in flight,
   // so the gate must not hang the test forever.
   const timer = setTimeout(() => resolveGate(), 1000);
   timer.unref();
   const out = await ch.feed(db, { sessionId: "s1", participants: {} }, 0, false);
-  assert.equal(maxInFlight, 5);
+  assert.equal(maxInFlight, 6);
+  assert.deepEqual(out.bumpers, []);
   assert.equal(out.viewers, 2);
   assert.equal(out.mode, "episodes");
   assert.deepEqual(out.turns, []);

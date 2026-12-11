@@ -24,10 +24,11 @@ export async function POST(req: Request, { params }: Params) {
   const redo = body?.redo === true;
   const rows = (await sql`
     select e.id, e.show_id, e.script, e.audio_url, s.voice_id, s.hosts, s.user_id,
-      (s.fact_check_council and coalesce((
-        select r.fact_check->'council'->>'verdict' from runs r
-        where r.episode_id = e.id order by r.started_at desc limit 1
-      ), '') <> 'pass') as hold_for_council
+      coalesce((
+        select (coalesce(r.error, '') like 'Held as a draft:%'
+          or (s.fact_check_council and coalesce(r.fact_check->'council'->>'verdict', '') <> 'pass'))
+        from runs r where r.episode_id = e.id order by r.started_at desc, r.id desc limit 1
+      ), s.fact_check_council) as hold_for_council
     from episodes e join shows s on s.id = e.show_id
     where e.id = ${id}
   `) as { id: string; show_id: string; script: string | null; audio_url: string | null; voice_id: string | null; hosts: { name: string; voice: string }[] | null; user_id: string | null; hold_for_council: boolean }[];

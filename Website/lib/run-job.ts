@@ -22,6 +22,7 @@ export async function runJob(job: Job): Promise<void> {
     return;
   }
 
+  if (job.kind !== "generate") return; // live-channel runs in /api/cron/job
   const [showId, mode, scheduledRun, target, existingRunId] = job.args as Parameters<typeof generateEpisode>;
   await runGenerationInBackground(job.runId, () => generateEpisode(showId, mode, scheduledRun, target, existingRunId));
   if (!job.finishAudio) return;

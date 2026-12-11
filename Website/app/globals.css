@@ -633,3 +633,50 @@ body::before {
   mix-blend-mode: luminosity;
   pointer-events: none;
 }
+
+/* Header wordmark: the full name on two lines, sized to the space between the logo and the profile circle. */
+.site-header .site-brand { flex: 1 1 auto; min-width: 0; margin-right: 12px; container-type: inline-size; }
+.site-brand-words { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; font-family: var(--font-display); font-weight: 800; line-height: 1.05; }
+.site-brand-words .bw-line { display: block; white-space: nowrap; text-align: center; font-size: 6.4cqw; }
+.site-brand-words .bw-a { color: var(--cream); }
+.site-brand-words .bw-b { color: #D9C79A; }
+.site-header .site-circle-profile { flex: 0 0 auto; }
+.site-header .site-brand-mark { width: 52px; height: 52px; margin-right: 10px; flex: 0 0 auto; }
+.site-header .site-circle-profile { width: 46px; height: 46px; font-size: 20px; }
+.site-brand-words .bw-line { font-size: 5.6cqw; }
+.site-header .site-brand-mark { width: 42px; height: 42px; margin-right: 10px; }
+.site-header .site-circle-profile { width: 40px; height: 40px; font-size: 18px; }
+.site-brand-words .bw-line { font-size: 5.9cqw; }
+@media (min-width: 720px) {
+  .site-brand-words .bw-line { font-size: clamp(18px, 3.2cqw, 40px); }
+  .site-header .site-brand-mark { width: clamp(56px, 5vw, 84px); height: clamp(56px, 5vw, 84px); margin-right: 16px; }
+  .site-header .site-circle-profile { width: clamp(52px, 4.6vw, 76px); height: clamp(52px, 4.6vw, 76px); font-size: clamp(22px, 2vw, 30px); }
+}
+@media (min-width: 720px) {
+  .site-header .site-brand-mark { width: clamp(64px, 5.6vw, 104px); height: clamp(64px, 5.6vw, 104px); }
+  .site-header .site-circle-profile { width: clamp(60px, 5.2vw, 96px); height: clamp(60px, 5.2vw, 96px); font-size: clamp(24px, 2.2vw, 38px); }
+}
+/* Desktop only: the name runs on one wide line instead of two. Phones keep two lines. */
+@media (min-width: 720px) {
+  .site-brand-words { flex-direction: row; align-items: center; justify-content: center; gap: 0.3em; }
+  .site-brand-words .bw-line { display: inline; font-size: clamp(16px, 3.85cqw, 64px); }
+}
+/* Desktop one-line colours: cream, gold, cream, gold. Phones keep their own pattern. */
+@media (min-width: 720px) {
+  .site-brand-words .bw-line:last-child .bw-b { color: var(--cream); }
+  .site-brand-words .bw-line:last-child .bw-a { color: #D9C79A; }
+}
+@media (min-width: 720px) and (max-width: 999px) {
+  .site-brand-words .bw-line { font-size: clamp(16px, 3.5cqw, 64px); }
+}
+@media (min-width: 1000px) {
+  .site-brand-words .bw-line { font-size: clamp(16px, 3.8cqw, 64px); }
+}
+/* Desktop: same width, taller letters (about 1.7x) so the lettering fills the height beside the icons. */
+@media (min-width: 720px) {
+  .site-brand-words { transform: scaleY(1.7); transform-origin: center; }
+}
+
+/* Profile circle shows the member's photo when they have one. */
+.site-circle-profile { overflow: hidden; }
+.site-circle-photo { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }

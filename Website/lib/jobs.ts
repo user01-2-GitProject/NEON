@@ -1,4 +1,4 @@
-// Long work (episode generation) can't run in `after()` on Workers: waitUntil
+// Long work (episode generation, NEON Live voicing) can't run in `after()` on Workers: waitUntil
 // stops 30 seconds after the response. Such work goes on the JOBS queue
 // instead; the queue consumer (worker.ts) replays it through /api/cron/job,
 // where it may run for up to 15 minutes. Without the binding (tests, plain
@@ -14,6 +14,8 @@ export type Job =
       // episode finishes even if the page that asked for it is gone.
       finishAudio?: boolean;
     }
+  // NEON Live: write, voice and retry channel lines (lib/live-channel-runtime.ts).
+  | { kind: "live-channel"; wake: boolean; force: boolean; lease?: string }
   // Finish an episode's audio on the server. `episodeId` is set for episodes
   // read in cloned voices (lib/clone-render.ts), which record one piece per job.
   | { kind: "audio"; runId: string; episodeId?: string };

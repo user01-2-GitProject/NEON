@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { Job } from "@/lib/jobs";
 import { runJob } from "@/lib/run-job";
+import { runChannel } from "@/lib/live-channel-runtime";
 import { cloneRenderStep } from "@/lib/clone-render";
 
 export const runtime = "nodejs";
@@ -12,6 +13,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
   }
   const job = (await req.json().catch(() => null)) as Job | null;
+  if (job?.kind === "live-channel") {
+    // Never retried by the queue: the next heartbeat starts a fresh pass anyway.
+    await runChannel({ wake: job.wake === true, force: job.force === true, lease: job.lease });
+    return NextResponse.json({ ok: true });
+  }
   const valid =
     (job?.kind === "generate" && Boolean(job.runId) && Array.isArray(job.args)) ||
     (job?.kind === "audio" && Boolean(job.runId));

@@ -18,13 +18,6 @@ export const PREVIEW_MAX_TOKENS = 400;
 export const PREVIEWS_PER_DAY = 5;
 export const MAX_PREVIEW_CONTEXT_CHARS = 4000;
 
-// Rough cost of one fresh preview in cents, for the UI and the PR notes:
-// ~1,200 input + ~150 output tokens on a Sonnet-class model (~0.6¢) plus
-// ~450 characters of OpenAI gpt-4o-mini-tts (~0.75¢ for 30 seconds of audio).
-// A free voice drops the voice part to 0. Re-voicing the same script skips
-// the script part.
-export const PREVIEW_COST_CENTS_ESTIMATE = 1.4;
-
 export function previewPrompt(opts: {
   showTitle: string;
   hostName: string;

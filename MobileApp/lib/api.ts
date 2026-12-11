@@ -52,6 +52,19 @@ export type LiveSession = {
   started_at: string | null;
   ended_at: string | null;
   created_at: string;
+  /** The always-on NEON Live channel. Older servers don't send it. */
+  is_channel?: boolean;
+};
+
+/** A canned station ID or show promo, played while the next host line is voiced. */
+export type LiveBumper = { id: string; text: string; audio_url: string };
+
+/** The NEON Live channel summary (GET /api/live/channel; the app only needs these fields). */
+export type LiveChannel = {
+  session_id: string;
+  mode: "warming" | "live" | "episodes" | "off";
+  viewers: number;
+  genre_label: string;
 };
 
 export type LiveParticipant = {
@@ -146,6 +159,14 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ kind, text }),
     }).then((r) => r.seq),
+  // NEON Live channel: the session the server never lists, plus its "someone
+  // is listening" heartbeat, which wakes the hosts and returns filler clips.
+  getChannel: (token: string) => apiRequest<LiveChannel>(token, "/api/live/channel"),
+  channelHeartbeat: (token: string, viewerId: string) =>
+    apiRequest<{ ok: true; session_id?: string; bumpers?: LiveBumper[] }>(token, "/api/live/channel/heartbeat", {
+      method: "POST",
+      body: JSON.stringify({ viewer_id: viewerId }),
+    }),
   heartbeatLive: (token: string, sessionId: string) =>
     apiRequest<{ ok: true; away_after_seconds: number }>(
       token,
@@ -214,12 +235,12 @@ export const creatorApi = {
     apiRequest<{ runId: string; already?: boolean }>(token, `/api/shows/${encodeURIComponent(showId)}/generate`, { method: "POST" }),
   run: (token: string, runId: string) =>
     apiRequest<{ status: string; error: string | null; episodeId: string | null }>(token, `/api/runs/${encodeURIComponent(runId)}`),
-  /** One chunk of audio; true when the episode is recorded and published. */
+  /** Check background recording, or advance a legacy run. */
   audio: (token: string, episodeId: string, runId: string) =>
-    apiRequest<{ complete: boolean }>(token, `/api/episodes/${encodeURIComponent(episodeId)}/audio`, {
+    apiRequest<{ complete: boolean; published?: boolean }>(token, `/api/episodes/${encodeURIComponent(episodeId)}/audio`, {
       method: "POST",
       body: JSON.stringify({ runId }),
-    }).then((r) => r.complete),
+    }),
   /** Upload a picture for one episode (a square JPEG made by lib/pick-art.ts). */
   episodeArt: (token: string, episodeId: string, fileUri: string) =>
     uploadPicture(token, `/api/episodes/${encodeURIComponent(episodeId)}/artwork`, fileUri),

@@ -8,7 +8,7 @@ import { enqueueJob, type Job } from "@/lib/jobs";
 import { callerCanManageShow } from "@/lib/show-access";
 
 export const runtime = "nodejs";
-// Script generation runs in the background; TTS uses the longer audio route.
+// Script and automatic audio run in the background.
 export const maxDuration = 300;
 
 type Params = { params: Promise<{ id: string }> };

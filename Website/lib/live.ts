@@ -31,6 +31,8 @@ export type LiveSession = {
   started_at: string | null;
   ended_at: string | null;
   created_at: string;
+  /** The NEON Live channel (always on while someone listens). Only getSession sets it. */
+  is_channel?: boolean;
 };
 
 export type LiveParticipant = {
@@ -141,7 +143,7 @@ export async function listSessions(db: SqlFn): Promise<LiveSession[]> {
 export async function getSession(db: SqlFn, sessionId: string): Promise<LiveSession | null> {
   if (!UUID_RE.test(sessionId)) return null;
   const rows = (await db`
-    select id, show_id, title, status, max_participants, started_at, ended_at, created_at
+    select id, show_id, title, status, max_participants, started_at, ended_at, created_at, is_channel
     from live_sessions where id = ${sessionId} limit 1
   `) as LiveSession[];
   return rows[0] ?? null;
@@ -235,7 +237,8 @@ export async function listTurns(db: SqlFn, sessionId: string, after: unknown): P
     created_at: new Date(row.created_at).toISOString(),
     audio_status: row.audio_status,
     audio_url: row.audio_url,
-    voice: row.voice,
+    // 'voicing@…' is a channel job's claim on the line, not a voice.
+    voice: row.voice?.startsWith("voicing@") ? null : row.voice,
     participant: { id: row.participant_id, display_name: row.display_name, kind: row.participant_kind, role: row.role },
   }));
 }
@@ -362,7 +365,7 @@ export async function postTurn(
     try {
       const inserted = (await db`
         insert into live_turns (session_id, participant_id, seq, kind, text, audio_status)
-        select ${sessionId}, ${me.id}, coalesce(max(seq), 0) + 1, ${turn.kind}, ${turn.text}, ${turn.kind === "speech" ? "pending" : "none"}
+        select ${sessionId}, ${me.id}, max(coalesce(max(seq), 0), 0) + 1, ${turn.kind}, ${turn.text}, ${turn.kind === "speech" ? "pending" : "none"}
         from live_turns where session_id = ${sessionId}
         returning id, seq
       `) as { id: string; seq: string | number }[];

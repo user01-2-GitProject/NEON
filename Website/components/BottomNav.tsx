@@ -15,12 +15,12 @@ const tabs = [
     ),
   },
   {
-    label: "Search",
+    label: "Ask NEON",
     href: "/browse",
     icon: (
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="11" cy="11" r="7" />
-        <path d="M21 21l-4.35-4.35" />
+        <rect x="4" y="7" width="16" height="13" rx="3" />
+        <path d="M12 7V3m-3 9h.01m5.99 0h.01M9 16h6M2 12v4m20-4v4" />
       </svg>
     ),
   },

@@ -1,5 +1,5 @@
 import { formatTime, nextSpeed, positionFromTap, progress } from "../lib/playback";
-import { isAudible, isNearBottom, listenStartSeq, nextAudible } from "../lib/live-audio";
+import { MAX_FILLERS_IN_A_ROW, isAudible, isNearBottom, listenStartSeq, newViewerId, nextAudible, pickBumper, shouldFill } from "../lib/live-audio";
 import { buildHome } from "../lib/home";
 import { demoRequest, resetDemo } from "../lib/demo";
 import type { LiveTurn } from "../lib/api";
@@ -68,4 +68,23 @@ test("isNearBottom: follow new lines only when the reader is already at the bott
   // scrolled up to the Listen button at the top
   expect(isNearBottom({ contentOffset: { y: 0 }, contentSize: { height: 2000 }, layoutMeasurement: { height: 800 } })).toBe(false);
   expect(isNearBottom({ contentOffset: { y: 900 }, contentSize: { height: 2000 }, layoutMeasurement: { height: 800 } })).toBe(false);
+});
+
+describe("NEON Live filler", () => {
+  it("fills with bumpers only when there are some, and not forever", () => {
+    expect(shouldFill(3, 0)).toBe(true);
+    expect(shouldFill(0, 0)).toBe(false);
+    expect(shouldFill(3, MAX_FILLERS_IN_A_ROW)).toBe(false);
+  });
+
+  it("rotates through bumpers and wraps", () => {
+    const b = ["a", "b", "c"];
+    expect([0, 1, 2, 3, 4].map((i) => pickBumper(b, i))).toEqual(["a", "b", "c", "a", "b"]);
+    expect(pickBumper([], 2)).toBeNull();
+  });
+
+  it("makes viewer ids the channel heartbeat accepts", () => {
+    for (let i = 0; i < 20; i++) expect(newViewerId()).toMatch(/^[A-Za-z0-9_-]{8,64}$/);
+    expect(newViewerId(() => 0)).toBe(`app${"0".repeat(21)}`);
+  });
 });

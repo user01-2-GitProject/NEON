@@ -73,14 +73,21 @@ export async function generateEpisodeAudio(episodeId: string, runId: string): Pr
     await storage.put(episodeId, audio, contentType);
     const completed = (await sql`
       update runs set status = 'done', tts_provider = ${allChunks.at(-1)!.provider},
-        error = null, heartbeat_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+        heartbeat_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
       where id = ${runId} and status = 'running'
       returning id
     `) as { id: string }[];
     const saved = completed[0]
       ? ((await sql`
           update episodes set audio_url = ${storage.url(episodeId)}, byte_size = ${audio.length},
-            audio_content_type = ${contentType}, status = 'published', published_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+            audio_content_type = ${contentType},
+            status = case when review.hold then episodes.status else 'published' end,
+            published_at = case when review.hold then episodes.published_at else strftime('%Y-%m-%dT%H:%M:%fZ','now') end
+          from (
+            select (coalesce(r.error, '') like 'Held as a draft:%'
+              or (s.fact_check_council and coalesce(r.fact_check->'council'->>'verdict', '') <> 'pass')) as hold
+            from runs r join shows s on s.id = r.show_id where r.id = ${runId}
+          ) as review
           where id = ${episodeId}
           returning id
         `) as { id: string }[])
@@ -91,7 +98,8 @@ export async function generateEpisodeAudio(episodeId: string, runId: string): Pr
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
     await sql`
-      update runs set status = 'failed', error = ${reason}, finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      update runs set status = 'failed',
+        error = case when error like 'Held as a draft:%' then error else ${reason} end, finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
       where id = ${runId} and status = 'running'
     `;
     throw err;

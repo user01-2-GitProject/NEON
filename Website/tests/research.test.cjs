@@ -152,6 +152,8 @@ test("a show that asks for it gets its look-up as a briefing, sources in the not
     // B1 QA is a separate pass; stub it so this test stays offline.
     "@/lib/script-qa": { runScriptQa: async () => ({ notes: [], model: null, checked_at: "2026-01-01T00:00:00.000Z" }) },
     "@/lib/fact-check": { runFactCheck: async () => ({ notes: [], model: null, checked_at: "2026-01-01T00:00:00.000Z" }) },
+
+    "@/lib/council-runner": { runCrewForEpisode: async () => ({ ok: false, reason: "no-key", message: "" }) },
     "@/lib/research": {
       ...research,
       lookUp: async (a) => {
@@ -178,4 +180,126 @@ test("the owner's 'most important' answer steers what gets looked up", () => {
   const base = { showTitle: "x", showDescription: "", brief: "y", today: "d", timezone: "UTC" };
   assert.match(research.buildResearchPrompt({ ...base, priority: "Be fair." }).system, /most important part of this podcast is: "Be fair\."/);
   assert.ok(!research.buildResearchPrompt(base).system.includes("most important"));
+});
+
+const TRENDS = `Host: Sterling
+
+## Format
+Markets
+
+## About the show
+Weekly update of the recent sales trends in football, basketball and baseball cards.
+
+## Setting
+- Where in the world? USA
+- What time period? This week
+
+## Topics
+- Topics to include Sports · Investments
+
+## Facts & sources
+- Should the host use numbers and stats? All of them
+- Say where facts come from? Sometimes
+130 point
+eBay
+Golden Auctions
+
+## What matters most
+Cards with high volatility, and reminders for major card shows.`;
+
+test("shows about now are found from the time period or the format", () => {
+  assert.equal(research.isCurrentShow(TRENDS), true);
+  assert.equal(research.isCurrentShow("## Format\nNews\n"), true);
+  assert.equal(research.isCurrentShow("## Format\nMarkets\n\n## Setting\n- What time period? History"), false);
+  assert.equal(research.isCurrentShow("## Format\nHistory\n\n## Setting\n- What time period? History"), false);
+  assert.equal(research.isCurrentShow("## Format\nOther\n\n## Setting\n- What time period? Daily (today's news)"), true);
+  assert.equal(research.isCurrentShow("## Format\nMade-up story"), false);
+  assert.equal(research.isCurrentShow(""), false);
+});
+
+test("a show about now gets a look-up brief built from its setup", () => {
+  const brief = research.defaultResearchBrief(TRENDS, "");
+  assert.match(brief, /from the last 7 days only/);
+  assert.match(brief, /sales trends in football/);
+  assert.match(brief, /high volatility/);
+  assert.match(brief, /Topics: Sports · Investments/);
+  assert.match(brief, /Where: USA/);
+  assert.match(brief, /130 point, eBay, Golden Auctions/);
+  assert.doesNotMatch(brief, /Should the host/);
+  assert.equal(research.defaultResearchBrief("## Format\nHistory\n\n- What time period? History"), null);
+  assert.match(research.defaultResearchBrief("## Format\nNews\n- What time period? Daily (today's news)", "Local news"), /last 24 hours[\s\S]*Local news/);
+});
+
+function loadGenerate(show, lookUp, onWrite) {
+  const calls = [];
+  const sql = async (strings, ...values) => {
+    const text = strings.join("?");
+    calls.push({ text, values });
+    if (/select \* from shows/.test(text)) return [show];
+    if (/insert into runs/.test(text)) return [{ id: "run-1" }];
+    if (/insert into episodes/.test(text)) return [{ id: "ep-1", show_notes: values[3] }];
+    return [];
+  };
+  const script = "Good morning. ".repeat(80).trim();
+  const gen = load("lib/generate.ts", {
+    "@/lib/db": { sql, getSql: () => ({ transaction: async () => [[]] }) },
+    "@/lib/cadence": require("../lib/cadence.ts"),
+    "@/lib/episode-title": require("../lib/episode-title.ts"),
+    "@/lib/claude": {
+      generateScript: async (args) => { onWrite(args); return { result: { title: "T", script, show_notes: "notes" }, model: "m", inputTokens: 1, outputTokens: 1 }; },
+      estimateCostCents: () => 2,
+      mostImportant: () => null,
+    },
+    "@/lib/tts": { synthesize: async () => { throw new Error("no tts"); }, estimateDurationSeconds: () => 60 },
+    "@/lib/pronounce": { applyPronunciations: (s) => s, isNeverSay: () => false },
+    "@/lib/storage": { getStorage: () => { throw new Error("no storage"); } },
+    "@/lib/episode-spec": require("../lib/episode-spec.ts"),
+    "@/lib/script-check": require("../lib/script-check.ts"),
+    "@/lib/script-qa": { runScriptQa: async () => ({ notes: [], model: null, checked_at: "2026-01-01T00:00:00.000Z" }) },
+    "@/lib/council-runner": { runCrewForEpisode: async () => ({ ok: false, reason: "no-key", message: "" }) },
+    "@/lib/fact-check": { runFactCheck: async () => ({ notes: [], model: null, checked_at: "2026-01-01T00:00:00.000Z" }) },
+    "@/lib/research": { ...research, lookUp },
+    "@/sentry.server.config": { captureServerException: () => {} },
+  });
+  return { gen, calls };
+}
+
+test("a show about now with no look-up section is still looked up and told today's date", async () => {
+  const SHOW = { id: "s2", title: "Sports Card Trends", description: "", style_guide: TRENDS, target_minutes: 1, narration_mode: "external", timezone: "America/New_York" };
+  let writer;
+  let brief;
+  const { gen, calls } = loadGenerate(SHOW, async (a) => {
+    brief = a.brief;
+    return { notes: "- PSA 10 sold for $100 on Dec 8 [1]", sources: [], model: "m", inputTokens: 1, outputTokens: 1 };
+  }, (args) => { writer = args; });
+  await gen.generateEpisode("s2");
+  assert.match(brief, /last 7 days/);
+  assert.ok(writer.briefings.some((d) => d.filename.startsWith("looked-up-")), "writer got fresh facts");
+  assert.match(writer.today, /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(writer.airDate, writer.today);
+  assert.equal(writer.currentShow, true);
+  assert.equal(writer.freshFacts, true);
+  assert.ok(!calls.some((c) => c.values.some((v) => typeof v === "string" && v.startsWith("Held as a draft"))));
+});
+
+test("a show about now whose look-up fails is held as a draft, not written from memory", async () => {
+  const SHOW = { id: "s3", title: "Sports Card Trends", description: "", style_guide: TRENDS, target_minutes: 1, narration_mode: "external", timezone: "UTC" };
+  let writer;
+  const orig = console.warn;
+  console.warn = () => {};
+  try {
+    const { gen, calls } = loadGenerate(SHOW, async () => { throw new Error("search down"); }, (args) => { writer = args; });
+    await gen.generateEpisode("s3").catch(() => {});
+    assert.equal(writer.freshFacts, false, "the writer is told there are no fresh facts");
+    const held = calls.find((c) => c.values.some((v) => typeof v === "string" && /^Held as a draft: no current facts/.test(v)));
+    assert.ok(held, "the run notes why it was held");
+    assert.ok(!calls.some((c) => c.values.includes("published")), "nothing is published");
+  } finally { console.warn = orig; }
+});
+
+test("explicit auto narration queues audio even for a show configured as script-only", async () => {
+  const show = { id: "s4", title: "Desk", style_guide: "", target_minutes: 1, narration_mode: "external", timezone: "UTC" };
+  const { gen, calls } = loadGenerate(show, async () => { throw new Error("unexpected look-up"); }, () => {});
+  await gen.generateEpisode(show.id, "auto", undefined, undefined, "run-1");
+  assert.ok(calls.some(({ text, values }) => text.includes("tts_provider =") && values.includes("queued")));
 });

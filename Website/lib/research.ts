@@ -43,6 +43,72 @@ export function researchBrief(styleGuide: string | null | undefined): string | n
   return body || null;
 }
 
+// One "## Heading" section of a show's setup, or "" when it isn't there.
+function setupSection(styleGuide: string, heading: string): string {
+  const re = new RegExp(`^##\\s+${heading}\\s*$`, "im");
+  const m = re.exec(styleGuide);
+  if (!m) return "";
+  const rest = styleGuide.slice(m.index + m[0].length);
+  const next = rest.search(/^##\s/m);
+  return (next === -1 ? rest : rest.slice(0, next)).trim();
+}
+
+// One wizard answer line ("- What time period? This week"), or "".
+function setupAnswer(styleGuide: string, question: string): string {
+  const escaped = question.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const m = new RegExp(`^\\s*-\\s*${escaped}\\s*(.*)$`, "im").exec(styleGuide);
+  return (m?.[1] || "").trim();
+}
+
+// A show about what's happening now (news, markets, "today", "this week"),
+// as opposed to history, fiction or timeless topics. Its episodes need facts
+// from now, so it is always looked up before writing and never written from
+// the model's memory.
+export function isCurrentShow(styleGuide: string | null | undefined): boolean {
+  const text = styleGuide || "";
+  const period = setupAnswer(text, "What time period?");
+  if (/history|timeless/i.test(period)) return false;
+  if (/daily|today|this week|this month/i.test(period)) return true;
+  const format = setupSection(text, "Format").split("\n")[0].trim();
+  return /^(news|markets)$/i.test(format);
+}
+
+function lookbackFor(styleGuide: string): string {
+  const period = setupAnswer(styleGuide, "What time period?");
+  if (/daily|today/i.test(period)) return "the last 24 hours";
+  if (/this month/i.test(period)) return "the last 30 days";
+  return "the last 7 days";
+}
+
+const cap = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s);
+
+// What to look up for a current show whose owner didn't write a
+// "## Look up before each episode" section: built from the rest of its setup,
+// so every news or markets show gets live facts without extra setup. Null for
+// shows that aren't about now.
+export function defaultResearchBrief(styleGuide: string | null | undefined, showDescription?: string | null): string | null {
+  const text = styleGuide || "";
+  if (!isCurrentShow(text)) return null;
+  const about = setupSection(text, "About the show") || (showDescription || "").trim();
+  const important = setupSection(text, "What matters most");
+  const topics = setupAnswer(text, "Topics to include");
+  const where = setupAnswer(text, "Where in the world?");
+  const sources = setupSection(text, "Facts & sources")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith("-"))
+    .join(", ");
+  const lines = [
+    `The newest facts for this episode, from ${lookbackFor(text)} only. Give the date of every fact, price and sale, and leave out anything older.`,
+    ...(about ? [`The show is about: ${cap(about.replace(/\s+/g, " "), 600)}`] : []),
+    ...(important ? [`Most important to the owner: ${cap(important.replace(/\s+/g, " "), 400)}`] : []),
+    ...(topics ? [`Topics: ${cap(topics, 200)}`] : []),
+    ...(where && !/doesn't apply|worldwide/i.test(where) ? [`Where: ${cap(where, 100)}`] : []),
+    ...(sources ? [`Sources the owner trusts (use them when the results include them): ${cap(sources, 300)}`] : []),
+  ];
+  return lines.join("\n");
+}
+
 // "Sites: redskins.com, espn.com" inside the look-up section limits the search
 // to those sites. Bare host names only; anything else is dropped.
 export function researchSites(brief: string): string[] {
