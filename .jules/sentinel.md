@@ -102,3 +102,28 @@ in `push-token.test.cjs` when a new token-bound table lands.
 **Learning:** The NextAuth session carries `role` but not `owner_approved`, and the JWT is minted at sign-in, so any gate built on the session alone is role-only by construction — including for a stale token after an owner is removed from `OWNER_EMAILS`. The approval flag has to be re-read from the users table on each gated decision, the way the API routes already do through `currentCaller`.
 
 **Prevention:** Owner gates on pages must go through `viewForSession` / `viewingAsOwner` (which now reads `owner_approved` fresh and fails closed) or `ownerId()` — never the raw session role. If a new page needs an owner check, use one of those; if a new sign-in flow mints users, it must set `owner_approved` explicitly like the Google flow does, not rely on the column default.
+
+## 2026-12-10 - Upload routes stored the caller's Content-Type; audio served it back
+
+**Vulnerability:** `POST /api/episodes/[id]/audio` stored the
+caller-supplied `Content-Type` (the multipart file's type, or the raw
+body's header) verbatim in `audio_content_type`, and the audio GET served
+the stored type back — so a `text/html` upload would render as a page on
+the NEON origin (stored XSS) for anyone who can fetch the audio URL
+(signed-in users for published episodes, the public via the `?feed=`
+token). The body was also buffered with no size limit. The upload is
+owner-only, so this needed an owner session — but covers and avatars
+already validated magic bytes and pinned their types, and audio was the
+one upload route that didn't.
+
+**Learning:** Every upload route that stores bytes must pin the served
+type to a detected one; trusting the caller's type is a stored-XSS hole
+even when the route itself is owner-only, because the served bytes reach
+every signed-in user (and the public feed). The fix follows the
+cover/avatar pattern: `detectAudioType` / `checkAudioUpload` in
+`lib/mp3.ts`, plus `safeAudioContentType` on the GET so older rows with a
+stored hostile type are served as `audio/mpeg`.
+
+**Prevention:** When a new upload route lands, check it against the
+cover/avatar/audio trio: magic-byte validation, a size cap, and a pinned
+served type — never store or serve a caller-supplied Content-Type.

@@ -14,10 +14,22 @@ function route() {
   const storage = {
     get: async () => ({ bytes: Buffer.from("0123456789"), contentType: "audio/mpeg" }),
   };
+  // The route's mp3 import is real: the GET clamps the stored type through it.
+  const mp3 = {};
+  new Function(
+    "require",
+    "exports",
+    ts.transpileModule(readFileSync("lib/mp3.ts", "utf8"), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS },
+    }).outputText,
+  )(() => {
+    throw new Error("mp3.ts takes no imports");
+  }, mp3);
   new Function("require", "exports", compiled)((name) => {
     if (name === "@/lib/db") return { sql };
     if (name === "@/lib/storage") return { getStorage: () => storage };
     if (name === "@/lib/errors") return { sanitizeError: String };
+    if (name === "@/lib/mp3") return mp3;
     if (name === "next/server") return { NextResponse: { json: Response.json }, after: () => {} };
     if (name === "@/lib/generate-episode-audio") return { generateEpisodeAudio: async () => {} };
     if (name === "@/lib/run-generation") return { runGenerationInBackground: async () => {} };

@@ -183,6 +183,19 @@ test("making audio checks the episode belongs to the caller before any work", as
       "@/lib/storage": { getStorage: () => ({}) },
       "@/lib/errors": { sanitizeError: () => "x" },
       "@/lib/generate-episode-audio": { generateEpisodeAudio: async () => { worked++; return { complete: false }; } },
+      "@/lib/mp3": (() => {
+        const e = {};
+        new Function(
+          "require",
+          "exports",
+          ts.transpileModule(readFileSync("lib/mp3.ts", "utf8"), {
+            compilerOptions: { module: ts.ModuleKind.CommonJS },
+          }).outputText,
+        )(() => {
+          throw new Error("mp3.ts takes no imports");
+        }, e);
+        return e;
+      })(),
     });
   const req = () =>
     new Request(`https://x/api/episodes/${EP}/audio`, {
