@@ -16,7 +16,7 @@ test("the editor is owner-gated and splits the transcript into editable sentence
   assert.match(page, /name="sentenceIndex"/);
   assert.match(page, /name="text"/);
   assert.match(page, /Fix this sentence/);
-  assert.match(page, /<audio controls/);
+  assert.match(page, /<audio controls preload="none" src=\{episode\.audio_url\} aria-label=\{`Play \$\{episode\.title\}`\} \/>/);
 });
 
 test("the editor and the API both flag the estimated-timing stub", () => {

@@ -239,6 +239,14 @@ function CreateSession({ token }: { token: string }) {
                     <Text style={{ color: c.onAccent, fontWeight: "700" }}>Generate now</Text>
                   </Pressable>
                 )}
+                <Pressable
+                  onPress={() => router.push({ pathname: "/create/settings", params: { showId: show.id, coverUrl: show.image_url ?? "" } })}
+                  style={[styles.ghost, { borderColor: c.border }]}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Settings for ${show.title}`}
+                >
+                  <Text style={{ color: c.text, fontWeight: "600" }}>Settings</Text>
+                </Pressable>
                 {show.latest_episode?.audio_url ? (
                   <Pressable
                     onPress={() => playLatest(show)}

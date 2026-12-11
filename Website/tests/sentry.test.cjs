@@ -109,3 +109,28 @@ test("background generation failures reach Sentry from the shared funnel, not th
   }
 });
 
+test("manual voice failures reach Sentry from generate.ts, not the routes", () => {
+  const src = read("lib/generate.ts");
+  assert.match(src, /import \{ captureServerException \} from "@\/sentry\.server\.config"/);
+  const caught = src.match(/catch \(voiceErr\) \{([\s\S]*?)\n    \}/);
+  assert.ok(caught, "voice catch exists");
+  // Scheduled runs rethrow before the capture, so the background funnel owns
+  // them and a manual failure is never reported twice.
+  assert.ok(
+    caught[1].indexOf("if (scheduledRun) throw voiceErr;") <
+      caught[1].indexOf('captureServerException(voiceErr, "manual voice")'),
+    "scheduled runs rethrow before the capture",
+  );
+  assert.match(caught[1], /captureServerException\(voiceErr, "manual voice"\)/);
+});
+
+test("failed scheduled generations reach Sentry from the dispatch route", () => {
+  const src = read("app/api/cron/dispatch/route.ts");
+  assert.match(src, /import \{ captureServerException \} from "@\/sentry\.server\.config"/);
+  // Promise.allSettled swallows the reason, and the response counts are not
+  // kept anywhere: the rejected branch must report or the failure is invisible.
+  assert.match(src, /result\.status === "rejected"/);
+  assert.match(src, /captureServerException\(result\.reason, "scheduled generation"\)/);
+  // Stable context only: a per-run value would explode Sentry tag cardinality.
+  assert.doesNotMatch(src, /captureServerException\([^)]*\$\{/);
+});

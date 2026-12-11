@@ -198,6 +198,8 @@ export function voiceName(voiceId: string): string {
 export function voiceLabel(voiceId: string | null | undefined): string {
   const v = (voiceId || "").trim();
   if (!v) return "Default voice";
+  // A show's own cloned voice (lib/voice-clones.ts); the Voices panel names it.
+  if (/^clone:/i.test(v)) return "Cloned voice";
   // Fish voices live in Fish's library, not the static catalog; their real
   // names come from /api/voices. Here the honest generic label will do.
   if (/^fish:/i.test(v)) return "Fish Audio voice";

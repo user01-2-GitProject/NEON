@@ -4,6 +4,7 @@ import Link from "next/link";
 import { cadenceLabel } from "@/lib/cadence";
 import OfficialBadge from "@/components/OfficialBadge";
 import MiniPlayer from "@/components/MiniPlayer";
+import HomeSquareCarousel from "@/components/HomeSquareCarousel";
 import UsageMeter from "@/components/UsageMeter";
 import { auth } from "@/auth";
 import { sql } from "@/lib/db";
@@ -30,6 +31,13 @@ function shortDate(iso: string): string {
 export default async function HomePage() {
   const session = await auth();
   const email = subscriberEmail(session);
+
+  // `sql` is a per-query HTTPS round-trip, so awaiting the rails and then the
+  // live-viewer count serialized two round-trips on the landing page even
+  // though neither read depends on the other. Fire them together and keep
+  // each one's own fallback (allSettled, not all: a failed viewer count must
+  // not blank the shelves, and a failed rails read must not drop the live
+  // strip).
   let rails = {
     your_shows: [],
     official: [],
@@ -37,17 +45,20 @@ export default async function HomePage() {
     everything: [],
   } as Awaited<ReturnType<typeof getHomeRails>>;
   let dbError: string | null = null;
-  try {
-    rails = await getHomeRails(sql, email);
-  } catch (err) {
-    dbError = err instanceof Error ? err.message : String(err);
-  }
   // NEON Live runs only while someone is listening; flag it when it is.
   let listening = 0;
-  try {
-    listening = await activeViewers(sql);
-  } catch {
-    listening = 0;
+  const [railsResult, viewersResult] = await Promise.allSettled([
+    getHomeRails(sql, email),
+    activeViewers(sql),
+  ]);
+  if (railsResult.status === "fulfilled") {
+    rails = railsResult.value;
+  } else {
+    const err: unknown = railsResult.reason;
+    dbError = err instanceof Error ? err.message : String(err);
+  }
+  if (viewersResult.status === "fulfilled") {
+    listening = viewersResult.value;
   }
 
   const featured = rails.everything[0] ?? rails.official[0] ?? null;
@@ -96,25 +107,12 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* The four newest episodes: a horizontal carousel of 9:16 cards. */}
+        {/* The newest episodes lead with their square cover art at its natural
+            1:1 ratio. The focused cover in the carousel is slightly larger. */}
         {carouselEpisodes.length > 0 ? (
           <section className="blend-navy home-band home-band-tight home-newest-band" aria-label="Newest episodes">
             <div className="home-wrap">
-              <div className="home-carousel">
-                {carouselEpisodes.map((ep) => (
-                  <Link href={`/episodes/${ep.id}`} key={ep.id} className="home-tall">
-                    <Image className="home-tall-art" src={ep.image_url} alt="" width={360} height={640} unoptimized />
-                    <span className="home-tall-shade" aria-hidden="true" />
-                    <span className="home-tall-body">
-                      <span className="home-tall-title episode-title-text">{ep.title}</span>
-                      <span className="home-tall-meta show-title-text">
-                        {ep.show_title}
-                        {ep.published_at ? `, ${shortDate(ep.published_at)}` : ""}
-                      </span>
-                    </span>
-                  </Link>
-                ))}
-              </div>
+              <HomeSquareCarousel episodes={carouselEpisodes} />
             </div>
           </section>
         ) : null}
@@ -208,6 +206,32 @@ export default async function HomePage() {
             </div>
           </section>
         ) : null}
+        {/* Parked lower for a future Shorts rail: the original tall 9:16
+            episode cards, kept intact below the home page's main sections.
+            The tiles carry the tall deco monument art (Jimmy, 2026-12-09):
+            the square show covers read badly stretched into 9:16. */}
+        {carouselEpisodes.length > 0 ? (
+          <section className="blend-navy home-band home-tall-parked" aria-label="Tall episode cards">
+            <div className="home-wrap">
+              <div className="home-carousel">
+                {carouselEpisodes.map((ep) => (
+                  <Link href={`/episodes/${ep.id}`} key={ep.id} className="home-tall">
+                    <Image className="home-tall-art" src="/brand/editorial-fillers/deco-monument-tall.webp" alt="" width={360} height={640} unoptimized />
+                    <span className="home-tall-shade" aria-hidden="true" />
+                    <span className="home-tall-body">
+                      <span className="home-tall-title episode-title-text">{ep.title}</span>
+                      <span className="home-tall-meta show-title-text">
+                        {ep.show_title}
+                        {ep.published_at ? `, ${shortDate(ep.published_at)}` : ""}
+                      </span>
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </section>
+        ) : null}
+
       </main>
 
       <MiniPlayer

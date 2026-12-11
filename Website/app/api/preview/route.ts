@@ -14,6 +14,7 @@ import {
   previewPrompt,
 } from "@/lib/preview";
 import { synthesize } from "@/lib/tts";
+import { isCloneVoice } from "@/lib/voice-clones";
 import { EMPTY_WIZARD, brandedTitle, composeWizardBody, type WizardDraft } from "@/lib/wizard-steps";
 
 export const runtime = "nodejs";
@@ -40,6 +41,11 @@ export async function POST(req: Request) {
   }
 
   const voice = typeof body.voice === "string" ? body.voice.trim().slice(0, 100) : "";
+  // A cloned voice is a real person's: it's heard only from its own show
+  // (Voices panel, owner only), never through this open preview.
+  if (isCloneVoice(voice)) {
+    return NextResponse.json({ error: "Hear a cloned voice from its show's Voices panel." }, { status: 400 });
+  }
   const hostName = typeof body.host_name === "string" && body.host_name.trim() ? body.host_name.trim().slice(0, 60) : "your host";
   const given = typeof body.script === "string" ? cleanPreviewScript(body.script) : "";
 

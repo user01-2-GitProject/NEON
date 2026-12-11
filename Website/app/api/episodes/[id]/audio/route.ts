@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { currentCaller } from "@/lib/current-user";
+import { requireCaller } from "@/lib/require-caller";
 import { sql } from "@/lib/db";
 import { getStorage } from "@/lib/storage";
 import { sanitizeError } from "@/lib/errors";
@@ -96,6 +97,13 @@ export async function GET(req: Request, { params }: Params) {
 // field, or a raw audio body. Stores the bytes and leaves the episode as a draft.
 export const maxDuration = 300;
 
+// Same test as showUsesClone() in lib/clone-render.ts, kept inline so this
+// module doesn't load the cloned-voice code unless a show needs it.
+const usesCloneVoice = (show: { voice_id?: string | null; hosts?: { voice: string }[] | null }) =>
+  [show.voice_id, ...(Array.isArray(show.hosts) ? show.hosts.map((h) => h?.voice) : [])].some((v) => /^\s*clone:/i.test(v || ""));
+const startCloneRender = async (episodeId: string, runId: string) =>
+  (await import("@/lib/clone-render")).startCloneRender(episodeId, runId);
+
 export async function POST(req: Request, { params }: Params) {
   const { id } = await params;
 
@@ -105,13 +113,13 @@ export async function POST(req: Request, { params }: Params) {
     const runId = typeof body?.runId === "string" ? body.runId : "";
     if (!runId) return NextResponse.json({ error: "A run id is required to make audio." }, { status: 400 });
     // Members (the in-app creator) may make audio only for their own shows.
-    const caller = await currentCaller({ session: await auth(), authHeader: req.headers.get("authorization"), db: sql });
-    if (!caller) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
+    const caller = await requireCaller(req);
+    if (caller instanceof NextResponse) return caller;
     const isOwner = caller.role === "owner" && caller.ownerApproved;
     const mine = (await sql`
-      select 1 as ok from episodes e join shows s on s.id = e.show_id
+      select 1 as ok, s.voice_id, s.hosts from episodes e join shows s on s.id = e.show_id
       where e.id = ${id} and (s.user_id = ${caller.userId} or ${isOwner})
-    `) as { ok: number }[];
+    `) as { ok: number; voice_id: string | null; hosts: { name: string; voice: string }[] | null }[];
     if (!mine[0]) return NextResponse.json({ error: "That draft could not be found." }, { status: 409 });
     const state = (await sql`
       select r.status as run_status, e.status as episode_status
@@ -121,6 +129,12 @@ export async function POST(req: Request, { params }: Params) {
     if (!state[0]) return NextResponse.json({ error: "That draft could not be found." }, { status: 409 });
     if (state[0].run_status === "done" && state[0].episode_status === "published") {
       return NextResponse.json({ runId, complete: true });
+    }
+    // Cloned voices record on the server (lib/clone-render.ts): this call
+    // starts that once, then just reports it's under way.
+    if (usesCloneVoice(mine[0])) {
+      await startCloneRender(id, runId);
+      return NextResponse.json({ runId, complete: false, recording: "server" }, { status: 202 });
     }
     const claimed = (await sql`
       update runs set status = 'running', error = null, heartbeat_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), finished_at = null

@@ -143,7 +143,7 @@ export default function ShowWizard() {
         setGenerationProgress("Writing script…");
         const run = await pollRun(runId);
         if (run.status === "failed") throw new Error(run.error || "Generation didn't finish — try again");
-        if (!run.episodeId) throw new Error("Episode was created without an episode id. Please try again.");
+        if (!run.episodeId) throw new Error("The episode didn't come through. Check the show page — if it's not there, try generating it again.");
         setGenerationProgress("Making audio…");
         await makeEpisodeAudio(run.episodeId, runId);
       }

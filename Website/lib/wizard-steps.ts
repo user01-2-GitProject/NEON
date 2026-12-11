@@ -57,6 +57,9 @@ export interface WizardStep {
 }
 
 // The three tabs the wizard walks through, in order.
+// Release times offered in the wizard (HH:MM, the show's time zone).
+export const SCHEDULE_TIMES = ["06:00", "07:00", "08:00", "09:00", "12:00", "15:00", "17:00", "18:00", "20:00"];
+
 export const WIZARD_TABS: { id: "show" | "host1" | "host2"; label: string; when?: (d: WizardDraft) => boolean }[] = [
   { id: "show", label: "Show" },
   { id: "host1", label: "Host 1" },
@@ -281,9 +284,26 @@ export const WIZARD_STEPS: WizardStep[] = [
   { id: "second_person", type: "yesno", question: "Talk to the listener as 'you'?", section: "Episode shape" },
   { id: "say_date", type: "yesno", question: "Say today's date at the start?", section: "Episode shape" },
 
-  // --- Schedule / sources / hosts persona / 2-host dynamics ---
-  // #47–52 (cadence, time, sources, reuse, pronunciations) are OUT for MVP:
-  // owners set them on the show page after Create.
+  // --- Schedule ---
+  // Asked in the wizard again (jimmy, Dec 8: "there is no way to schedule your
+  // show until after you created it"). No section: the schedule goes on the
+  // show row (cadence, schedule_time), not into the writer's brief.
+  // #49–52 (sources, reuse, pronunciations) stay out for MVP.
+  {
+    id: "cadence",
+    type: "choice",
+    question: "How often should new episodes come out?",
+    help: "NEON makes them on their own. Pick Manually to only make one when you tap Generate. You can change it later.",
+    choices: ["Manually", "Every day", "Weekdays only", "Once a week", "Twice a week", "Twice a day"],
+  },
+  {
+    id: "schedule_time",
+    type: "choice",
+    question: "What time should they come out?",
+    help: "Your time zone, 24-hour clock.",
+    choices: SCHEDULE_TIMES,
+    when: (d) => cadenceFromAnswer(d.answers.cadence) !== "manual",
+  },
 
   // --- Host persona ---
   // #54 host_age OUT (transcript: only ~3 canned voices in MVP, can't change age).
@@ -523,9 +543,8 @@ export function minutesFromLengthAnswer(ans: string | undefined, fallback = 10):
   return m ? Number(m[1]) : fallback;
 }
 
-// Cadence isn't asked in the wizard anymore (#47 out) — owners set it on the
-// show page. This helper stays for ShowSpecForm's parser; manual cadence is
-// the safe default when the wizard finishes.
+// The wizard's "How often?" answer as a stored cadence. Also used by
+// ShowSpecForm's parser; manual is the safe default for no answer.
 const CADENCE_MAP: Record<string, string> = {
   "Twice a day": "twice_daily",
   "Every day": "daily",

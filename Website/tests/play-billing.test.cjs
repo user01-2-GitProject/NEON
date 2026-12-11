@@ -11,7 +11,7 @@ const PEM = privateKey.export({ type: "pkcs8", format: "pem" });
 const SA = JSON.stringify({ client_email: "neon-billing@example.iam.gserviceaccount.com", private_key: PEM });
 
 function cfg() {
-  return { packageName: "com.needlesslyengineeredonlinenetwork.neon", productId: "neon_plus", clientEmail: "neon-billing@example.iam.gserviceaccount.com", privateKey: PEM };
+  return { packageName: "com.needlesslyengineeredonlinenetwork.neon", productId: "neon_glow", clientEmail: "neon-billing@example.iam.gserviceaccount.com", privateKey: PEM };
 }
 
 // Pattern-matched fake D1: first regex that matches the query text answers.
@@ -34,7 +34,7 @@ function playSub(over = {}) {
   return {
     subscriptionState: "SUBSCRIPTION_STATE_ACTIVE",
     acknowledgementState: "ACKNOWLEDGEMENT_STATE_PENDING",
-    lineItems: [{ productId: "neon_plus", expiryTime: future, autoRenewingPlan: { autoRenewEnabled: true } }],
+    lineItems: [{ productId: "neon_glow", expiryTime: future, autoRenewingPlan: { autoRenewEnabled: true } }],
     ...over,
   };
 }
@@ -60,7 +60,7 @@ test("playConfig needs the service account secret; billing is off until switched
   assert.equal(pb.playConfig({}), null);
   assert.equal(pb.playConfig({ PLAY_SERVICE_ACCOUNT_JSON: "not json" }), null);
   const c = pb.playConfig({ PLAY_SERVICE_ACCOUNT_JSON: SA });
-  assert.equal(c.productId, "neon_plus");
+  assert.equal(c.productId, "neon_glow");
   assert.equal(c.packageName, "com.needlesslyengineeredonlinenetwork.neon");
   assert.equal(pb.billingEnabled({ PLAY_SERVICE_ACCOUNT_JSON: SA }), false);
   assert.equal(pb.billingEnabled({ PLAY_SERVICE_ACCOUNT_JSON: SA, PLAY_BILLING_ENABLED: "1" }), true);
@@ -88,18 +88,18 @@ test("the service-account JWT is RS256-signed with the right claims, and the tok
 
 test("entitlement: active, grace and cancelled-until-expiry count; on hold, expired and other products don't", async () => {
   const { entitlementOf } = await import("../lib/play-billing.ts");
-  assert.equal(entitlementOf(playSub(), "neon_plus").active, true);
-  assert.equal(entitlementOf(playSub({ subscriptionState: "SUBSCRIPTION_STATE_IN_GRACE_PERIOD" }), "neon_plus").active, true);
-  assert.equal(entitlementOf(playSub({ subscriptionState: "SUBSCRIPTION_STATE_CANCELED" }), "neon_plus").active, true);
-  assert.equal(entitlementOf(playSub({ subscriptionState: "SUBSCRIPTION_STATE_ON_HOLD" }), "neon_plus").active, false);
-  assert.equal(entitlementOf(playSub({ subscriptionState: "SUBSCRIPTION_STATE_EXPIRED" }), "neon_plus").active, false);
-  assert.equal(entitlementOf(playSub({ subscriptionState: "SUBSCRIPTION_STATE_PENDING" }), "neon_plus").active, false);
-  const lapsed = playSub({ subscriptionState: "SUBSCRIPTION_STATE_CANCELED", lineItems: [{ productId: "neon_plus", expiryTime: past }] });
-  assert.equal(entitlementOf(lapsed, "neon_plus").active, false);
-  const other = entitlementOf(playSub({ lineItems: [{ productId: "something_else", expiryTime: future }] }), "neon_plus");
+  assert.equal(entitlementOf(playSub(), "neon_glow").active, true);
+  assert.equal(entitlementOf(playSub({ subscriptionState: "SUBSCRIPTION_STATE_IN_GRACE_PERIOD" }), "neon_glow").active, true);
+  assert.equal(entitlementOf(playSub({ subscriptionState: "SUBSCRIPTION_STATE_CANCELED" }), "neon_glow").active, true);
+  assert.equal(entitlementOf(playSub({ subscriptionState: "SUBSCRIPTION_STATE_ON_HOLD" }), "neon_glow").active, false);
+  assert.equal(entitlementOf(playSub({ subscriptionState: "SUBSCRIPTION_STATE_EXPIRED" }), "neon_glow").active, false);
+  assert.equal(entitlementOf(playSub({ subscriptionState: "SUBSCRIPTION_STATE_PENDING" }), "neon_glow").active, false);
+  const lapsed = playSub({ subscriptionState: "SUBSCRIPTION_STATE_CANCELED", lineItems: [{ productId: "neon_glow", expiryTime: past }] });
+  assert.equal(entitlementOf(lapsed, "neon_glow").active, false);
+  const other = entitlementOf(playSub({ lineItems: [{ productId: "something_else", expiryTime: future }] }), "neon_glow");
   assert.equal(other.active, false);
   assert.equal(other.productId, null);
-  const e = entitlementOf(playSub({ testPurchase: {} }), "neon_plus");
+  const e = entitlementOf(playSub({ testPurchase: {} }), "neon_glow");
   assert.equal(e.testPurchase, true);
   assert.equal(e.needsAck, true);
   assert.equal(e.autoRenewing, true);
@@ -116,8 +116,8 @@ test("verify binds the token to the caller, acknowledges it and turns Plus on", 
   assert.equal(out.userId, USER);
   assert.equal(out.entitlement.active, true);
   const insert = db.calls.find((c) => /insert into play_subscriptions/.test(c.text));
-  assert.deepEqual(insert.values.slice(0, 4), [TOKEN, USER, "neon_plus", "SUBSCRIPTION_STATE_ACTIVE"]);
-  assert.ok(google.calls.some((c) => c.url.endsWith(`/purchases/subscriptions/neon_plus/tokens/${TOKEN}:acknowledge`)));
+  assert.deepEqual(insert.values.slice(0, 4), [TOKEN, USER, "neon_glow", "SUBSCRIPTION_STATE_ACTIVE"]);
+  assert.ok(google.calls.some((c) => c.url.endsWith(`/purchases/subscriptions/neon_glow/tokens/${TOKEN}:acknowledge`)));
   const on = db.calls.find((c) => /update users set is_subscriber = 1/.test(c.text));
   assert.deepEqual(on.values, [USER]);
 });
@@ -147,7 +147,7 @@ test("notifications update the bound user; a resubscribe inherits the old token'
   pb.resetTokenCache();
   // Expired: no ack, flag cleared (only when Play set it).
   let db = fakeSql([[/select user_id from play_subscriptions/, [{ user_id: USER }]]]);
-  let google = fakeGoogle(playSub({ subscriptionState: "SUBSCRIPTION_STATE_EXPIRED", acknowledgementState: "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED", lineItems: [{ productId: "neon_plus", expiryTime: past }] }));
+  let google = fakeGoogle(playSub({ subscriptionState: "SUBSCRIPTION_STATE_EXPIRED", acknowledgementState: "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED", lineItems: [{ productId: "neon_glow", expiryTime: past }] }));
   await pb.syncPurchase(db, cfg(), TOKEN, null, { fetchFn: google });
   assert.equal(google.calls.filter((c) => c.url.endsWith(":acknowledge")).length, 0);
   const off = db.calls.find((c) => /is_subscriber = 0/.test(c.text));
@@ -197,7 +197,7 @@ test("Plus raises the show and episode caps; free stays as it was", async () => 
   assert.equal((await checkShowCreation(showsDb(2, true), { userId: USER, isOwner: false })).allowed, true);
   const full = await checkShowCreation(showsDb(DEFAULT_PLUS_CAPS.shows, true), { userId: USER, isOwner: false });
   assert.equal(full.allowed, false);
-  assert.match(full.reason, /NEON Plus accounts can have 3 shows/);
+  assert.match(full.reason, /NEON Glow accounts can have 3 shows/);
 
   const genDb = (episodes, plus) =>
     fakeSql([

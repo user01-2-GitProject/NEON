@@ -4,7 +4,7 @@ Strings ready to paste when the developer accounts are open. Every limit below i
 `tests/launch-metadata.test.cjs`, so edits that run over a store's limit fail `npm test`.
 
 Only features the app ships today are described (Following, Browse, Live, Downloads, lock-screen
-controls, 15-second skip, Google or email-code sign-in, the in-app show creator, NEON Plus).
+controls, 15-second skip, Google or email-code sign-in, the in-app show creator, NEON Glow).
 Update this file when that list changes.
 
 Fields marked **(decide)** need a call from Jimmy before submission.
@@ -23,7 +23,7 @@ Fields marked **(decide)** need a call from Jimmy before submission.
 | Terms URL | https://www.needlesslyengineeredonlinenetwork.com/terms |
 | Support email | jimmy@needlesslyengineeredonlinenetwork.com (the public contact on the brand sheet) |
 | Copyright (Apple) | © 2026 Needlessly Engineered Online Network **(decide: add "LLC" if that's the registered name)** |
-| Price | Free download, with an in-app subscription (NEON Plus, Google Play product id `neon_plus`) |
+| Price | Free download, with an in-app subscription (NEON Glow, Google Play product id `neon_glow`) |
 | Contains ads | No |
 
 ## Apple App Store
@@ -128,12 +128,12 @@ Make your own AI podcast, follow NEON's shows, listen offline and join live.
 **Content rating questionnaire (IARC):** reference app category "Entertainment"; user
 interaction = **yes** (Live chat: subscribers can post; owners moderate with hide/mute);
 user-generated content = yes (members make their own AI-written shows); digital purchases = yes
-(NEON Plus); no violence, sexual content, gambling or controlled substances.
+(NEON Glow); no violence, sexual content, gambling or controlled substances.
 
 **Data safety form**
 - Data collected: Personal info → Name, Email address (required, from sign-in). App activity →
   Other user-generated content (follows, shows you make, Live chat posts). Financial info →
-  Purchase history (NEON Plus status from Google Play; no card data). App info and performance →
+  Purchase history (NEON Glow status from Google Play; no card data). App info and performance →
   Crash logs, Diagnostics (Sentry error reports).
 - Shared with third parties: No (Google Play processes payments as the store, which Play doesn't
   count as sharing; Sentry is a service provider).
@@ -143,7 +143,7 @@ user-generated content = yes (members make their own AI-written shows); digital 
 - Purpose: App functionality, Account management, Analytics (crash reports only).
 
 **Monetization → Subscriptions (Play Console)**
-- Product id `neon_plus`, name "NEON Plus", one auto-renewing base plan `monthly` (P1M).
+- Product id `neon_glow`, name "NEON Glow", one auto-renewing base plan `monthly` (P1M).
   Price: **(decide)**. The app reads the price from Play, so nothing in code changes when it does.
 - Benefits list (Play shows up to 4): "Up to 3 of your own shows", "Up to 2 new episodes a day",
   "Post in Live chat".

@@ -1,5 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
 
 test("previewPrompt asks for ~30 seconds about the show's own content", async () => {
   const p = await import("../lib/preview.ts");
@@ -44,4 +45,9 @@ test("voiceSampleLine is a short fixed line in the voice's own name that survive
   assert.equal(p.cleanPreviewScript(line), line);
   assert.ok(line.split(/\s+/).length <= 15, "about five seconds");
   assert.equal(p.voiceSampleLine(""), "Hi. This is how I'd sound reading your show on NEON.");
+});
+
+test("the show preview player has an accessible name", () => {
+  const src = readFileSync("components/ShowPreview.tsx", "utf8");
+  assert.match(src, /<audio[^>]*aria-label=\{`Audio player: \$\{draft\.title \|\| "show preview"\}`\}/);
 });

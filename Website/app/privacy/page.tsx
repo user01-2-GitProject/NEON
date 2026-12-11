@@ -19,9 +19,9 @@ export default function PrivacyPage() {
 
       <h2>Purchases</h2>
       <p>
-        If you subscribe to NEON Plus in the Android app, Google Play handles the payment. We never see your card or
+        If you subscribe to NEON Glow in the Android app, Google Play handles the payment. We never see your card or
         billing details. Google Play gives us a purchase token, the product, and the subscription&apos;s status and
-        renewal date, which we check with Google and store with your account so we can turn Plus on and off. We pass
+        renewal date, which we check with Google and store with your account so we can turn Glow on and off. We pass
         Google Play a one-way hash of your account id, not your email, so a purchase can be matched to your account.
       </p>
 
@@ -50,7 +50,7 @@ export default function PrivacyPage() {
         You can revoke API tokens in Settings. You can permanently delete your account from Settings on the website
         or from Settings in the mobile app. Account deletion removes your account, tokens, subscriptions, shows, and
         related content. Owner accounts must transfer or delete shared shows before deletion. Deleting your account
-        doesn&apos;t cancel a NEON Plus subscription: cancel it in Google Play under Payments &amp; subscriptions.
+        doesn&apos;t cancel a NEON Glow subscription: cancel it in Google Play under Payments &amp; subscriptions.
       </p>
 
       <h2>Contact</h2>

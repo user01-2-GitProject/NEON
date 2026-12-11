@@ -164,10 +164,12 @@ a:hover {
 .show-card .muted { margin: 6px 0 0; }
 .home-owner-tools { margin-top: 28px; }
 .official-badge { display: inline-flex; flex: 0 0 auto; vertical-align: middle; }
+/* The orbit art is a cream disc, so on the cream page it needs a navy edge
+   (navy is the ink on cream) plus a soft lift, or the circle disappears. */
 .official-badge .official-badge-motion,
-.official-badge img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 50%; }
+.official-badge img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 50%; box-shadow: 0 0 0 2px var(--navy), 0 1px 4px var(--shadow); }
 .official-badge .official-badge-still { display: none; }
-.official-badge-compact img { animation: official-badge-blink 1.4s ease-in-out infinite; border-radius: 0; }
+.official-badge-compact img { animation: official-badge-blink 1.4s ease-in-out infinite; border-radius: 0; box-shadow: none; }
 @keyframes official-badge-blink { 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) {
   .show-card { transition: none; }

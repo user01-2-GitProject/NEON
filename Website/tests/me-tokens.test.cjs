@@ -75,6 +75,13 @@ test("Expo Go redirects work only with the dev flag and only to private-network 
   assert.equal(allowedAppRedirect("exp://172.32.0.1:8081/--/auth", dev), null);
 });
 
+test("device token is minted for the caller as read_write", async () => {
+  const { createMyDeviceToken } = await import("../lib/me-tokens.ts");
+  const db = fakeSql();
+  await createMyDeviceToken(db, USER, "a@x.com", "hash");
+  assert.deepEqual(db.calls[0].values, ["hash", "mobile:a@x.com", "read_write", USER]);
+});
+
 test("agent token is caller-scoped, labeled, and stores the token hash", async () => {
   const { createAgentToken } = await import("../lib/me-tokens.ts");
   const { tokenHash } = await import("../lib/api-tokens.ts");

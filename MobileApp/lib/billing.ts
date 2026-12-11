@@ -1,4 +1,5 @@
-// NEON Plus: the Google Play subscription.
+// NEON Glow: the Google Play subscription.
+// (The subscription is sold as "NEON Glow"; code and settings keep the older internal name "plus".)
 //
 // Flow: the server says whether Plus is on sale and gives us an account id ->
 // Play's billing sheet sells the subscription with that id attached -> we send
@@ -25,7 +26,7 @@ export const billingApi = {
     apiRequest<PlusStatus>(token, "/api/billing/play/verify", { method: "POST", body: JSON.stringify({ purchaseToken }) }),
 };
 
-/** Play's subscription management page for NEON Plus (cancel, change card). */
+/** Play's subscription management page for NEON Glow (cancel, change card). */
 export function manageUrl(productId: string): string {
   return `https://play.google.com/store/account/subscriptions?sku=${encodeURIComponent(productId)}&package=${PACKAGE_NAME}`;
 }
@@ -106,7 +107,7 @@ export async function confirmPurchase(store: Store, token: string, purchase: Sto
 /** Opens Play's billing sheet and waits for its answer. */
 export function buyPlus(store: Store, token: string, status: PlusStatus, product: StoreProduct): Promise<BuyResult> {
   const offer = pickOffer(product);
-  if (!offer?.offerTokenAndroid) return Promise.resolve({ kind: "error", message: "NEON Plus isn't available in Google Play right now." });
+  if (!offer?.offerTokenAndroid) return Promise.resolve({ kind: "error", message: "NEON Glow isn't available in Google Play right now." });
   return new Promise<BuyResult>((resolve) => {
     let done = false;
     const finish = (r: BuyResult) => {
@@ -132,7 +133,7 @@ export function buyPlus(store: Store, token: string, status: PlusStatus, product
   });
 }
 
-/** Re-sends every NEON Plus purchase Play still holds. Returns the newest status, or null if none. */
+/** Re-sends every NEON Glow purchase Play still holds. Returns the newest status, or null if none. */
 export async function restorePlus(store: Store, token: string, productId: string): Promise<PlusStatus | null> {
   await store.initConnection();
   const held = (await store.getAvailablePurchases()).filter((p) => p.productId === productId && p.purchaseState === "purchased");

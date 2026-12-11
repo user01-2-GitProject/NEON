@@ -1,6 +1,4 @@
-type TransactionalSql = {
-  transaction: (callback: (tx: any) => any[]) => Promise<unknown[]>;
-};
+import { type Sql } from "./db";
 
 export function accountDeletionBlock(role: string, tokenLabel: string | null): { status: 403 | 409; error: string } | null {
   if (tokenLabel?.startsWith("agent:")) {
@@ -9,7 +7,7 @@ export function accountDeletionBlock(role: string, tokenLabel: string | null): {
   return role === "owner" ? { status: 409, error: "Owners need to hand off or delete their shows before deleting the account." } : null;
 }
 
-export async function deleteAccount(db: TransactionalSql, userId: string, email: string): Promise<void> {
+export async function deleteAccount(db: Sql, userId: string, email: string): Promise<void> {
   await db.transaction((tx) => [
     tx`delete from subscriptions where subscriber_email = ${email}`,
     tx`delete from email_login_codes where email = ${email}`,

@@ -5,11 +5,14 @@
 // `next dev`) it falls back to after().
 import { after } from "next/server";
 
-export type Job = {
-  kind: "generate";
-  runId: string;
-  args: [showId: string, modeOverride?: string, scheduledRun?: unknown, target?: unknown, existingRunId?: string];
-};
+export type Job =
+  | {
+      kind: "generate";
+      runId: string;
+      args: [showId: string, modeOverride?: string, scheduledRun?: unknown, target?: unknown, existingRunId?: string];
+    }
+  // One piece of an episode read in cloned voices (lib/clone-render.ts).
+  | { kind: "audio"; episodeId: string; runId: string };
 
 type QueueLike = { send(body: unknown): Promise<void> };
 
