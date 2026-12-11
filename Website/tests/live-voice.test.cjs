@@ -74,8 +74,8 @@ test("speech POST returns text immediately and schedules TTS after response", as
     "@/lib/live": { checkTurn: (body) => body, getSession: async () => ({}), listTurns: async () => [], postTurn: async () => ({ id: "turn1", seq: 3 }) },
     "@/lib/live-http": { liveRoute: async (_req, _opts, handler) => handler({ userId: "u1", tokenId: null }) },
     "@/lib/live-voice": { speakTurn: async (id) => spoken.push(id) },
-    "@/lib/live-channel": { isChannelSession: async () => false, makeRoomForReply: async () => {} },
-    "@/lib/live-channel-runtime": { runChannel: async () => {} },
+    "@/lib/live-channel": { isChannelSession: async () => false, makeRoomForReply: async () => {}, holdUnready: async () => {} },
+    "@/lib/live-channel-runtime": { startChannel: async () => {} },
   });
   const spoken = []; const scheduled = [];
   const response = await POST(new Request("https://app.test", { method: "POST", body: JSON.stringify({ kind: "speech", text: "hello" }) }), { params: Promise.resolve({ id: "s1" }) });
@@ -95,8 +95,8 @@ test("speaking on the NEON Live channel makes the hosts answer", async () => {
     "@/lib/live": { checkTurn: (body) => body, getSession: async () => ({}), listTurns: async () => [], postTurn: async () => ({ id: "turn1", seq: 3 }) },
     "@/lib/live-http": { liveRoute: async (_req, _opts, handler) => handler({ userId: "u1", tokenId: null }) },
     "@/lib/live-voice": { speakTurn: async () => {} },
-    "@/lib/live-channel": { isChannelSession: async () => true, makeRoomForReply: async (_db, id) => calls.push(["room", id]) },
-    "@/lib/live-channel-runtime": { runChannel: async (opts) => calls.push(["run", opts.force]) },
+    "@/lib/live-channel": { isChannelSession: async () => true, makeRoomForReply: async (_db, id) => calls.push(["room", id]), holdUnready: async () => {} },
+    "@/lib/live-channel-runtime": { startChannel: async (opts) => calls.push(["run", opts.force]) },
   });
   const response = await POST(new Request("https://app.test", { method: "POST", body: JSON.stringify({ kind: "speech", text: "hi hosts" }) }), { params: Promise.resolve({ id: "chan" }) });
   assert.equal(response.status, 201);

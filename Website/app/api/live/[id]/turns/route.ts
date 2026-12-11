@@ -4,8 +4,8 @@ import { sql } from "@/lib/db";
 import { checkTurn, getSession, listTurns, postTurn } from "@/lib/live";
 import { liveRoute } from "@/lib/live-http";
 import { speakTurn } from "@/lib/live-voice";
-import { isChannelSession, makeRoomForReply } from "@/lib/live-channel";
-import { runChannel } from "@/lib/live-channel-runtime";
+import { holdUnready, isChannelSession, makeRoomForReply } from "@/lib/live-channel";
+import { startChannel } from "@/lib/live-channel-runtime";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,7 +16,10 @@ type Params = { params: Promise<{ id: string }> };
 export async function GET(req: Request, { params }: Params) {
   const { id } = await params;
   return liveRoute(req, { sessionId: id }, async () => {
-    if (!(await getSession(sql, id))) return NextResponse.json({ error: "We couldn't find that live show." }, { status: 404 });
+    const [session, channel] = await Promise.all([getSession(sql, id), isChannelSession(sql, id)]);
+    if (!session) return NextResponse.json({ error: "We couldn't find that live show." }, { status: 404 });
+    // NEON Live channel (the app reads it here): hold lines still being voiced.
+    if (channel) await holdUnready(sql, id).catch((err) => console.error(`[live-channel] hold: ${err instanceof Error ? err.message : String(err)}`));
     const turns = await listTurns(sql, id, new URL(req.url).searchParams.get("after"));
     return NextResponse.json({ turns });
   });
@@ -33,7 +36,7 @@ export async function POST(req: Request, { params }: Params) {
     if (await isChannelSession(sql, id)) {
       after(async () => {
         await makeRoomForReply(sql, id);
-        await runChannel({ wake: false, force: true });
+        await startChannel({ wake: false, force: true });
       });
     }
     return NextResponse.json({ seq: posted.seq }, { status: 201 });

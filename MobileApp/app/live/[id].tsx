@@ -14,6 +14,7 @@ import {
 import {
   api,
   UnauthorizedError,
+  type LiveBumper,
   type LiveParticipant,
   type LivePostKind,
   type LiveSession,
@@ -22,11 +23,14 @@ import {
 import { useAuth } from "../../lib/auth";
 import { colors } from "../../lib/theme";
 import { useLiveListen } from "../../lib/useLiveListen";
-import { isNearBottom } from "../../lib/live-audio";
+import { isNearBottom, newViewerId } from "../../lib/live-audio";
 
 const TURN_POLL_MS = 2500;
 const SESSION_POLL_MS = 5000;
 const HEARTBEAT_MS = 30000; // the API marks a participant away after 60 s of silence
+// NEON Live channel: "someone is listening" keeps the hosts on; the server
+// counts a listener gone after 60 s, and the website beats every 20 s too.
+const CHANNEL_HEARTBEAT_MS = 20000;
 const MAX_TURNS = 200;
 const MAX_NAME = 40;
 const MAX_TEXT = 4000;
@@ -223,7 +227,25 @@ export default function LiveSessionScreen() {
     }
   }
 
-  const listen = useLiveListen(turns, token);
+  // On the NEON Live channel, tell the server someone is listening (that's what
+  // wakes the hosts and keeps them writing) and collect the filler clips.
+  const [bumpers, setBumpers] = useState<LiveBumper[]>([]);
+  const viewerIdRef = useRef(newViewerId());
+  const isChannel = session?.is_channel === true;
+  const listen = useLiveListen(turns, token, bumpers);
+  useEffect(() => {
+    if (!token || !isChannel || !listen.listening) return;
+    const beat = () =>
+      api
+        .channelHeartbeat(token, viewerIdRef.current)
+        .then((r) => setBumpers(r.bumpers ?? []))
+        .catch((err: unknown) => {
+          if (err instanceof UnauthorizedError) report(err);
+        });
+    void beat();
+    const timer = setInterval(() => void beat(), CHANNEL_HEARTBEAT_MS);
+    return () => clearInterval(timer);
+  }, [token, isChannel, listen.listening, report]);
 
   // Speech is allowed only for a host or guest who is not muted (server rule).
   const canSpeak = me !== null && (me.role === "host" || me.role === "guest") && !me.muted;
@@ -299,7 +321,9 @@ export default function LiveSessionScreen() {
                 {listen.listening
                   ? listen.nowPlaying
                     ? `On air: ${listen.nowPlaying.participant.display_name}`
-                    : "Waiting for the next spoken line…"
+                    : listen.fillerPlaying
+                      ? "On air: NEON. Back to the hosts in a moment."
+                      : "Waiting for the next spoken line…"
                   : "Hear the hosts' voices as they speak. The transcript keeps updating either way."}
               </Text>
             </View>
