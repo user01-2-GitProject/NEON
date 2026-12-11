@@ -6,6 +6,7 @@ import { sql } from "@/lib/db";
 import { getStorage } from "@/lib/storage";
 import { sanitizeError } from "@/lib/errors";
 import { generateEpisodeAudio } from "@/lib/generate-episode-audio";
+import { checkAudioUpload, safeAudioContentType } from "@/lib/mp3";
 
 export const runtime = "nodejs";
 
@@ -47,7 +48,9 @@ export async function GET(req: Request, { params }: Params) {
   const safeTitle = row.title.replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase() || "episode";
 
   const headers: Record<string, string> = {
-    "Content-Type": stored.contentType || "audio/mpeg",
+    // The stored type is clamped: older rows can carry a caller-supplied
+    // type, and only real audio types ever reach a browser.
+    "Content-Type": safeAudioContentType(stored.contentType),
     "Content-Length": String(audio.length),
     "Cache-Control": "private, max-age=3600",
     "Accept-Ranges": "bytes",
@@ -159,7 +162,6 @@ export async function POST(req: Request, { params }: Params) {
   if (!episodeRows[0]) return NextResponse.json({ error: "We couldn't find that episode." }, { status: 404 });
 
   let bytes: Buffer;
-  let contentType = "audio/mpeg";
 
   const reqType = req.headers.get("content-type") || "";
   try {
@@ -169,11 +171,9 @@ export async function POST(req: Request, { params }: Params) {
       if (!(file instanceof File)) {
         return NextResponse.json({ error: "Pick an audio file to upload." }, { status: 400 });
       }
-      if (file.type) contentType = file.type;
       bytes = Buffer.from(await file.arrayBuffer());
     } else {
       // Raw body upload (e.g. a direct PUT/POST of the mp3).
-      if (reqType) contentType = reqType;
       bytes = Buffer.from(await req.arrayBuffer());
     }
   } catch (err) {
@@ -183,9 +183,13 @@ export async function POST(req: Request, { params }: Params) {
     );
   }
 
-  if (bytes.length === 0) {
-    return NextResponse.json({ error: "That file is empty. Pick another one." }, { status: 400 });
-  }
+  // The bytes must be real audio, and the stored type is the detected one —
+  // never the caller's Content-Type or the file's claimed type, which used
+  // to be stored verbatim and served back (a text/html upload would render
+  // as a page on this origin).
+  const checked = checkAudioUpload(bytes);
+  if ("error" in checked) return NextResponse.json({ error: checked.error }, { status: 400 });
+  const contentType = checked.contentType;
 
   const storage = getStorage();
   await storage.put(id, bytes, contentType);
