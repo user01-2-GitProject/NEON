@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import {
+  ASSEMBLYAI_MODELS,
+  DEFAULT_ASSEMBLYAI_VOICE,
   DEFAULT_FISH_MODEL,
   DEFAULT_OPENAI_VOICE,
   FISH_MODELS,
@@ -21,6 +23,7 @@ async function view() {
   const cfg = ttsConfigFrom(s, process.env);
   const dbKey = s[SETTING_KEYS.openAiTtsApiKey] || null;
   const dbFishKey = s[SETTING_KEYS.fishApiKey] || null;
+  const dbAssemblyKey = s[SETTING_KEYS.assemblyAiApiKey] || null;
   return {
     provider: cfg.provider,
     openai_voice: cfg.openAiVoice,
@@ -37,6 +40,13 @@ async function view() {
     fish_model: cfg.fishModel,
     fish_models: FISH_MODELS,
     fish_byok_required: cfg.fishByokRequired,
+    // AssemblyAI: one site key, a model, and any voice slug from their catalog.
+    assemblyai_key_set: Boolean(cfg.assemblyAiApiKey),
+    assemblyai_key_source: dbAssemblyKey ? "settings" : process.env.ASSEMBLYAI_API_KEY ? "env" : "none",
+    assemblyai_key_hint: maskSecret(dbAssemblyKey),
+    assemblyai_voice: cfg.assemblyAiVoice,
+    assemblyai_model: cfg.assemblyAiModel,
+    assemblyai_models: ASSEMBLYAI_MODELS,
   };
 }
 
@@ -91,6 +101,29 @@ export async function POST(req: Request) {
     const key = body.fish_api_key.trim();
     if (key.length > 300 || /\s/.test(key)) return NextResponse.json({ error: "That doesn't look like a Fish Audio key. Copy the whole key from Fish Audio and paste it again." }, { status: 400 });
     updates[SETTING_KEYS.fishApiKey] = key;
+  }
+  if (body.assemblyai_model !== undefined) {
+    if (!(ASSEMBLYAI_MODELS as readonly string[]).includes(body.assemblyai_model)) {
+      return NextResponse.json({ error: "We don't know that AssemblyAI model. Pick one from the list." }, { status: 400 });
+    }
+    updates[SETTING_KEYS.assemblyAiModel] = body.assemblyai_model;
+  }
+  if (body.assemblyai_voice !== undefined) {
+    if (typeof body.assemblyai_voice !== "string") {
+      return NextResponse.json({ error: "That request didn't come through right. Try again." }, { status: 400 });
+    }
+    const voice = body.assemblyai_voice.trim();
+    if (voice.length > 100 || /\s/.test(voice)) {
+      return NextResponse.json({ error: "That doesn't look like an AssemblyAI voice id. Copy the slug from the AssemblyAI voice catalog." }, { status: 400 });
+    }
+    updates[SETTING_KEYS.assemblyAiVoice] = voice === DEFAULT_ASSEMBLYAI_VOICE || voice === "" ? null : voice;
+  }
+  if (body.clear_assemblyai_api_key === true) {
+    updates[SETTING_KEYS.assemblyAiApiKey] = null;
+  } else if (typeof body.assemblyai_api_key === "string" && body.assemblyai_api_key.trim() !== "") {
+    const key = body.assemblyai_api_key.trim();
+    if (key.length > 300 || /\s/.test(key)) return NextResponse.json({ error: "That doesn't look like an AssemblyAI key. Copy the whole key from AssemblyAI and paste it again." }, { status: 400 });
+    updates[SETTING_KEYS.assemblyAiApiKey] = key;
   }
 
   if (Object.keys(updates).length) await setSettings(updates);

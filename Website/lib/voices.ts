@@ -1,4 +1,4 @@
-// Every stock voice NEON knows about, from four sources:
+// Every stock voice NEON knows about, from five sources:
 //   - "openai": hosted OpenAI voices (paid, needs the key in Settings → Voice).
 //     Ids are the bare names ("onyx"), so older shows keep working.
 //   - "edge":   free Microsoft Edge read-aloud voices. No key, no account.
@@ -9,6 +9,9 @@
 //     is Fish's whole public voice library, fetched live by lib/fish.ts —
 //     too big and too changeable to hardcode here. Ids look like
 //     "fish:<fish-model-id>", the id Fish's API calls a reference_id.
+//   - "assemblyai": AssemblyAI voices (paid, needs an AssemblyAI key). Their
+//     catalog is in the AssemblyAI dashboard; ASSEMBLYAI_VOICES is the starter
+//     set. Ids look like "assemblyai:aai-kyla", AssemblyAI's library slug.
 // lib/tts.ts routes each episode by the id's prefix, so one show can use a
 // free voice while another uses OpenAI. Labels are what a non-technical
 // owner sees, so "Which one is onyx?" is answered without a preview button.
@@ -77,7 +80,7 @@ export const TIMEZONE_OPTIONS: string[] = [
 
 // --- Free voices ------------------------------------------------------------
 
-export type VoiceSource = "openai" | "edge" | "kokoro" | "fish";
+export type VoiceSource = "openai" | "edge" | "kokoro" | "fish" | "assemblyai";
 
 export interface CatalogVoice {
   id: string;
@@ -104,6 +107,35 @@ const kokoro = (name: string, label: string, gender: "man" | "woman", accent: st
   gender,
   accent,
 });
+
+// AssemblyAI voices (assemblyai.com/docs/tts/voices). Their catalog is in the
+// AssemblyAI dashboard, so this is just the starter set the docs recommend;
+// any other voice still works by typing its slug in Settings → Voice.
+const assemblyai = (slug: string, label: string, gender: "man" | "woman", accent: string): CatalogVoice => ({
+  id: `assemblyai:${slug}`,
+  label,
+  source: "assemblyai",
+  free: false,
+  gender,
+  accent,
+});
+
+export const ASSEMBLYAI_VOICES: CatalogVoice[] = [
+  assemblyai("aai-kyla", "Kyla - American woman, the default voice", "woman", "American"),
+  assemblyai("aai-montgomery", "Montgomery - older American man, deep and calm", "man", "American"),
+  assemblyai("aai-selena", "Selena - young American woman, warm and clear", "woman", "American"),
+  assemblyai("aai-wallace", "Wallace - middle-aged man, breathy and measured", "man", "British"),
+  assemblyai("aai-charlotte", "Charlotte - older American woman, storytelling", "woman", "American"),
+  assemblyai("aai-arno", "Arno - older American man, raspy and fast", "man", "American"),
+  assemblyai("aai-brayden", "Brayden - young Irish man, energetic", "man", "Irish"),
+  assemblyai("aai-darla", "Darla - middle-aged American woman, polished", "woman", "American"),
+  assemblyai("aai-gregorio", "Gregorio - American man, deep and warm", "man", "American"),
+  assemblyai("aai-hoyt", "Hoyt - older British man, theatrical", "man", "British"),
+  assemblyai("aai-irwin", "Irwin - older American man, resonant", "man", "American"),
+  assemblyai("aai-kendra", "Kendra - young American woman, deep and steady", "woman", "American"),
+  assemblyai("aai-nancy", "Nancy - British woman, crisp and measured", "woman", "British"),
+  assemblyai("aai-peter", "Peter - American man, even and clear", "man", "American"),
+];
 
 // 25 English Microsoft Edge voices: a spread of accents, ages and moods.
 export const EDGE_VOICES: CatalogVoice[] = [
@@ -164,7 +196,7 @@ export const OPENAI_CATALOG: CatalogVoice[] = OPENAI_VOICE_OPTIONS.map((v) => ({
 
 // Free voices first: they cost nothing to try. Labels intentionally avoid
 // engine and character names; ids remain stable for storage and TTS routing.
-const RAW_VOICE_CATALOG: CatalogVoice[] = [...EDGE_VOICES, ...KOKORO_VOICES, ...OPENAI_CATALOG];
+const RAW_VOICE_CATALOG: CatalogVoice[] = [...EDGE_VOICES, ...KOKORO_VOICES, ...OPENAI_CATALOG, ...ASSEMBLYAI_VOICES];
 const voiceGroupCounts = new Map<string, number>();
 export const VOICE_CATALOG: CatalogVoice[] = RAW_VOICE_CATALOG.map((voice) => {
   const group = `${voice.accent} ${voice.gender === "man" ? "male" : "female"}`;
@@ -185,13 +217,14 @@ export function voiceSource(voiceId: string | null | undefined): VoiceSource | n
   if (/^edge:/i.test(v) || /^[a-z]{2,3}-[A-Z]{2}-\w+Neural$/.test(v)) return "edge";
   if (/^kokoro:/i.test(v)) return "kokoro";
   if (/^fish:/i.test(v)) return "fish";
+  if (/^assemblyai:/i.test(v)) return "assemblyai";
   if (OPENAI_VOICE_OPTIONS.some((o) => o.id === v.toLowerCase())) return "openai";
   return null; // a local cloned-voice name, or something we don't know
 }
 
 /** The engine's own voice name: "edge:en-GB-RyanNeural" → "en-GB-RyanNeural". */
 export function voiceName(voiceId: string): string {
-  return voiceId.trim().replace(/^(edge|kokoro|fish):/i, "");
+  return voiceId.trim().replace(/^(edge|kokoro|fish|assemblyai):/i, "");
 }
 
 /** Friendly label for any voice id, for review screens and show pages. */

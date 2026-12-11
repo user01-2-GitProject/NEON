@@ -7,6 +7,7 @@
 // when the app-wide setting is OpenAI. Anything else uses the app-wide
 // provider from Settings → Voice.
 
+import { assemblyAiSpeech } from "@/lib/assemblyai";
 import { audioTools } from "@/lib/audio-tools";
 import { fishSpeech } from "@/lib/fish";
 import { joinMp3 } from "@/lib/mp3";
@@ -104,6 +105,8 @@ async function synthesizeText(script: string, voiceOverride?: string | null, opt
       buffers.push(await edgeTts(chunk, voiceSource(voiceOverride) === "edge" ? voice : null));
     } else if (provider === "fish") {
       buffers.push(await fishTts(chunk, voiceSource(voiceOverride) === "fish" ? voice : null, config, fishKey));
+    } else if (provider === "assemblyai") {
+      buffers.push(await assemblyTts(chunk, voiceSource(voiceOverride) === "assemblyai" ? voice : null, config));
     } else if (provider === "elevenlabs") {
       buffers.push(await elevenLabs(chunk, voice));
     } else if (provider === "local") {
@@ -124,7 +127,23 @@ export function providerFor(voiceId: string | null | undefined, appProvider: Tts
   if (source === "edge") return "edge";
   if (source === "kokoro") return "local";
   if (source === "fish") return "fish";
+  if (source === "assemblyai") return "assemblyai";
   return appProvider;
+}
+
+// AssemblyAI voices: any voice in their catalog, named by library slug
+// ("aai-kyla") after "assemblyai:". The key is the site key from Settings →
+// Voice (or ASSEMBLYAI_API_KEY).
+async function assemblyTts(text: string, voiceId: string | null | undefined, config: TtsConfig): Promise<Buffer> {
+  if (!config.assemblyAiApiKey) {
+    throw new Error("No AssemblyAI key: paste one under Settings → Voice, or use a free voice.");
+  }
+  return assemblyAiSpeech({
+    apiKey: config.assemblyAiApiKey,
+    text,
+    voiceId: voiceId || config.assemblyAiVoice,
+    modelId: config.assemblyAiModel,
+  });
 }
 
 // Fish Audio voices: any voice in Fish's public library, referenced by its

@@ -47,16 +47,19 @@ test("ttsConfigFrom: saved settings beat env, env beats defaults", () => {
   assert.deepEqual(ttsConfigFrom({}, {}), {
     provider: "openai", openAiApiKey: null, openAiVoice: "alloy", openAiModel: "gpt-4o-mini-tts",
     fishApiKey: null, fishModel: "s3-pro", fishByokRequired: false,
+    assemblyAiApiKey: null, assemblyAiVoice: "aai-kyla", assemblyAiModel: "assemblyai-tts-1-1",
   });
   const env = { TTS_PROVIDER: "local", OPENAI_API_KEY: "sk-env", OPENAI_TTS_VOICE: "nova", OPENAI_TTS_MODEL: "tts-1" };
   assert.deepEqual(ttsConfigFrom({}, env), {
     provider: "local", openAiApiKey: "sk-env", openAiVoice: "nova", openAiModel: "tts-1",
     fishApiKey: null, fishModel: "s3-pro", fishByokRequired: false,
+    assemblyAiApiKey: null, assemblyAiVoice: "aai-kyla", assemblyAiModel: "assemblyai-tts-1-1",
   });
   const saved = { tts_provider: "openai", openai_tts_api_key: "sk-saved", openai_tts_voice: "onyx", openai_tts_model: "gpt-4o-mini-tts" };
   assert.deepEqual(ttsConfigFrom(saved, env), {
     provider: "openai", openAiApiKey: "sk-saved", openAiVoice: "onyx", openAiModel: "gpt-4o-mini-tts",
     fishApiKey: null, fishModel: "s3-pro", fishByokRequired: false,
+    assemblyAiApiKey: null, assemblyAiVoice: "aai-kyla", assemblyAiModel: "assemblyai-tts-1-1",
   });
   assert.equal(ttsConfigFrom({ tts_provider: "bogus" }, {}).provider, "openai");
 });
@@ -67,11 +70,13 @@ test("ttsConfigFrom: fish key, engine and byok toggle follow settings then env",
   assert.deepEqual(ttsConfigFrom({}, env), {
     provider: "openai", openAiApiKey: null, openAiVoice: "alloy", openAiModel: "gpt-4o-mini-tts",
     fishApiKey: "fish-env", fishModel: "s2.1-pro", fishByokRequired: false,
+    assemblyAiApiKey: null, assemblyAiVoice: "aai-kyla", assemblyAiModel: "assemblyai-tts-1-1",
   });
   const saved = { fish_api_key: "fish-saved", fish_tts_model: "drama-3", fish_byok_required: "1", tts_provider: "fish" };
   assert.deepEqual(ttsConfigFrom(saved, env), {
     provider: "fish", openAiApiKey: null, openAiVoice: "alloy", openAiModel: "gpt-4o-mini-tts",
     fishApiKey: "fish-saved", fishModel: "drama-3", fishByokRequired: true,
+    assemblyAiApiKey: null, assemblyAiVoice: "aai-kyla", assemblyAiModel: "assemblyai-tts-1-1",
   });
   // An unknown engine name falls back to the default rather than reaching Fish.
   assert.equal(ttsConfigFrom({ fish_tts_model: "nope" }, {}).fishModel, "s3-pro");
@@ -170,6 +175,63 @@ test("fish: bad engine, bad key and non-boolean toggle are rejected", async () =
   const db = fakeDb();
   const route = voiceRoute(db, "owner-1");
   for (const bad of [{ fish_model: "nope" }, { fish_api_key: "has spaces in it" }, { fish_api_key: "x".repeat(301) }, { fish_byok_required: "yes" }]) {
+    assert.equal((await route.POST(post(bad))).status, 400, JSON.stringify(bad));
+  }
+  assert.deepEqual(db.rows, {});
+});
+
+test("assemblyai: key, voice and model follow settings then env", () => {
+  const { ttsConfigFrom } = settingsWith(fakeDb());
+  const env = { ASSEMBLYAI_API_KEY: "aai-env", ASSEMBLYAI_TTS_VOICE: "aai-hoyt", ASSEMBLYAI_TTS_MODEL: "assemblyai-tts-1" };
+  const fromEnv = ttsConfigFrom({}, env);
+  assert.equal(fromEnv.assemblyAiApiKey, "aai-env");
+  assert.equal(fromEnv.assemblyAiVoice, "aai-hoyt");
+  assert.equal(fromEnv.assemblyAiModel, "assemblyai-tts-1");
+  const saved = { tts_provider: "assemblyai", assemblyai_api_key: "saved-key", assemblyai_tts_voice: "aai-selena", assemblyai_tts_model: "not-a-model" };
+  const fromSaved = ttsConfigFrom(saved, env);
+  assert.equal(fromSaved.provider, "assemblyai");
+  assert.equal(fromSaved.assemblyAiApiKey, "saved-key");
+  assert.equal(fromSaved.assemblyAiVoice, "aai-selena");
+  // An unknown model name falls back to the default rather than reaching the API.
+  assert.equal(fromSaved.assemblyAiModel, "assemblyai-tts-1-1");
+});
+
+test("assemblyai: key, voice and model save through the voice route", async () => {
+  const db = fakeDb();
+  const route = voiceRoute(db, "owner-1");
+  const res = await route.POST(post({
+    provider: "assemblyai",
+    assemblyai_api_key: "  aai-key-1234567890  ",
+    assemblyai_voice: "aai-selena",
+    assemblyai_model: "assemblyai-tts-1",
+  }));
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(db.rows.assemblyai_api_key, "aai-key-1234567890");
+  assert.equal(db.rows.assemblyai_tts_voice, "aai-selena");
+  assert.equal(db.rows.assemblyai_tts_model, "assemblyai-tts-1");
+  assert.equal(db.rows.tts_provider, "assemblyai");
+  assert.equal(body.assemblyai_key_set, true);
+  assert.equal(body.assemblyai_key_source, "settings");
+  assert.equal(body.assemblyai_key_hint, "aai-…7890");
+  assert.ok(!JSON.stringify(body).includes("aai-key-1234567890"));
+  // The default voice and the saved key can be cleared again.
+  const body2 = await (await route.POST(post({ assemblyai_voice: "aai-kyla", clear_assemblyai_api_key: true }))).json();
+  assert.deepEqual(db.rows, { tts_provider: "assemblyai", assemblyai_tts_model: "assemblyai-tts-1" });
+  assert.equal(body2.assemblyai_key_set, false);
+  assert.equal(body2.assemblyai_voice, "aai-kyla");
+});
+
+test("assemblyai: bad model, bad voice and bad key are rejected", async () => {
+  const db = fakeDb();
+  const route = voiceRoute(db, "owner-1");
+  for (const bad of [
+    { assemblyai_model: "nope" },
+    { assemblyai_voice: "has spaces" },
+    { assemblyai_voice: 42 },
+    { assemblyai_api_key: "has spaces in it" },
+    { assemblyai_api_key: "x".repeat(301) },
+  ]) {
     assert.equal((await route.POST(post(bad))).status, 400, JSON.stringify(bad));
   }
   assert.deepEqual(db.rows, {});

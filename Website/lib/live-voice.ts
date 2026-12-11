@@ -21,7 +21,11 @@ const defaults: SpeakDeps = {
   speak: synthesize,
   defaultVoice: async () => {
     const config = await resolveTtsConfig();
-    return config.provider === "edge" ? `edge:${DEFAULT_EDGE_VOICE}` : config.openAiVoice;
+    if (config.provider === "edge") return `edge:${DEFAULT_EDGE_VOICE}`;
+    // AssemblyAI voices are named "assemblyai:<slug>"; the bare slug would be
+    // read as an OpenAI voice name.
+    if (config.provider === "assemblyai") return `assemblyai:${config.assemblyAiVoice}`;
+    return config.openAiVoice;
   },
 };
 
