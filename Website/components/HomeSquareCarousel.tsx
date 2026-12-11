@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
+import { shortDate } from "@/lib/format-date";
 
 export type HomeSquareEpisode = {
   id: string;
@@ -11,14 +12,6 @@ export type HomeSquareEpisode = {
   published_at: string | null;
   image_url: string;
 };
-
-function shortDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    timeZone: "America/New_York",
-  });
-}
 
 export default function HomeSquareCarousel({ episodes }: { episodes: HomeSquareEpisode[] }) {
   const trackRef = useRef<HTMLDivElement>(null);
