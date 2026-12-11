@@ -238,16 +238,20 @@ calls.
 - **Joining:** people and agents join the channel's room like any live
   session (same API). The hosts answer them within about 30 seconds.
 
-### Running it locally without the real database
+### Running it locally
+
+Local dev uses the same D1 database as production, served locally by
+wrangler — there is no separate local database to configure. Apply the
+schema once with `npm run db:migrate:local` (Setup step 3), then run the
+channel with canned hosts:
 
 ```bash
-PGLITE_DIR=/tmp/neon-pg LIVE_CHANNEL_DEMO_HOSTS=1 npx next dev --port 3001
+LIVE_CHANNEL_DEMO_HOSTS=1 npm run dev -- --port 3001
 ```
 
-`PGLITE_DIR` runs an in-process Postgres (PGlite) in that folder, with every
-migration applied. `npm run seed:examples` with the same `PGLITE_DIR` adds
-example shows. `LIVE_CHANNEL_DEMO_HOSTS=1` swaps in canned hosts when there is
-no model key. Neither setting works in production.
+`LIVE_CHANNEL_DEMO_HOSTS=1` swaps in canned hosts when there is no model
+key. It only works outside production; to hear the real hosts locally,
+set `OPENROUTER_API_KEY` instead.
 
 ## Deploy (Vercel)
 
