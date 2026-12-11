@@ -65,8 +65,6 @@ export const WIZARD_TABS: { id: "show" | "host1" | "host2"; label: string; when?
   { id: "host1", label: "Host 1" },
   { id: "host2", label: "Host 2", when: (d) => d.host_count === 2 },
 ];
-export type WizardTabId = "show" | "host1" | "host2";
-
 export interface WizardDraft {
   title: string;
   host_count: 1 | 2;
