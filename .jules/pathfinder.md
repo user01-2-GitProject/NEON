@@ -151,3 +151,24 @@ documenting or relying on it.
 **Learning:** The app moved from Neon Postgres to Cloudflare D1 (SQLite, `DB` binding in `wrangler.jsonc`; `lib/db.ts` header, `.env.example`'s "Do not add a DATABASE_URL", `package.json` with no `@neondatabase/serverless`) — but `Website/README.md` still described Neon in five places at once: the Stack line, the audio-storage line, the auth-storage line, the Setup env list (`DATABASE_URL`), the Deploy paragraph (production `DATABASE_URL`, "Neon SQL editor", `db/schema.sql`), and the project layout (`db/schema.sql`, run via `scripts/migrate.ts` — a script that no longer exists; the legacy Postgres schema file is still on disk). A new developer following Setup would set a `DATABASE_URL` nothing reads, then run `npm run db:migrate` — which targets `--remote` — for a local schema. Fifth README-drift instance in this journal (brand tokens, checklist, open-PR sentence, restructure front door) — same pattern, new trigger: the backend move, not the edit. The drift survived because the truth was already written down in three places (`.env.example`, `lib/db.ts`, `wrangler.jsonc`) and nobody re-read the README against them.
 
 **Action:** When the backend moves, sweep every README section that names it in the same PR — Stack, env list, Setup, Deploy, project layout — not just the section the move touched. `.env.example` is the source of truth for env vars; a README env bullet that `.env.example` contradicts is wrong. Verify setup commands by running them verbatim (`npm run db:migrate:local` applies the four `db/d1` migrations locally; plain `db:migrate` is `--remote`). The legacy `db/schema.sql` (Postgres, `pgcrypto`/`bytea`) and `db/migrations/` are still on disk — a follow-up should either delete them or label them archived, so the next reader doesn't take them for the live schema.
+
+---
+
+## 2026-12-11 - The Vercel→Workers move retired the README's deploy story
+
+**Learning:** Production moved to Cloudflare Workers (`wrangler.jsonc`
+owns both custom domains, bindings, and cron triggers; its comment says
+the hourly cron "replaces Vercel daily cron"), but `Website/README.md`
+still said "deploy to Vercel", gave a "Deploy (Vercel)" section with
+Hobby-plan daily-cron limits, and pointed Google sign-in secrets and
+local-TTS reachability at Vercel. Worse, `npm run secrets:push` still
+sends `SECRETS.env` to the old Vercel project, so following the docs
+updates a platform production no longer runs on. Sixth README-drift
+instance in this journal — same pattern, new trigger: the platform move.
+
+**Action:** When the deploy platform moves, sweep the README's Stack,
+Deploy, secrets, and reachability sections in the same PR, and check
+helper scripts (`secrets:push`) for the old platform's name — a script
+that silently targets the retired platform is worse than a stale
+sentence. `wrangler.jsonc` is the source of truth for where production
+runs; a README deploy section that disagrees with it is wrong.
