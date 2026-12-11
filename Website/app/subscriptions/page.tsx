@@ -32,22 +32,32 @@ export default async function SubscriptionsPage() {
   let dbError: string | null = null;
   try {
     if (email) {
-      episodes = (await sql`
-        select e.id, e.title, e.published_at, s.title as show_title,
-          coalesce(s.is_official, false) as show_is_official, s.rss_token
-        from episodes e
-        join shows s on s.id = e.show_id
-        join subscriptions sub on sub.show_id = s.id
-        where sub.subscriber_email = ${email} and e.status = 'published'
-        order by e.published_at desc nulls last, e.created_at desc
-        limit 100
-      `) as FollowedEpisode[];
-      shows = (await sql`
-        select id, title, description, created_at
-        from shows
-        where user_id = (select id from users where email = ${email} limit 1)
-        order by created_at desc
-      `) as MyShow[];
+      // The followed-episodes and my-shows reads only depend on the email,
+      // never on each other — and each `sql` call is its own round-trip —
+      // so fire them together instead of paying one round-trip per query.
+      // Promise.all (not allSettled) keeps the existing failure semantics:
+      // either read failing still lands in the catch below with both lists
+      // empty, exactly as the sequential version rendered on error.
+      [episodes, shows] = await Promise.all([
+        (async () =>
+          (await sql`
+            select e.id, e.title, e.published_at, s.title as show_title,
+              coalesce(s.is_official, false) as show_is_official, s.rss_token
+            from episodes e
+            join shows s on s.id = e.show_id
+            join subscriptions sub on sub.show_id = s.id
+            where sub.subscriber_email = ${email} and e.status = 'published'
+            order by e.published_at desc nulls last, e.created_at desc
+            limit 100
+          `) as FollowedEpisode[])(),
+        (async () =>
+          (await sql`
+            select id, title, description, created_at
+            from shows
+            where user_id = (select id from users where email = ${email} limit 1)
+            order by created_at desc
+          `) as MyShow[])(),
+      ]);
     }
   } catch (err) {
     dbError = err instanceof Error ? err.message : String(err);
