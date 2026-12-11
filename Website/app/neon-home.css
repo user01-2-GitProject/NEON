@@ -919,16 +919,17 @@
 /* Lead carousel: newest episodes at the cover art's natural 1:1 ratio.
    The card nearest the centre is the focused cover and sits slightly larger;
    its neighbours remain square and are not cropped into a tall frame. */
+.home-newest-band .home-wrap { container-type: inline-size; }
 .home-square-carousel {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: min(68vw, 280px);
-  gap: 20px;
+  grid-auto-columns: min(calc((100cqw - 2 * clamp(8px, 2cqw, 20px)) / 3), 235px);
+  gap: clamp(8px, 2cqw, 20px);
   overflow-x: auto;
   overflow-y: hidden;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
-  padding: 24px max(4px, calc((100% - min(68vw, 280px)) / 2)) 28px;
+  padding: 24px max(4px, calc((100% - min(calc((100cqw - 2 * clamp(8px, 2cqw, 20px)) / 3), 235px)) / 2)) 28px;
 }
 .home-square-carousel::-webkit-scrollbar { display: none; }
 .home-square-card {

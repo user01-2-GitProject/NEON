@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 export type HomeSquareEpisode = {
   id: string;
@@ -23,7 +23,8 @@ function shortDate(iso: string): string {
 export default function HomeSquareCarousel({ episodes }: { episodes: HomeSquareEpisode[] }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<number | null>(null);
-  const [focusedIndex, setFocusedIndex] = useState(0);
+  const startingIndex = episodes.length >= 3 ? 1 : 0;
+  const [focusedIndex, setFocusedIndex] = useState(startingIndex);
 
   function updateFocusedIndex() {
     const track = trackRef.current;
@@ -55,7 +56,14 @@ export default function HomeSquareCarousel({ episodes }: { episodes: HomeSquareE
     });
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const track = trackRef.current;
+    const start = track?.children[startingIndex];
+    if (track && start) {
+      const trackRect = track.getBoundingClientRect();
+      const cardRect = start.getBoundingClientRect();
+      track.scrollLeft += cardRect.left + cardRect.width / 2 - trackRect.left - trackRect.width / 2;
+    }
     updateFocusedIndex();
     window.addEventListener("resize", queueFocusedIndexUpdate);
     return () => {
@@ -64,7 +72,7 @@ export default function HomeSquareCarousel({ episodes }: { episodes: HomeSquareE
     };
     // The carousel is server-rendered with a stable episode list for this page.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [episodes.length]);
+  }, [episodes.length, startingIndex]);
 
   return (
     <div
