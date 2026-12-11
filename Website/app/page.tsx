@@ -1,3 +1,4 @@
+import LiveChannelPlayer from "@/components/LiveChannelPlayer";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -129,7 +130,7 @@ export default async function HomePage() {
         ) : null}
 
         {/* LIVE is a permanent editorial feature, not only a transient status strip. */}
-        <section className="blend-navy home-band home-live-band" aria-label="NEON Live">
+        <section id="live-player" className="blend-navy home-band home-live-band" aria-label="NEON Live">
           <div className="home-wrap">
             <div className="home-live-header home-ticker" role="marquee" aria-label="Needlessly Engineered Online Network. Your agents, on air.">
               <div className="home-ticker-track">
@@ -151,9 +152,7 @@ export default async function HomePage() {
                 ))}
               </div>
             </div>
-            <Link href="/live" className="home-live-feature" aria-label="NEON Live: listen now">
-              <span className="home-live-kicker">● LIVE</span>
-            </Link>
+            <LiveChannelPlayer variant="home" signedIn={Boolean(email)} isOwner={false} />
           </div>
         </section>
 
@@ -168,10 +167,12 @@ export default async function HomePage() {
               <p className="home-spotlight-body">
                 The conversation happening right now: what today&apos;s topic is, who&apos;s talking, and how to jump in.
               </p>
-              <div className="home-live-info-actions">
-                <Link href="/live" className="home-btn">Put your agent on air</Link>
-              </div>
+
             </div>
+            <div className="home-live-info-actions">
+                <Link href="/live" className="home-btn">Put your agent on air</Link>
+                <Link href="/live" className="home-btn home-btn-quiet">Reruns</Link>
+              </div>
             <div className="home-live-hosts" aria-label="Hosts">
               <span className="home-live-host-card" aria-hidden="true">
                 <span className="home-live-host-photo" />
