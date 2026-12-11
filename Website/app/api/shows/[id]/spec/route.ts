@@ -6,8 +6,11 @@ import { firstSlot } from "@/lib/cadence";
 import { callerCanManageShow } from "@/lib/show-access";
 import {
   coerceShowSpec,
+  duplicateTitleMessage,
+  isUniqueViolation,
   parseShowMd,
   showToSpec,
+  specEtag,
   specToShowFields,
   toShowMd,
   validateShowSpec,
@@ -38,14 +41,17 @@ export async function GET(req: Request, { params }: Params) {
     select * from show_pronunciations where show_id = ${id} order by created_at asc, term asc
   `) as Pronunciation[];
   const spec = showToSpec(shows[0], prons);
+  // Editors send this back as If-Match so a save from a stale copy is refused.
+  const etag = await specEtag(spec);
   if (new URL(req.url).searchParams.get("format") === "json") {
-    return NextResponse.json({ spec }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ spec }, { headers: { "Cache-Control": "no-store", ETag: etag } });
   }
   return new Response(toShowMd(spec), {
     headers: {
       "Content-Type": "text/markdown; charset=utf-8",
       "Content-Disposition": `attachment; filename="${filename(spec.title)}"`,
       "Cache-Control": "no-store",
+      ETag: etag,
     },
   });
 }
@@ -55,6 +61,13 @@ export async function GET(req: Request, { params }: Params) {
 // statement. Briefings, episodes, rss_token and is_public are untouched.
 export async function PUT(req: Request, { params }: Params) {
   const { id } = await params;
+  // The show's creator (from the app's show settings) or an owner. Anyone
+  // else gets the same 404 as a missing show.
+  const caller = await currentCaller({ session: await auth(), authHeader: req.headers.get("authorization"), db: sql });
+  if (!caller) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
+  if (!(await callerCanManageShow(sql, id, caller))) {
+    return NextResponse.json({ error: "We couldn't find that show." }, { status: 404 });
+  }
   const raw = await req.text();
   if (raw.length > MAX_SPEC_BYTES * 2) {
     return NextResponse.json({ error: "That's too big to send. Try something smaller." }, { status: 413 });
@@ -80,8 +93,44 @@ export async function PUT(req: Request, { params }: Params) {
   const f = specToShowFields(spec);
   const prons = spec.pronunciations.map((p) => ({ term: p.term, say_as: p.say_as, match_mode: p.match }));
 
+  // The website editor and the app's show settings edit the same show. An
+  // editor that loaded the setup sends its ETag back as If-Match; if the show
+  // changed since (saved from the other device), refuse rather than undo it.
+  const ifMatch = req.headers.get("if-match");
+  if (ifMatch) {
+    const current = (await sql`select * from shows where id = ${id}`) as Show[];
+    if (!current[0]) return NextResponse.json({ error: "We couldn't find that show." }, { status: 404 });
+    const currentProns = (await sql`
+      select * from show_pronunciations where show_id = ${id} order by created_at asc, term asc
+    `) as Pronunciation[];
+    if ((await specEtag(showToSpec(current[0], currentProns))) !== ifMatch) {
+      return NextResponse.json(
+        {
+          error: "This show was changed somewhere else (the app or another tab) since you opened it. Reload to see the latest, then make your change again.",
+          conflict: true,
+        },
+        { status: 412 },
+      );
+    }
+  }
+
+  // Renaming onto another of the same person's shows would make two shows
+  // with one name; the create route refuses that too.
+  const clash = (await sql`
+    select id, title from shows
+    where id <> ${id}
+      and user_id = (select user_id from shows where id = ${id})
+      and lower(trim(title)) = lower(trim(${f.title}))
+    limit 1
+  `) as { id: string; title: string }[];
+  if (clash[0]) {
+    return NextResponse.json({ error: duplicateTitleMessage(clash[0].title), duplicate: true, show: clash[0] }, { status: 409 });
+  }
+
   const firstRun = firstSlot(f.cadence, f.schedule_time, f.timezone, new Date(), f.air_days)?.toISOString() ?? null;
-  const rows = (await sql`
+  let rows: Show[];
+  try {
+    rows = (await sql`
       update shows set
         title = ${f.title},
         description = ${f.description},
@@ -110,6 +159,10 @@ export async function PUT(req: Request, { params }: Params) {
       where id = ${id}
       returning *
   `) as Show[];
+  } catch (err) {
+    if (!isUniqueViolation(err)) throw err;
+    return NextResponse.json({ error: duplicateTitleMessage(f.title), duplicate: true }, { status: 409 });
+  }
   if (rows[0]) {
     await sql.transaction((tx) => [
       tx`delete from show_pronunciations where show_id = ${id}`,
@@ -120,5 +173,6 @@ export async function PUT(req: Request, { params }: Params) {
     ]);
   }
   if (!rows[0]) return NextResponse.json({ error: "We couldn't find that show." }, { status: 404 });
-  return NextResponse.json({ show: rows[0] });
+  // The new ETag, so an editor that stays open can keep saving.
+  return NextResponse.json({ show: rows[0] }, { headers: { ETag: await specEtag(showToSpec(rows[0], prons)) } });
 }

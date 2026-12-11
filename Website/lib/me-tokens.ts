@@ -110,3 +110,17 @@ export function withParam(redirect: string, key: string, value: string): string 
   url.searchParams.set(key, value);
   return url.toString();
 }
+
+// Mint a read_write token for the caller's own device ("Sign in with browser").
+// Takes the precomputed hash: the caller keeps the raw token for the redirect.
+export async function createMyDeviceToken(
+  db: SqlFn,
+  userId: string,
+  email: string,
+  hash: string,
+): Promise<void> {
+  await db`
+    insert into api_tokens (token_hash, label, scope, created_by)
+    values (${hash}, ${"mobile:" + email}, ${"read_write"}, ${userId})
+  `;
+}

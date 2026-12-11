@@ -14,8 +14,9 @@ import { runScriptQa, type ScriptQa } from "@/lib/script-qa";
 import { runFactCheck } from "@/lib/fact-check";
 import { getStorage } from "@/lib/storage";
 import { selectBriefings, todayIn } from "@/lib/episode-spec";
-import { researchBrief, lookUp, researchBriefing, sourcesNote, SEARCH_COST_CENTS } from "@/lib/research";
+import { researchBrief, defaultResearchBrief, isCurrentShow, lookUp, researchBriefing, sourcesNote, SEARCH_COST_CENTS } from "@/lib/research";
 import type { Show, Briefing, Episode, NarrationMode, Pronunciation } from "@/lib/types";
+import { captureServerException } from "@/sentry.server.config";
 
 export const MAX_SCHEDULED_ATTEMPTS = 5;
 
@@ -38,6 +39,13 @@ export interface ScheduledRunContext {
   id: string;
   scheduledFor: string;
 }
+
+// Same test as showUsesClone() in lib/clone-render.ts, kept inline so this
+// module doesn't load the cloned-voice code unless a show needs it.
+const usesCloneVoice = (show: { voice_id?: string | null; hosts?: { voice: string }[] | null }) =>
+  [show.voice_id, ...(Array.isArray(show.hosts) ? show.hosts.map((h) => h?.voice) : [])].some((v) => /^\s*clone:/i.test(v || ""));
+const startCloneRender = async (episodeId: string, runId: string) =>
+  (await import("@/lib/clone-render")).startCloneRender(episodeId, runId);
 
 // A regeneration reuses an existing episode row (and its id, so RSS listeners
 // keep getting the same URL) and an existing run row created by the API route.
@@ -65,6 +73,10 @@ export async function generateEpisode(
 
   const mode: NarrationMode =
     modeOverride ?? (show.narration_mode === "external" ? "external" : "auto");
+  // Cloned voices are recorded on the server piece by piece, which takes far
+  // longer than this run may last (lib/clone-render.ts): the script is saved as
+  // a draft, like "external", and recording starts right after.
+  const cloneRender = mode === "auto" && usesCloneVoice(show);
 
   const briefings = (await sql`
     select * from show_briefings
@@ -114,14 +126,22 @@ export async function generateEpisode(
       `;
     }
 
+    // The date the writer is given and the script is checked against. A
+    // scheduled run airs on its slot's day in the show's time zone.
+    const today = todayIn(show.timezone);
+    const airDate = scheduledRun ? todayIn(show.timezone, new Date(scheduledRun.scheduledFor)) : today;
+    const currentShow = isCurrentShow(show.style_guide);
+
     // Shows that ask for it get one web look-up first; what it found becomes
-    // one more briefing (and the episode's sources).
-    const brief = researchBrief(show.style_guide);
+    // one more briefing (and the episode's sources). Shows about now (news,
+    // markets, "this week") are looked up even without that section, from
+    // the rest of their setup, so they're never written from memory.
+    const ownBrief = researchBrief(show.style_guide);
+    const brief = ownBrief ?? defaultResearchBrief(show.style_guide, show.description);
     let docs = selection.docs;
     let research: Awaited<ReturnType<typeof lookUp>> | null = null;
     if (brief) {
-      const today = todayIn(show.timezone);
-      research = await lookUp({
+      const args = {
         showTitle: show.title,
         showDescription: show.description,
         brief,
@@ -129,7 +149,21 @@ export async function generateEpisode(
         timezone: show.timezone,
         episodeTitle: selection.plan?.title || undefined,
         priority: mostImportant(show.style_guide),
-      });
+      };
+      if (ownBrief) {
+        research = await lookUp(args);
+      } else {
+        // The owner didn't ask for this look-up, so its failure doesn't stop
+        // the run; the episode is held as a draft below instead.
+        try {
+          research = await lookUp(args);
+        } catch (err) {
+          console.warn(`[research] default look-up failed: ${err instanceof Error ? err.message : String(err)}`);
+          captureServerException(err, "default research");
+        }
+      }
+    }
+    if (research) {
       const looked = researchBriefing(research, today);
       docs = [...selection.docs, looked];
       storedSnapshot = `${briefingSnapshot}\n\n### ${looked.filename}\n${looked.content_md}`;
@@ -146,6 +180,9 @@ export async function generateEpisode(
       limit 5
     `) as { title: string; show_notes: string }[];
 
+    // Facts from now: a look-up, or briefings the owner gave for this episode.
+    const freshFacts = Boolean(research) || selection.docs.length > 0;
+
     const scriptArgs = {
       showTitle: show.title,
       showDescription: show.description,
@@ -156,26 +193,42 @@ export async function generateEpisode(
       recentEpisodes,
       neverSay: pronunciations.filter((p) => isNeverSay(p.term)).map((p) => ({ term: p.term, say_as: p.say_as })),
       hosts: show.hosts || undefined,
+      today,
+      airDate,
+      timezone: show.timezone,
+      currentShow,
+      freshFacts,
     };
     let { result, model, inputTokens, outputTokens } = await generateScript(scriptArgs);
 
     // Check the script before it becomes audio. A draft with a real problem
     // (repeats, leftover blanks or markup, cut off) gets one rewrite; what's
     // still wrong after that is noted on the run for the owner to see.
-    let issues = checkScript(result.script, show.target_minutes);
+    const dateCheck = { airDate, currentShow };
+    let issues = checkScript(result.script, show.target_minutes, dateCheck);
     if (needsRewrite(issues)) {
       console.warn(`[script-check] rewriting: ${issues.map((i) => i.kind).join(", ")}`);
       const second = await generateScript({ ...scriptArgs, fixNotes: rewriteNotes(issues) });
       inputTokens += second.inputTokens;
       outputTokens += second.outputTokens;
-      const secondIssues = checkScript(second.result.script, show.target_minutes);
+      const secondIssues = checkScript(second.result.script, show.target_minutes, dateCheck);
       if (secondIssues.length <= issues.length) {
         result = second.result;
         model = second.model;
         issues = secondIssues;
       }
     }
-    const checkNote = issues.length ? `Script check: ${issues.map((i) => i.message).join(" ")}` : null;
+    // A show about now is held as a draft when it had no fresh facts or still
+    // gives the wrong date, so a stale episode never publishes by itself.
+    const holdReason = currentShow && !freshFacts
+      ? "Held as a draft: no current facts could be found for this episode, so it may be out of date."
+      : issues.some((i) => i.kind === "wrong-date")
+        ? "Held as a draft: the script still gives the wrong date."
+        : null;
+    const checkNote = [
+      ...(holdReason ? [holdReason] : []),
+      ...(issues.length ? [`Script check: ${issues.map((i) => i.message).join(" ")}`] : []),
+    ].join(" ") || null;
 
     // B1: a cheap QA pass over the finished script. Its notes are stored on
     // the run for the owner; they never rewrite the script or block publishing.
@@ -190,7 +243,7 @@ export async function generateEpisode(
 
     // Shows that opted in to the fact-check council stay drafts until the
     // council has passed them, even in auto mode.
-    const autoStatus = show.fact_check_council ? "draft" : "published";
+    const autoStatus = show.fact_check_council || holdReason ? "draft" : "published";
 
     // A planned episode keeps the title it was planned with; otherwise the
     // writer's title is tidied into a clean automatic one (lib/episode-title).
@@ -208,7 +261,7 @@ export async function generateEpisode(
     const duration = estimateDurationSeconds(result.script);
     const costCents = estimateCostCents(inputTokens, outputTokens) + (research ? SEARCH_COST_CENTS : 0);
 
-    if (mode === "external") {
+    if (mode === "external" || cloneRender) {
       if (scheduledRun) {
         const episodeId = randomUUID();
         const results = await getSql().transaction((tx) => [
@@ -233,7 +286,9 @@ export async function generateEpisode(
             where id = ${showId} and next_run_at = ${scheduledRun.scheduledFor}
           `,
         ]);
-        return finish({ episode: (results[0] as Episode[])[0], runId, scriptQa });
+        const draft = (results[0] as Episode[])[0];
+        if (cloneRender) await startCloneRender(draft.id, runId);
+        return finish({ episode: draft, runId, scriptQa });
       }
 
       // Script-only: create a draft episode, no TTS. The user uploads the mp3.
@@ -277,6 +332,7 @@ export async function generateEpisode(
       if (!saved[0] && !target) {
         await sql`delete from episodes where id = ${episode.id} and status = 'draft'`;
       }
+      if (saved[0] && cloneRender) await startCloneRender(episode.id, runId);
 
       return finish({ episode, runId, scriptQa });
     }
@@ -285,13 +341,18 @@ export async function generateEpisode(
     // handed to TTS; the episode row below still stores the original script.
     let tts: Awaited<ReturnType<typeof synthesize>>;
     try {
-      tts = await synthesize(applyPronunciations(result.script, pronunciations), show.voice_id, show.hosts);
+      tts = await synthesize(applyPronunciations(result.script, pronunciations), show.voice_id, show.hosts, { userId: show.user_id, showId: show.id });
     } catch (voiceErr) {
       // Scheduled runs retry the whole run. A run someone pressed keeps the
       // script as a draft, so a voice problem never throws away the writing.
       if (scheduledRun) throw voiceErr;
       const raw = voiceErr instanceof Error ? voiceErr.message : String(voiceErr);
       console.error(`[voice] ${raw}`);
+      // A pressed run returns the draft instead of throwing, so the
+      // background funnel never sees this failure — report here or a
+      // manual voice failure is invisible in Sentry. Scheduled runs
+      // rethrow above and are reported by the funnel instead.
+      captureServerException(voiceErr, "manual voice");
       if (target) {
         // Leave the existing episode exactly as it was: a regeneration that
         // couldn't make audio must not take a working mp3 offline.

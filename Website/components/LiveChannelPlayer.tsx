@@ -64,7 +64,7 @@ export default function LiveChannelPlayer({ signedIn, isOwner }: { signedIn: boo
   const id = useMemo(() => (typeof window === "undefined" ? "" : viewerId()), []);
 
   const beat = useCallback(async () => {
-    if (!id || awayRef.current || document.visibilityState !== "visible") return;
+    if (!id || !tunedInRef.current || awayRef.current || document.visibilityState !== "visible") return;
     await fetch("/api/live/channel/heartbeat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -236,7 +236,9 @@ export default function LiveChannelPlayer({ signedIn, isOwner }: { signedIn: boo
     // Start from what's airing now, not the whole history.
     const recent = turns.filter((t) => t.air_at && Date.now() - new Date(t.air_at).getTime() < 20_000);
     playedSeq.current = recent.length ? recent[0].seq - 1 : turns.at(-1)?.seq ?? 0;
+    tunedInRef.current = true;
     setTunedIn(true);
+    void beat();
     setElsewhere(false);
     tabChannel.current?.postMessage({ type: "playing", id: tabId.current });
   }

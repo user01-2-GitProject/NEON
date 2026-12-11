@@ -11,5 +11,16 @@ if (sentryEnabled) {
     dsn,
     // Errors only: keep the free-tier 5k events/month budget for issues.
     tracesSampleRate: 0,
+    sendDefaultPii: false,
+    // URLs can contain RSS tokens and one-time sign-in codes. Keep error stacks,
+    // but do not send automatic navigation, request, or console breadcrumbs.
+    beforeBreadcrumb: () => null,
+    beforeSend(event) {
+      delete event.breadcrumbs;
+      delete event.request;
+      delete event.user;
+      delete event.extra;
+      return event;
+    },
   });
 }

@@ -148,6 +148,7 @@ test("runFactCheck skips fetch on an empty briefing", async () => {
   assert.deepEqual(out.notes, []);
   assert.equal(out.model, null);
   assert.equal(calls.length, 0);
+  assert.equal(out.skipped, "no-briefing");
 });
 
 test("runFactCheck skips fetch with no API key", async () => {

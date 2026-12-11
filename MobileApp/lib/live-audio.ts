@@ -2,6 +2,13 @@
 // offline; lib/useLiveListen.ts does the actual playback.
 import type { LiveTurn } from "./api";
 
+// Authenticated playback only uses the route the NEON backend generates.
+// Keep this as a relative path check so native players never receive a bearer
+// alongside an arbitrary URL supplied by the live transcript.
+export function isLiveAudioPath(path: string): boolean {
+  return /^\/api\/live\/turns\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/audio$/i.test(path);
+}
+
 export const isAudible = (turn: LiveTurn): boolean =>
   turn.kind === "speech" && turn.audio_status === "ready" && Boolean(turn.audio_url);
 

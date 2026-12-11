@@ -2,14 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import { voiceSampleLine } from "@/lib/preview";
-import type { CatalogVoice } from "@/lib/voices";
+import { FISH_GET_KEY_URL, type CatalogVoice } from "@/lib/voices";
 
 // Settings → Voice: a "Hear it" button beside every voice, so an owner can
 // audition them all without making an episode. Each tap reads one fixed
 // ~5-second line through /api/preview with a ready script, which skips the
 // writer: it costs only the voice (nothing for the free ones). Clips are kept
 // for the visit, so a second tap replays without asking again.
-type VoicesResponse = { voices: CatalogVoice[]; available: { openai: boolean } };
+type VoicesResponse = {
+  voices: CatalogVoice[];
+  available: { openai: boolean; fish?: boolean };
+  fish?: { byok_required: boolean; key_set: boolean };
+};
 
 export default function VoiceAudition() {
   const [list, setList] = useState<VoicesResponse | null>(null);
@@ -107,6 +111,25 @@ export default function VoiceAudition() {
             list.available.openai ? "Uses your OpenAI key; a hello costs a fraction of a cent." : "Add an OpenAI key above to hear these.",
           )
         : null}
+      {list && list.voices.some((v) => v.source === "fish")
+        ? group(
+            "Fish Audio voices",
+            list.voices.filter((v) => v.source === "fish"),
+            "From Fish Audio's library; a hello costs a fraction of a cent on the Fish key in use.",
+          )
+        : null}
+      {list && !list.voices.some((v) => v.source === "fish") && list.fish?.byok_required && !list.fish?.key_set ? (
+        <div style={{ marginTop: 14 }}>
+          <h3 style={{ margin: "0 0 4px", fontSize: 15 }}>Fish Audio voices</h3>
+          <p className="muted" style={{ margin: "0 0 6px", fontSize: 13 }}>
+            Fish voices need your own Fish Audio key right now.{" "}
+            <a href={FISH_GET_KEY_URL} target="_blank" rel="noreferrer">
+              Get a free Fish Audio API key
+            </a>
+            , then paste it into &ldquo;Your Fish Audio key&rdquo; on this page.
+          </p>
+        </div>
+      ) : null}
     </details>
   );
 }

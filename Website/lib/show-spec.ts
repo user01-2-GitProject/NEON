@@ -550,3 +550,31 @@ export function showToSpec(
   }));
   return spec;
 }
+
+// A fingerprint of a show's setup, sent as the ETag of GET /api/shows/[id]/spec
+// and checked against If-Match on PUT. The website editor and the app's show
+// settings both edit the same row, so a save made from a stale copy (the show
+// changed on the other device since it was loaded) is refused instead of
+// silently undoing the other edit. Pronunciations are sorted so the stored
+// order never changes the fingerprint.
+export async function specEtag(spec: ShowSpec): Promise<string> {
+  const canonical = {
+    ...spec,
+    pronunciations: [...spec.pronunciations].sort((a, b) =>
+      a.term === b.term ? a.say_as.localeCompare(b.say_as) : a.term.localeCompare(b.term),
+    ),
+  };
+  const bytes = new TextEncoder().encode(JSON.stringify(canonical));
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return `"${Array.from(digest.slice(0, 12), (b) => b.toString(16).padStart(2, "0")).join("")}"`;
+}
+
+/** The message both doors show when a person already has a show with this title. */
+export function duplicateTitleMessage(title: string): string {
+  return `You already have a show called "${title.trim()}". Open that one, or pick a different name.`;
+}
+
+/** True for a D1/SQLite unique-constraint failure (e.g. the per-user title index). */
+export function isUniqueViolation(err: unknown): boolean {
+  return /UNIQUE constraint failed/i.test(err instanceof Error ? err.message : String(err));
+}

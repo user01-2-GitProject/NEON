@@ -54,3 +54,9 @@ Critical communication learnings only. Not a log.
 **Learning:** The Devices and Token Admin panels offered token scopes as raw enum values — `read_only` / `read_write` — under a bare "Scope" label, and the token tables printed the same raw values. A user granting a token had to guess what each choice permits, and the guess followed them into the list. Same family as the 2026-12-06 settings-row learning: the names are the promise, and a permission name only a developer can read is a promise the user can't evaluate.
 
 **Action:** Label a scope by what it allows ("Read only — view only", "Read and write — view and make changes") in the picker, and the short label ("Read only" / "Read and write") wherever the stored scope is shown. Keep the stored values unchanged — only the display text changes. One shared `scopeLabel` helper, so the picker and the tables can't drift.
+
+## 2026-12-09 - A hardcoded lineup list does not track launches
+
+**Learning:** 4 Season Parenting has aired since November, with a home card and a show page, yet the About page's "The shows" list named five shows and its meta description named five topics — no parenting, no family field trips. The home cards are DB-driven and update themselves when a show launches; the About list is hardcoded, so it silently kept describing the old lineup. A visitor reading About learned the network has five shows when it has six airing. Same family as the 2026-11-29 lineup-sentence learning, one step further: not a stale sentence in a list of copies, a whole show missing from the canonical list.
+
+**Action:** When a show launches, joins, or leaves, check the About list and its meta description against the live show roster — not just the lineup sentence's other copies. The DB is the source of truth; any hardcoded list is a copy that drifts.

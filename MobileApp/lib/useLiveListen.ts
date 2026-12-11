@@ -1,8 +1,8 @@
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { absoluteUrl, type LiveBumper, type LiveTurn } from "./api";
 import { isDemoToken } from "./demo";
-import { FILL_DELAY_MS, listenStartSeq, nextAudible, pickBumper, shouldFill } from "./live-audio";
+import { FILL_DELAY_MS, isLiveAudioPath, listenStartSeq, nextAudible, pickBumper, shouldFill } from "./live-audio";
 import { usePlayer } from "./player";
 
 // Plays a Live Show's spoken turns one after another as they arrive. Uses its
@@ -17,6 +17,11 @@ export function useLiveListen(turns: LiveTurn[], token: string | null, bumpers: 
   const [listening, setListening] = useState(false);
   const [nowPlaying, setNowPlaying] = useState<LiveTurn | null>(null);
   const [fillerPlaying, setFillerPlaying] = useState(false);
+  const playable = useMemo(
+    () => turns.filter((turn) => turn.audio_url && (isDemoToken(token) || isLiveAudioPath(turn.audio_url))),
+    [turns, token],
+  );
+  const playableBumpers = useMemo(() => bumpers.filter(({ audio_url }) => isLiveAudioPath(audio_url)), [bumpers]);
   const lastPlayed = useRef(0);
   const busy = useRef(false);
   const fillers = useRef(0);
@@ -24,6 +29,7 @@ export function useLiveListen(turns: LiveTurn[], token: string | null, bumpers: 
 
   const play = useCallback(
     (url: string) => {
+      if (!isDemoToken(token) && !isLiveAudioPath(url)) return;
       busy.current = true;
       // Non-channel rooms need the caller's token to fetch audio.
       const headers: Record<string, string> | undefined =
@@ -52,16 +58,16 @@ export function useLiveListen(turns: LiveTurn[], token: string | null, bumpers: 
     if (!listening) return;
     if (busy.current && !status.didJustFinish) return;
     busy.current = false;
-    const next = nextAudible(turns, lastPlayed.current);
+    const next = nextAudible(playable, lastPlayed.current);
     if (next) {
       playTurn(next);
       return;
     }
     setNowPlaying(null);
     setFillerPlaying(false);
-    if (!shouldFill(bumpers.length, fillers.current)) return;
+    if (!shouldFill(playableBumpers.length, fillers.current)) return;
     const timer = setTimeout(() => {
-      const bumper = pickBumper(bumpers, bumperIndex.current);
+      const bumper = pickBumper(playableBumpers, bumperIndex.current);
       if (!bumper || busy.current) return;
       bumperIndex.current += 1;
       fillers.current += 1;
@@ -69,15 +75,15 @@ export function useLiveListen(turns: LiveTurn[], token: string | null, bumpers: 
       play(bumper.audio_url);
     }, FILL_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [listening, turns, status.didJustFinish, playTurn, play, bumpers]);
+  }, [listening, playable, status.didJustFinish, playTurn, play, playableBumpers]);
 
   const start = useCallback(() => {
     if (episode.playing) episode.pause();
-    lastPlayed.current = listenStartSeq(turns);
+    lastPlayed.current = listenStartSeq(playable);
     busy.current = false;
     fillers.current = 0;
     setListening(true);
-  }, [episode, turns]);
+  }, [episode, playable]);
 
   const stop = useCallback(() => {
     setListening(false);

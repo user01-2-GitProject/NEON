@@ -34,7 +34,8 @@ function fakeDb() {
 const okScript = async () => ({ result: { title: "Ep 1", script: "Hello listeners.", show_notes: "notes" }, model: "m", inputTokens: 1, outputTokens: 1 });
 
 function generate(db, synthesize, generateScript = okScript) {
-  return load("lib/generate.ts", {
+  const captured = [];
+  const mod = load("lib/generate.ts", {
     "@/lib/db": { sql: db.sql, getSql: () => ({ transaction: async () => [[]] }) },
     "@/lib/cadence": require("../lib/cadence.ts"),
     "@/lib/episode-title": require("../lib/episode-title.ts"),
@@ -51,8 +52,11 @@ function generate(db, synthesize, generateScript = okScript) {
     // B1 QA is a separate pass; stub it so these generation tests stay offline.
     "@/lib/script-qa": { runScriptQa: async () => ({ notes: [], model: null, checked_at: "2026-01-01T00:00:00.000Z" }) },
     "@/lib/fact-check": { runFactCheck: async () => ({ notes: [], model: null, checked_at: "2026-01-01T00:00:00.000Z" }) },
-    "@/lib/research": { researchBrief: () => null },
+    "@/lib/research": { researchBrief: () => null, defaultResearchBrief: () => null, isCurrentShow: () => false },
+    // The voice catch reports to Sentry; record the calls instead of the SDK.
+    "@/sentry.server.config": { captureServerException: (...args) => { captured.push(args); } },
   });
+  return { ...mod, captured };
 }
 
 test("a voice failure on a pressed run keeps the script as a draft", async () => {
@@ -79,6 +83,24 @@ test("a scheduled run still throws so it can retry", async () => {
   });
   await assert.rejects(generateEpisode("show-1", undefined, { id: "run-9", scheduledFor: "2026-11-25T10:00:00Z" }), /boom/);
   assert.ok(!db.calls.some((c) => /insert into episodes/.test(c.text)));
+});
+
+test("a voice failure on a pressed run reports once to Sentry", async () => {
+  const db = fakeDb();
+  const voiceErr = new Error("No OpenAI voice key: paste one under Settings → Voice, or use Script only narration");
+  const { generateEpisode, captured } = generate(db, async () => { throw voiceErr; });
+  const out = await generateEpisode("show-1");
+  assert.match(out.voiceError, /script is saved/);
+  assert.equal(captured.length, 1, "exactly one Sentry event for the pressed-run voice failure");
+  assert.equal(captured[0][0], voiceErr, "the original error is reported");
+  assert.equal(captured[0][1], "manual voice", "stable context, never a per-run value");
+});
+
+test("a scheduled voice failure rethrows without capturing here", async () => {
+  const db = fakeDb();
+  const { generateEpisode, captured } = generate(db, async () => { throw new Error("boom"); });
+  await assert.rejects(generateEpisode("show-1", undefined, { id: "run-9", scheduledFor: "2026-11-25T10:00:00Z" }), /boom/);
+  assert.equal(captured.length, 0, "the background funnel reports scheduled failures, not generate.ts");
 });
 
 test("friendlyVoiceError never leaks provider details", () => {

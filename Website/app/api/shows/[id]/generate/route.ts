@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
-import { currentCaller } from "@/lib/current-user";
 import { sql } from "@/lib/db";
+import { requireCaller } from "@/lib/require-caller";
 import { generateEpisode } from "@/lib/generate";
 import { friendlyGenerateError, sanitizeError } from "@/lib/errors";
 import { checkGeneration } from "@/lib/limits";
@@ -17,8 +16,8 @@ type Params = { params: Promise<{ id: string }> };
 
 export async function POST(req: Request, { params }: Params) {
   const { id } = await params;
-  const caller = await currentCaller({ session: await auth(), authHeader: req.headers.get("authorization"), db: sql });
-  if (!caller) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
+  const caller = await requireCaller(req);
+  if (caller instanceof NextResponse) return caller;
   // Members generate only for their own shows (owners for any). Same 404 as a
   // missing show so the check never confirms someone else's show exists.
   if (!(await callerCanManageShow(sql, id, caller))) {
@@ -37,9 +36,24 @@ export async function POST(req: Request, { params }: Params) {
   });
   if (!decision.allowed) return NextResponse.json({ error: decision.reason }, { status: 429 });
   try {
+    // Claim the show's one manual run in a single statement, so a tap in the
+    // app and a click on the website at the same moment can't both start one.
     const runs = (await sql`
-      insert into runs (show_id, status) values (${id}, 'running') returning id
+      insert into runs (show_id, status)
+      select ${id}, 'running'
+      where not exists (
+        select 1 from runs where show_id = ${id} and status = 'running' and scheduled_for is null
+      )
+      returning id
     `) as { id: string }[];
+    if (!runs[0]) {
+      const winner = (await sql`
+        select id from runs where show_id = ${id} and status = 'running' and scheduled_for is null
+        order by started_at desc limit 1
+      `) as { id: string }[];
+      if (winner[0]) return NextResponse.json({ runId: winner[0].id, already: true }, { status: 202 });
+      return NextResponse.json({ error: "Couldn't start that episode. Try again." }, { status: 503 });
+    }
     const runId = runs[0].id;
     // Save the script first. For auto narration, the client then POSTs
     // { runId } to /api/episodes/[episodeId]/audio until it returns complete: true.

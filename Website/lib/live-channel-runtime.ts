@@ -4,6 +4,7 @@ import { resolveLlmConfig } from "@/lib/settings";
 import { speakTurn } from "@/lib/live-voice";
 import { enqueueJob } from "@/lib/jobs";
 import {
+  activeViewers,
   claimVoicing,
   ensureBumpers,
   ensureChannel,
@@ -18,6 +19,7 @@ import {
 
 /** How long one channel job keeps voicing before it lets the next one take over. */
 const VOICE_BUDGET_MS = 120_000;
+const PASS_KEY = "live-channel-pass";
 
 export async function channelChat(): Promise<ChatFn | null> {
   const config = await resolveLlmConfig();
@@ -46,6 +48,7 @@ type VoiceDeps = {
   claim: (turnId: string) => Promise<boolean>;
   speak: (turnId: string) => Promise<boolean>;
   now: () => number;
+  shouldContinue?: () => Promise<boolean>;
 };
 
 const voiceDefaults: VoiceDeps = {
@@ -69,6 +72,7 @@ export async function voiceWaiting(sessionId: string, deadline: number, deps: Vo
     if (next.length === 0) break;
     for (const id of next) {
       if (deps.now() >= deadline) break;
+      if (deps.shouldContinue && !(await deps.shouldContinue())) return voiced;
       tried.add(id);
       if (!(await deps.claim(id))) continue;
       if (await deps.speak(id)) voiced += 1;
@@ -83,11 +87,23 @@ export async function voiceWaiting(sessionId: string, deadline: number, deps: Vo
  * Runs as a JOBS queue job (up to 15 minutes), not in after(), whose 30 s
  * budget used to cut voicing off and leave lines stuck without audio.
  */
-export async function runChannel(opts: { wake: boolean; force?: boolean; ids?: ChannelIds }): Promise<void> {
+export async function runChannel(opts: { wake: boolean; force?: boolean; ids?: ChannelIds; lease?: string }): Promise<void> {
   try {
+    if (opts.lease) {
+      const claimed = await sql`
+        select key from app_settings where key = ${PASS_KEY} and value = ${opts.lease}
+          and value > strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      `;
+      if (!claimed.length) return;
+    }
     const ids = opts.ids ?? (await ensureChannel(sql));
     const state = await getState(sql);
+    if (!state.enabled || !(await activeViewers(sql))) return;
     const deadline = Date.now() + VOICE_BUDGET_MS;
+    const deps: VoiceDeps = {
+      ...voiceDefaults,
+      shouldContinue: async () => (await getState(sql)).enabled && (await activeViewers(sql)) > 0,
+    };
     if (opts.wake && state.enabled) {
       // Chat keeps 3 days; tidy up each time the channel starts.
       const { pruneChat } = await import("@/lib/live-chat");
@@ -100,16 +116,40 @@ export async function runChannel(opts: { wake: boolean; force?: boolean; ids?: C
     // Write the next segment while voicing what's already queued, then voice
     // the new lines (and any bumper masters) with the time that's left.
     await Promise.all([
-      voiceWaiting(ids.sessionId, deadline),
+      voiceWaiting(ids.sessionId, deadline, deps),
       topUp(sql, ids, await channelChat(), { force: opts.force || (opts.wake && state.enabled) }),
     ]);
-    await voiceWaiting(ids.sessionId, deadline);
+    await voiceWaiting(ids.sessionId, deadline, deps);
   } catch (err) {
     console.error(`[live-channel] ${err instanceof Error ? err.message : String(err)}`);
+  } finally {
+    if (opts.lease) await releasePass(opts.lease);
   }
 }
 
-/** Start a channel pass in the background: on the JOBS queue, or after() without one. */
+async function releasePass(lease: string) {
+  await sql`delete from app_settings where key = ${PASS_KEY} and value = ${lease}`;
+}
+
+/** Allow one queued or running pass, with expiry so a crashed worker recovers. */
 export async function startChannel(opts: { wake: boolean; force?: boolean }): Promise<void> {
-  await enqueueJob({ kind: "live-channel", wake: opts.wake, force: Boolean(opts.force) }, () => runChannel(opts));
+  const [state, viewers] = await Promise.all([getState(sql), activeViewers(sql)]);
+  if (!state.enabled || !viewers) return;
+  const lease = new Date(Date.now() + VOICE_BUDGET_MS + 45_000).toISOString();
+  const claim = await sql`
+    insert into app_settings (key, value) values (${PASS_KEY}, ${lease})
+    on conflict (key) do update set value = excluded.value
+    where app_settings.value <= strftime('%Y-%m-%dT%H:%M:%fZ','now')
+    returning key
+  `;
+  if (!claim.length) return;
+  try {
+    await enqueueJob(
+      { kind: "live-channel", wake: opts.wake, force: Boolean(opts.force), lease },
+      () => runChannel({ ...opts, lease }),
+    );
+  } catch (err) {
+    await releasePass(lease);
+    throw err;
+  }
 }

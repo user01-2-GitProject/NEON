@@ -72,6 +72,33 @@ test("joining voice pieces drops each piece's tags and length header", async () 
   assert.equal(stripMp3Metadata(junk).length, 50);
 });
 
+test("D1-shaped ArrayBuffer pieces join the same as Uint8Array pieces", async () => {
+  const { joinMp3, stripMp3Metadata, toUint8Array } = await import("../lib/mp3.ts");
+  const id3 = cat([0x49, 0x44, 0x33, 4, 0, 0, 0, 0, 0, 5], [1, 2, 3, 4, 5]);
+  const piece = (fill) => cat(id3, frame(0x22, "Xing"), frame(fill), frame(fill));
+  const a = piece(0xaa);
+  const b = piece(0xbb);
+  // D1 hands BLOB columns back as plain ArrayBuffers, not Uint8Arrays —
+  // the final join step of episode generation crashed on `.subarray`
+  // until pieces were normalized at the door (run 3a1d1c55).
+  const asBuffer = (u) => u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength);
+  const aBuf = asBuffer(a);
+  const bBuf = asBuffer(b);
+  assert.ok(!(aBuf instanceof Uint8Array), "test input must be a plain ArrayBuffer");
+  assert.equal(stripMp3Metadata(aBuf).length, 417 * 2);
+  const joined = joinMp3([aBuf, bBuf]);
+  assert.equal(joined.length, 417 * 4, "only audio frames remain");
+  assert.equal(joined[0], 0xff);
+  assert.ok(!joined.includes(Buffer.from("Xing")));
+  // Mixed shapes join identically to the all-Uint8Array case.
+  assert.deepEqual(joinMp3([aBuf, b]), joinMp3([a, b]));
+  // A single ArrayBuffer piece joins, too (the one-piece path).
+  assert.equal(joinMp3([aBuf]).length, 417 * 2);
+  // Normalization passes a Uint8Array through unchanged.
+  assert.equal(toUint8Array(a), a);
+  assert.deepEqual(toUint8Array(aBuf), a);
+});
+
 test("long run-on sentences are split so no voice request is too big", async () => {
   const { chunkText } = await import("../lib/tts.ts");
   const runOn = Array.from({ length: 1200 }, () => "word").join(" ");
@@ -102,4 +129,24 @@ test("the writer is told the setup is direction, not something to read out", asy
   const { buildPrompt } = await import("../lib/claude.ts");
   const { system } = buildPrompt({ showTitle: "T", showDescription: "d", targetMinutes: 5, briefings: [], styleGuide: "Rule: biggest loser every day." });
   assert.match(system, /never read it out or talk about it/);
+});
+
+test("a show about now that opens on another year is caught", async () => {
+  const { checkScript, needsRewrite, yearsIn } = await import("../lib/script-check.ts");
+  assert.deepEqual(yearsIn("December twentieth, twenty twenty-four."), [2024]);
+  assert.deepEqual(yearsIn("It is 2026, two thousand and twenty-six, twenty fifteen."), [2026, 2026, 2015]);
+  const check = { airDate: "2026-12-09", currentShow: true };
+  const stale = "Good morning. This is Sports Card Trendz for December twentieth, twenty twenty-four. " + scriptOf(95);
+  const issues = checkScript(stale, 10, check);
+  assert.deepEqual(issues.map((i) => i.kind), ["wrong-date"]);
+  assert.match(issues[0].message, /2024/);
+  assert.equal(needsRewrite(issues), true);
+  const fresh = "Good morning. This is Sports Card Trendz for Wednesday, December ninth, twenty twenty-six. " + scriptOf(95);
+  assert.deepEqual(checkScript(fresh, 10, check), []);
+  // History shows name old years on purpose, and no check means no date rule.
+  assert.deepEqual(checkScript(stale, 10, { ...check, currentShow: false }), []);
+  assert.deepEqual(checkScript(stale, 10), []);
+  // Old years deeper in the script (a 1986 rookie card) are fine.
+  const deep = scriptOf(95) + " The 1986 Topps Jerry Rice rookie held steady.";
+  assert.deepEqual(checkScript(deep, 10, check), []);
 });

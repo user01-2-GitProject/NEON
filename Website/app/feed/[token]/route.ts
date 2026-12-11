@@ -45,19 +45,29 @@ export async function GET(req: Request, { params }: Params) {
   const show = shows[0];
   if (!show) return new Response("Not found", { status: 404 });
 
-  const episodes = (await sql`
-    select e.id, e.title, e.show_notes, e.audio_url, e.byte_size, e.image_url,
-           e.audio_content_type as content_type, e.duration_seconds, e.published_at
-    from episodes e
-    where e.show_id = ${show.id} and e.status = 'published'
-      and e.audio_url is not null and e.byte_size > 0 and e.published_at is not null
-    order by e.published_at desc, e.created_at desc
-  `) as FeedEpisode[];
-
-  const settingRows = (await sql`
-    select key, value from app_settings
-    where key in ('rss_owner_name', 'rss_owner_email', 'rss_author', 'rss_category', 'rss_explicit')
-  `) as FeedSetting[];
+  // `sql` is one HTTPS round-trip per query, so awaiting the episodes and
+  // then the settings serialized two round-trips on every feed fetch even
+  // though the settings read depends on nothing — it only feeds the channel
+  // header built below. Fire them together. Promise.all, not allSettled:
+  // a failure currently throws (→ 500), and that stays the behavior.
+  // The show lookup above must stay first: the episodes query needs
+  // `show.id`, and a missing show short-circuits to 404 without paying for
+  // either read. Perf: 3 → 2 round-trips per feed fetch, ~60 ms of
+  // serialized DB wait saved at ~60 ms per round-trip.
+  const [episodes, settingRows] = (await Promise.all([
+    sql`
+      select e.id, e.title, e.show_notes, e.audio_url, e.byte_size, e.image_url,
+             e.audio_content_type as content_type, e.duration_seconds, e.published_at
+      from episodes e
+      where e.show_id = ${show.id} and e.status = 'published'
+        and e.audio_url is not null and e.byte_size > 0 and e.published_at is not null
+      order by e.published_at desc, e.created_at desc
+    `,
+    sql`
+      select key, value from app_settings
+      where key in ('rss_owner_name', 'rss_owner_email', 'rss_author', 'rss_category', 'rss_explicit')
+    `,
+  ])) as [FeedEpisode[], FeedSetting[]];
   const settings = Object.fromEntries(settingRows.map(({ key, value }) => [key, value || ""]));
   const ownerEmail = settings.rss_owner_email || process.env.OWNER_EMAILS?.split(",")[0]?.trim() || "";
   const ownerName = settings.rss_owner_name || show.title;

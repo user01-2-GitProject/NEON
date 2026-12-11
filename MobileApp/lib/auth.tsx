@@ -37,7 +37,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const keep = useCallback(async (next: SignIn.SignedIn) => {
-    await SecureStore.setItemAsync(TOKEN_KEY, next.token);
+    await SecureStore.setItemAsync(TOKEN_KEY, next.token, {
+      keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+    });
     setToken(next.token);
   }, []);
 

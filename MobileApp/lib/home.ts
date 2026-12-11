@@ -103,7 +103,8 @@ export function buildHome(rails: HomeRails, genre: GenreId): Home {
 
   return {
     feature: episodes[0] ?? null,
-    // One tall 9:14 tile and two squares beside it.
+    // The lead row is a 1:1 cover carousel; the same shows remain
+    // available to the tall row parked below the main home sections.
     grid: shows.slice(0, 10),
     hero,
     heroRows: episodes.slice(1, 4),

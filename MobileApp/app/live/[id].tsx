@@ -232,8 +232,9 @@ export default function LiveSessionScreen() {
   const [bumpers, setBumpers] = useState<LiveBumper[]>([]);
   const viewerIdRef = useRef(newViewerId());
   const isChannel = session?.is_channel === true;
+  const listen = useLiveListen(turns, token, bumpers);
   useEffect(() => {
-    if (!token || !isChannel) return;
+    if (!token || !isChannel || !listen.listening) return;
     const beat = () =>
       api
         .channelHeartbeat(token, viewerIdRef.current)
@@ -244,9 +245,7 @@ export default function LiveSessionScreen() {
     void beat();
     const timer = setInterval(() => void beat(), CHANNEL_HEARTBEAT_MS);
     return () => clearInterval(timer);
-  }, [token, isChannel, report]);
-
-  const listen = useLiveListen(turns, token, bumpers);
+  }, [token, isChannel, listen.listening, report]);
 
   // Speech is allowed only for a host or guest who is not muted (server rule).
   const canSpeak = me !== null && (me.role === "host" || me.role === "guest") && !me.muted;

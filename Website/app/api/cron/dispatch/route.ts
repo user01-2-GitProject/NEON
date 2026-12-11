@@ -6,6 +6,7 @@ import { SCHEDULED_CADENCES, advanceShowSlot, firstSlot } from "@/lib/cadence";
 import { reapStuckRuns } from "@/lib/reap-runs";
 import { purgeExpiredSignInCodes } from "@/lib/app-sign-in";
 import { sweepLapsedPlus } from "@/lib/play-billing";
+import { captureServerException } from "@/sentry.server.config";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -114,6 +115,15 @@ export async function GET(req: Request) {
         }),
       ),
   );
+
+  // A rejected run is only counted in the response, which nothing keeps:
+  // report each failure so a broken scheduled generation is alertable in
+  // Sentry instead of living only in its runs row. The context stays fixed -
+  // a per-run tag value would explode Sentry tag cardinality; the run id is
+  // in the runs row and the log line.
+  for (const result of settled) {
+    if (result.status === "rejected") captureServerException(result.reason, "scheduled generation");
+  }
 
   return NextResponse.json({
     dispatched: claimed.length,

@@ -11,7 +11,7 @@ function formatDate(iso: string | null): string | null {
   return Number.isNaN(d.getTime()) ? null : d.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
 }
 
-// NEON Plus: what it unlocks, the Play price, subscribe / restore / manage.
+// NEON Glow: what it unlocks, the Play price, subscribe / restore / manage.
 export default function Plus() {
   const { colors: c } = useTheme();
   const { preview } = useAuth();
@@ -39,8 +39,8 @@ export default function Plus() {
     setBusy(false);
     if (r.kind === "active") {
       setData(r.status);
-      setNote(r.status.plus.active ? "Welcome to NEON Plus." : "Google Play took the payment; it can take a minute to show here.");
-    } else if (r.kind === "pending") setNote("Your payment is pending. Plus turns on as soon as Google Play confirms it.");
+      setNote(r.status.plus.active ? "Welcome to NEON Glow." : "Google Play took the payment; it can take a minute to show here.");
+    } else if (r.kind === "pending") setNote("Your payment is pending. Glow turns on as soon as Google Play confirms it.");
     else if (r.kind === "error") setNote(r.message);
   }
 
@@ -51,7 +51,7 @@ export default function Plus() {
     try {
       const s = await restorePlus(store, token, data.productId);
       if (s) setData(s);
-      setNote(s?.plus.active ? "NEON Plus restored." : "No NEON Plus subscription found on this Google account.");
+      setNote(s?.plus.active ? "NEON Glow restored." : "No NEON Glow subscription found on this Google account.");
     } catch (e) {
       setNote(e instanceof Error ? e.message : "We couldn't restore purchases.");
     } finally {
@@ -65,7 +65,7 @@ export default function Plus() {
   const until = formatDate(data.plus.expiresAt);
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.wrap}>
-      <Text style={[styles.title, { color: c.heading }]}>NEON Plus</Text>
+      <Text style={[styles.title, { color: c.heading }]}>NEON Glow</Text>
       <Text style={[styles.lead, { color: c.muted }]}>More of your own shows, more episodes a day, and a voice in Live chat.</Text>
 
       <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
@@ -76,7 +76,7 @@ export default function Plus() {
 
       {data.plus.active ? (
         <>
-          <Text style={[styles.status, { color: c.accent }]} accessibilityRole="header">You have NEON Plus</Text>
+          <Text style={[styles.status, { color: c.accent }]} accessibilityRole="header">You have NEON Glow</Text>
           {data.plus.source === "play" && until ? (
             <Text style={[styles.small, { color: c.muted }]}>
               {data.plus.autoRenewing ? `Renews ${until}.` : `Ends ${until}; it won't renew.`}
@@ -93,12 +93,12 @@ export default function Plus() {
           ) : null}
         </>
       ) : preview ? (
-        <Text style={[styles.small, { color: c.muted }]}>Purchases are off in preview mode. Sign in to get NEON Plus.</Text>
+        <Text style={[styles.small, { color: c.muted }]}>Purchases are off in preview mode. Sign in to get NEON Glow.</Text>
       ) : !data.enabled ? (
-        <Text style={[styles.small, { color: c.muted }]}>NEON Plus is coming soon.</Text>
+        <Text style={[styles.small, { color: c.muted }]}>NEON Glow is coming soon.</Text>
       ) : !store ? (
         <Text style={[styles.small, { color: c.muted }]}>
-          {Platform.OS === "web" ? "Get NEON Plus in the NEON Android app." : "Get NEON Plus in the NEON app from Google Play."}
+          {Platform.OS === "web" ? "Get NEON Glow in the NEON Android app." : "Get NEON Glow in the NEON app from Google Play."}
         </Text>
       ) : (
         <>
@@ -107,7 +107,7 @@ export default function Plus() {
             disabled={busy || !product}
             style={[styles.primary, { backgroundColor: c.accent, opacity: busy || !product ? 0.6 : 1 }]}
             accessibilityRole="button"
-            accessibilityLabel="Subscribe to NEON Plus"
+            accessibilityLabel="Subscribe to NEON Glow"
           >
             {busy ? (
               <ActivityIndicator color={c.onAccent} />

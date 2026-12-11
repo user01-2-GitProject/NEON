@@ -489,9 +489,13 @@ export async function ensureBumpers(db: SqlFn, ids: ChannelIds, genre: string): 
           insert into live_turns (session_id, participant_id, seq, kind, text, audio_status, dropped, segment)
           select ${ids.sessionId}, ${ids.participants.announcer}, min(coalesce(min(seq), 0), 0) - 1, 'speech', ${text}, 'pending', 1, 'bumper'
           from live_turns where session_id = ${ids.sessionId}
+          having not exists (
+            select 1 from live_turns
+            where session_id = ${ids.sessionId} and segment = 'bumper' and dropped and seq < 0 and text = ${text}
+          )
           returning id
         `) as { id: string }[];
-        unready.push(rows[0].id);
+        if (rows[0]) unready.push(rows[0].id);
         break;
       } catch (err) {
         if (attempt === 2) throw err;
@@ -598,8 +602,8 @@ export async function channelNeedsWork(db: SqlFn, sessionId: string): Promise<bo
   `) as { waiting: number; masters: number; enabled: boolean | number | null }[];
   const row = rows[0];
   if (!row) return true;
-  if (Number(row.waiting) > 0 || Number(row.masters) === 0) return true;
   if (row.enabled === false || row.enabled === 0) return false;
+  if (Number(row.waiting) > 0 || Number(row.masters) === 0) return true;
   const state = await getState(db);
   const { bufferedSeconds } = await queueEndMs(db, sessionId);
   return bufferedSeconds < bufferTarget(state.delay_seconds);

@@ -1,5 +1,6 @@
 import { API_URL } from "./config";
 import { DemoHttpError, demoRequest, isDemoToken } from "./demo";
+import type { ShowSpec } from "./show-settings";
 
 export type BrowseShow = {
   id: string;
@@ -195,6 +196,31 @@ export type MyShow = {
   latest_run: { id: string; status: string; episode_id: string | null; error: string | null; started_at: string } | null;
 };
 
+/**
+ * POSTs a picture as multipart form data (field "file"); answers the new
+ * image_url. Multipart, so it can't go through apiRequest's JSON headers.
+ * Preview mode keeps the picture on the device.
+ */
+async function uploadPicture(token: string, path: string, fileUri: string): Promise<string | null> {
+  if (isDemoToken(token)) return fileUri;
+  const form = new FormData();
+  if (/^(blob|data):/.test(fileUri)) {
+    // Web: the picker hands back a blob/data URL.
+    form.append("file", await (await fetch(fileUri)).blob(), "picture.jpg");
+  } else {
+    // Native: React Native's FormData reads the file from its uri.
+    form.append("file", { uri: fileUri, name: "picture.jpg", type: "image/jpeg" } as unknown as Blob);
+  }
+  const res = await fetch(`${API_URL}${path}`, { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: form });
+  if (res.status === 401) throw new UnauthorizedError("Session expired");
+  const body = (await res.json().catch(() => null)) as { image_url?: string | null; error?: string } | null;
+  if (!res.ok) throw new Error(body?.error ?? `Upload failed (${res.status})`);
+  return body?.image_url ?? null;
+}
+
+/** A show's cloned voice: a host reading in a real person's own voice. */
+export type CloneVoice = { id: string; voice: string; name: string };
+
 export const creatorApi = {
   myShows: (token: string) =>
     apiRequest<{ shows: MyShow[]; show_limit: number | null }>(token, "/api/me/shows"),
@@ -215,35 +241,33 @@ export const creatorApi = {
       method: "POST",
       body: JSON.stringify({ runId }),
     }).then((r) => r.complete),
-  /**
-   * Upload a picture for one episode (a square JPEG made by lib/pick-art.ts).
-   * Multipart, so it can't go through apiRequest's JSON headers.
-   */
-  episodeArt: async (token: string, episodeId: string, fileUri: string): Promise<string | null> => {
-    if (isDemoToken(token)) return fileUri; // Preview mode: nothing leaves the device.
-    const form = new FormData();
-    if (/^(blob|data):/.test(fileUri)) {
-      // Web: the picker hands back a blob/data URL.
-      form.append("file", await (await fetch(fileUri)).blob(), "episode-art.jpg");
-    } else {
-      // Native: React Native's FormData reads the file from its uri.
-      form.append("file", { uri: fileUri, name: "episode-art.jpg", type: "image/jpeg" } as unknown as Blob);
-    }
-    const res = await fetch(`${API_URL}/api/episodes/${encodeURIComponent(episodeId)}/artwork`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
-      body: form,
-    });
-    if (res.status === 401) throw new UnauthorizedError("Session expired");
-    const body = (await res.json().catch(() => null)) as { image_url?: string | null; error?: string } | null;
-    if (!res.ok) throw new Error(body?.error ?? `Upload failed (${res.status})`);
-    return body?.image_url ?? null;
-  },
+  /** Upload a picture for one episode (a square JPEG made by lib/pick-art.ts). */
+  episodeArt: (token: string, episodeId: string, fileUri: string) =>
+    uploadPicture(token, `/api/episodes/${encodeURIComponent(episodeId)}/artwork`, fileUri),
   /** Go back to the show's cover for this episode. */
   removeEpisodeArt: (token: string, episodeId: string) =>
     isDemoToken(token)
       ? Promise.resolve(null)
       : apiRequest<{ image_url: null }>(token, `/api/episodes/${encodeURIComponent(episodeId)}/artwork`, { method: "DELETE" }).then(() => null),
+  /** The show's own cloned voices (set up on the website), for the host voice picker. */
+  voices: (token: string, showId: string) =>
+    apiRequest<{ voices: CloneVoice[] }>(token, `/api/shows/${encodeURIComponent(showId)}/voices`).then((r) => r.voices ?? []),
+  /** A show's full setup, for show settings. */
+  spec: (token: string, showId: string) =>
+    apiRequest<{ spec: ShowSpec }>(token, `/api/shows/${encodeURIComponent(showId)}/spec?format=json`).then((r) => r.spec),
+  saveSpec: (token: string, showId: string, spec: ShowSpec) =>
+    apiRequest<{ show: { id: string; title: string } }>(token, `/api/shows/${encodeURIComponent(showId)}/spec`, {
+      method: "PUT",
+      body: JSON.stringify({ spec }),
+    }),
+  /** Upload the show's own cover (same rules as episode art). */
+  showCover: (token: string, showId: string, fileUri: string) =>
+    uploadPicture(token, `/api/shows/${encodeURIComponent(showId)}/artwork`, fileUri),
+  /** Back to the free cover made from the show's name. */
+  removeShowCover: (token: string, showId: string) =>
+    isDemoToken(token)
+      ? Promise.resolve(null)
+      : apiRequest<{ image_url: null }>(token, `/api/shows/${encodeURIComponent(showId)}/artwork`, { method: "DELETE" }).then(() => null),
   cancel: (token: string, runId: string) =>
     apiRequest<{ status: string; cancelled: boolean }>(token, `/api/runs/${encodeURIComponent(runId)}/cancel`, { method: "POST" }),
 };

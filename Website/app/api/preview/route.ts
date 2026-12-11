@@ -14,6 +14,7 @@ import {
   previewPrompt,
 } from "@/lib/preview";
 import { synthesize } from "@/lib/tts";
+import { isCloneVoice } from "@/lib/voice-clones";
 import { EMPTY_WIZARD, brandedTitle, composeWizardBody, type WizardDraft } from "@/lib/wizard-steps";
 
 export const runtime = "nodejs";
@@ -40,6 +41,11 @@ export async function POST(req: Request) {
   }
 
   const voice = typeof body.voice === "string" ? body.voice.trim().slice(0, 100) : "";
+  // A cloned voice is a real person's: it's heard only from its own show
+  // (Voices panel, owner only), never through this open preview.
+  if (isCloneVoice(voice)) {
+    return NextResponse.json({ error: "Hear a cloned voice from its show's Voices panel." }, { status: 400 });
+  }
   const hostName = typeof body.host_name === "string" && body.host_name.trim() ? body.host_name.trim().slice(0, 60) : "your host";
   const given = typeof body.script === "string" ? cleanPreviewScript(body.script) : "";
 
@@ -100,7 +106,7 @@ export async function POST(req: Request) {
   if (!script) return NextResponse.json({ error: "The writer came back empty. Try again." }, { status: 502 });
 
   try {
-    const tts = await synthesize(script.slice(0, MAX_PREVIEW_CHARS), voice || null);
+    const tts = await synthesize(script.slice(0, MAX_PREVIEW_CHARS), voice || null, null, { userId: caller.userId });
     return NextResponse.json({
       script,
       audio_base64: tts.audio.toString("base64"),
@@ -111,7 +117,9 @@ export async function POST(req: Request) {
     const raw = err instanceof Error ? err.message : String(err);
     const error = /^No OpenAI voice key/.test(raw)
       ? "There's no voice key yet. An owner can add one under Settings → Voice, or pick a free voice."
-      : "That voice didn't work just now. Try another voice, or try again in a minute.";
+      : /^No Fish Audio key/.test(raw)
+        ? raw
+        : "That voice didn't work just now. Try another voice, or try again in a minute.";
     // The script is sent back so trying another voice doesn't pay for it again.
     return NextResponse.json({ error, script }, { status: 502 });
   }

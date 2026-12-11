@@ -19,10 +19,10 @@ export const DEFAULT_LIMITS: Limits = { episodesPerDay: 5, costCentsPerDay: 100 
 export type Usage = { episodes: number; costCents: number };
 
 // Whose usage is checked: the user, whether they are an approved owner, and
-// (when already known) whether they have NEON Plus. Left out, it's looked up.
+// (when already known) whether they have NEON Glow. Left out, it's looked up.
 export type LimitSubject = { userId: string; isOwner: boolean; isSubscriber?: boolean };
 
-// NEON Plus caps (users.is_subscriber). Like the free caps they live in
+// NEON Glow caps (users.is_subscriber). Like the free caps they live in
 // app_settings so pricing tweaks don't need a deploy. A Plus cap never lowers
 // a free cap: the larger of the two wins.
 export const PLUS_KEYS = {
@@ -70,11 +70,16 @@ export function withPlus(limits: Limits, plus: PlusCaps): Limits {
   };
 }
 
+// A D1/SQLite flag can arrive as boolean true, the number 1, or the
+// string "1" depending on the driver and round-trip; all three mean "on".
+function isFlag(value: unknown): boolean {
+  return value === true || value === 1 || value === "1";
+}
+
 async function hasPlus(db: SqlFn, subject: LimitSubject): Promise<boolean> {
   if (subject.isSubscriber !== undefined) return subject.isSubscriber;
   const rows = (await db`select is_subscriber from users where id = ${subject.userId} limit 1`) as { is_subscriber: unknown }[];
-  const v = rows[0]?.is_subscriber;
-  return v === true || v === 1 || v === "1";
+  return isFlag(rows[0]?.is_subscriber);
 }
 
 export async function getLimits(db: SqlFn): Promise<Limits> {
@@ -168,7 +173,7 @@ export async function showSubject(db: SqlFn, showId: string): Promise<LimitSubje
   `) as { id: string; role: string; owner_approved: boolean; is_subscriber?: unknown }[];
   const row = rows[0];
   if (!row) return null;
-  const isSubscriber = row.is_subscriber === true || row.is_subscriber === 1 || row.is_subscriber === "1";
+  const isSubscriber = isFlag(row.is_subscriber);
   return { userId: row.id, isOwner: row.role === "owner" && row.owner_approved === true, isSubscriber };
 }
 
@@ -266,8 +271,8 @@ export async function checkShowCreation(db: SqlFn, subject: LimitSubject): Promi
       allowed: false,
       limit: "shows",
       reason: plus
-        ? `NEON Plus accounts can have ${cap} show${cap === 1 ? "" : "s"}. Delete one to make another.`
-        : `Free accounts can have ${cap} show${cap === 1 ? "" : "s"}. Delete one to make another, or get NEON Plus for more.`,
+        ? `NEON Glow accounts can have ${cap} show${cap === 1 ? "" : "s"}. Delete one to make another.`
+        : `Free accounts can have ${cap} show${cap === 1 ? "" : "s"}. Delete one to make another, or get NEON Glow for more.`,
     };
   }
   return { allowed: true, unlimited: false };

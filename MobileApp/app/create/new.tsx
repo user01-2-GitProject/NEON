@@ -36,8 +36,12 @@ function deviceTimeZone(): string {
 // The in-app show creator: one question per screen, then a review screen
 // with "Make the first episode now". Same spec as the website's wizard.
 export default function NewShow() {
-  const { colors: c } = useTheme();
   const { token } = useAuth();
+  return token ? <NewShowSession token={token} /> : null;
+}
+
+function NewShowSession({ token }: { token: string }) {
+  const { colors: c } = useTheme();
   const router = useRouter();
   const [draft, setDraft] = useState<CreatorDraft>(EMPTY_DRAFT);
   const [index, setIndex] = useState(0); // STEPS.length = review
@@ -54,7 +58,7 @@ export default function NewShow() {
 
   useEffect(() => {
     let live = true;
-    void loadDraft().then((saved) => {
+    void loadDraft(token).then((saved) => {
       if (!live) return;
       if (saved) {
         setDraft(saved.draft);
@@ -68,19 +72,19 @@ export default function NewShow() {
     return () => {
       live = false;
     };
-  }, []);
+  }, [token]);
 
   // Autosave a moment after each change, so closing the app loses nothing.
   useEffect(() => {
     if (!loaded || finished.current || !draftHasContent(draft)) return;
     const timer = setTimeout(() => {
       if (finished.current) return;
-      saveDraft({ draft, index, hostTouched })
+      saveDraft(token, { draft, index, hostTouched })
         .then((s) => setSavedAt(s.savedAt))
         .catch(() => {});
     }, 800);
     return () => clearTimeout(timer);
-  }, [draft, index, hostTouched, loaded]);
+  }, [draft, index, hostTouched, loaded, token]);
 
   async function saveNow(exit: boolean) {
     setSaveNote(null);
@@ -89,7 +93,7 @@ export default function NewShow() {
       return;
     }
     try {
-      const s = await saveDraft({ draft, index, hostTouched });
+      const s = await saveDraft(token, { draft, index, hostTouched });
       setSavedAt(s.savedAt);
       setSaveNote(exit ? null : "Draft saved. Pick it up any time from the Create tab.");
       if (exit) router.back();
@@ -99,7 +103,7 @@ export default function NewShow() {
   }
 
   async function startOver() {
-    await clearDraft();
+    await clearDraft(token);
     setDraft(EMPTY_DRAFT);
     setIndex(0);
     setHostTouched(false);
@@ -140,7 +144,7 @@ export default function NewShow() {
       const show = await creatorApi.createShow(token, buildSpec(draft, deviceTimeZone()));
       // The show exists now, so the draft has done its job.
       finished.current = true;
-      await clearDraft();
+      await clearDraft(token);
       if (draft.generateNow) {
         try {
           const { runId } = await creatorApi.generate(token, show.id);
@@ -306,13 +310,14 @@ export default function NewShow() {
   }
 
   const host = HOSTS.find((h) => h.id === draft.host);
-  const summary: [string, string][] = [
-    ["Name", cleanTitle(draft.title)],
-    ["Kind", KINDS.find((k) => k.id === draft.kind)?.label ?? ""],
-    ["About", draft.about.trim()],
-    ["For", draft.audience.trim() || "Anyone"],
-    ["Host", draft.hostName.trim() && draft.hostName.trim() !== host?.name ? `${draft.hostName.trim()} (${host?.name}'s voice)` : (host?.name ?? "")],
-    ["New episodes", `${CADENCES.find((k) => k.id === draft.cadence)?.label}${draft.cadence !== "manual" ? ` at ${draft.time}` : ""}, about ${draft.minutes} min`],
+  // Each row jumps back to its question (tap "Change").
+  const summary: [string, string, number][] = [
+    ["Name", cleanTitle(draft.title), 0],
+    ["Kind", KINDS.find((k) => k.id === draft.kind)?.label ?? "", 1],
+    ["About", draft.about.trim(), 2],
+    ["For", draft.audience.trim() || "Anyone", 3],
+    ["Host", draft.hostName.trim() && draft.hostName.trim() !== host?.name ? `${draft.hostName.trim()} (${host?.name}'s voice)` : (host?.name ?? ""), 4],
+    ["New episodes", `${CADENCES.find((k) => k.id === draft.cadence)?.label}${draft.cadence !== "manual" ? ` at ${draft.time}` : ""}, about ${draft.minutes} min`, 5],
   ];
 
   return (
@@ -340,9 +345,14 @@ export default function NewShow() {
       {reviewing ? (
         <>
           <Text style={[styles.question, { color: c.heading, fontFamily: displayFont }]}>Ready to make it?</Text>
-          {summary.map(([k, v]) => (
+          {summary.map(([k, v, at]) => (
             <View key={k} style={styles.summaryRow}>
-              <Text style={[styles.summaryKey, { color: c.muted }]}>{k}</Text>
+              <View style={styles.summaryHead}>
+                <Text style={[styles.summaryKey, { color: c.muted }]}>{k}</Text>
+                <Pressable onPress={() => setIndex(at)} disabled={busy} accessibilityRole="button" accessibilityLabel={`Change ${k}`} hitSlop={8}>
+                  <Text style={{ color: c.accent, fontWeight: "600", fontSize: 13 }}>Change</Text>
+                </Pressable>
+              </View>
               <Text style={[styles.summaryVal, { color: c.text }]}>{v}</Text>
             </View>
           ))}
@@ -433,6 +443,7 @@ const styles = StyleSheet.create({
   ghost: { paddingHorizontal: 18, paddingVertical: 11, borderRadius: 999, borderWidth: 1 },
   primary: { paddingHorizontal: 22, paddingVertical: 11, borderRadius: 999 },
   summaryRow: { gap: 2 },
+  summaryHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   summaryKey: { fontSize: 12, textTransform: "uppercase", letterSpacing: 1 },
   summaryVal: { fontSize: 15 },
   saveRow: { flexDirection: "row", justifyContent: "center", flexWrap: "wrap", gap: 10 },

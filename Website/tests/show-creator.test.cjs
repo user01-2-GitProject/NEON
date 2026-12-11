@@ -78,8 +78,9 @@ test("the free show cap counts only non-owners", async () => {
 function generateRoute({ caller = MEMBER, canManage = true, sql, decision = { allowed: true, unlimited: false } }) {
   const enqueued = [];
   const mod = load("app/api/shows/[id]/generate/route.ts", {
-    "@/auth": { auth: async () => null },
-    "@/lib/current-user": { currentCaller: async () => caller },
+    "@/lib/require-caller": {
+      requireCaller: async () => caller ?? require("next/server").NextResponse.json({ error: "Please sign in first." }, { status: 401 }),
+    },
     "@/lib/db": { sql },
     "@/lib/generate": { generateEpisode: async () => {} },
     "@/lib/errors": { friendlyGenerateError: () => ({ message: "x", status: 500 }), sanitizeError: () => "x" },
@@ -118,6 +119,16 @@ test("generate: members only for their own shows, one run at a time, capped per 
   assert.equal((await res.json()).runId, RUN);
   assert.equal(enqueued[0].runId, RUN);
   assert.equal(enqueued[0].args[1], "external");
+
+  // App and website at the same moment: both pass the first check, but the
+  // single-statement claim lets only one insert; the other gets its run back.
+  sql = fakeSql([[/insert into runs/, []], [/select id from runs/, (v) => (sql.calls.some((c) => /insert into runs/.test(c.text)) ? [{ id: RUN }] : [])]]);
+  ({ mod, enqueued } = generateRoute({ sql }));
+  res = await mod.POST(req(), params(SHOW));
+  assert.equal(res.status, 202);
+  assert.deepEqual(await res.json(), { runId: RUN, already: true });
+  assert.equal(enqueued.length, 0);
+  assert.match(sql.calls.find((c) => /insert into runs/.test(c.text)).text, /where not exists/);
 
   ({ mod } = generateRoute({ caller: null, sql: fakeSql([]) }));
   assert.equal((await mod.POST(req(), params(SHOW))).status, 401);
@@ -165,10 +176,26 @@ test("making audio checks the episode belongs to the caller before any work", as
     load("app/api/episodes/[id]/audio/route.ts", {
       "@/auth": { auth: async () => null },
       "@/lib/current-user": { currentCaller: async () => caller },
+      "@/lib/require-caller": {
+        requireCaller: async () => caller ?? require("next/server").NextResponse.json({ error: "Please sign in first." }, { status: 401 }),
+      },
       "@/lib/db": { sql },
       "@/lib/storage": { getStorage: () => ({}) },
       "@/lib/errors": { sanitizeError: () => "x" },
       "@/lib/generate-episode-audio": { generateEpisodeAudio: async () => { worked++; return { complete: false }; } },
+      "@/lib/mp3": (() => {
+        const e = {};
+        new Function(
+          "require",
+          "exports",
+          ts.transpileModule(readFileSync("lib/mp3.ts", "utf8"), {
+            compilerOptions: { module: ts.ModuleKind.CommonJS },
+          }).outputText,
+        )(() => {
+          throw new Error("mp3.ts takes no imports");
+        }, e);
+        return e;
+      })(),
     });
   const req = () =>
     new Request(`https://x/api/episodes/${EP}/audio`, {

@@ -58,13 +58,13 @@ export default function TermsPage() {
         months before the claim, or $100 if you paid nothing.
       </p>
 
-      <h2>NEON Plus subscriptions</h2>
+      <h2>NEON Glow subscriptions</h2>
       <p>
-        NEON Plus is a monthly subscription sold through Google Play at the price shown in the app before you buy. It
+        NEON Glow is a monthly subscription sold through Google Play at the price shown in the app before you buy. It
         renews automatically each month until you cancel, and you can cancel anytime in Google Play under Payments
-        &amp; subscriptions; Plus stays on until the end of the period you paid for. Refunds follow Google Play&apos;s
-        refund policy. Plus raises your show and daily episode limits and lets you post in Live chat; we may change
-        what Plus includes or its price, and we&apos;ll tell subscribers before a price change takes effect, as Google
+        &amp; subscriptions; Glow stays on until the end of the period you paid for. Refunds follow Google Play&apos;s
+        refund policy. Glow raises your show and daily episode limits and lets you post in Live chat; we may change
+        what Glow includes or its price, and we&apos;ll tell subscribers before a price change takes effect, as Google
         Play requires.
       </p>
 

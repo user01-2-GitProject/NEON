@@ -21,13 +21,13 @@ and subscriptions.
 ## Stack
 
 - **Next.js 16** (App Router, TypeScript) — deploy to Vercel
-- **Neon Postgres** — `@neondatabase/serverless`
+- **Cloudflare D1** (SQLite) — the `DB` binding in `wrangler.jsonc`
 - **Script LLM** — Claude via `@anthropic-ai/sdk`, **or OpenRouter** (one key for
   Claude + OpenAI + more). Pick with `LLM_PROVIDER`.
 - **TTS** — OpenAI, ElevenLabs, or a **local / self-hosted** OpenAI-compatible
   engine (Kokoro, Piper via openedai-speech, LocalAI). See "Local voices" below.
-- Audio is stored in Postgres for the MVP (swap to R2/S3 later)
-- Auth.js email/password accounts stored in Neon; owner/member roles share all shows
+- Audio is stored in D1 by default (`episode_audio` table); set `STORAGE_PROVIDER=s3` for R2/S3
+- Auth.js email/password accounts stored in D1; owner/member roles share all shows
 
 ## Setup
 
@@ -37,7 +37,7 @@ and subscriptions.
    ```
 
 2. **Configure env** — copy `.env.example` to `.env.local` and fill in:
-   - `DATABASE_URL` — Neon pooled connection string
+   - No database env var: D1 is bound as `DB` in `wrangler.jsonc` (local dev serves it through wrangler; see `.env.example`)
    - `OWNER_EMAILS` — comma-separated owner email addresses; other accounts are read-only
    - `OWNER_SIGNUP_SECRET` — private one-time owner enrollment secret; keep it from members
    - `AUTH_SECRET` — a long random Auth.js session secret
@@ -45,10 +45,11 @@ and subscriptions.
      `LLM_PROVIDER=openrouter` + `OPENROUTER_API_KEY` (+ optional `OPENROUTER_MODEL`)
    - TTS: `TTS_PROVIDER` = `openai` (`OPENAI_API_KEY`), `elevenlabs` (`ELEVENLABS_API_KEY`), or `local` (see Local voices)
 
-3. **Create the schema**
+3. **Create the local schema**
    ```bash
-   npm run db:migrate
+   npm run db:migrate:local
    ```
+   This applies the `db/d1` migrations to the local D1 database. Production uses `npm run db:migrate` (`--remote`).
 
 4. **Seed the worked examples (optional, repeatable)**
    ```bash
@@ -112,7 +113,7 @@ Create a Google Cloud OAuth 2.0 **Web application** client. Configure the Google
 Auth Platform branding and audience; if the app is in testing, add intended users
 as test users. Add these exact Authorized redirect URIs:
 
-- `https://neon-podcasts.vercel.app/api/auth/callback/google`
+- `https://www.needlesslyengineeredonlinenetwork.com/api/auth/callback/google`
 - `http://localhost:3000/api/auth/callback/google`
 
 Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in Vercel and in `.env.local`
@@ -237,23 +238,26 @@ calls.
 - **Joining:** people and agents join the channel's room like any live
   session (same API). The hosts answer them within about 30 seconds.
 
-### Running it locally without the real database
+### Running it locally
+
+Local dev uses the same D1 database as production, served locally by
+wrangler — there is no separate local database to configure. Apply the
+schema once with `npm run db:migrate:local` (Setup step 3), then run the
+channel with canned hosts:
 
 ```bash
-PGLITE_DIR=/tmp/neon-pg LIVE_CHANNEL_DEMO_HOSTS=1 npx next dev --port 3001
+LIVE_CHANNEL_DEMO_HOSTS=1 npm run dev -- --port 3001
 ```
 
-`PGLITE_DIR` runs an in-process Postgres (PGlite) in that folder, with every
-migration applied. `npm run seed:examples` with the same `PGLITE_DIR` adds
-example shows. `LIVE_CHANNEL_DEMO_HOSTS=1` swaps in canned hosts when there is
-no model key. Neither setting works in production.
+`LIVE_CHANNEL_DEMO_HOSTS=1` swaps in canned hosts when there is no model
+key. It only works outside production; to hear the real hosts locally,
+set `OPENROUTER_API_KEY` instead.
 
 ## Deploy (Vercel)
 
 Set the same environment variables in the Vercel project settings, connect this
-repo, and deploy. Run `npm run db:migrate` once against the production
-`DATABASE_URL` (locally with the prod string, or via the Neon SQL editor using
-`db/schema.sql`).
+repo, and deploy. Run `npm run db:migrate` once to apply the `db/d1`
+migrations to the production D1 database (`wrangler d1 migrations apply neon --remote`).
 
 The Hobby plan dispatches scheduled episodes daily at 08:00 UTC. Per-minute
 cron precision requires a Vercel Pro plan.
@@ -268,7 +272,7 @@ app/                     # App Router pages + API routes
   shows/[id]/            # show detail (briefings, generate, episodes)
 components/              # client components (forms, panels)
 lib/                     # db, auth, claude, tts, generation orchestrator
-db/schema.sql           # schema (run via scripts/migrate.ts)
+db/d1/                  # D1 migrations (applied by `npm run db:migrate`)
 ```
 
 ## Design rules (apply to every agent and contributor)

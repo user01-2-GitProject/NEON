@@ -38,6 +38,9 @@ function harness({ failStore = false } = {}) {
   const modules = {
     "next/server": { NextResponse: { json: (data, init) => Response.json(data, init) } },
     "@/lib/db": { sql },
+    "@/auth": { auth: async () => null },
+    "@/lib/current-user": { currentCaller: async () => ({ userId: "o", role: "owner", ownerApproved: true }) },
+    "@/lib/show-access": { callerCanManageShow: async () => true },
     "@/lib/errors": {
       sanitizeError: (err, context) => {
         calls.sanitize.push({ err, context });

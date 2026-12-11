@@ -1,10 +1,14 @@
-// Every stock voice NEON knows about, from three sources:
+// Every stock voice NEON knows about, from four sources:
 //   - "openai": hosted OpenAI voices (paid, needs the key in Settings → Voice).
 //     Ids are the bare names ("onyx"), so older shows keep working.
 //   - "edge":   free Microsoft Edge read-aloud voices. No key, no account.
 //     Ids look like "edge:en-GB-RyanNeural".
 //   - "kokoro": free Kokoro voices on your own computer (Kokoro-FastAPI at
 //     LOCAL_TTS_URL). Ids look like "kokoro:bm_george".
+//   - "fish":   Fish Audio voices (paid, needs a Fish Audio key). The catalog
+//     is Fish's whole public voice library, fetched live by lib/fish.ts —
+//     too big and too changeable to hardcode here. Ids look like
+//     "fish:<fish-model-id>", the id Fish's API calls a reference_id.
 // lib/tts.ts routes each episode by the id's prefix, so one show can use a
 // free voice while another uses OpenAI. Labels are what a non-technical
 // owner sees, so "Which one is onyx?" is answered without a preview button.
@@ -14,6 +18,10 @@ export interface VoiceOption {
   id: string;
   label: string;
 }
+
+// Where a user creates their own Fish Audio API key: Fish's docs send you to
+// their Get Started page ("Get your API key", one click, free account).
+export const FISH_GET_KEY_URL = "https://fish.audio/app/developers/get-started/";
 
 export const OPENAI_VOICE_OPTIONS: VoiceOption[] = [
   { id: "alloy", label: "Alloy - neutral, friendly" },
@@ -69,7 +77,7 @@ export const TIMEZONE_OPTIONS: string[] = [
 
 // --- Free voices ------------------------------------------------------------
 
-export type VoiceSource = "openai" | "edge" | "kokoro";
+export type VoiceSource = "openai" | "edge" | "kokoro" | "fish";
 
 export interface CatalogVoice {
   id: string;
@@ -176,19 +184,25 @@ export function voiceSource(voiceId: string | null | undefined): VoiceSource | n
   if (!v) return null;
   if (/^edge:/i.test(v) || /^[a-z]{2,3}-[A-Z]{2}-\w+Neural$/.test(v)) return "edge";
   if (/^kokoro:/i.test(v)) return "kokoro";
+  if (/^fish:/i.test(v)) return "fish";
   if (OPENAI_VOICE_OPTIONS.some((o) => o.id === v.toLowerCase())) return "openai";
   return null; // a local cloned-voice name, or something we don't know
 }
 
 /** The engine's own voice name: "edge:en-GB-RyanNeural" → "en-GB-RyanNeural". */
 export function voiceName(voiceId: string): string {
-  return voiceId.trim().replace(/^(edge|kokoro):/i, "");
+  return voiceId.trim().replace(/^(edge|kokoro|fish):/i, "");
 }
 
 /** Friendly label for any voice id, for review screens and show pages. */
 export function voiceLabel(voiceId: string | null | undefined): string {
   const v = (voiceId || "").trim();
   if (!v) return "Default voice";
+  // A show's own cloned voice (lib/voice-clones.ts); the Voices panel names it.
+  if (/^clone:/i.test(v)) return "Cloned voice";
+  // Fish voices live in Fish's library, not the static catalog; their real
+  // names come from /api/voices. Here the honest generic label will do.
+  if (/^fish:/i.test(v)) return "Fish Audio voice";
   return VOICE_CATALOG.find((c) => c.id === v || c.id === `edge:${v}`)?.label ?? "Custom voice";
 }
 

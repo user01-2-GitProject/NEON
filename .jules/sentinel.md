@@ -73,3 +73,57 @@ scripts remain — dark mode and the SEO schema break silently.
 **Learning:** In this codebase the middleware only gates API *writes* to owners; GETs are open to any session and each handler must enforce ownership itself. A page-side fix creates a false sense of coverage — the panels fetch through API routes, and those routes are separate enforcement points.
 
 **Prevention:** Whenever a data class is gated on a page (or anywhere), grep every API route that selects from the same tables and gate each read with the same predicate (`callerCanManageShow` in `lib/show-access.ts`). The `draft-visibility.test.cjs` suite now pins the three reads; extend it whenever a new owner-only read is added.
+
+## 2026-12-08 - An upsert that reassigns user_id on conflict transfers ownership
+
+**Vulnerability:** `POST /api/me/push-token` stored Expo tokens with
+`on conflict (expo_push_token) do update set user_id = excluded.user_id` —
+any signed-in member who submitted another user's token silently took over
+that device's push row, so the victim's pushes went to the attacker. Expo
+tokens are device identifiers, not secrets, and membership is open to any
+Google account, so obtaining one (shared device, leaked log) is plausible.
+
+**Learning:** An `ON CONFLICT DO UPDATE` that writes the owner column is a
+cross-user transfer, not an idempotency trick: the conflict path runs for
+whoever submits the key, not just its owner. The same shape appears in
+`play_subscriptions`, but there the code checks the bound owner (409) before
+the upsert — push-tokens skipped that check.
+
+**Prevention:** Before any upsert that touches an owner column, look up the
+row's current owner and refuse (409) when it belongs to someone else; keep
+a `WHERE <table>.user_id = excluded.user_id` guard on the `DO UPDATE` so a
+concurrent registration cannot win the race. Reuse the ownership-lookup fake
+in `push-token.test.cjs` when a new token-bound table lands.
+
+## 2026-12-09 - Page gates read the session role; the owner predicate lives in the DB
+
+**Vulnerability:** The "view as" chain (`resolveViewAs`, `viewForSession` / `viewingAsOwner`, `POST /api/me/view-as`, `GET /api/me`) gated on the session's `role` alone, while every other owner check in the codebase requires role + `owner_approved` (`isLiveOwner`, `callerCanManageShow`, `ownerId`). A stored owner who has not been approved — mobile and email-code sign-ins leave `owner_approved` at its `false` default — therefore got the owner view: the episode edit page renders draft scripts server-side behind `viewingAsOwner` alone, while the sibling script API 404s the same caller. One page (`app/live/[sessionId]/page.tsx`) already worked around it with an inline `owner_approved` lookup.
+
+**Learning:** The NextAuth session carries `role` but not `owner_approved`, and the JWT is minted at sign-in, so any gate built on the session alone is role-only by construction — including for a stale token after an owner is removed from `OWNER_EMAILS`. The approval flag has to be re-read from the users table on each gated decision, the way the API routes already do through `currentCaller`.
+
+**Prevention:** Owner gates on pages must go through `viewForSession` / `viewingAsOwner` (which now reads `owner_approved` fresh and fails closed) or `ownerId()` — never the raw session role. If a new page needs an owner check, use one of those; if a new sign-in flow mints users, it must set `owner_approved` explicitly like the Google flow does, not rely on the column default.
+
+## 2026-12-10 - Upload routes stored the caller's Content-Type; audio served it back
+
+**Vulnerability:** `POST /api/episodes/[id]/audio` stored the
+caller-supplied `Content-Type` (the multipart file's type, or the raw
+body's header) verbatim in `audio_content_type`, and the audio GET served
+the stored type back — so a `text/html` upload would render as a page on
+the NEON origin (stored XSS) for anyone who can fetch the audio URL
+(signed-in users for published episodes, the public via the `?feed=`
+token). The body was also buffered with no size limit. The upload is
+owner-only, so this needed an owner session — but covers and avatars
+already validated magic bytes and pinned their types, and audio was the
+one upload route that didn't.
+
+**Learning:** Every upload route that stores bytes must pin the served
+type to a detected one; trusting the caller's type is a stored-XSS hole
+even when the route itself is owner-only, because the served bytes reach
+every signed-in user (and the public feed). The fix follows the
+cover/avatar pattern: `detectAudioType` / `checkAudioUpload` in
+`lib/mp3.ts`, plus `safeAudioContentType` on the GET so older rows with a
+stored hostile type are served as `audio/mpeg`.
+
+**Prevention:** When a new upload route lands, check it against the
+cover/avatar/audio trio: magic-byte validation, a size cap, and a pinned
+served type — never store or serve a caller-supplied Content-Type.

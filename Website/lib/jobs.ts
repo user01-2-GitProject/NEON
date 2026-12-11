@@ -12,7 +12,9 @@ export type Job =
       args: [showId: string, modeOverride?: string, scheduledRun?: unknown, target?: unknown, existingRunId?: string];
     }
   // NEON Live: write, voice and retry channel lines (lib/live-channel-runtime.ts).
-  | { kind: "live-channel"; wake: boolean; force: boolean };
+  | { kind: "live-channel"; wake: boolean; force: boolean; lease?: string }
+  // One piece of an episode read in cloned voices (lib/clone-render.ts).
+  | { kind: "audio"; episodeId: string; runId: string };
 
 type QueueLike = { send(body: unknown): Promise<void> };
 

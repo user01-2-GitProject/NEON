@@ -1,35 +1,15 @@
-import { useEffect, useRef, type ReactNode } from "react";
-import { AccessibilityInfo, Animated, Image, StyleSheet, Text, View, type StyleProp, type TextStyle } from "react-native";
+import { type ReactNode } from "react";
+import { Image, StyleSheet, Text, View, type StyleProp, type TextStyle } from "react-native";
 
-// Full-size badges spin; compact rows blink the canonical alphabet N so it
-// stays readable. Both assets ship inside the app for offline use.
+// Full-size badges spin; compact rows use a static, legible alphabet N. Both assets ship inside the app for offline use.
 export function OfficialBadge({ size = 22 }: { size?: number }) {
   const compact = size < 20;
-  const opacity = useRef(new Animated.Value(1)).current;
-
-  useEffect(() => {
-    if (!compact) return;
-    let animation: Animated.CompositeAnimation | undefined;
-    let cancelled = false;
-    AccessibilityInfo.isReduceMotionEnabled().then((reduced) => {
-      if (reduced || cancelled) return;
-      animation = Animated.loop(Animated.sequence([
-        Animated.timing(opacity, { toValue: 0.35, duration: 700, useNativeDriver: true }),
-        Animated.timing(opacity, { toValue: 1, duration: 700, useNativeDriver: true }),
-      ]));
-      animation.start();
-    });
-    return () => {
-      cancelled = true;
-      animation?.stop();
-    };
-  }, [compact, opacity]);
 
   if (compact) {
     return (
-      <Animated.Image
+      <Image
         source={require("../assets/brand/neon-letter-n.png")}
-        style={{ width: size, height: size, marginRight: 5, opacity }}
+        style={{ width: size, height: size, marginRight: 5 }}
         accessibilityLabel="NEON official show"
       />
     );
@@ -37,7 +17,9 @@ export function OfficialBadge({ size = 22 }: { size?: number }) {
   return (
     <Image
       source={require("../assets/brand/neon-logo-orbit-360-clean.gif")}
-      style={{ width: size, height: size, borderRadius: size / 2, marginRight: 8 }}
+      // The orbit art is a cream disc; the navy border is its edge on the cream
+      // page (navy is the ink on cream), same treatment as the web badge.
+      style={{ width: size, height: size, borderRadius: size / 2, marginRight: 8, borderWidth: 2, borderColor: "#183341" }}
       accessibilityLabel="NEON official show"
     />
   );

@@ -13,7 +13,7 @@ function bytesToBase64(bytes: Uint8Array): string {
 
 /** PKCE pair for browser sign-in: the verifier never leaves the app. */
 export async function createPkce(): Promise<{ verifier: string; challenge: string }> {
-  const verifier = toBase64Url(bytesToBase64(Crypto.getRandomBytes(32)));
+  const verifier = toBase64Url(bytesToBase64(await Crypto.getRandomBytesAsync(32)));
   const digest = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, verifier, {
     encoding: Crypto.CryptoEncoding.BASE64,
   });
