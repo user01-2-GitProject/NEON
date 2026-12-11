@@ -6,13 +6,14 @@
 
 // --- The six questions ------------------------------------------------------
 
-export type ShowKind = "news" | "markets" | "history" | "talk" | "truecrime" | "madeup" | "other";
+export type ShowKind = "news" | "markets" | "history" | "tech" | "talk" | "truecrime" | "madeup" | "other";
 export type Cadence = "manual" | "daily" | "weekdays" | "weekly";
 
 export const KINDS: { id: ShowKind; label: string; blurb: string; host: string }[] = [
   { id: "news", label: "News", blurb: "What happened today, read calmly.", host: "sterling" },
   { id: "markets", label: "Markets", blurb: "A short rundown of what moved.", host: "sterling" },
   { id: "history", label: "History", blurb: "One story from the past, well told.", host: "arthur" },
+  { id: "tech", label: "Tech", blurb: "Explain technology and what changed.", host: "sterling" },
   { id: "talk", label: "Banter / talk", blurb: "A host riffing on the week.", host: "ellen" },
   { id: "truecrime", label: "True crime", blurb: "A case, laid out piece by piece.", host: "charles" },
   { id: "madeup", label: "Made-up story", blurb: "A short fiction serial.", host: "nora" },
@@ -121,6 +122,7 @@ export function withKind(d: CreatorDraft, kind: ShowKind, hostTouched: boolean):
 export type ShowSpecBody = {
   title: string;
   tagline: string;
+  category: ShowKind;
   hosts: { name: string; voice: string }[];
   cadence: Cadence;
   schedule_time: string;
@@ -156,6 +158,7 @@ export function buildSpec(d: CreatorDraft, timezone: string): ShowSpecBody {
   return {
     title: cleanTitle(d.title),
     tagline: firstSentence(d.about),
+    category: kind.id,
     hosts: [{ name: d.hostName.trim() || host.name, voice: host.voice }],
     cadence: d.cadence,
     schedule_time: d.cadence === "manual" ? "08:00" : d.time,
@@ -242,6 +245,7 @@ export async function driveRun(
       if (stop()) return { stage: "cancelled" };
       opts.onStage?.("recording", step);
       if (await api.audio(episodeId, runId)) return { stage: "done", episodeId };
+      await delay(pollMs);
     }
     return { stage: "failed", error: "Recording is taking longer than expected. Check back in a few minutes." };
   } catch (e) {

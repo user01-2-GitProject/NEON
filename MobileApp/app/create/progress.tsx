@@ -15,9 +15,7 @@ const STAGES: { id: "writing" | "recording" | "done"; label: string }[] = [
   { id: "done", label: "Ready to play" },
 ];
 
-// Progress for one episode: the script is written on the server, then this
-// screen asks for the audio a piece at a time (as the website does). Leaving
-// pauses the recording; opening it again from the Create tab picks it up.
+// The server writes and records the episode. This screen shows progress.
 export default function Progress() {
   const { colors: c } = useTheme();
   const { token } = useAuth();
@@ -87,6 +85,10 @@ export default function Progress() {
     const mine = await creatorApi.myShows(token).catch(() => null);
     const show = mine?.shows.find((s) => s.id === showId);
     const ep = show?.latest_episode?.id === episodeId ? show.latest_episode : null;
+    if (mine && !ep) {
+      setError("This episode is still a draft. Check the show’s episode list for its review status.");
+      return;
+    }
     play({
       id: episodeId,
       title: ep?.title ?? `${title ?? "Your show"}: new episode`,
@@ -115,7 +117,7 @@ export default function Progress() {
             ? "Cancelled. Nothing was published and it doesn't count toward today's episodes."
             : stage === "failed"
               ? "This one didn't work."
-              : "Making a new episode. This takes a few minutes; keep this screen open."}
+              : "NEON is making your episode. You can keep browsing while it works."}
       </Text>
 
       <View style={styles.list} accessibilityLabel="Progress">
@@ -168,9 +170,9 @@ export default function Progress() {
         </View>
       ) : null}
 
-      {!working ? (
-        <Pressable onPress={() => router.back()} style={[styles.ghost, { borderColor: c.border }]} accessibilityRole="button" accessibilityLabel="Back to my shows">
-          <Text style={{ color: c.text, fontWeight: "600" }}>Back to my shows</Text>
+      {!confirmCancel ? (
+        <Pressable onPress={() => router.back()} style={[styles.ghost, { borderColor: c.border }]} accessibilityRole="button" accessibilityLabel={working ? "Keep browsing" : "Back to my shows"}>
+          <Text style={{ color: c.text, fontWeight: "600" }}>{working ? "Keep browsing" : "Back to my shows"}</Text>
         </Pressable>
       ) : null}
     </View>

@@ -73,11 +73,11 @@ export async function generateEpisode(
   if (!show) throw new Error("Show not found");
 
   const mode: NarrationMode =
-    modeOverride ?? (show.narration_mode === "external" ? "external" : "auto");
+    modeOverride ?? show.narration_mode === "external" ? "external" : "auto";
   // Cloned voices are recorded on the server piece by piece, which takes far
   // longer than this run may last (lib/clone-render.ts): the script is saved as
   // a draft, like "external", and recording starts right after.
-  const cloneRender = mode === "auto" && usesCloneVoice(show);
+  const queuedAudio = mode === "auto" && (Boolean(existingRunId) || usesCloneVoice(show));
 
   const briefings = (await sql`
     select * from show_briefings
@@ -239,7 +239,9 @@ export async function generateEpisode(
     // Fact-check layer 1: free models compare the script to the briefing
     // snapshot. Notes are stored for the owner; they never block publishing
     // by themselves (the council gate below does, for opted-in shows).
-    const factCheck = await runFactCheck({ script: result.script, briefingSnapshot: storedSnapshot });
+    const factCheck = show.fact_check_council
+      ? { notes: [], model: null, checked_at: null }
+      : await runFactCheck({ script: result.script, briefingSnapshot: storedSnapshot });
     const fcJson = JSON.stringify(factCheck);
 
     // Shows that opted in to the fact-check council stay drafts until the
@@ -262,7 +264,7 @@ export async function generateEpisode(
     const duration = estimateDurationSeconds(result.script);
     const costCents = estimateCostCents(inputTokens, outputTokens) + (research ? SEARCH_COST_CENTS : 0);
 
-    if (mode === "external" || cloneRender) {
+    if (mode === "external" || queuedAudio) {
       if (scheduledRun) {
         const episodeId = randomUUID();
         const results = await getSql().transaction((tx) => [
@@ -277,7 +279,7 @@ export async function generateEpisode(
           tx`
             update runs set
               status = 'done', episode_id = ${episodeId}, model = ${model},
-              tts_provider = 'external', cost_cents = ${costCents}, error = ${checkNote},
+              tts_provider = ${queuedAudio ? "queued" : "external"}, cost_cents = ${costCents}, error = ${checkNote},
               script_qa = ${qaJson}, fact_check = ${fcJson},
               next_attempt_at = null, finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
             where id = ${runId}
@@ -289,7 +291,7 @@ export async function generateEpisode(
         ]);
         const draft = (results[0] as Episode[])[0];
         await runBuiltInCrew(show.fact_check_council, draft.id);
-        if (cloneRender) await startCloneRender(draft.id, runId);
+        if (queuedAudio) await startCloneRender(draft.id, runId);
         return finish({ episode: draft, runId, scriptQa });
       }
 
@@ -322,7 +324,7 @@ export async function generateEpisode(
           status = 'done',
           episode_id = ${episode.id},
           model = ${model},
-          tts_provider = 'external',
+          tts_provider = ${queuedAudio ? "queued" : "external"},
           cost_cents = ${costCents},
           error = ${checkNote},
           script_qa = ${qaJson}, fact_check = ${fcJson},
@@ -335,7 +337,7 @@ export async function generateEpisode(
         await sql`delete from episodes where id = ${episode.id} and status = 'draft'`;
       }
       if (saved[0]) await runBuiltInCrew(show.fact_check_council, episode.id);
-      if (saved[0] && cloneRender) await startCloneRender(episode.id, runId);
+      if (saved[0] && queuedAudio) await startCloneRender(episode.id, runId);
 
       return finish({ episode, runId, scriptQa });
     }

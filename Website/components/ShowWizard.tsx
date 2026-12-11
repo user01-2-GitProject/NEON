@@ -21,7 +21,8 @@ import { exampleForFormat, exampleListenPath } from "@/lib/example-shows";
 import { parseTrickyWords } from "@/lib/pronounce";
 import TrickyWordsFinder from "@/components/TrickyWordsFinder";
 import ShowPreview from "@/components/ShowPreview";
-import { makeEpisodeAudio, pollRun, readJson } from "@/components/generation-client";
+import AskNeon from "@/components/AskNeon";
+import { readJson } from "@/components/generation-client";
 import {
   CUSTOM_HOST,
   EMPTY_WIZARD,
@@ -116,6 +117,7 @@ export default function ShowWizard() {
         // through to Apple and Spotify (jimmy + Matt, Nov 25).
         title: brandedTitle(draft.title),
         tagline: "",
+        category: draft.format,
         hosts,
         cadence,
         schedule_time: draft.answers.schedule_time?.trim() || "08:00",
@@ -136,18 +138,12 @@ export default function ShowWizard() {
       const data = await readJson<{ show: { id: string } }>(res, "create-show");
       try { localStorage.removeItem(DRAFT_KEY); } catch {}
       // Honor "Make the first full episode now?" from the review screen.
-      let runId = "";
+      let runId: string | undefined;
       if (draft.answers.preview === "yes") {
         const response = await fetch(`/api/shows/${data.show.id}/generate`, { method: "POST" });
-        runId = (await readJson<{ runId: string }>(response, "wizard-start-generation")).runId;
-        setGenerationProgress("Writing script…");
-        const run = await pollRun(runId);
-        if (run.status === "failed") throw new Error(run.error || "Generation didn't finish — try again");
-        if (!run.episodeId) throw new Error("The episode didn't come through. Check the show page — if it's not there, try generating it again.");
-        setGenerationProgress("Making audio…");
-        await makeEpisodeAudio(run.episodeId, runId);
+        ({ runId } = await readJson<{ runId: string }>(response, "wizard-start-generation"));
       }
-      router.push(`/shows/${data.show.id}?from=wizard`);
+      router.push(`/shows/${data.show.id}${runId ? `?runId=${encodeURIComponent(runId)}` : ""}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setConfirming(false);
@@ -315,6 +311,10 @@ export default function ShowWizard() {
             );
           })()
         ) : null}
+        <details style={{ marginTop: 16 }}>
+          <summary>Ask about this step</summary>
+          <AskNeon key={step.id} wizardStep={step.id} placeholder="What would work well here?" />
+        </details>
         {step.id === "tricky_words" ? (
           // Look through what they've typed so far (no show exists yet).
           <TrickyWordsFinder

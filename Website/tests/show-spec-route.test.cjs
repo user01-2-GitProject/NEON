@@ -178,3 +178,14 @@ test("the title index migration exists and matches the route's comparison", () =
   const mig = readFileSync("db/d1/0004_one_show_per_title.sql", "utf8");
   assert.match(mig, /create unique index if not exists shows_user_title_uq\s+on shows \(user_id, lower\(trim\(title\)\)\)/);
 });
+
+test("News, History, and Tech start with the fact-check council enabled", async () => {
+  const spec = specLib.parseShowMd(EXAMPLE).spec;
+  for (const [category, enabled] of [["News", true], ["history", true], ["Tech", true], ["Fiction", false]]) {
+    const sql = recordingSql();
+    assert.equal((await route(sql).POST(post({ spec: { ...spec, category } }))).status, 201);
+    const insert = sql.calls.find(({ text }) => text.includes("insert into shows"));
+    assert.match(insert.text, /fact_check_council/);
+    assert.equal(insert.values.at(-1), enabled);
+  }
+});

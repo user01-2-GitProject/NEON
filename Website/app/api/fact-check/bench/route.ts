@@ -78,6 +78,7 @@ export async function POST(req: Request) {
       apiKey,
       airDate,
       trace,
+      independentLookup: true,
     });
     return NextResponse.json({
       verdict: submission.verdict,

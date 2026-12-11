@@ -77,10 +77,10 @@ test("runCrewForEpisode holds a draft on failure and publishes on pass", async (
     writes.push(q);
     return q.includes("returning id") ? [{ id: "e1" }] : [];
   };
-  const bad = await runCrewForEpisode(sql, "e1", "u1", { apiKey: "k", fetchImpl: fakeFetch({}) });
+  const bad = await runCrewForEpisode(sql, "e1", "u1", { apiKey: "k", independentLookup: false, fetchImpl: fakeFetch({}) });
   assert.equal(bad.ok, false);
   assert.equal(writes.length, 0);
-  const good = await runCrewForEpisode(sql, "e1", "u1", { apiKey: "k", fetchImpl: fakeFetch({ "openai/gpt-4o-mini": clean, "anthropic/claude-sonnet-4.5": clean }) });
+  const good = await runCrewForEpisode(sql, "e1", "u1", { apiKey: "k", independentLookup: false, fetchImpl: fakeFetch({ "openai/gpt-4o-mini": clean, "anthropic/claude-sonnet-4.5": clean }) });
   assert.equal(good.ok, true);
   assert.equal(good.published, true);
   const none = await runCrewForEpisode(sql, "e1", "u1", { apiKey: null });
@@ -122,7 +122,7 @@ test("the D1 crew checks the scheduled date and frozen sources, and respects a s
   await sql`insert into runs (id, show_id, episode_id, started_at, briefing_snapshot, error)
     values ('r1', 's1', 'e1', '2026-12-10T13:00:00Z', 'Frozen source', 'Held as a draft: no current facts')`;
   const f = fakeFetch({ "openai/gpt-4o-mini": clean, "anthropic/claude-sonnet-4.5": clean });
-  const config = { apiKey: "k", fetchImpl: f };
+  const config = { apiKey: "k", fetchImpl: f, independentLookup: false };
   assert.equal((await runCrewForEpisode(sql, "e1", "other", config)).reason, "not-found");
   const held = await runCrewForEpisode(sql, "e1", "u1", config);
   assert.equal(held.ok, true);
@@ -132,4 +132,35 @@ test("the D1 crew checks the scheduled date and frozen sources, and respects a s
   assert.match(f.calls[0].messages[1].content, /Frozen source/);
   await sql`update runs set error = null where id = 'r1'`;
   assert.equal((await runCrewForEpisode(sql, "e1", "u1", config)).published, true);
+});
+
+test("the crew looks up independent evidence without copying the supplied briefing into the lookup", async () => {
+  const { runCrew } = await load();
+  const calls = [];
+  const fetchImpl = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    calls.push(body);
+    const message = body.plugins
+      ? { content: "The archive confirms the date.", annotations: [
+          { type: "url_citation", url_citation: { url: "https://www.archives.gov/example", title: "Record" } },
+        ] }
+      : { content: clean };
+    return { ok: true, json: async () => ({ choices: [{ message }] }) };
+  };
+  const submission = await runCrew({
+    script: "The event took place in 1998.",
+    briefing: "Provided material",
+    independentLookup: true,
+    apiKey: "k", fetchImpl, models,
+  });
+  assert.equal(submission.verdict, "pass");
+  assert.equal(calls[0].messages[1].content, "The event took place in 1998.");
+  assert.match(calls[1].messages[1].content, /INDEPENDENT WEB EVIDENCE/);
+  assert.match(calls[2].messages[1].content, /archives\.gov/);
+  assert.equal(submission.added_sources[0].url, "https://www.archives.gov/example");
+
+  await assert.rejects(runCrew({
+    script: "The event took place in 1998.", briefing: "", independentLookup: true,
+    apiKey: "k", fetchImpl: fakeFetch({ "s-model": clean }), models,
+  }), /no cited evidence/);
 });
