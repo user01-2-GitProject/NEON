@@ -23,6 +23,7 @@ export { FILL_GAP_SECONDS, MAX_FILLERS_IN_A_ROW, shouldFill } from "@/lib/live-f
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 
+export const CHANNEL_PASS_KEY = "live-channel-pass";
 export const VIEWER_TTL_SECONDS = 60;
 export const BUFFER_TARGET_SECONDS = 120;
 export const REPLY_DELAY_SECONDS = 30;
@@ -489,7 +490,8 @@ export async function ensureBumpers(db: SqlFn, ids: ChannelIds, genre: string): 
           insert into live_turns (session_id, participant_id, seq, kind, text, audio_status, dropped, segment)
           select ${ids.sessionId}, ${ids.participants.announcer}, min(coalesce(min(seq), 0), 0) - 1, 'speech', ${text}, 'pending', 1, 'bumper'
           from live_turns where session_id = ${ids.sessionId}
-          having not exists (
+          having coalesce((select enabled from live_channel_state where id), 0)
+            and not exists (
             select 1 from live_turns
             where session_id = ${ids.sessionId} and segment = 'bumper' and dropped and seq < 0 and text = ${text}
           )
@@ -850,7 +852,10 @@ export async function updateChannel(
   if (patch.enabled !== undefined) {
     if (typeof patch.enabled !== "boolean") throw new Error("enabled must be true or false.");
     await db`update live_channel_state set enabled = ${patch.enabled}, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') where id`;
-    if (!patch.enabled) patch.flush = true;
+    if (!patch.enabled) {
+      await db`delete from app_settings where key = ${CHANNEL_PASS_KEY}`;
+      patch.flush = true;
+    }
   }
   if (typeof patch.drop_turn_id === "string") {
     await db`update live_turns set dropped = true where id = ${patch.drop_turn_id} and session_id = ${sessionId} and air_at > strftime('%Y-%m-%dT%H:%M:%fZ','now')`;

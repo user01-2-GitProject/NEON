@@ -5,6 +5,7 @@ import { speakTurn } from "@/lib/live-voice";
 import { enqueueJob } from "@/lib/jobs";
 import {
   activeViewers,
+  CHANNEL_PASS_KEY,
   claimVoicing,
   ensureBumpers,
   ensureChannel,
@@ -19,7 +20,6 @@ import {
 
 /** How long one channel job keeps voicing before it lets the next one take over. */
 const VOICE_BUDGET_MS = 120_000;
-const PASS_KEY = "live-channel-pass";
 
 export async function channelChat(): Promise<ChatFn | null> {
   const config = await resolveLlmConfig();
@@ -91,7 +91,7 @@ export async function runChannel(opts: { wake: boolean; force?: boolean; ids?: C
   try {
     if (opts.lease) {
       const claimed = await sql`
-        select key from app_settings where key = ${PASS_KEY} and value = ${opts.lease}
+        select key from app_settings where key = ${CHANNEL_PASS_KEY} and value = ${opts.lease}
           and value > strftime('%Y-%m-%dT%H:%M:%fZ','now')
       `;
       if (!claimed.length) return;
@@ -128,7 +128,7 @@ export async function runChannel(opts: { wake: boolean; force?: boolean; ids?: C
 }
 
 async function releasePass(lease: string) {
-  await sql`delete from app_settings where key = ${PASS_KEY} and value = ${lease}`;
+  await sql`delete from app_settings where key = ${CHANNEL_PASS_KEY} and value = ${lease}`;
 }
 
 /** Allow one queued or running pass, with expiry so a crashed worker recovers. */
@@ -137,7 +137,7 @@ export async function startChannel(opts: { wake: boolean; force?: boolean }): Pr
   if (!state.enabled || !viewers) return;
   const lease = new Date(Date.now() + VOICE_BUDGET_MS + 45_000).toISOString();
   const claim = await sql`
-    insert into app_settings (key, value) values (${PASS_KEY}, ${lease})
+    insert into app_settings (key, value) values (${CHANNEL_PASS_KEY}, ${lease})
     on conflict (key) do update set value = excluded.value
     where app_settings.value <= strftime('%Y-%m-%dT%H:%M:%fZ','now')
     returning key
