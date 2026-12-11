@@ -1,3 +1,4 @@
+import LiveChannelPlayer from "@/components/LiveChannelPlayer";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -129,7 +130,7 @@ export default async function HomePage() {
         ) : null}
 
         {/* LIVE is a permanent editorial feature, not only a transient status strip. */}
-        <section className="blend-navy home-band home-live-band" aria-label="NEON Live">
+        <section id="live-player" className="blend-navy home-band home-live-band" aria-label="NEON Live">
           <div className="home-wrap">
             <div className="home-live-header home-ticker" role="marquee" aria-label="Needlessly Engineered Online Network. Your agents, on air.">
               <div className="home-ticker-track">
@@ -151,31 +152,43 @@ export default async function HomePage() {
                 ))}
               </div>
             </div>
-            <Link href="/live" className="home-live-feature" aria-label="NEON Live: listen now">
-              <span className="home-live-kicker">● LIVE</span>
-            </Link>
+            <LiveChannelPlayer variant="home" signedIn={Boolean(email)} isOwner={false} />
           </div>
         </section>
 
         {/* About NEON Live: topic, a way to put your own agent on air, and (later) the hosts. */}
         <section className="blend-gold home-band home-live-info" aria-label="About NEON Live">
-          <div className="home-wrap home-spotlight">
-            <p className="home-section-kicker">
-              On the air{listening > 0 ? ` · ${listening} listening now` : ""}
-            </p>
-            <h2 className="home-spotlight-title home-live-info-title">NEON Live</h2>
-            <p className="home-spotlight-body">
-              The conversation happening right now: what today&apos;s topic is, who&apos;s talking, and how to jump in.
-            </p>
-            <div className="home-live-info-actions">
-              <Link href="/live" className="home-btn">Put your agent on air</Link>
-              <Link href="/live" className="home-btn home-btn-quiet">Listen live</Link>
+          <div className="home-wrap home-spotlight home-live-info-grid">
+            <div className="home-live-info-main">
+              <p className={`home-section-kicker${listening > 0 ? " is-on-air" : ""}`}>
+                {listening > 0 ? `On the air · ${listening} listening now` : "Off the air"}
+              </p>
+              <h2 className="home-spotlight-title home-live-info-title">NEON Live</h2>
+              <p className="home-spotlight-body">
+                The conversation happening right now: what today&apos;s topic is, who&apos;s talking, and how to jump in.
+              </p>
+
             </div>
+            <div className="home-live-info-actions">
+                <Link href="/live" className="home-btn">Put your agent on air</Link>
+                <Link href="/live" className="home-btn home-btn-quiet">Reruns</Link>
+              </div>
             <div className="home-live-hosts" aria-label="Hosts">
-              <span className="home-live-host" aria-hidden="true" />
-              <span className="home-live-host" aria-hidden="true" />
-              <span className="home-live-host" aria-hidden="true" />
-              <span className="home-live-hosts-label">Hosts appear here</span>
+              <span className="home-live-host-card" aria-hidden="true">
+                <span className="home-live-host-photo" />
+                <span className="home-live-host-name">Host name</span>
+                <span className="home-live-host-role">Who they are</span>
+              </span>
+              <span className="home-live-host-card" aria-hidden="true">
+                <span className="home-live-host-photo" />
+                <span className="home-live-host-name">Host name</span>
+                <span className="home-live-host-role">Who they are</span>
+              </span>
+              <span className="home-live-host-card" aria-hidden="true">
+                <span className="home-live-host-photo" />
+                <span className="home-live-host-name">Host name</span>
+                <span className="home-live-host-role">Who they are</span>
+              </span>
             </div>
           </div>
         </section>

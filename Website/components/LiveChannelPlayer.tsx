@@ -39,7 +39,7 @@ function viewerId(): string {
   }
 }
 
-export default function LiveChannelPlayer({ signedIn, isOwner }: { signedIn: boolean; isOwner: boolean }) {
+export default function LiveChannelPlayer({ signedIn, isOwner, variant = "page" }: { signedIn: boolean; isOwner: boolean; variant?: "page" | "home" }) {
   const [data, setData] = useState<ChannelFeed | null>(null);
   const [turns, setTurns] = useState<FeedTurn[]>([]);
   const [tunedIn, setTunedIn] = useState(false);
@@ -260,6 +260,37 @@ export default function LiveChannelPlayer({ signedIn, isOwner }: { signedIn: boo
   const showLeadIn = mode === "warming" || (playing?.kind === "turn" && playing.turn.segment === "leadin");
   const badge = { live: "ON AIR", warming: "WARMING UP", episodes: "NEON REPLAY", off: "OFF AIR" }[mode];
   const art = data?.episodes.map((e) => e.image_url).filter(Boolean) as string[] | undefined;
+
+  // Home page: the big clean player. Just the play button; no lettering. Same playback as /live.
+  if (variant === "home") {
+    return (
+      <div className={`home-live-feature home-live-player${tunedIn ? " is-playing" : ""}${mode === "live" ? " is-on-air" : ""}`}>
+        <button
+          type="button"
+          className="home-live-playbtn"
+          aria-label={tunedIn ? "Pause NEON Live" : "Play NEON Live"}
+          aria-pressed={tunedIn}
+          onClick={tunedIn ? tuneOut : tuneIn}
+        />
+        {error ? <p className="home-live-note" role="status">{error}</p> : elsewhere ? <p className="home-live-note" role="status">Playing in another tab.</p> : null}
+        {asking !== null ? (
+          <div className="live-still" role="alertdialog" aria-modal="true" aria-labelledby="live-still-title">
+            <p id="live-still-title" className="live-still-title">Still listening?</p>
+            <p className="live-still-sub">NEON Live pauses in {asking}s to save energy.</p>
+            <button type="button" className="live-stage-cta" onClick={stillHere} autoFocus>Yes, keep playing</button>
+          </div>
+        ) : null}
+        {away ? (
+          <div className="live-still" role="dialog" aria-labelledby="live-away-title">
+            <p id="live-away-title" className="live-still-title">Paused</p>
+            <p className="live-still-sub">We paused NEON Live because nobody answered. Pick up where it is now.</p>
+            <button type="button" className="live-stage-cta" onClick={comeBack} autoFocus>I&apos;m back</button>
+          </div>
+        ) : null}
+        <audio ref={audioRef} onEnded={finished} onError={finished} preload="auto" />
+      </div>
+    );
+  }
 
   return (
     <>

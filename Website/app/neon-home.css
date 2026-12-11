@@ -1581,3 +1581,190 @@
   .home-tiny-title { font-size: clamp(18px, 1.9vw, 30px); line-height: 1.15; margin-top: 4px; }
   .home-tiny-head { margin-bottom: 12px; }
 }
+
+/* "On the air" label: white lettering that stands out on the gold. */
+.home-live-info .home-section-kicker {
+  color: #FFFFFF !important;
+  font-size: clamp(16px, 4.4vw, 26px);
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-shadow: 0 0 1px #183341, 0 1px 0 #183341, 0 2px 6px rgba(24, 51, 65, 0.55);
+  margin-bottom: 4px;
+}
+
+/* Live info panel: copy on the left, hosts as a vertical strip down the right side. */
+.home-live-info-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: start; }
+.home-live-info .home-live-hosts { flex-direction: column; align-items: center; margin-top: 0; gap: 12px; }
+.home-live-info .home-live-host { width: 52px; height: 52px; }
+.home-live-info .home-live-hosts-label { margin-left: 0; font-size: 11px; color: #FFFFFF; text-shadow: 0 1px 3px rgba(24, 51, 65, 0.7); }
+.home-live-info .home-spotlight-body { color: #FFFFFF; text-shadow: 0 0 1px #183341, 0 1px 3px rgba(24, 51, 65, 0.7); font-weight: 600; }
+@media (min-width: 720px) { .home-live-info .home-live-host { width: 84px; height: 84px; } .home-live-info .home-live-hosts { gap: 16px; } }
+
+/* Hosts: a column of rectangle cards (photo, name, who they are). */
+.home-live-info .home-live-hosts { align-items: stretch; gap: 10px; width: 112px; }
+.home-live-host-card {
+  display: grid; gap: 2px; padding: 8px;
+  background: rgba(249, 242, 226, 0.88);
+  border: 1px solid #183341;
+  box-shadow: 0 2px 8px rgba(24, 51, 65, 0.25);
+  color: #183341;
+}
+.home-live-host-photo { display: block; width: 100%; aspect-ratio: 1; background: rgba(24, 51, 65, 0.16); border: 1px solid rgba(24, 51, 65, 0.5); margin-bottom: 4px; }
+.home-live-host-name { font-family: var(--font-display); font-weight: 800; font-size: 13px; line-height: 1.1; }
+.home-live-host-role { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.8; }
+@media (min-width: 720px) {
+  .home-live-info .home-live-hosts { width: 190px; gap: 14px; }
+  .home-live-host-card { padding: 12px; }
+  .home-live-host-name { font-size: 18px; }
+  .home-live-host-role { font-size: 12px; }
+}
+
+/* Red "On the air" while the show is live; stays white otherwise. */
+.home-live-info .home-section-kicker.is-on-air { color: #E5484D !important; text-shadow: 0 0 1px #FFFFFF, 0 1px 0 #FFFFFF, 0 2px 6px rgba(24, 51, 65, 0.45); }
+
+/* "On the air" badge. Off air: white lettering, red border. Live: inverts to a red fill with a soft glow. */
+.home-live-info .home-section-kicker {
+  display: inline-block;
+  padding: 6px 14px 6px 16px;
+  border: 3px solid #E5484D;
+  background: transparent;
+  color: #FFFFFF !important;
+  font-size: clamp(14px, 3.8vw, 22px);
+  letter-spacing: 0.18em;
+  text-shadow: 0 1px 3px rgba(24, 51, 65, 0.75);
+  margin-bottom: 10px;
+}
+.home-live-info .home-section-kicker.is-on-air {
+  background: #E5484D;
+  color: #FFFFFF !important;
+  text-shadow: none;
+  animation: on-air-glow 2.2s ease-in-out infinite;
+}
+@keyframes on-air-glow {
+  0%, 100% { box-shadow: 0 0 6px 1px rgba(229, 72, 77, 0.55); }
+  50% { box-shadow: 0 0 22px 6px rgba(229, 72, 77, 0.9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-live-info .home-section-kicker.is-on-air { animation: none; box-shadow: 0 0 16px 3px rgba(229, 72, 77, 0.7); }
+}
+
+/* Host cards: compact horizontal rows (photo beside name), same width, much shorter.
+   Three cards ~ 2 and 2/3 lettering-heights: lettering on top, room for info underneath. */
+@media (min-width: 720px) {
+  .home-live-info .home-live-hosts { width: 230px; gap: 10px; }
+  .home-live-host-card {
+    grid-template-columns: 72px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: 12px; row-gap: 2px;
+    align-content: center;
+    height: 104px;
+    padding: 12px;
+  }
+  .home-live-host-photo { grid-row: 1 / span 2; width: 72px; height: 72px; margin: 0; aspect-ratio: auto; align-self: center; }
+  .home-live-host-name { align-self: end; font-size: 18px; }
+  .home-live-host-role { align-self: start; font-size: 11px; }
+}
+
+/* Off air: no box, the lettering itself is outlined in red. Live: the filled red rectangle. */
+.home-live-info .home-section-kicker:not(.is-on-air) {
+  border-color: transparent;
+  color: #FFFFFF !important;
+  -webkit-text-stroke: 5px #E5484D;
+  paint-order: stroke fill;
+  text-shadow: none;
+}
+.home-live-info .home-section-kicker.is-on-air { -webkit-text-stroke: 0; }
+.home-live-info .home-section-kicker:not(.is-on-air) { -webkit-text-stroke: 3px #E5484D; padding-left: 0; padding-right: 0; border-width: 3px 0; }
+
+/* Phone: compact host rows in a narrow right column; title stays on one line. */
+@media (max-width: 719px) {
+  .home-live-info-grid { grid-template-columns: minmax(0, 1fr) 118px; gap: 12px; }
+  .home-live-info .home-live-info-title { font-size: clamp(34px, 10.5vw, 46px); white-space: nowrap; }
+  .home-live-info .home-live-hosts { width: 118px; gap: 8px; }
+  .home-live-host-card {
+    grid-template-columns: 30px minmax(0, 1fr);
+    column-gap: 6px; row-gap: 0; align-content: center;
+    height: 50px; padding: 6px;
+  }
+  .home-live-host-photo { grid-row: 1 / span 2; width: 30px; height: 30px; margin: 0; aspect-ratio: auto; align-self: center; }
+  .home-live-host-name { align-self: end; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .home-live-host-role { align-self: start; font-size: 8px; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .home-live-info .home-spotlight-body { font-size: 16px; line-height: 1.5; }
+}
+@media (max-width: 719px) { .home-live-info .home-btn { white-space: nowrap; padding-left: 18px; padding-right: 18px; } }
+
+/* Header LIVE chip: dim and shadowed when off air, glowing red when live. */
+.genre-chip-live.genre-chip-off-air { opacity: 0.55; filter: saturate(0.55) brightness(0.8); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45); }
+.genre-chip-live.genre-chip-on-air { opacity: 1; animation: chip-live-glow 2.2s ease-in-out infinite; }
+@keyframes chip-live-glow {
+  0%, 100% { box-shadow: 0 0 6px 1px rgba(229, 72, 77, 0.6); }
+  50% { box-shadow: 0 0 20px 5px rgba(229, 72, 77, 0.95); }
+}
+@media (prefers-reduced-motion: reduce) { .genre-chip-live.genre-chip-on-air { animation: none; box-shadow: 0 0 14px 3px rgba(229, 72, 77, 0.8); } }
+
+/* The home player is the one live player: a real button over the black screen, logo play / pause. */
+.home-live-player { display: block; cursor: pointer; position: relative; }
+.home-live-playbtn {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  background: transparent; border: 0; cursor: pointer; z-index: 3;
+}
+.home-live-playbtn:focus-visible { outline: 3px solid #D9C79A; outline-offset: -6px; }
+.home-live-player.is-playing::before {
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='33' y='27' width='12' height='46' rx='2' fill='white' stroke='%23183341' stroke-width='4' paint-order='stroke'/><rect x='55' y='27' width='12' height='46' rx='2' fill='white' stroke='%23183341' stroke-width='4' paint-order='stroke'/></svg>") center / 100% 100% no-repeat,
+    linear-gradient(rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.28)),
+    url("/brand/neon-logo-orbit-still.png") center / cover no-repeat;
+}
+.home-live-note { position: absolute; left: 20px; right: 20px; bottom: 28px; z-index: 4; color: #FFFFFF; font-size: 14px; text-align: center; }
+.home-live-player .live-still { z-index: 5; }
+
+/* Off-air LIVE chip: still dim inside, but a bright red border keeps it clearly pressable. */
+.genre-chip-live.genre-chip-off-air { border: 2px solid #E5484D; opacity: 1; filter: none; background: rgba(163, 51, 43, 0.35); color: rgba(255, 255, 255, 0.62); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45); }
+/* Only the red fill is shaded when off air; the white LIVE lettering stays bright, bright red border stays. */
+.genre-chip-live.genre-chip-off-air { color: #FFFFFF; background: #6E2B2F; border: 2px solid #E5484D; box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.5); }
+.genre-chip.genre-chip-live.genre-chip-off-air { background: #6E2B2F !important; color: #FFFFFF !important; border: 2px solid #E5484D !important; opacity: 1 !important; filter: none !important; box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.5) !important; }
+/* Phones keep :hover after a tap, which would light the off-air chip up; hold the shaded look in every state. */
+.genre-chip.genre-chip-live.genre-chip-off-air:hover,
+.genre-chip.genre-chip-live.genre-chip-off-air:focus,
+.genre-chip.genre-chip-live.genre-chip-off-air:active,
+.genre-chip.genre-chip-live.genre-chip-off-air[aria-current="page"] { background: #6E2B2F !important; color: #FFFFFF !important; border-color: #E5484D !important; box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.5) !important; }
+
+/* Buttons sit in their own row: under the copy on desktop, full width on phones so they share a line. */
+.home-live-info-main { grid-column: 1; grid-row: 1; }
+.home-live-info .home-live-hosts { grid-column: 2; grid-row: 1 / span 2; }
+.home-live-info-actions { grid-column: 1; grid-row: 2; margin-top: 4px; flex-wrap: nowrap; }
+@media (max-width: 719px) {
+  .home-live-info-actions { grid-column: 1 / -1; gap: 10px; }
+  .home-live-info .home-live-hosts { grid-row: 1; }
+  .home-live-info .home-btn { padding-left: 16px; padding-right: 16px; }
+}
+
+/* Phone: the lettering block is about as tall as the three host cards beside it (as on desktop). */
+@media (max-width: 719px) {
+  .home-live-info .home-section-kicker { font-size: 12px; letter-spacing: 0.16em; padding-top: 3px; padding-bottom: 3px; margin-bottom: 4px; -webkit-text-stroke-width: 2px; }
+  .home-live-info .home-section-kicker.is-on-air { padding: 4px 10px; }
+  .home-live-info .home-live-info-title { font-size: clamp(26px, 8vw, 34px); margin: 2px 0 6px; line-height: 1; }
+  .home-live-info .home-spotlight-body { font-size: 13px; line-height: 1.4; font-weight: 600; margin: 0; }
+  .home-live-info .home-btn { font-size: 14px; padding: 10px 14px; }
+}
+
+/* Phone alignment: the host cards stretch down the full height of the copy + buttons, so the tops
+   and bottoms line up in a straight line like on desktop. */
+@media (max-width: 719px) {
+  .home-live-info-grid { grid-template-columns: minmax(0, 1fr) 108px; row-gap: 10px; }
+  .home-live-info .home-live-hosts { width: 108px; grid-column: 2; grid-row: 1 / span 2; display: grid; grid-template-rows: repeat(3, 1fr); gap: 8px; align-self: stretch; }
+  .home-live-info .home-live-host-card { height: auto; min-height: 0; }
+  .home-live-info-actions { grid-column: 1; grid-row: 2; flex-wrap: wrap; gap: 8px; align-self: end; margin-top: 0; }
+  .home-live-info .home-btn { font-size: 12px; padding: 9px 11px; white-space: nowrap; }
+}
+
+/* Invisible rectangle: the host column's top edge meets the top of the lettering, bottom meets the buttons. */
+@media (min-width: 720px) {
+  .home-live-info .home-live-hosts { margin-top: 12px; }
+  .home-live-host-card { height: 100px; }
+}
+@media (max-width: 719px) {
+  .home-live-info .home-live-hosts { margin-top: 7px; }
+}
+@media (min-width: 720px) { .home-live-info .home-live-hosts { margin-top: 3px; } .home-live-host-card { height: 103px; } }
+@media (max-width: 719px) { .home-live-info .home-live-hosts { margin-top: 3px; } }
