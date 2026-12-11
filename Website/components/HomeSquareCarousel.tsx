@@ -23,8 +23,9 @@ function shortDate(iso: string): string {
 export default function HomeSquareCarousel({ episodes }: { episodes: HomeSquareEpisode[] }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<number | null>(null);
-  const startingIndex = episodes.length >= 3 ? 1 : 0;
+  const startingIndex = episodes.length >= 3 ? Math.floor((episodes.length - 1) / 2) : 0;
   const [focusedIndex, setFocusedIndex] = useState(startingIndex);
+  const [slider, setSlider] = useState(0);
 
   function updateFocusedIndex() {
     const track = trackRef.current;
@@ -46,6 +47,8 @@ export default function HomeSquareCarousel({ episodes }: { episodes: HomeSquareE
     });
 
     setFocusedIndex((current) => (current === nearestIndex ? current : nearestIndex));
+    const span = track.scrollWidth - track.clientWidth;
+    setSlider(span > 0 ? Math.round((track.scrollLeft / span) * 1000) : 0);
   }
 
   function queueFocusedIndexUpdate() {
@@ -56,17 +59,39 @@ export default function HomeSquareCarousel({ episodes }: { episodes: HomeSquareE
     });
   }
 
+  const touchedRef = useRef(false);
+
+  // Open with tile 1 in the middle (one tile on each side). The page layout is
+  // still settling on first paint, so keep re-centring until the reader moves it.
   useLayoutEffect(() => {
     const track = trackRef.current;
-    const start = track?.children[startingIndex];
-    if (track && start) {
-      const trackRect = track.getBoundingClientRect();
-      const cardRect = start.getBoundingClientRect();
-      track.scrollLeft += cardRect.left + cardRect.width / 2 - trackRect.left - trackRect.width / 2;
+    function centreStart() {
+      const start = track?.children[startingIndex] as HTMLElement | undefined;
+      if (!track || !start || touchedRef.current) return;
+      const trackBox = track.getBoundingClientRect();
+      const startBox = start.getBoundingClientRect();
+      // Rects include the focus scale, but scaling is about the tile's centre, so its centre is exact.
+      const delta = startBox.left + startBox.width / 2 - (trackBox.left + trackBox.width / 2);
+      if (Math.abs(delta) > 1) track.scrollLeft += delta;
+      updateFocusedIndex();
     }
-    updateFocusedIndex();
+    centreStart();
+    const raf = window.requestAnimationFrame(centreStart);
+    const timer = window.setTimeout(centreStart, 400);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(centreStart);
+    observer?.observe(track as Element);
+    const touch = () => { touchedRef.current = true; };
+    track?.addEventListener("pointerdown", touch, { passive: true });
+    track?.addEventListener("wheel", touch, { passive: true });
+    window.addEventListener("load", centreStart);
     window.addEventListener("resize", queueFocusedIndexUpdate);
     return () => {
+      window.cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+      observer?.disconnect();
+      track?.removeEventListener("pointerdown", touch);
+      track?.removeEventListener("wheel", touch);
+      window.removeEventListener("load", centreStart);
       window.removeEventListener("resize", queueFocusedIndexUpdate);
       if (frameRef.current !== null) window.cancelAnimationFrame(frameRef.current);
     };
@@ -74,7 +99,10 @@ export default function HomeSquareCarousel({ episodes }: { episodes: HomeSquareE
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [episodes.length, startingIndex]);
 
+  const drag = (on: boolean) => trackRef.current?.classList.toggle("home-square-carousel-dragging", on);
+
   return (
+    <>
     <div
       ref={trackRef}
       className="home-square-carousel"
@@ -85,7 +113,7 @@ export default function HomeSquareCarousel({ episodes }: { episodes: HomeSquareE
         <Link
           href={`/episodes/${episode.id}`}
           key={episode.id}
-          className={`home-square-card${index === focusedIndex ? " is-focused" : ""}`}
+          className={`home-square-card${index === focusedIndex ? " is-focused" : index < focusedIndex ? " is-before" : " is-after"}`}
           aria-current={index === focusedIndex ? "true" : undefined}
         >
           <span className="home-square-art-wrap">
@@ -108,5 +136,24 @@ export default function HomeSquareCarousel({ episodes }: { episodes: HomeSquareE
         </Link>
       ))}
     </div>
+    {episodes.length >= 3 ? (
+      <input
+        type="range"
+        className="home-square-slider"
+        min={0}
+        max={1000}
+        value={slider}
+        aria-label="Slide the newest episodes"
+        onChange={(e) => {
+          const track = trackRef.current;
+          if (track) track.scrollLeft = (Number(e.target.value) / 1000) * (track.scrollWidth - track.clientWidth);
+        }}
+        onPointerDown={() => drag(true)}
+        onPointerUp={() => drag(false)}
+        onPointerCancel={() => drag(false)}
+        onBlur={() => drag(false)}
+      />
+    ) : null}
+    </>
   );
 }
