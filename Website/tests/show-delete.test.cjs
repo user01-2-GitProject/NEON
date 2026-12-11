@@ -92,6 +92,7 @@ function generate({ publishRows }) {
     // generate.ts reports manual voice failures to Sentry; these runs
     // succeed at the voice step, so the hook is a no-op here.
     "@/sentry.server.config": { captureServerException: () => {} },
+    "@/lib/council-runner": { runCrewForEpisode: async () => ({ ok: false, reason: "no-key", message: "" }) },
   });
   return { ...mod, deleted };
 }

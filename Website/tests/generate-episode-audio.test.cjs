@@ -13,7 +13,7 @@ test("audio runs one bounded TTS chunk per request, heartbeats, and publishes wh
   const script = "Hello. ".repeat(500);
   const sql = async (strings, ...values) => {
     const text = strings.join("?");
-    calls.push({ text, values });
+    calls.push({ text, strings, values });
     if (/select e\.script/.test(text)) return [{ script, voice_id: "voice-1" }];
     if (/select chunk_index/.test(text)) return chunks;
     if (/insert into episode_audio_chunks/.test(text)) {
@@ -43,6 +43,25 @@ test("audio runs one bounded TTS chunk per request, heartbeats, and publishes wh
   assert.ok(calls.some((call) => /heartbeat_at = strftime\('%Y-%m-%dT%H:%M:%fZ','now'\)/.test(call.text)));
   const finalize = calls.find((call) => /update episodes set audio_url/.test(call.text));
   assert.ok(finalize);
-  assert.match(finalize.text, /status = 'published'/);
+  const { createSqliteClient } = await import("../lib/db-sqlite.ts");
+  const { toQuery } = await import("../lib/db.ts");
+  const db = createSqliteClient(":memory:");
+  await db.all({ text: "insert into shows (id, title, fact_check_council) values ('show-1', '5W News', 1)", params: [] });
+  await db.all({ text: "insert into episodes (id, show_id, title) values ('episode-1', 'show-1', 'News')", params: [] });
+  await db.all({ text: "insert into runs (id, show_id, episode_id) values ('run-1', 'show-1', 'episode-1')", params: [] });
+  const save = toQuery(finalize.strings, finalize.values);
+  const episode = () => db.all({ text: "select status, audio_url from episodes", params: [] });
+  await db.all(save);
+  assert.deepEqual(await episode(), [{ status: "draft", audio_url: "/api/episodes/episode-1/audio" }]);
+
+  await db.all({
+    text: "update runs set fact_check = ?, error = ?",
+    params: [JSON.stringify({ council: { verdict: "pass" } }), "Held as a draft: no current facts"],
+  });
+  await db.all(save);
+  assert.equal((await episode())[0].status, "draft");
+  await db.all({ text: "update runs set error = null", params: [] });
+  await db.all(save);
+  assert.equal((await episode())[0].status, "published");
   assert.equal(stored.length, 1);
 });
