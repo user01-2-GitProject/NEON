@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import AudioPlayer from "@/components/AudioPlayer";
+import LiveAgentsPanel from "@/components/LiveAgentsPanel";
 import {
   LiveApiError,
   liveFetch,
@@ -445,6 +446,8 @@ export default function LiveRoom({ sessionId, isOwner }: { sessionId: string; is
           </div>
         )}
       </section>
+
+      {isOwner ? <LiveAgentsPanel sessionId={sessionId} /> : null}
 
       <section className="panel" aria-live="polite">
         <h2>Transcript</h2>

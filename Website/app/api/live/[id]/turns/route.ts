@@ -4,8 +4,9 @@ import { sql } from "@/lib/db";
 import { checkTurn, getSession, listTurns, postTurn } from "@/lib/live";
 import { liveRoute } from "@/lib/live-http";
 import { speakTurn } from "@/lib/live-voice";
-import { holdUnready, isChannelSession, makeRoomForReply } from "@/lib/live-channel";
+import { claimVoicing, holdUnready, isChannelSession, makeRoomForReply } from "@/lib/live-channel";
 import { startChannel } from "@/lib/live-channel-runtime";
+import { resolveAgentChat, runLiveAgents } from "@/lib/live-agents";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,6 +38,14 @@ export async function POST(req: Request, { params }: Params) {
       after(async () => {
         await makeRoomForReply(sql, id);
         await startChannel({ wake: false, force: true });
+      });
+    } else {
+      // A plain room: let the owner's AI guests answer too, and voice their lines.
+      after(async () => {
+        const agentTurnIds = await runLiveAgents(id, (provider) => resolveAgentChat(provider));
+        for (const turnId of agentTurnIds) {
+          if (await claimVoicing(sql, turnId)) await speakTurn(turnId);
+        }
       });
     }
     return NextResponse.json({ seq: posted.seq }, { status: 201 });

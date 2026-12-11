@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { clientIp, createLimiter } from "@/lib/rate-limit";
 import { channelNeedsWork, ensureChannel, readyBumpers, recordViewer } from "@/lib/live-channel";
+import { agentsNeedWork } from "@/lib/live-agents";
 import { startChannel } from "@/lib/live-channel-runtime";
 
 export const runtime = "nodejs";
@@ -21,7 +22,9 @@ export async function POST(req: Request) {
   const { wasIdle, viewers } = await recordViewer(sql, viewerId, ids.sessionId);
   // Only start a background pass when there's something to do, so a room full
   // of listeners doesn't queue a job per heartbeat.
-  if (wasIdle || (await channelNeedsWork(sql, ids.sessionId))) await startChannel({ wake: wasIdle }).catch((err) => console.error(`[live-channel] start: ${err instanceof Error ? err.message : String(err)}`));
+  if (wasIdle || (await channelNeedsWork(sql, ids.sessionId)) || (await agentsNeedWork(sql, ids.sessionId))) {
+    await startChannel({ wake: wasIdle }).catch((err) => console.error(`[live-channel] start: ${err instanceof Error ? err.message : String(err)}`));
+  }
   const bumpers = await readyBumpers(sql, ids.sessionId).catch(() => []);
   return NextResponse.json({ ok: true, woke: wasIdle, viewers, session_id: ids.sessionId, bumpers });
 }

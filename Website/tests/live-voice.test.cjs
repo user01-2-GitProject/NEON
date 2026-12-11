@@ -74,8 +74,9 @@ test("speech POST returns text immediately and schedules TTS after response", as
     "@/lib/live": { checkTurn: (body) => body, getSession: async () => ({}), listTurns: async () => [], postTurn: async () => ({ id: "turn1", seq: 3 }) },
     "@/lib/live-http": { liveRoute: async (_req, _opts, handler) => handler({ userId: "u1", tokenId: null }) },
     "@/lib/live-voice": { speakTurn: async (id) => spoken.push(id) },
-    "@/lib/live-channel": { isChannelSession: async () => false, makeRoomForReply: async () => {}, holdUnready: async () => {} },
+    "@/lib/live-channel": { isChannelSession: async () => false, makeRoomForReply: async () => {}, holdUnready: async () => {}, claimVoicing: async () => true },
     "@/lib/live-channel-runtime": { startChannel: async () => {} },
+    "@/lib/live-agents": { resolveAgentChat: async () => null, runLiveAgents: async () => [] },
   });
   const spoken = []; const scheduled = [];
   const response = await POST(new Request("https://app.test", { method: "POST", body: JSON.stringify({ kind: "speech", text: "hello" }) }), { params: Promise.resolve({ id: "s1" }) });
@@ -84,7 +85,10 @@ test("speech POST returns text immediately and schedules TTS after response", as
   assert.equal(spoken.length, 0);
   await scheduled[0]();
   assert.deepEqual(spoken, ["turn1"]);
-  assert.equal(scheduled.length, 1); // not the NEON Live channel: no host reply
+  // Not the NEON Live channel: no host reply, but the owner's AI guests get a tick.
+  assert.equal(scheduled.length, 2);
+  await scheduled[1]();
+  assert.deepEqual(spoken, ["turn1"]); // no agents in this room, so nothing new to voice
 });
 
 test("speaking on the NEON Live channel makes the hosts answer", async () => {

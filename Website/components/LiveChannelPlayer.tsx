@@ -6,6 +6,7 @@ import type { Bumper, ChannelFeed, FeedEpisode, FeedTurn } from "@/lib/live-chan
 import { shouldFill } from "@/lib/live-fill";
 import { GENRES } from "@/lib/genres";
 import LiveChat from "@/components/LiveChat";
+import LiveAgentsPanel from "@/components/LiveAgentsPanel";
 
 const HEARTBEAT_MS = 20_000;
 const POLL_MS = 4_000;
@@ -417,6 +418,7 @@ function ChannelControls({ data, onChange }: { data: ChannelFeed; onChange: (d: 
       )}
       {queue.length > 0 ? <button type="button" className="btn secondary" disabled={busy} onClick={() => patch({ flush: true })}>Drop all queued</button> : null}
       {msg ? <p className="muted">{msg}</p> : null}
+      <LiveAgentsPanel sessionId={data.session_id} />
     </section>
   );
 }

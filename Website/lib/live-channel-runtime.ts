@@ -1,6 +1,7 @@
 // Server wiring for the NEON Live channel: model access and voicing.
 import { sql } from "@/lib/db";
 import { resolveLlmConfig } from "@/lib/settings";
+import { resolveAgentChat, runLiveAgents } from "@/lib/live-agents";
 import { speakTurn } from "@/lib/live-voice";
 import { enqueueJob } from "@/lib/jobs";
 import {
@@ -114,10 +115,15 @@ export async function runChannel(opts: { wake: boolean; force?: boolean; ids?: C
       console.error(`[live-channel] bumpers: ${err instanceof Error ? err.message : String(err)}`),
     );
     // Write the next segment while voicing what's already queued, then voice
-    // the new lines (and any bumper masters) with the time that's left.
+    // the new lines (and any bumper masters) with the time that's left. Owner-
+    // added AI guests answer in the same pass; their lines are normal speech
+    // turns, so voiceWaiting reads them too.
     await Promise.all([
       voiceWaiting(ids.sessionId, deadline, deps),
       topUp(sql, ids, await channelChat(), { force: opts.force || (opts.wake && state.enabled) }),
+      runLiveAgents(ids.sessionId, resolveAgentChat).catch((err) =>
+        console.error(`[live-agents] ${err instanceof Error ? err.message : String(err)}`),
+      ),
     ]);
     await voiceWaiting(ids.sessionId, deadline, deps);
   } catch (err) {
