@@ -164,3 +164,38 @@ test("the crew looks up independent evidence without copying the supplied briefi
     apiKey: "k", fetchImpl: fakeFetch({ "s-model": clean }), models,
   }), /no cited evidence/);
 });
+
+test("manual fact-check uses the signed-in email to resolve the show owner's ID", async () => {
+  const ts = require("typescript");
+  const { readFileSync } = require("node:fs");
+  const { currentCaller } = await import("../lib/current-user.ts");
+  const session = { user: { email: "owner@example.test" } };
+  const sql = async (_query, email) => {
+    assert.equal(email, "owner@example.test");
+    return [{ user_id: "owner-id", email, role: "owner", owner_approved: true }];
+  };
+  let called = false;
+  const modules = {
+    "next/server": require("next/server"),
+    "@/auth": { auth: async () => session },
+    "@/lib/current-user": { currentCaller },
+    "@/lib/db": { sql },
+    "@/lib/council-runner": {
+      runCrewForEpisode: async (db, id, owner) => {
+        called = true;
+        assert.equal(db, sql);
+        assert.equal(id, "ep");
+        assert.equal(owner, "owner-id");
+        return { ok: true, published: false };
+      },
+    },
+  };
+  const code = ts.transpileModule(readFileSync("app/api/episodes/[id]/fact-check/run/route.ts", "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS },
+  }).outputText;
+  const exports = {};
+  new Function("require", "exports", code)((name) => modules[name], exports);
+  const response = await exports.POST(new Request("https://neon.test"), { params: Promise.resolve({ id: "ep" }) });
+  assert.equal(response.status, 200);
+  assert.equal(called, true);
+});
