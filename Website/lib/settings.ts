@@ -14,11 +14,21 @@ export const SETTING_KEYS = {
   fishApiKey: "fish_api_key",
   fishModel: "fish_tts_model",
   fishByokRequired: "fish_byok_required",
+  assemblyAiApiKey: "assemblyai_api_key",
+  assemblyAiVoice: "assemblyai_tts_voice",
+  assemblyAiModel: "assemblyai_tts_model",
 } as const;
 
 // "edge" = free Microsoft Edge voices (no key). See lib/voices.ts.
-export type TtsProvider = "openai" | "elevenlabs" | "local" | "edge" | "fish";
-export const TTS_PROVIDERS: TtsProvider[] = ["openai", "elevenlabs", "local", "edge", "fish"];
+export type TtsProvider = "openai" | "elevenlabs" | "local" | "edge" | "fish" | "assemblyai";
+export const TTS_PROVIDERS: TtsProvider[] = ["openai", "elevenlabs", "local", "edge", "fish", "assemblyai"];
+
+// AssemblyAI's TTS models (assemblyai.com/docs/tts). tts-1-1 is the default and
+// speaks all 25 languages; tts-1 speaks six. Voices are library slugs
+// ("aai-kyla"); the catalog lives in the AssemblyAI dashboard.
+export const ASSEMBLYAI_MODELS = ["assemblyai-tts-1-1", "assemblyai-tts-1"] as const;
+export const DEFAULT_ASSEMBLYAI_MODEL = "assemblyai-tts-1-1";
+export const DEFAULT_ASSEMBLYAI_VOICE = "aai-kyla";
 
 // Fish Audio engines, selected with the `model` header on POST /v1/tts
 // (docs.fish.audio OpenAPI spec). s3-pro is Fish's recommended default.
@@ -95,6 +105,10 @@ export interface TtsConfig {
   // anyone and each user needs their own saved Fish key. A stored setting,
   // read on every call, so flipping it needs no deploy.
   fishByokRequired: boolean;
+  // AssemblyAI TTS (Settings → Voice, or ASSEMBLYAI_API_KEY env).
+  assemblyAiApiKey: string | null;
+  assemblyAiVoice: string;
+  assemblyAiModel: string;
 }
 
 // Effective voice config. In-app settings override env vars, so an owner can
@@ -103,6 +117,7 @@ export function ttsConfigFrom(s: Record<string, string>, env: Record<string, str
   const raw = (s[SETTING_KEYS.ttsProvider] || env.TTS_PROVIDER || "openai").toLowerCase();
   const provider = (TTS_PROVIDERS as string[]).includes(raw) ? (raw as TtsProvider) : "openai";
   const rawFishModel = (s[SETTING_KEYS.fishModel] || env.FISH_TTS_MODEL || DEFAULT_FISH_MODEL).toLowerCase();
+  const rawAssemblyModel = (s[SETTING_KEYS.assemblyAiModel] || env.ASSEMBLYAI_TTS_MODEL || DEFAULT_ASSEMBLYAI_MODEL).toLowerCase();
   return {
     provider,
     openAiApiKey: s[SETTING_KEYS.openAiTtsApiKey] || env.OPENAI_API_KEY || null,
@@ -111,6 +126,9 @@ export function ttsConfigFrom(s: Record<string, string>, env: Record<string, str
     fishApiKey: s[SETTING_KEYS.fishApiKey] || env.FISH_API_KEY || null,
     fishModel: (FISH_MODELS as readonly string[]).includes(rawFishModel) ? rawFishModel : DEFAULT_FISH_MODEL,
     fishByokRequired: s[SETTING_KEYS.fishByokRequired] === "1",
+    assemblyAiApiKey: s[SETTING_KEYS.assemblyAiApiKey] || env.ASSEMBLYAI_API_KEY || null,
+    assemblyAiVoice: s[SETTING_KEYS.assemblyAiVoice] || env.ASSEMBLYAI_TTS_VOICE || DEFAULT_ASSEMBLYAI_VOICE,
+    assemblyAiModel: (ASSEMBLYAI_MODELS as readonly string[]).includes(rawAssemblyModel) ? rawAssemblyModel : DEFAULT_ASSEMBLYAI_MODEL,
   };
 }
 
