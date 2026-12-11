@@ -9,7 +9,8 @@ export type ScriptIssueKind =
   | "too-short"
   | "too-long"
   | "cut-off"
-  | "behind-the-scenes";
+  | "behind-the-scenes"
+  | "wrong-date";
 
 export interface ScriptIssue {
   kind: ScriptIssueKind;
@@ -62,7 +63,51 @@ const MARKUP: { re: RegExp; what: string }[] = [
 const BEHIND_THE_SCENES =
   /\b(?:the|our) (?:only |one |main |first |golden )?rules? (?:of|on|for|in) (?:the|this|our) (?:show|podcast|program|episode)\b|\b(?:the|my|our) style guide\b|\bas (?:instructed|directed|requested in the brief)\b|\b(?:per|according to) (?:the|my) (?:brief|instructions|show notes)\b|\bI(?:'m| am) (?:an AI|a language model|instructed|told to)\b/i;
 
-export function checkScript(script: string, targetMinutes: number): ScriptIssue[] {
+// Years as a script spells them: "2024", "twenty twenty-four",
+// "two thousand and twenty-four", "twenty fifteen".
+const TEENS: Record<string, number> = {
+  ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15,
+  sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30,
+};
+const UNITS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
+const SPOKEN_YEAR =
+  /\b(?:twenty|two thousand(?: and)?)[ -](ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty)(?:[ -](one|two|three|four|five|six|seven|eight|nine))?\b/gi;
+
+export function yearsIn(text: string): number[] {
+  const years: number[] = [];
+  for (const m of text.matchAll(/\b(19\d{2}|20\d{2})\b/g)) years.push(Number(m[1]));
+  for (const m of text.matchAll(SPOKEN_YEAR)) {
+    const tens = TEENS[m[1].toLowerCase()];
+    const unit = m[2] ? UNITS[m[2].toLowerCase()] ?? 0 : 0;
+    if (tens >= 20 || !m[2]) years.push(2000 + tens + unit);
+  }
+  return years;
+}
+
+const OPENING_WORDS = 80;
+
+export interface DateCheck {
+  /** The day the episode airs, YYYY-MM-DD. */
+  airDate: string;
+  /** Only shows about now are checked: a history show names old years. */
+  currentShow: boolean;
+}
+
+// A show about now that opens on another year was dated from the model's
+// memory, not from today.
+function wrongDate(script: string, check?: DateCheck): ScriptIssue | null {
+  if (!check?.currentShow || !/^\d{4}-\d{2}-\d{2}$/.test(check.airDate)) return null;
+  const year = Number(check.airDate.slice(0, 4));
+  const opening = words(script).slice(0, OPENING_WORDS).join(" ");
+  const other = yearsIn(opening).find((y) => y !== year);
+  if (other === undefined) return null;
+  return {
+    kind: "wrong-date",
+    message: `The opening gives the year as ${other}, but this episode airs in ${year}. Use today's date and only current facts.`,
+  };
+}
+
+export function checkScript(script: string, targetMinutes: number, dateCheck?: DateCheck): ScriptIssue[] {
   const issues: ScriptIssue[] = [];
   const text = script.trim();
   const wordCount = words(text).length;
@@ -106,6 +151,9 @@ export function checkScript(script: string, targetMinutes: number): ScriptIssue[
       message: `The script is much longer than asked (about ${Math.round(wordCount / WORDS_PER_MINUTE)} of ${targetMinutes} minutes).`,
     });
   }
+
+  const dated = wrongDate(text, dateCheck);
+  if (dated) issues.push(dated);
 
   if (text && !/[.!?…"'”’)]$/.test(text)) {
     issues.push({ kind: "cut-off", message: "The script stops mid-sentence." });

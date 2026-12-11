@@ -153,7 +153,7 @@ test("generation writes QA notes, returns a run id, and the owner sees a pill", 
   assert.match(generate, /const scriptQa = await runScriptQa\(\{ script: result\.script, styleGuide: show\.style_guide \}\)/);
   assert.ok((generate.match(/script_qa = \$\{qaJson\}/g) || []).length >= 5, "every finished-run update stores QA");
   // The older script check is still there and still drives rewrites.
-  assert.match(generate, /checkScript\(result\.script, show\.target_minutes\)/);
+  assert.match(generate, /checkScript\(result\.script, show\.target_minutes, dateCheck\)/);
   assert.match(generate, /needsRewrite\(issues\)/);
 
   const route = read("app/api/shows/[id]/generate/route.ts");

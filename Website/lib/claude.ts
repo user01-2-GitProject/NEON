@@ -30,6 +30,42 @@ interface GenerateArgs {
   /** Show hosts. 2+ means a multi-host conversation: the script must be
    * written as "Name: line" turns so each host reads in their own voice. */
   hosts?: { name: string; voice: string }[];
+  /** Today's date (YYYY-MM-DD) in the show's time zone. */
+  today?: string;
+  /** The day this episode airs (YYYY-MM-DD), if it differs from today. */
+  airDate?: string;
+  /** The show's IANA time zone, for the date line. */
+  timezone?: string;
+  /** True for news, markets and other shows about what's happening now. */
+  currentShow?: boolean;
+  /** False when nothing was looked up and no briefing was given. */
+  freshFacts?: boolean;
+}
+
+// "Wednesday, December 9, 2026" for a YYYY-MM-DD day. Noon UTC keeps the
+// weekday right in every time zone.
+export function spokenDate(day: string): string {
+  const d = new Date(`${day}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return day;
+  return new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(d);
+}
+
+// The writer's only source for "today". Without it a model fills in a date
+// (and prices) from its training data: the first Sports Card Trends episode,
+// made Dec 9 2026, opened on "December twentieth, twenty twenty-four".
+export function dateLines(args: Pick<GenerateArgs, "today" | "airDate" | "timezone" | "currentShow" | "freshFacts">): string[] {
+  if (!args.today) return [];
+  const airDate = args.airDate || args.today;
+  const lines = [
+    `- Today is ${spokenDate(args.today)}${args.timezone ? ` (${args.timezone})` : ""}.${airDate !== args.today ? ` This episode airs ${spokenDate(airDate)}.` : ""}`,
+    `- If the script says the date, say ${spokenDate(airDate)}, exactly. Never say any other date or year as today's, and never take today's date, prices, scores or news from memory: your training data is out of date.`,
+  ];
+  if (args.currentShow && args.freshFacts === false) {
+    lines.push(
+      "- No fresh facts could be found for this episode. Do not state any price, sale, score, statistic or news item as current. Talk about lasting background and how to read the market or story instead, and say plainly that today's numbers weren't available.",
+    );
+  }
+  return lines;
 }
 
 export const RECENT_EPISODES = 5;
@@ -106,6 +142,7 @@ export function buildPrompt(args: GenerateArgs): { system: string; userText: str
         "- Write it the way it should be spoken: full sentences, smooth transitions between segments.",
       ];
   systemLines.push(
+    ...dateLines(args),
     "- Open with a brief intro that names the show, cover the briefing material as the body, and close with a short outro.",
     `- Aim for roughly ${args.targetMinutes} minute(s) of speech (about ${Math.round(
       args.targetMinutes * 150,
