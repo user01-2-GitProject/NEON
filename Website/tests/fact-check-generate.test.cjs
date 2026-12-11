@@ -21,7 +21,8 @@ test("every script_qa write also writes fact_check", () => {
 });
 
 test("auto publish is conditional on fact_check_council", () => {
-  assert.match(gen, /autoStatus = show\.fact_check_council \? "draft" : "published"/);
+  // Council shows, and shows about now held for stale facts, stay drafts.
+  assert.match(gen, /autoStatus = show\.fact_check_council \|\| holdReason \? "draft" : "published"/);
   const stmts = gen.match(/status = \$\{autoStatus\}, published_at = case when \$\{autoStatus\} = 'published' then strftime\('%Y-%m-%dT%H:%M:%fZ','now'\) end/g) || [];
   assert.equal(stmts.length, 2);
   assert.doesNotMatch(gen, /status = 'published', published_at = strftime\('%Y-%m-%dT%H:%M:%fZ','now'\)/);

@@ -54,6 +54,7 @@ export async function POST(req: Request) {
   }
 
   const f = specToShowFields(spec);
+  const factCheck = ["news", "history", "tech", "technology"].includes(spec.category.trim().toLowerCase());
   const firstRun = firstSlot(f.cadence, f.schedule_time, f.timezone, new Date(), f.air_days)?.toISOString() ?? null;
   const userId = caller.userId;
   const prons = spec.pronunciations.map((p) => ({ term: p.term, say_as: p.say_as, match_mode: p.match }));
@@ -80,12 +81,12 @@ export async function POST(req: Request) {
       tx`
         insert into shows
           (id, user_id, title, description, style_guide, voice_id, hosts, narration_mode, cadence,
-           schedule_time, timezone, target_minutes, image_url, air_days, next_run_at)
+           schedule_time, timezone, target_minutes, image_url, air_days, next_run_at, fact_check_council)
         values
           (${id}, ${userId}, ${f.title}, ${f.description}, ${f.style_guide}, ${f.voice_id}, ${JSON.stringify(f.hosts)},
            ${f.narration_mode}, ${f.cadence}, ${f.schedule_time}, ${f.timezone},
            ${f.target_minutes}, ${f.image_url}, ${f.air_days},
-           ${firstRun})
+           ${firstRun}, ${factCheck})
         returning *
       `,
       tx`

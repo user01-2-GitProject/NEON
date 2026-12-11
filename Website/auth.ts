@@ -3,6 +3,7 @@ import Google from "next-auth/providers/google";
 import authConfig from "@/auth.config";
 import { sql } from "@/lib/db";
 import { roleForEmail, verifiedGoogleEmail } from "@/lib/auth";
+import { adoptGoogleAvatar } from "@/lib/google-avatar";
 
 export const { handlers, auth } = NextAuth({
   ...authConfig,
@@ -32,6 +33,7 @@ export const { handlers, auth } = NextAuth({
           returning id
         `) as { id: string }[];
         token.sub = rows[0].id;
+        await adoptGoogleAvatar(rows[0].id, profile?.picture);
         token.email = email;
         token.role = role;
         return token;

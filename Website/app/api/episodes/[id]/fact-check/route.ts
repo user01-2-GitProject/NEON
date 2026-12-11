@@ -41,6 +41,7 @@ export async function POST(req: Request, { params }: Params) {
     status: episode.status,
     audioUrl: episode.audio_url,
     optedIn: episode.fact_check_council === true,
+    runId: episode.run_id,
     verdict: checked.value.verdict,
   });
 

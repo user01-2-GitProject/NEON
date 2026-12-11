@@ -919,16 +919,17 @@
 /* Lead carousel: newest episodes at the cover art's natural 1:1 ratio.
    The card nearest the centre is the focused cover and sits slightly larger;
    its neighbours remain square and are not cropped into a tall frame. */
+.home-newest-band .home-wrap { container-type: inline-size; }
 .home-square-carousel {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: min(68vw, 280px);
-  gap: 20px;
+  grid-auto-columns: min(calc((100cqw - 2 * clamp(8px, 2cqw, 20px)) / 3), 235px);
+  gap: clamp(8px, 2cqw, 20px);
   overflow-x: auto;
   overflow-y: hidden;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
-  padding: 24px max(4px, calc((100% - min(68vw, 280px)) / 2)) 28px;
+  padding: 24px max(4px, calc((100% - min(calc((100cqw - 2 * clamp(8px, 2cqw, 20px)) / 3), 235px)) / 2)) 28px;
 }
 .home-square-carousel::-webkit-scrollbar { display: none; }
 .home-square-card {
@@ -1214,3 +1215,556 @@
 @media (prefers-reduced-motion: reduce) {
   .home-btn, .home-card, .home-live-feature { transition: none; }
 }
+
+/* Big LIVE player: the 16:9 card fills the whole band edge to edge, on every
+   width, instead of sitting inside margins as a half-width tile. */
+.home-live-band { padding-block: 0; }
+.home-live-band > .home-wrap { max-width: none; padding: 0; }
+.home-live-feature,
+.home-live-band .home-live-feature { width: 100%; border-inline: 0; box-shadow: none; }
+.home-live-feature::after { inset: 16px; }
+.home-live-kicker { top: 28px; left: 28px; font-size: 14px; padding: 7px 14px; }
+.home-live-feature { aspect-ratio: auto; min-height: min(70svh, 640px); padding-top: 84px; }
+@media (min-width: 720px) { .home-live-feature { aspect-ratio: 16 / 9; min-height: 0; } }
+.home-live-title { font-size: clamp(44px, 13vw, 110px); }
+.home-live-copy { font-size: clamp(16px, 4vw, 22px); max-width: 30ch; }
+.home-live-action { font-size: clamp(14px, 3.4vw, 18px); }
+
+/* The gold bar under the lead carousel is its slider: the old divider line,
+   now with a diamond to drag. The band after it drops its own top line. */
+.home-newest-band { padding-bottom: 0; }
+.home-newest-band + * { border-top: 0 !important; }
+.home-square-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: calc(100% + 40px);
+  margin: 0 -20px;
+  height: 24px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+@media (min-width: 720px) { .home-square-slider { width: calc(100% + 64px); margin: 0 -32px; } }
+.home-square-slider:focus-visible { outline: 2px solid #D9C79A; outline-offset: -2px; }
+.home-square-slider::-webkit-slider-runnable-track { height: 1px; background: #A8895E; }
+.home-square-slider::-moz-range-track { height: 1px; background: #A8895E; }
+.home-square-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; margin-top: -6.5px; border: 0; background: #A8895E; transform: rotate(45deg); }
+.home-square-slider::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 0; background: #A8895E; transform: rotate(45deg); }
+.home-square-carousel-dragging { scroll-snap-type: none !important; }
+
+/* Tiny show boxes above the lead carousel. */
+.home-tiny-shows { padding: 12px 0 4px; }
+.home-tiny-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+.home-tiny-card { display: grid; gap: 6px; color: #F9F2E2 !important; text-decoration: none !important; }
+.home-tiny-art { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
+.home-tiny-title {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.home-tiny-card:focus-visible .home-tiny-art { outline: 3px solid #D9C79A; outline-offset: 2px; }
+@media (min-width: 720px) { .home-tiny-row { gap: 16px; padding: 0 32px; } .home-tiny-title { font-size: 14px; } }
+.home-tiny-head { display: flex; justify-content: space-between; align-items: baseline; max-width: 1180px; margin: 0 auto 8px; padding: 0 16px; }
+.home-tiny-kicker { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #D9C79A; }
+.home-tiny-more { font-size: 12px; font-weight: 700; color: #D9C79A !important; }
+@media (min-width: 720px) { .home-tiny-head { padding: 0 32px; } }
+
+/* Broadsheet carousel: sharp-edged columns. The focused tile lifts off the page
+   toward the reader, its neighbours turn away in perspective, and fine ruled
+   gold lines divide the columns. No rounded corners. */
+.home-newest-band { border-top: 3px double #A8895E; }
+.home-square-carousel { gap: clamp(14px, 4cqw, 26px); }
+.home-square-card {
+  transform-style: preserve-3d;
+  transition: transform 260ms cubic-bezier(0.23, 1, 0.32, 1), opacity 260ms ease, box-shadow 260ms ease;
+  opacity: 0.95;
+  transform: perspective(700px) scale(0.95);
+}
+.home-square-card.is-before { transform: perspective(700px) rotateY(11deg) scale(0.95); transform-origin: 100% 50%; }
+.home-square-card.is-after { transform: perspective(700px) rotateY(-11deg) scale(0.95); transform-origin: 0% 50%; }
+.home-square-card.is-focused {
+  opacity: 1;
+  transform: perspective(700px) translateZ(48px) scale(1.12);
+  z-index: 2;
+}
+.home-square-art-wrap { border-radius: 0; box-shadow: 0 6px 14px rgba(8, 27, 37, 0.35); outline: 1px solid #A8895E; outline-offset: 3px; }
+.home-square-card.is-focused .home-square-art-wrap { box-shadow: 0 26px 40px rgba(4, 16, 22, 0.6), 0 2px 0 #D9C79A; outline-width: 2px; outline-offset: 5px; }
+.home-square-card + .home-square-card::before {
+  content: "";
+  position: absolute;
+  left: calc(clamp(14px, 4cqw, 26px) / -2);
+  top: 6%;
+  bottom: 6%;
+  border-left: 1px solid rgba(168, 137, 94, 0.55);
+}
+.home-square-card { position: relative; }
+.home-square-title { font-weight: 800; letter-spacing: -0.01em; }
+.home-tiny-art { border-radius: 0; }
+
+.home-square-carousel { padding-top: 48px; padding-bottom: 36px; }
+
+/* Swapped (Jimmy, 2026-12-11): the campus/building drawing is the backdrop behind the lead
+   carousel, and the satellite N monogram print moves to the Market Minute (spotlight) band. */
+.home-newest-band::before {
+  background: url("/brand/editorial-fillers/satellite-campus.webp") center / cover no-repeat;
+  opacity: .2;
+  mix-blend-mode: luminosity;
+}
+.home-spotlight-band::before {
+  background: url("/brand/neon-monogram.jpg") 0 0 / 128px 128px repeat;
+  opacity: .1;
+  mix-blend-mode: screen;
+}
+.home-square-slider { margin-top: 14px; margin-bottom: 18px; }
+.home-square-carousel { padding-bottom: 44px; }
+
+.home-square-slider { height: 44px; margin-top: 6px; margin-bottom: 10px; }
+.home-square-slider::-webkit-slider-thumb { width: 22px; height: 22px; }
+.home-square-slider::-moz-range-thumb { width: 22px; height: 22px; }
+
+/* Selected genre chip: gold fill, blue lettering, blue outline (LIVE keeps its red). */
+.genre-chip-active:not(.genre-chip-live),
+.genre-chip-all.genre-chip-active {
+  background: #D9C79A !important;
+  border-color: #183341 !important;
+  color: #183341 !important;
+  box-shadow: 0 0 0 1px #183341;
+}
+
+.genre-chip-active:not(.genre-chip-live),
+.genre-chip-all.genre-chip-active {
+  border-width: 2px !important;
+  box-shadow: 0 0 0 2px #183341;
+}
+/* Selected chip rings: blue ring on the inside (border), white ring outside it. */
+.genre-chip-active:not(.genre-chip-live),
+.genre-chip-all.genre-chip-active {
+  border: 2px solid #183341 !important;
+  box-shadow: 0 0 0 2px #FFFFFF;
+}
+.genre-track { padding: 4px 16px; }
+
+/* LIVE card as a black video-style player (YouTube feel): black screen, big round play button,
+   red progress bar along the bottom with a red dot at the live edge. */
+.home-live-feature,
+.home-live-band .home-live-feature {
+  background: radial-gradient(120% 90% at 50% 40%, #1b1b1d 0%, #000 70%);
+  border: 0;
+  color: #fff !important;
+}
+.home-live-feature::after {
+  inset: auto 0 0 0;
+  height: 6px;
+  border: 0;
+  background: linear-gradient(90deg, #E5484D 0 100%);
+  box-shadow: 0 -10px 24px rgba(0, 0, 0, 0.6);
+}
+.home-live-feature::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: clamp(76px, 22vw, 120px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M38 28 L76 50 L38 72 Z' fill='white'/></svg>") center / 100% 100% no-repeat,
+    rgba(255, 255, 255, 0.16);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55);
+  z-index: 1;
+}
+.home-live-feature::before {
+  -webkit-mask: none;
+}
+.home-live-title { color: #fff; }
+.home-live-copy { color: rgba(255, 255, 255, 0.78); }
+.home-live-action { color: #fff; }
+
+.home-live-feature .home-live-kicker { background: #E5484D; color: #fff; border-color: #E5484D; z-index: 2; }
+
+/* Gold header between the carousel slider and the black player, so blue doesn't butt straight into gold. */
+.home-live-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 12px 16px;
+  background: #A8895E;
+  color: #183341;
+  border-top: 2px solid #183341;
+  border-bottom: 2px solid #183341;
+  font-family: var(--font-display);
+  font-size: clamp(14px, 3.6vw, 20px);
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+.home-live-header-mark { font-size: 0.7em; }
+
+/* Ticker: the gold header scrolls like a stock ticker, right to left, in a seamless loop. */
+.home-ticker { display: block; overflow: hidden; padding: 0; white-space: nowrap; }
+.home-ticker-track { display: flex; width: max-content; animation: home-ticker-run 55s linear infinite; }
+.home-ticker-set { display: inline-flex; align-items: center; gap: 22px; padding: 12px 11px; flex: 0 0 auto; }
+.home-ticker-dot { font-size: 0.7em; }
+@keyframes home-ticker-run { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .home-ticker-track { animation: none; }
+}
+.home-ticker-show { display: inline-flex; align-items: center; gap: 22px; }
+.home-ticker-link { color: inherit; text-decoration: none; }
+.home-ticker-link:hover, .home-ticker-link:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
+.home-ticker:hover .home-ticker-track { animation-play-state: paused; }
+.home-ticker .home-ticker-link,
+.home-ticker .home-ticker-link:visited { color: #183341 !important; }
+/* Taller ticker: bigger lettering and more height so it takes up more of the strip. */
+.home-ticker { font-size: clamp(24px, 7vw, 38px); letter-spacing: 0.18em; }
+.home-ticker-set { padding: 20px 14px; gap: 28px; }
+.home-ticker-show { gap: 28px; }
+/* Real-ticker feel: tall, tight, bold caps; show names carry a quote-style up arrow. */
+.home-ticker { letter-spacing: 0.08em; font-weight: 900; }
+.home-ticker-arrow { font-size: 0.6em; vertical-align: 0.15em; margin-right: 0.15em; }
+.home-ticker-set { padding-block: 16px; }
+.home-ticker { font-size: clamp(34px, 10vw, 56px); }
+.home-ticker-set { padding-block: 18px; gap: 34px; }
+.home-ticker-show { gap: 34px; }
+/* Strip stays slim; the lettering is what's big, nearly filling the strip's height. */
+.home-ticker { font-size: clamp(30px, 9vw, 50px); line-height: 1; }
+.home-ticker-set { padding-block: 8px; gap: 30px; }
+.home-ticker-show { gap: 30px; }
+/* Phones: scale the whole ticker (bar and letters) down a little, spacing kept in proportion. */
+@media (max-width: 719px) {
+  .home-ticker { font-size: clamp(24px, 7.3vw, 32px); }
+  .home-ticker-set { gap: 0.86em; padding-block: 0.23em; padding-inline: 0.4em; }
+  .home-ticker-show { gap: 0.86em; }
+}
+/* Smaller again: a lot on phones, a little on desktop. */
+.home-ticker { font-size: clamp(24px, 3.2vw, 40px); }
+@media (max-width: 719px) {
+  .home-ticker { font-size: clamp(16px, 5vw, 22px); }
+}
+/* Speed tuned per size so the crawl moves at a steady, slightly slower pace (~50px/s). */
+.home-ticker-track { animation-duration: 105s; }
+@media (max-width: 719px) {
+  .home-ticker-track { animation-duration: 59s; }
+}
+
+/* Latest from the desks: just one row of squares (2 on phones, 4 on wider screens). */
+.home-latest .home-card:nth-child(n + 3) { display: none; }
+@media (min-width: 720px) {
+  .home-latest .home-card:nth-child(n + 3) { display: block; }
+  .home-latest .home-card:nth-child(n + 5) { display: none; }
+}
+
+/* NEON Live info panel (blue space under the player). */
+.home-live-info-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.home-btn-quiet { background: transparent; }
+.home-live-hosts { display: flex; align-items: center; gap: 10px; margin-top: 22px; }
+.home-live-host { width: 44px; height: 44px; border-radius: 50%; background: rgba(249, 242, 226, 0.16); border: 1px solid rgba(217, 199, 154, 0.5); }
+.home-live-hosts-label { font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(249, 242, 226, 0.7); margin-left: 4px; }
+
+/* Live info panel is gold (matches the gold ticker above the player): navy lettering. */
+.home-live-info .home-section-kicker { color: #183341; }
+.home-live-info .home-spotlight-title,
+.home-live-info .home-spotlight-body { color: #183341; }
+.home-live-info .home-btn { color: #183341; border-color: #183341; background: transparent; }
+.home-live-info .home-btn:not(.home-btn-quiet) { background: #183341; color: #F9F2E2; }
+.home-live-info .home-live-host { background: rgba(24, 51, 65, 0.12); border-color: #183341; }
+.home-live-info .home-live-hosts-label { color: #183341; }
+.home-live-info, .home-live-info.blend-gold { background: #A8895E; }
+
+/* Play button = the NEON logo with a play triangle on top. */
+.home-live-feature::before {
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M39 27 L77 50 L39 73 Z' fill='white' stroke='%23183341' stroke-width='5' stroke-linejoin='round' paint-order='stroke'/></svg>") center / 100% 100% no-repeat,
+    linear-gradient(rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.28)),
+    url("/brand/neon-logo-orbit-still.png") center / cover no-repeat;
+  box-shadow: 0 0 0 3px rgba(217, 181, 107, 0.9), 0 8px 28px rgba(0, 0, 0, 0.6);
+}
+
+/* NEON Live panel backdrop: the ground-floor banner (Art Department/NEONbannerGROUND.jpg), tinted
+   into the gold so it reads as an etching on Antique Gold. */
+.home-live-info { position: relative; isolation: isolate; }
+.home-live-info::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: url("/brand/neon-banner-ground.webp") center 40% / cover no-repeat;
+  mix-blend-mode: multiply;
+  opacity: 0.2;
+  pointer-events: none;
+}
+.home-live-info > .home-wrap { position: relative; z-index: 1; }
+/* Player's bottom bar: Antique Gold, so black meets gold cleanly (was red). */
+.home-live-feature::after { background: #A8895E; box-shadow: none; }
+/* Matching gold bar along the top of the player. */
+.home-live-feature,
+.home-live-band .home-live-feature { box-shadow: inset 0 6px 0 #A8895E; }
+
+/* No lettering on the player. The big title lettering lives on the gold "On the air" panel instead. */
+.home-live-info .home-live-info-title {
+  font-size: clamp(44px, 13vw, 110px);
+  line-height: 0.95;
+  margin: 6px 0 10px;
+}
+
+/* Featured shows strip: cream background, navy lettering. */
+.home-tiny-shows, .home-tiny-shows.blend-navy { background: #F9F2E2 !important; padding: 14px 0 16px; }
+.home-tiny-card { color: #183341 !important; }
+.home-tiny-kicker { color: #183341 !important; }
+.home-tiny-more { color: #7A5C2E !important; }
+.home-tiny-card:focus-visible .home-tiny-art { outline-color: #A8895E; }
+.home-tiny-shows .home-tiny-title, .home-tiny-shows .home-tiny-card .home-tiny-title { color: #183341 !important; }
+
+/* Weathered newsprint on the Featured shows strip: aged paper, fibre speckle, darkened edges. */
+.home-tiny-shows, .home-tiny-shows.blend-navy {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(249, 242, 226, 0) 45%, rgba(122, 92, 46, 0.22) 100%),
+    linear-gradient(180deg, #EFE3C6 0%, #F3E8CE 45%, #E8D9B6 100%) !important;
+  border-bottom: 1px solid rgba(122, 92, 46, 0.55);
+  box-shadow: inset 0 -10px 18px -12px rgba(122, 92, 46, 0.5), inset 0 10px 18px -12px rgba(122, 92, 46, 0.4);
+}
+.home-tiny-shows::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' seed='7'/><feColorMatrix values='0 0 0 0 0.36  0 0 0 0 0.27  0 0 0 0 0.13  0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  opacity: 0.5;
+  mix-blend-mode: multiply;
+}
+.home-tiny-shows::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='160'><filter id='b'><feTurbulence type='turbulence' baseFrequency='0.012 0.04' numOctaves='2' seed='3'/><feColorMatrix values='0 0 0 0 0.48  0 0 0 0 0.36  0 0 0 0 0.18  0 0 0 0.9 -0.25'/></filter><rect width='100%' height='100%' filter='url(%23b)'/></svg>");
+  background-size: 100% 100%;
+  opacity: 0.35;
+  mix-blend-mode: multiply;
+}
+.home-tiny-card, .home-tiny-card .home-tiny-title, .home-tiny-kicker { color: #2B2418 !important; }
+.home-tiny-art { filter: sepia(0.18) contrast(1.02); }
+
+/* Featured shows strip uses the NEON display face (Bodoni), like the rest of the headlines. */
+.home-tiny-kicker, .home-tiny-more, .home-tiny-title { font-family: var(--font-display); }
+.home-tiny-kicker { font-size: 12px; font-weight: 800; letter-spacing: 0.16em; }
+.home-tiny-more { font-size: 13px; font-weight: 700; }
+.home-tiny-title { font-size: 13px; font-weight: 700; line-height: 1.2; }
+@media (min-width: 720px) { .home-tiny-title { font-size: 15px; } }
+
+/* Featured shows: bigger lettering on desktop. */
+@media (min-width: 720px) {
+  .home-tiny-kicker { font-size: clamp(15px, 1.4vw, 22px); }
+  .home-tiny-more { font-size: clamp(15px, 1.4vw, 22px); }
+  .home-tiny-title { font-size: clamp(18px, 1.9vw, 30px); line-height: 1.15; margin-top: 4px; }
+  .home-tiny-head { margin-bottom: 12px; }
+}
+
+/* "On the air" label: white lettering that stands out on the gold. */
+.home-live-info .home-section-kicker {
+  color: #FFFFFF !important;
+  font-size: clamp(16px, 4.4vw, 26px);
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-shadow: 0 0 1px #183341, 0 1px 0 #183341, 0 2px 6px rgba(24, 51, 65, 0.55);
+  margin-bottom: 4px;
+}
+
+/* Live info panel: copy on the left, hosts as a vertical strip down the right side. */
+.home-live-info-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: start; }
+.home-live-info .home-live-hosts { flex-direction: column; align-items: center; margin-top: 0; gap: 12px; }
+.home-live-info .home-live-host { width: 52px; height: 52px; }
+.home-live-info .home-live-hosts-label { margin-left: 0; font-size: 11px; color: #FFFFFF; text-shadow: 0 1px 3px rgba(24, 51, 65, 0.7); }
+.home-live-info .home-spotlight-body { color: #FFFFFF; text-shadow: 0 0 1px #183341, 0 1px 3px rgba(24, 51, 65, 0.7); font-weight: 600; }
+@media (min-width: 720px) { .home-live-info .home-live-host { width: 84px; height: 84px; } .home-live-info .home-live-hosts { gap: 16px; } }
+
+/* Hosts: a column of rectangle cards (photo, name, who they are). */
+.home-live-info .home-live-hosts { align-items: stretch; gap: 10px; width: 112px; }
+.home-live-host-card {
+  display: grid; gap: 2px; padding: 8px;
+  background: rgba(249, 242, 226, 0.88);
+  border: 1px solid #183341;
+  box-shadow: 0 2px 8px rgba(24, 51, 65, 0.25);
+  color: #183341;
+}
+.home-live-host-photo { display: block; width: 100%; aspect-ratio: 1; background: rgba(24, 51, 65, 0.16); border: 1px solid rgba(24, 51, 65, 0.5); margin-bottom: 4px; }
+.home-live-host-name { font-family: var(--font-display); font-weight: 800; font-size: 13px; line-height: 1.1; }
+.home-live-host-role { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.8; }
+@media (min-width: 720px) {
+  .home-live-info .home-live-hosts { width: 190px; gap: 14px; }
+  .home-live-host-card { padding: 12px; }
+  .home-live-host-name { font-size: 18px; }
+  .home-live-host-role { font-size: 12px; }
+}
+
+/* Red "On the air" while the show is live; stays white otherwise. */
+.home-live-info .home-section-kicker.is-on-air { color: #E5484D !important; text-shadow: 0 0 1px #FFFFFF, 0 1px 0 #FFFFFF, 0 2px 6px rgba(24, 51, 65, 0.45); }
+
+/* "On the air" badge. Off air: white lettering, red border. Live: inverts to a red fill with a soft glow. */
+.home-live-info .home-section-kicker {
+  display: inline-block;
+  padding: 6px 14px 6px 16px;
+  border: 3px solid #E5484D;
+  background: transparent;
+  color: #FFFFFF !important;
+  font-size: clamp(14px, 3.8vw, 22px);
+  letter-spacing: 0.18em;
+  text-shadow: 0 1px 3px rgba(24, 51, 65, 0.75);
+  margin-bottom: 10px;
+}
+.home-live-info .home-section-kicker.is-on-air {
+  background: #E5484D;
+  color: #FFFFFF !important;
+  text-shadow: none;
+  animation: on-air-glow 2.2s ease-in-out infinite;
+}
+@keyframes on-air-glow {
+  0%, 100% { box-shadow: 0 0 6px 1px rgba(229, 72, 77, 0.55); }
+  50% { box-shadow: 0 0 22px 6px rgba(229, 72, 77, 0.9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-live-info .home-section-kicker.is-on-air { animation: none; box-shadow: 0 0 16px 3px rgba(229, 72, 77, 0.7); }
+}
+
+/* Host cards: compact horizontal rows (photo beside name), same width, much shorter.
+   Three cards ~ 2 and 2/3 lettering-heights: lettering on top, room for info underneath. */
+@media (min-width: 720px) {
+  .home-live-info .home-live-hosts { width: 230px; gap: 10px; }
+  .home-live-host-card {
+    grid-template-columns: 72px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: 12px; row-gap: 2px;
+    align-content: center;
+    height: 104px;
+    padding: 12px;
+  }
+  .home-live-host-photo { grid-row: 1 / span 2; width: 72px; height: 72px; margin: 0; aspect-ratio: auto; align-self: center; }
+  .home-live-host-name { align-self: end; font-size: 18px; }
+  .home-live-host-role { align-self: start; font-size: 11px; }
+}
+
+/* Off air: no box, the lettering itself is outlined in red. Live: the filled red rectangle. */
+.home-live-info .home-section-kicker:not(.is-on-air) {
+  border-color: transparent;
+  color: #FFFFFF !important;
+  -webkit-text-stroke: 5px #E5484D;
+  paint-order: stroke fill;
+  text-shadow: none;
+}
+.home-live-info .home-section-kicker.is-on-air { -webkit-text-stroke: 0; }
+.home-live-info .home-section-kicker:not(.is-on-air) { -webkit-text-stroke: 3px #E5484D; padding-left: 0; padding-right: 0; border-width: 3px 0; }
+
+/* Phone: compact host rows in a narrow right column; title stays on one line. */
+@media (max-width: 719px) {
+  .home-live-info-grid { grid-template-columns: minmax(0, 1fr) 118px; gap: 12px; }
+  .home-live-info .home-live-info-title { font-size: clamp(34px, 10.5vw, 46px); white-space: nowrap; }
+  .home-live-info .home-live-hosts { width: 118px; gap: 8px; }
+  .home-live-host-card {
+    grid-template-columns: 30px minmax(0, 1fr);
+    column-gap: 6px; row-gap: 0; align-content: center;
+    height: 50px; padding: 6px;
+  }
+  .home-live-host-photo { grid-row: 1 / span 2; width: 30px; height: 30px; margin: 0; aspect-ratio: auto; align-self: center; }
+  .home-live-host-name { align-self: end; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .home-live-host-role { align-self: start; font-size: 8px; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .home-live-info .home-spotlight-body { font-size: 16px; line-height: 1.5; }
+}
+@media (max-width: 719px) { .home-live-info .home-btn { white-space: nowrap; padding-left: 18px; padding-right: 18px; } }
+
+/* Header LIVE chip: dim and shadowed when off air, glowing red when live. */
+.genre-chip-live.genre-chip-off-air { opacity: 0.55; filter: saturate(0.55) brightness(0.8); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45); }
+.genre-chip-live.genre-chip-on-air { opacity: 1; animation: chip-live-glow 2.2s ease-in-out infinite; }
+@keyframes chip-live-glow {
+  0%, 100% { box-shadow: 0 0 6px 1px rgba(229, 72, 77, 0.6); }
+  50% { box-shadow: 0 0 20px 5px rgba(229, 72, 77, 0.95); }
+}
+@media (prefers-reduced-motion: reduce) { .genre-chip-live.genre-chip-on-air { animation: none; box-shadow: 0 0 14px 3px rgba(229, 72, 77, 0.8); } }
+
+/* The home player is the one live player: a real button over the black screen, logo play / pause. */
+.home-live-player { display: block; cursor: pointer; position: relative; }
+.home-live-playbtn {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  background: transparent; border: 0; cursor: pointer; z-index: 3;
+}
+.home-live-playbtn:focus-visible { outline: 3px solid #D9C79A; outline-offset: -6px; }
+.home-live-player.is-playing::before {
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='33' y='27' width='12' height='46' rx='2' fill='white' stroke='%23183341' stroke-width='4' paint-order='stroke'/><rect x='55' y='27' width='12' height='46' rx='2' fill='white' stroke='%23183341' stroke-width='4' paint-order='stroke'/></svg>") center / 100% 100% no-repeat,
+    linear-gradient(rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.28)),
+    url("/brand/neon-logo-orbit-still.png") center / cover no-repeat;
+}
+.home-live-note { position: absolute; left: 20px; right: 20px; bottom: 28px; z-index: 4; color: #FFFFFF; font-size: 14px; text-align: center; }
+.home-live-player .live-still { z-index: 5; }
+
+/* Off-air LIVE chip: still dim inside, but a bright red border keeps it clearly pressable. */
+.genre-chip-live.genre-chip-off-air { border: 2px solid #E5484D; opacity: 1; filter: none; background: rgba(163, 51, 43, 0.35); color: rgba(255, 255, 255, 0.62); box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45); }
+/* Only the red fill is shaded when off air; the white LIVE lettering stays bright, bright red border stays. */
+.genre-chip-live.genre-chip-off-air { color: #FFFFFF; background: #6E2B2F; border: 2px solid #E5484D; box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.5); }
+.genre-chip.genre-chip-live.genre-chip-off-air { background: #6E2B2F !important; color: #FFFFFF !important; border: 2px solid #E5484D !important; opacity: 1 !important; filter: none !important; box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.5) !important; }
+/* Phones keep :hover after a tap, which would light the off-air chip up; hold the shaded look in every state. */
+.genre-chip.genre-chip-live.genre-chip-off-air:hover,
+.genre-chip.genre-chip-live.genre-chip-off-air:focus,
+.genre-chip.genre-chip-live.genre-chip-off-air:active,
+.genre-chip.genre-chip-live.genre-chip-off-air[aria-current="page"] { background: #6E2B2F !important; color: #FFFFFF !important; border-color: #E5484D !important; box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.5) !important; }
+
+/* Buttons sit in their own row: under the copy on desktop, full width on phones so they share a line. */
+.home-live-info-main { grid-column: 1; grid-row: 1; }
+.home-live-info .home-live-hosts { grid-column: 2; grid-row: 1 / span 2; }
+.home-live-info-actions { grid-column: 1; grid-row: 2; margin-top: 4px; flex-wrap: nowrap; }
+@media (max-width: 719px) {
+  .home-live-info-actions { grid-column: 1 / -1; gap: 10px; }
+  .home-live-info .home-live-hosts { grid-row: 1; }
+  .home-live-info .home-btn { padding-left: 16px; padding-right: 16px; }
+}
+
+/* Phone: the lettering block is about as tall as the three host cards beside it (as on desktop). */
+@media (max-width: 719px) {
+  .home-live-info .home-section-kicker { font-size: 12px; letter-spacing: 0.16em; padding-top: 3px; padding-bottom: 3px; margin-bottom: 4px; -webkit-text-stroke-width: 2px; }
+  .home-live-info .home-section-kicker.is-on-air { padding: 4px 10px; }
+  .home-live-info .home-live-info-title { font-size: clamp(26px, 8vw, 34px); margin: 2px 0 6px; line-height: 1; }
+  .home-live-info .home-spotlight-body { font-size: 13px; line-height: 1.4; font-weight: 600; margin: 0; }
+  .home-live-info .home-btn { font-size: 14px; padding: 10px 14px; }
+}
+
+/* Phone alignment: the host cards stretch down the full height of the copy + buttons, so the tops
+   and bottoms line up in a straight line like on desktop. */
+@media (max-width: 719px) {
+  .home-live-info-grid { grid-template-columns: minmax(0, 1fr) 108px; row-gap: 10px; }
+  .home-live-info .home-live-hosts { width: 108px; grid-column: 2; grid-row: 1 / span 2; display: grid; grid-template-rows: repeat(3, 1fr); gap: 8px; align-self: stretch; }
+  .home-live-info .home-live-host-card { height: auto; min-height: 0; }
+  .home-live-info-actions { grid-column: 1; grid-row: 2; flex-wrap: wrap; gap: 8px; align-self: end; margin-top: 0; }
+  .home-live-info .home-btn { font-size: 12px; padding: 9px 11px; white-space: nowrap; }
+}
+
+/* Invisible rectangle: the host column's top edge meets the top of the lettering, bottom meets the buttons. */
+@media (min-width: 720px) {
+  .home-live-info .home-live-hosts { margin-top: 12px; }
+  .home-live-host-card { height: 100px; }
+}
+@media (max-width: 719px) {
+  .home-live-info .home-live-hosts { margin-top: 7px; }
+}
+@media (min-width: 720px) { .home-live-info .home-live-hosts { margin-top: 3px; } .home-live-host-card { height: 103px; } }
+@media (max-width: 719px) { .home-live-info .home-live-hosts { margin-top: 3px; } }

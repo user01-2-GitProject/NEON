@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
-import { after } from "next/server";
 import { auth } from "@/auth";
 import { sql } from "@/lib/db";
 import { currentCaller } from "@/lib/current-user";
 import { isLiveOwner } from "@/lib/live";
-import { ensureChannel, feed, updateChannel } from "@/lib/live-channel";
-import { runChannel } from "@/lib/live-channel-runtime";
+import { ensureChannel, feed, holdUnready, updateChannel } from "@/lib/live-channel";
+import { startChannel } from "@/lib/live-channel-runtime";
 import { chatAccess, isSubscriber, listChat } from "@/lib/live-chat";
 
 export const runtime = "nodejs";
@@ -28,6 +27,8 @@ export async function GET(req: Request) {
   // caller lookup even starts. Same pattern as feed() below.
   const [ids, caller] = await Promise.all([ensureChannel(sql), anyCaller(req)]);
   const owner = Boolean(caller && isLiveOwner(caller));
+  // Nothing airs without audio: hold lines still being voiced before reading.
+  await holdUnready(sql, ids.sessionId).catch((err) => console.error(`[live-channel] hold: ${err instanceof Error ? err.message : String(err)}`));
   const body = await feed(sql, ids, Number.isSafeInteger(after) && after >= 0 ? after : 0, owner);
   // Chat rides along with the feed poll: everyone reads; chat_access says who may post.
   // If chat fails (say, migration 022 not applied yet), the show still plays.
@@ -49,6 +50,6 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: err instanceof Error ? err.message : String(err) }, { status: 400 });
   }
   // A new genre or switching back on: refill the queue for anyone watching.
-  if (body.genre !== undefined || body.enabled === true) after(() => runChannel({ wake: false, force: true, ids }));
+  if (body.genre !== undefined || body.enabled === true) await startChannel({ wake: false, force: true }).catch((err) => console.error(`[live-channel] start: ${err instanceof Error ? err.message : String(err)}`));
   return NextResponse.json(await feed(sql, ids, 0, true));
 }

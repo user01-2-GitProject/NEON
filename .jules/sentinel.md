@@ -102,3 +102,52 @@ in `push-token.test.cjs` when a new token-bound table lands.
 **Learning:** The NextAuth session carries `role` but not `owner_approved`, and the JWT is minted at sign-in, so any gate built on the session alone is role-only by construction — including for a stale token after an owner is removed from `OWNER_EMAILS`. The approval flag has to be re-read from the users table on each gated decision, the way the API routes already do through `currentCaller`.
 
 **Prevention:** Owner gates on pages must go through `viewForSession` / `viewingAsOwner` (which now reads `owner_approved` fresh and fails closed) or `ownerId()` — never the raw session role. If a new page needs an owner check, use one of those; if a new sign-in flow mints users, it must set `owner_approved` explicitly like the Google flow does, not rely on the column default.
+
+## 2026-12-10 - Upload routes stored the caller's Content-Type; audio served it back
+
+**Vulnerability:** `POST /api/episodes/[id]/audio` stored the
+caller-supplied `Content-Type` (the multipart file's type, or the raw
+body's header) verbatim in `audio_content_type`, and the audio GET served
+the stored type back — so a `text/html` upload would render as a page on
+the NEON origin (stored XSS) for anyone who can fetch the audio URL
+(signed-in users for published episodes, the public via the `?feed=`
+token). The body was also buffered with no size limit. The upload is
+owner-only, so this needed an owner session — but covers and avatars
+already validated magic bytes and pinned their types, and audio was the
+one upload route that didn't.
+
+**Learning:** Every upload route that stores bytes must pin the served
+type to a detected one; trusting the caller's type is a stored-XSS hole
+even when the route itself is owner-only, because the served bytes reach
+every signed-in user (and the public feed). The fix follows the
+cover/avatar pattern: `detectAudioType` / `checkAudioUpload` in
+`lib/mp3.ts`, plus `safeAudioContentType` on the GET so older rows with a
+stored hostile type are served as `audio/mpeg`.
+
+**Prevention:** When a new upload route lands, check it against the
+cover/avatar/audio trio: magic-byte validation, a size cap, and a pinned
+served type — never store or serve a caller-supplied Content-Type.
+
+## 2026-12-11 - SSRF guard checked IPv6 by string prefix; mapped/link-local forms slipped past
+
+**Vulnerability:** `isPrivateAddress` in `lib/fetch-page.ts` (the guard on
+the owner-pasted source-material URL fetch) checked IPv6 by string prefix:
+`fc`/`fd`/`fe80`/`ff`, plus a dotted `::ffff:` strip. But `new URL()`
+normalizes `http://[::ffff:127.0.0.1]/` to hostname `::ffff:7f00:1`, which
+matched no prefix and was treated as public — as were `fe90::1`/`febf::1`
+(link-local is fe80::/10, not just fe80:), NAT64 `64:ff9b::a9fe:a9fe`
+(embeds 169.254.169.254), and 6to4 `2002:7f00:1::` (embeds 127.0.0.1).
+The route is owner-only, so this needed an owner to paste a hostile link,
+but the guard existed precisely for pasted links and did not hold.
+
+**Learning:** Address checks must parse, not prefix-match: the same address
+has many spellings, and URL/DNS layers normalize to forms the string check
+never sees. Embedded-IPv4 transition forms (mapped, NAT64, 6to4) carry the
+real destination inside the IPv6 groups.
+
+**Prevention:** `isPrivateAddress` now parses the eight IPv6 groups and
+checks ranges by mask (fc00::/7, fe80::/10, fec0::/10, ff00::/8, 100::/64,
+2001:db8::/32), recursing into the embedded IPv4 for mapped/6to4 and
+refusing NAT64 outright. `tests/source-material.test.cjs` pins the bypass
+spellings. Any future address guard gets parsed-range checks plus a test
+per spelling, never a prefix list.

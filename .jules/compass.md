@@ -156,3 +156,21 @@ or `after()`, the route's error handling is dead for that work — the
 background funnel must own the report, with a stable context, and a test
 must pin exactly one capture site. A `runs` row is per-run detail, not a
 signal: if Sentry can't count it, the team can't see it failing.
+
+## 2026-12-10 - The reaper that buries dead workers never reported the deaths
+
+**Learning:** A worker that dies mid-run throws nothing, so the Dec 7
+funnel (`runGenerationInBackground`) and the dispatch settled loop can
+never see it — but the cleanup paths still marked the run failed:
+`reapStuckRuns` for manual runs (also called by the run-status route)
+and the dispatch route's stale-scheduled-run update, both with a timeout
+error and no Sentry capture. The only record of a dead worker was the
+runs row. The reaper is a failure source in its own right, not just
+bookkeeping.
+**Action:** When auditing failure paths, check the cleanup/reaper paths
+too, not just the throw paths — a `status = 'failed'` write with no
+capture next to it is a silent failure. Report from the reaper with a
+fixed message and context so Sentry can count dead workers, and let the
+`where status = 'running'` clause be the exactly-once guard: a run is
+reaped — and reported — only while still running, so a failure the
+funnel already captured is never reaped and never reported twice.

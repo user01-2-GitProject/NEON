@@ -153,6 +153,8 @@ export interface PublishInput {
   audioUrl: string | null;
   optedIn: boolean;
   verdict: "pass" | "fail";
+  runId?: string;
+  useCurrentEpisode?: boolean;
 }
 
 /** A council pass publishes only when the show opted in and the episode is a
@@ -161,8 +163,7 @@ export async function publishIfReady(sql: SqlFn, input: PublishInput): Promise<b
   if (
     input.verdict !== "pass" ||
     input.optedIn !== true ||
-    input.status !== "draft" ||
-    !input.audioUrl
+    (!input.useCurrentEpisode && (input.status !== "draft" || !input.audioUrl))
   ) {
     return false;
   }
@@ -171,6 +172,15 @@ export async function publishIfReady(sql: SqlFn, input: PublishInput): Promise<b
     set status = 'published', published_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
     where id = ${input.episodeId} and show_id = ${input.showId}
       and status = 'draft' and audio_url is not null
+      and exists (
+        select 1 from runs r
+        where r.id = (
+          select id from runs where episode_id = ${input.episodeId} order by started_at desc, id desc limit 1
+        )
+          and (${input.runId ?? null} is null or r.id = ${input.runId ?? null})
+          and coalesce(r.error, '') not like 'Held as a draft:%'
+          and r.fact_check->'council'->>'verdict' = 'pass'
+      )
     returning id
   `) as { id: string }[];
   return rows.length > 0;

@@ -113,7 +113,8 @@ test("a turn is posted as the caller's own participant with the next seq", async
   assert.match(lookup.text, /p\.user_id = \?/);
   assert.match(lookup.text, /p\.token_id is \?/);
   assert.deepEqual(lookup.values, [30, 3, SESSION, USER, TOKEN, "token"]);
-  assert.match(insert.text, /coalesce\(max\(seq\), 0\) \+ 1/);
+  // Never below 1: NEON Live bumper masters sit at negative seqs.
+  assert.match(insert.text, /max\(coalesce\(max\(seq\), 0\), 0\) \+ 1/);
   assert.deepEqual(insert.values, [SESSION, "p1", "speech", "hello", "pending", SESSION]);
 });
 
