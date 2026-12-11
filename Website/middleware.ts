@@ -81,7 +81,11 @@ export default auth(async (req) => {
   }
   // Any signed-in user (member or owner) may manage their own subscriptions,
   // devices/tokens, and account deletion.
-  if (isSelfServicePath(pathname) || isCreatorPath(pathname, req.method, req.headers.get("content-type"))) {
+  if (
+    (pathname === "/api/assistant" && req.method === "POST") ||
+    isSelfServicePath(pathname) ||
+    isCreatorPath(pathname, req.method, req.headers.get("content-type"))
+  ) {
     return NextResponse.next();
   }
   const allowedOwner = (req.auth?.user as { role?: string } | undefined)?.role === "owner" && (process.env.OWNER_EMAILS || "")

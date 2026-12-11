@@ -12,6 +12,7 @@ import { applyPronunciations, isNeverSay } from "@/lib/pronounce";
 import { checkScript, needsRewrite, rewriteNotes } from "@/lib/script-check";
 import { runScriptQa, type ScriptQa } from "@/lib/script-qa";
 import { runFactCheck } from "@/lib/fact-check";
+import { runCrewForEpisode } from "@/lib/council-runner";
 import { getStorage } from "@/lib/storage";
 import { selectBriefings, todayIn } from "@/lib/episode-spec";
 import { researchBrief, defaultResearchBrief, isCurrentShow, lookUp, researchBriefing, sourcesNote, SEARCH_COST_CENTS } from "@/lib/research";
@@ -76,7 +77,7 @@ export async function generateEpisode(
   // Cloned voices are recorded on the server piece by piece, which takes far
   // longer than this run may last (lib/clone-render.ts): the script is saved as
   // a draft, like "external", and recording starts right after.
-  const cloneRender = mode === "auto" && usesCloneVoice(show);
+  const queuedAudio = mode === "auto" && (Boolean(existingRunId) || usesCloneVoice(show));
 
   const briefings = (await sql`
     select * from show_briefings
@@ -238,7 +239,9 @@ export async function generateEpisode(
     // Fact-check layer 1: free models compare the script to the briefing
     // snapshot. Notes are stored for the owner; they never block publishing
     // by themselves (the council gate below does, for opted-in shows).
-    const factCheck = await runFactCheck({ script: result.script, briefingSnapshot: storedSnapshot });
+    const factCheck = show.fact_check_council
+      ? { notes: [], model: null, checked_at: null }
+      : await runFactCheck({ script: result.script, briefingSnapshot: storedSnapshot });
     const fcJson = JSON.stringify(factCheck);
 
     // Shows that opted in to the fact-check council stay drafts until the
@@ -261,7 +264,7 @@ export async function generateEpisode(
     const duration = estimateDurationSeconds(result.script);
     const costCents = estimateCostCents(inputTokens, outputTokens) + (research ? SEARCH_COST_CENTS : 0);
 
-    if (mode === "external" || cloneRender) {
+    if (mode === "external" || queuedAudio) {
       if (scheduledRun) {
         const episodeId = randomUUID();
         const results = await getSql().transaction((tx) => [
@@ -276,7 +279,7 @@ export async function generateEpisode(
           tx`
             update runs set
               status = 'done', episode_id = ${episodeId}, model = ${model},
-              tts_provider = 'external', cost_cents = ${costCents}, error = ${checkNote},
+              tts_provider = ${queuedAudio ? "queued" : "external"}, cost_cents = ${costCents}, error = ${checkNote},
               script_qa = ${qaJson}, fact_check = ${fcJson},
               next_attempt_at = null, finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
             where id = ${runId}
@@ -287,7 +290,8 @@ export async function generateEpisode(
           `,
         ]);
         const draft = (results[0] as Episode[])[0];
-        if (cloneRender) await startCloneRender(draft.id, runId);
+        await runBuiltInCrew(show.fact_check_council, draft.id);
+        if (queuedAudio) await startCloneRender(draft.id, runId);
         return finish({ episode: draft, runId, scriptQa });
       }
 
@@ -320,7 +324,7 @@ export async function generateEpisode(
           status = 'done',
           episode_id = ${episode.id},
           model = ${model},
-          tts_provider = 'external',
+          tts_provider = ${queuedAudio ? "queued" : "external"},
           cost_cents = ${costCents},
           error = ${checkNote},
           script_qa = ${qaJson}, fact_check = ${fcJson},
@@ -332,7 +336,8 @@ export async function generateEpisode(
       if (!saved[0] && !target) {
         await sql`delete from episodes where id = ${episode.id} and status = 'draft'`;
       }
-      if (saved[0] && cloneRender) await startCloneRender(episode.id, runId);
+      if (saved[0]) await runBuiltInCrew(show.fact_check_council, episode.id);
+      if (saved[0] && queuedAudio) await startCloneRender(episode.id, runId);
 
       return finish({ episode, runId, scriptQa });
     }
@@ -417,6 +422,7 @@ export async function generateEpisode(
         await storage.delete(episodeId);
         throw new Error(SHOW_DELETED_MID_RUN);
       }
+      await runBuiltInCrew(show.fact_check_council, published.id);
       return finish({ episode: published, runId, scriptQa });
     }
 
@@ -471,6 +477,7 @@ export async function generateEpisode(
       where id = ${runId}
     `;
 
+    await runBuiltInCrew(show.fact_check_council, episode.id);
     return finish({ episode, runId, scriptQa });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -499,5 +506,18 @@ export async function generateEpisode(
       `;
     }
     throw err;
+  }
+}
+
+/** Opted-in shows get the built-in fact check crew as soon as audio exists.
+ * A pass publishes the draft; any failure leaves it a draft for the owner. It
+ * never fails the run: the episode and its audio are already saved. */
+async function runBuiltInCrew(optedIn: boolean | null | undefined, episodeId: string): Promise<void> {
+  if (!optedIn) return;
+  try {
+    const outcome = await runCrewForEpisode(sql, episodeId, null);
+    if (!outcome.ok) console.warn(`[fact-check-crew] ${episodeId}: ${outcome.reason}`);
+  } catch (err) {
+    console.error(`[fact-check-crew] ${episodeId}: ${err instanceof Error ? err.message : String(err)}`);
   }
 }

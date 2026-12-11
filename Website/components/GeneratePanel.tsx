@@ -110,6 +110,7 @@ export default function GeneratePanel({
               : "Generate now"}
         </button>
       </div>
+      {busy && runId ? <p className="muted">You can leave this page. NEON will keep working on the episode.</p> : null}
       {done ? <p className="muted" style={{ marginTop: 10 }}>✅ {done}</p> : null}
       {error ? <p className="error">{error}</p> : null}
     </div>

@@ -109,3 +109,11 @@ test("episode art is centre-cropped to a square", () => {
   expect(squareCrop(4000, 3000)).toEqual({ originX: 500, originY: 0, width: 3000, height: 3000 });
   expect(squareCrop(1080, 1920)).toEqual({ originX: 0, originY: 420, width: 1080, height: 1080 });
 });
+
+test("completed audio on a held draft stays in review", async () => {
+  const result = await driveRun("r", {
+    run: async () => ({ status: "done", episodeId: "ep" }),
+    audio: async () => ({ complete: true, published: false }),
+  }, { delay: noDelay });
+  expect(result).toEqual({ stage: "review", episodeId: "ep" });
+});
