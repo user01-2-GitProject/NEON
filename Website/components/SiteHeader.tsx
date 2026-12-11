@@ -18,9 +18,11 @@ export default function SiteHeader() {
         <Link href="/" className="site-brand" aria-label="NEON, home">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/neon-logo-orbit-still.png" alt="" className="site-brand-mark" />
-          <span className="site-brand-eon">NEON</span>
+          <span className="site-brand-words" aria-hidden="true">
+            <span className="bw-line"><span className="bw-a">NEEDLESSLY</span> <span className="bw-b">ENGINEERED</span></span>
+            <span className="bw-line"><span className="bw-b">ONLINE</span> <span className="bw-a">NETWORK</span></span>
+          </span>
         </Link>
-        <span className="site-header-spacer" />
         <Link href="/profile" className="site-circle site-circle-profile" aria-label="Profile">N</Link>
       </div>
       <GenreCarousel />

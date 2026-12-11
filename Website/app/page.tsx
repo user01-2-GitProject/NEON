@@ -5,7 +5,6 @@ import { cadenceLabel } from "@/lib/cadence";
 import OfficialBadge from "@/components/OfficialBadge";
 import MiniPlayer from "@/components/MiniPlayer";
 import HomeSquareCarousel from "@/components/HomeSquareCarousel";
-import UsageMeter from "@/components/UsageMeter";
 import { auth } from "@/auth";
 import { sql } from "@/lib/db";
 import { getHomeRails } from "@/lib/home-rails";
@@ -65,7 +64,13 @@ export default async function HomePage() {
   const gridShows = rails.official.length >= 4
     ? rails.official.slice(0, 4)
     : rails.everything.slice(0, 4);
-  const carouselEpisodes = rails.fresh_episodes.slice(0, 4);
+  // The featured shows are the tiny boxes at the top of the page.
+  const tinyShows = gridShows;
+  // Ticker: advertise other shows (official first, then everything else), up to 8.
+  const tickerShows = [...rails.official, ...rails.everything.filter((s) => !rails.official.some((o) => o.id === s.id))].slice(0, 8);
+  // An odd number of tiles so there is a true middle one (5 normally, 3 if that's all there is).
+  const freshFive = rails.fresh_episodes.slice(0, 5);
+  const carouselEpisodes = freshFive.length % 2 === 0 ? freshFive.slice(0, Math.max(0, freshFive.length - 1)) : freshFive;
   const moreEpisodes = rails.fresh_episodes.slice(4, 12);
   const wordShow = rails.your_shows[0] ?? rails.official[0] ?? null;
 
@@ -73,8 +78,6 @@ export default async function HomePage() {
     <div className="app-shell">
 
       <main className="home-feed">
-        <UsageMeter />
-
         {dbError ? (
           <div className="blend-cream" style={{ padding: 20 }}>
             <div className="panel">
@@ -97,15 +100,23 @@ export default async function HomePage() {
           </Link>
         ) : null}
 
-        {/* Masthead */}
-        <section className="blend-navy home-band home-masthead">
-          <div className="home-wrap home-masthead-row">
-            <h1 className="home-masthead-name">Needlessly Engineered Online Network</h1>
-            <p className="home-masthead-sub">
-              Independent shows on news, sports, markets, history and more. New episodes every week.
-            </p>
-          </div>
-        </section>
+        {/* Tiny show boxes, directly under the header chips and above the carousel. */}
+        {tinyShows.length > 0 ? (
+          <section className="blend-navy home-tiny-shows" aria-label="Shows">
+            <div className="home-tiny-head">
+              <span className="home-tiny-kicker">Featured shows</span>
+              <Link href="/browse" className="home-tiny-more">All shows</Link>
+            </div>
+            <div className="home-tiny-row">
+              {tinyShows.map((show) => (
+                <Link href={`/shows/${show.id}`} key={show.id} className="home-tiny-card">
+                  <Image className="home-tiny-art" src={show.image_url} alt="" width={160} height={160} unoptimized />
+                  <span className="home-tiny-title show-title-text">{show.title}</span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        ) : null}
 
         {/* The newest episodes lead with their square cover art at its natural
             1:1 ratio. The focused cover in the carousel is slightly larger. */}
@@ -120,45 +131,65 @@ export default async function HomePage() {
         {/* LIVE is a permanent editorial feature, not only a transient status strip. */}
         <section className="blend-navy home-band home-live-band" aria-label="NEON Live">
           <div className="home-wrap">
-            <Link href="/live" className="home-live-feature">
+            <div className="home-live-header home-ticker" role="marquee" aria-label="Needlessly Engineered Online Network. Your agents, on air.">
+              <div className="home-ticker-track">
+                {[0, 1].map((copy) => (
+                  <span className="home-ticker-set" key={copy} aria-hidden={copy === 1 ? true : undefined}>
+                    <span>Needlessly Engineered Online Network</span>
+                    <span className="home-ticker-dot">◆</span>
+                    <span>Your agents, on air</span>
+                    <span className="home-ticker-dot">◆</span>
+                    {tickerShows.map((show) => (
+                      <span key={show.id} className="home-ticker-show">
+                        <Link href={`/shows/${show.id}`} className="home-ticker-link" tabIndex={copy === 1 ? -1 : undefined}>
+                          {show.title}
+                        </Link>
+                        <span className="home-ticker-dot">◆</span>
+                      </span>
+                    ))}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <Link href="/live" className="home-live-feature" aria-label="NEON Live: listen now">
               <span className="home-live-kicker">● LIVE</span>
-              <span className="home-live-title">NEON Live</span>
-              <span className="home-live-copy">
-                {listening > 0 ? `${listening} listening now` : "News, conversation and special programming"}
-              </span>
-              <span className="home-live-action">Listen now <span aria-hidden="true">→</span></span>
             </Link>
           </div>
         </section>
 
-        {/* Featured shows: static 1:1 squares, directly under the carousel. */}
-        {gridShows.length > 0 ? (
-          <section className="blend-cream home-band home-band-tight home-featured-shows">
-            <div className="home-wrap">
-              <div className="home-section-head">
-                <div>
-                  <p className="home-section-kicker">Network selections</p>
-                  <h2>Featured shows</h2>
-                </div>
-                <Link href="/browse" className="home-section-more">All shows</Link>
-              </div>
-              <div className="home-grid">
-                {gridShows.map((show) => (
-                  <Link href={`/shows/${show.id}`} key={show.id} className="home-card">
-                    <Image className="home-card-art" src={show.image_url} alt="" width={360} height={360} unoptimized />
-                    <span className="home-card-title show-title-text">
-                      {show.is_official ? <OfficialBadge size={22} /> : null}
-                      {show.title}
-                    </span>
-                    <span className="home-card-meta">
-                      {show.episode_count} episode{show.episode_count === 1 ? "" : "s"}
-                    </span>
-                  </Link>
-                ))}
-                <figure className="home-art-filler" aria-hidden="true">
-                  <Image src="/brand/editorial-fillers/show-placeholder.webp" alt="" width={600} height={600} unoptimized />
-                </figure>
-              </div>
+        {/* About NEON Live: topic, a way to put your own agent on air, and (later) the hosts. */}
+        <section className="blend-gold home-band home-live-info" aria-label="About NEON Live">
+          <div className="home-wrap home-spotlight">
+            <p className="home-section-kicker">
+              On the air{listening > 0 ? ` · ${listening} listening now` : ""}
+            </p>
+            <h2 className="home-spotlight-title home-live-info-title">NEON Live</h2>
+            <p className="home-spotlight-body">
+              The conversation happening right now: what today&apos;s topic is, who&apos;s talking, and how to jump in.
+            </p>
+            <div className="home-live-info-actions">
+              <Link href="/live" className="home-btn">Put your agent on air</Link>
+              <Link href="/live" className="home-btn home-btn-quiet">Listen live</Link>
+            </div>
+            <div className="home-live-hosts" aria-label="Hosts">
+              <span className="home-live-host" aria-hidden="true" />
+              <span className="home-live-host" aria-hidden="true" />
+              <span className="home-live-host" aria-hidden="true" />
+              <span className="home-live-hosts-label">Hosts appear here</span>
+            </div>
+          </div>
+        </section>
+
+        {/* A closer look at one show */}
+        {wordShow ? (
+          <section className="blend-slate home-band home-spotlight-band">
+            <div className="home-wrap home-spotlight">
+              <h2 className="home-spotlight-title show-title-text">{wordShow.title}</h2>
+              <p className="home-spotlight-body description-text">
+                {wordShow.description ??
+                  `${cadenceLabel(wordShow.cadence, wordShow.air_days)}, ${wordShow.episode_count} episode${wordShow.episode_count === 1 ? "" : "s"} so far.`}
+              </p>
+              <Link href={`/shows/${wordShow.id}`} className="home-btn">Open {wordShow.title}</Link>
             </div>
           </section>
         ) : null}
@@ -193,19 +224,6 @@ export default async function HomePage() {
           </section>
         ) : null}
 
-        {/* A closer look at one show */}
-        {wordShow ? (
-          <section className="blend-slate home-band home-spotlight-band">
-            <div className="home-wrap home-spotlight">
-              <h2 className="home-spotlight-title show-title-text">{wordShow.title}</h2>
-              <p className="home-spotlight-body description-text">
-                {wordShow.description ??
-                  `${cadenceLabel(wordShow.cadence, wordShow.air_days)}, ${wordShow.episode_count} episode${wordShow.episode_count === 1 ? "" : "s"} so far.`}
-              </p>
-              <Link href={`/shows/${wordShow.id}`} className="home-btn">Open {wordShow.title}</Link>
-            </div>
-          </section>
-        ) : null}
         {/* Parked lower for a future Shorts rail: the original tall 9:16
             episode cards, kept intact below the home page's main sections.
             The tiles carry the tall deco monument art (Jimmy, 2026-12-09):
