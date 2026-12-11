@@ -8,6 +8,7 @@ import MiniPlayer from "@/components/MiniPlayer";
 import HomeSquareCarousel from "@/components/HomeSquareCarousel";
 import { auth } from "@/auth";
 import { sql } from "@/lib/db";
+import { shortDate } from "@/lib/format-date";
 import { getHomeRails } from "@/lib/home-rails";
 import { activeViewers } from "@/lib/live-channel";
 import { subscriberEmail } from "@/lib/subscriptions";
@@ -23,10 +24,6 @@ export const metadata: Metadata = {
   description: "Listen to independent podcasts on news, Washington, DC sports, markets, history, and more from the Needlessly Engineered Online Network.",
   alternates: { canonical: "/" },
 };
-
-function shortDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
-}
 
 export default async function HomePage() {
   const session = await auth();
