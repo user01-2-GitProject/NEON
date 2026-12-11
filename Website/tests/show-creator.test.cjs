@@ -82,10 +82,9 @@ function generateRoute({ caller = MEMBER, canManage = true, sql, decision = { al
       requireCaller: async () => caller ?? require("next/server").NextResponse.json({ error: "Please sign in first." }, { status: 401 }),
     },
     "@/lib/db": { sql },
-    "@/lib/generate": { generateEpisode: async () => {} },
     "@/lib/errors": { friendlyGenerateError: () => ({ message: "x", status: 500 }), sanitizeError: () => "x" },
     "@/lib/limits": { checkGeneration: async () => decision },
-    "@/lib/run-generation": { runGenerationInBackground: async () => {} },
+    "@/lib/run-job": { runJob: async () => {} },
     "@/lib/jobs": { enqueueJob: async (job) => { enqueued.push(job); } },
     "@/lib/show-access": { callerCanManageShow: async () => canManage },
   });
@@ -118,7 +117,9 @@ test("generate: members only for their own shows, one run at a time, capped per 
   assert.equal(res.status, 202);
   assert.equal((await res.json()).runId, RUN);
   assert.equal(enqueued[0].runId, RUN);
-  assert.equal(enqueued[0].args[1], undefined);
+  assert.equal(enqueued[0].args[1], "external");
+  // The server makes the audio too, so a locked phone can't leave a script with no audio.
+  assert.equal(enqueued[0].finishAudio, true);
 
   // App and website at the same moment: both pass the first check, but the
   // single-statement claim lets only one insert; the other gets its run back.
@@ -174,6 +175,7 @@ test("making audio checks the episode belongs to the caller before any work", as
   let worked = 0;
   const mod = (caller, sql) =>
     load("app/api/episodes/[id]/audio/route.ts", {
+      "@/lib/audio-lease": { audioLeaseActive: async () => false },
       "@/auth": { auth: async () => null },
       "@/lib/current-user": { currentCaller: async () => caller },
       "@/lib/require-caller": {
@@ -217,4 +219,36 @@ test("making audio checks the episode belongs to the caller before any work", as
   res = await mod(MEMBER, sql).POST(req(), params(EP));
   assert.equal(res.status, 202);
   assert.equal(worked, 1);
+});
+
+test("while the server is making the audio, the page is told 'not done yet' and nothing is voiced twice", async () => {
+  let worked = 0;
+  const sql = fakeSql([
+    [/select 1 as ok/, [{ ok: 1 }]],
+    [/select r\.status as run_status/, [{ run_status: "running", episode_status: "draft" }]],
+  ]);
+  const mod = load("app/api/episodes/[id]/audio/route.ts", {
+    "@/auth": { auth: async () => null },
+    "@/lib/current-user": { currentCaller: async () => MEMBER },
+    "@/lib/require-caller": { requireCaller: async () => MEMBER },
+    "@/lib/db": { sql },
+    "@/lib/storage": { getStorage: () => ({}) },
+    "@/lib/errors": { sanitizeError: () => "x" },
+    "@/lib/generate-episode-audio": { generateEpisodeAudio: async () => { worked++; return { complete: false }; } },
+    "@/lib/mp3": { checkAudioUpload: () => ({ error: "not audio" }), safeAudioContentType: (t) => t },
+    "@/lib/audio-lease": { audioLeaseActive: async () => true },
+  });
+  const res = await mod.POST(
+    new Request(`https://x/api/episodes/${EP}/audio`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ runId: RUN }),
+    }),
+    params(EP),
+  );
+  assert.equal(res.status, 202);
+  assert.deepEqual(await res.json(), { runId: RUN, complete: false });
+  assert.equal(worked, 0);
+  // It must not even re-claim the run: no update ran.
+  assert.ok(!sql.calls.some((c) => /update runs/.test(c.text)));
 });

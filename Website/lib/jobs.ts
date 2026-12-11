@@ -10,11 +10,15 @@ export type Job =
       kind: "generate";
       runId: string;
       args: [showId: string, modeOverride?: string, scheduledRun?: unknown, target?: unknown, existingRunId?: string];
+      // After the script is saved, also make the audio on the server, so the
+      // episode finishes even if the page that asked for it is gone.
+      finishAudio?: boolean;
     }
   // NEON Live: write, voice and retry channel lines (lib/live-channel-runtime.ts).
   | { kind: "live-channel"; wake: boolean; force: boolean; lease?: string }
-  // One piece of an episode read in cloned voices (lib/clone-render.ts).
-  | { kind: "audio"; episodeId: string; runId: string };
+  // Finish an episode's audio on the server. `episodeId` is set for episodes
+  // read in cloned voices (lib/clone-render.ts), which record one piece per job.
+  | { kind: "audio"; runId: string; episodeId?: string };
 
 type QueueLike = { send(body: unknown): Promise<void> };
 

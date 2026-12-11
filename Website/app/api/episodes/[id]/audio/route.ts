@@ -6,6 +6,7 @@ import { sql } from "@/lib/db";
 import { getStorage } from "@/lib/storage";
 import { sanitizeError } from "@/lib/errors";
 import { generateEpisodeAudio } from "@/lib/generate-episode-audio";
+import { audioLeaseActive } from "@/lib/audio-lease";
 import { checkAudioUpload, safeAudioContentType } from "@/lib/mp3";
 
 export const runtime = "nodejs";
@@ -141,6 +142,11 @@ export async function POST(req: Request, { params }: Params) {
       }
       await startCloneRender(id, runId);
       return NextResponse.json({ runId, complete: false, recording: "server" }, { status: 202 });
+    }
+    // The server is already making this audio (see lib/finish-episode-audio.ts).
+    // Don't voice a chunk here too: answer "not done yet" and let the page keep asking.
+    if (await audioLeaseActive(runId)) {
+      return NextResponse.json({ runId, complete: false }, { status: 202 });
     }
     const claimed = (await sql`
       update runs set status = 'running',

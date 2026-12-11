@@ -117,6 +117,7 @@ function audioRoute({ putCalls, storedType = "audio/mpeg" } = {}) {
     },
     "@/lib/errors": { sanitizeError: () => "x" },
     "@/lib/generate-episode-audio": { generateEpisodeAudio: async () => ({ complete: true }) },
+    "@/lib/audio-lease": { audioLeaseActive: async () => false },
     "@/lib/mp3": realMp3Module(),
   });
 }

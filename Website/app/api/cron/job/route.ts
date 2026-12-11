@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { generateEpisode } from "@/lib/generate";
 import type { Job } from "@/lib/jobs";
-import { runGenerationInBackground } from "@/lib/run-generation";
+import { runJob } from "@/lib/run-job";
 import { runChannel } from "@/lib/live-channel-runtime";
 import { cloneRenderStep } from "@/lib/clone-render";
 
@@ -19,7 +18,15 @@ export async function POST(req: Request) {
     await runChannel({ wake: job.wake === true, force: job.force === true, lease: job.lease });
     return NextResponse.json({ ok: true });
   }
-  if (job?.kind === "audio" && job.runId && job.episodeId) {
+  const valid =
+    (job?.kind === "generate" && Boolean(job.runId) && Array.isArray(job.args)) ||
+    (job?.kind === "audio" && Boolean(job.runId));
+  if (!job || !valid) {
+    return NextResponse.json({ error: "Unknown job." }, { status: 400 });
+  }
+  // Episodes read in cloned voices record one short piece per job
+  // (lib/clone-render.ts); everything else runs through runJob.
+  if (job.kind === "audio" && job.episodeId) {
     try {
       await cloneRenderStep(job.episodeId, job.runId);
     } catch (err) {
@@ -29,10 +36,6 @@ export async function POST(req: Request) {
     }
     return NextResponse.json({ ok: true });
   }
-  if (job?.kind !== "generate" || !job.runId || !Array.isArray(job.args)) {
-    return NextResponse.json({ error: "Unknown job." }, { status: 400 });
-  }
-  const [showId, mode, scheduledRun, target, existingRunId] = job.args as Parameters<typeof generateEpisode>;
-  await runGenerationInBackground(job.runId, () => generateEpisode(showId, mode, scheduledRun, target, existingRunId));
+  await runJob(job);
   return NextResponse.json({ ok: true });
 }
