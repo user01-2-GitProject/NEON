@@ -9,7 +9,7 @@ import { enqueueJob } from "@/lib/jobs";
 import { callerCanManageShow } from "@/lib/show-access";
 
 export const runtime = "nodejs";
-// Script generation runs in the background; TTS uses the longer audio route.
+// Script and automatic audio run in the background.
 export const maxDuration = 300;
 
 type Params = { params: Promise<{ id: string }> };
@@ -35,6 +35,8 @@ export async function POST(req: Request, { params }: Params) {
     isOwner: caller.role === "owner" && caller.ownerApproved,
   });
   if (!decision.allowed) return NextResponse.json({ error: decision.reason }, { status: 429 });
+  const body = await req.json().catch(() => null) as { mode?: unknown } | null;
+  const mode = body?.mode === "auto" || body?.mode === "external" ? body.mode : undefined;
   try {
     // Claim the show's one manual run in a single statement, so a tap in the
     // app and a click on the website at the same moment can't both start one.
@@ -55,11 +57,10 @@ export async function POST(req: Request, { params }: Params) {
       return NextResponse.json({ error: "Couldn't start that episode. Try again." }, { status: 503 });
     }
     const runId = runs[0].id;
-    // Save the script first. For auto narration, the client then POSTs
-    // { runId } to /api/episodes/[episodeId]/audio until it returns complete: true.
+    // The server queues narration after saving the script for auto shows.
     await enqueueJob(
-      { kind: "generate", runId, args: [id, "external", undefined, undefined, runId] },
-      () => runGenerationInBackground(runId, () => generateEpisode(id, "external", undefined, undefined, runId)),
+      { kind: "generate", runId, args: [id, mode, undefined, undefined, runId] },
+      () => runGenerationInBackground(runId, () => generateEpisode(id, mode, undefined, undefined, runId)),
     );
     return NextResponse.json({ runId }, { status: 202 });
   } catch (err) {

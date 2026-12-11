@@ -73,3 +73,21 @@ test("recent episodes reach the writer as a record, capped", () => {
   assert.ok(userText.indexOf("RECENT EPISODES") < userText.indexOf("Return ONLY a JSON"));
   assert.ok(!buildPrompt(baseArgs).userText.includes("RECENT EPISODES"));
 });
+
+test("the writer is told today's date and never to date the show from memory", () => {
+  const { system } = buildPrompt({ ...baseArgs, today: "2026-12-09", timezone: "America/New_York" });
+  assert.match(system, /Today is Wednesday, December 9, 2026 \(America\/New_York\)/);
+  assert.match(system, /say Wednesday, December 9, 2026, exactly/);
+  assert.match(system, /never take today's date, prices, scores or news from memory/);
+  assert.doesNotMatch(system, /No fresh facts/);
+  const aired = buildPrompt({ ...baseArgs, today: "2026-12-09", airDate: "2026-12-10" }).system;
+  assert.match(aired, /This episode airs Thursday, December 10, 2026/);
+  assert.match(aired, /say Thursday, December 10, 2026, exactly/);
+  assert.doesNotMatch(buildPrompt(baseArgs).system, /Today is/);
+});
+
+test("a show about now with no fresh facts is told not to state current numbers", () => {
+  const { system } = buildPrompt({ ...baseArgs, briefings: [], today: "2026-12-09", currentShow: true, freshFacts: false });
+  assert.match(system, /No fresh facts could be found/);
+  assert.doesNotMatch(buildPrompt({ ...baseArgs, today: "2026-12-09", currentShow: false, freshFacts: false }).system, /No fresh facts/);
+});

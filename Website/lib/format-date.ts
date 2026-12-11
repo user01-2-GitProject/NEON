@@ -8,3 +8,12 @@ export function formatDate(value: string | null): string {
     day: "numeric",
   });
 }
+
+// Short "Dec 10" date for episode rows, in the network's Eastern time.
+export function shortDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "America/New_York",
+  });
+}

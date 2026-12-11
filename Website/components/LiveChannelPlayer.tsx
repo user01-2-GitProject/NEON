@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ChannelFeed, FeedEpisode, FeedTurn } from "@/lib/live-channel";
+import type { Bumper, ChannelFeed, FeedEpisode, FeedTurn } from "@/lib/live-channel";
+import { shouldFill } from "@/lib/live-fill";
 import { GENRES } from "@/lib/genres";
 import LiveChat from "@/components/LiveChat";
 
@@ -23,7 +24,7 @@ function stillListeningMs(): number {
 }
 
 type QueueItem = FeedTurn & { air_in: number };
-type Playing = { kind: "turn"; turn: FeedTurn } | { kind: "episode"; episode: FeedEpisode } | null;
+type Playing = { kind: "turn"; turn: FeedTurn } | { kind: "episode"; episode: FeedEpisode } | { kind: "bumper"; bumper: Bumper } | null;
 
 function viewerId(): string {
   const key = "neon_live_viewer";
@@ -38,7 +39,7 @@ function viewerId(): string {
   }
 }
 
-export default function LiveChannelPlayer({ signedIn, isOwner }: { signedIn: boolean; isOwner: boolean }) {
+export default function LiveChannelPlayer({ signedIn, isOwner, variant = "page" }: { signedIn: boolean; isOwner: boolean; variant?: "page" | "home" }) {
   const [data, setData] = useState<ChannelFeed | null>(null);
   const [turns, setTurns] = useState<FeedTurn[]>([]);
   const [tunedIn, setTunedIn] = useState(false);
@@ -56,12 +57,14 @@ export default function LiveChannelPlayer({ signedIn, isOwner }: { signedIn: boo
   tunedInRef.current = tunedIn;
   const playedSeq = useRef(0);
   const episodeIdx = useRef(0);
+  const bumperIdx = useRef(0);
+  const fillersInARow = useRef(0);
   const audioRef = useRef<HTMLAudioElement>(null);
   const lastSeq = useRef(0);
   const id = useMemo(() => (typeof window === "undefined" ? "" : viewerId()), []);
 
   const beat = useCallback(async () => {
-    if (!id || awayRef.current || document.visibilityState !== "visible") return;
+    if (!id || !tunedInRef.current || awayRef.current || document.visibilityState !== "visible") return;
     await fetch("/api/live/channel/heartbeat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -175,8 +178,29 @@ export default function LiveChannelPlayer({ signedIn, isOwner }: { signedIn: boo
       backlog = backlog.slice(-MAX_BACKLOG);
     }
     const nextTurn = backlog[0];
+    // The next line isn't out yet (or still has no voice): a commercial beats dead air.
+    const fill = () => {
+      if (!data || !shouldFill({
+        mode: data.mode,
+        nextAirIn: data.next_air_in,
+        nextLineWaiting: Boolean(nextTurn && !nextTurn.audio_url),
+        fillersInARow: fillersInARow.current,
+        hasBumpers: (data.bumpers?.length ?? 0) > 0,
+      })) return false;
+      const bumper = data.bumpers[bumperIdx.current % data.bumpers.length];
+      bumperIdx.current += 1;
+      fillersInARow.current += 1;
+      setPlaying({ kind: "bumper", bumper });
+      audio.src = bumper.audio_url;
+      void audio.play().catch(() => setPlaying(null));
+      return true;
+    };
     if (nextTurn) {
-      if (!nextTurn.audio_url) return; // voice still being made; the poll brings it
+      if (!nextTurn.audio_url) {
+        fill(); // voice still being made; the poll brings it
+        return;
+      }
+      fillersInARow.current = 0;
       setPlaying({ kind: "turn", turn: nextTurn });
       audio.src = nextTurn.audio_url;
       void audio.play().catch(() => setPlaying(null));
@@ -189,7 +213,9 @@ export default function LiveChannelPlayer({ signedIn, isOwner }: { signedIn: boo
       setPlaying({ kind: "episode", episode });
       audio.src = episode.audio_url;
       void audio.play().catch(() => setPlaying(null));
+      return;
     }
+    fill();
   }, [tunedIn, playing, turns, data]);
 
   // A host line arriving cuts an episode short: live beats replay.
@@ -210,7 +236,9 @@ export default function LiveChannelPlayer({ signedIn, isOwner }: { signedIn: boo
     // Start from what's airing now, not the whole history.
     const recent = turns.filter((t) => t.air_at && Date.now() - new Date(t.air_at).getTime() < 20_000);
     playedSeq.current = recent.length ? recent[0].seq - 1 : turns.at(-1)?.seq ?? 0;
+    tunedInRef.current = true;
     setTunedIn(true);
+    void beat();
     setElsewhere(false);
     tabChannel.current?.postMessage({ type: "playing", id: tabId.current });
   }
@@ -232,6 +260,37 @@ export default function LiveChannelPlayer({ signedIn, isOwner }: { signedIn: boo
   const showLeadIn = mode === "warming" || (playing?.kind === "turn" && playing.turn.segment === "leadin");
   const badge = { live: "ON AIR", warming: "WARMING UP", episodes: "NEON REPLAY", off: "OFF AIR" }[mode];
   const art = data?.episodes.map((e) => e.image_url).filter(Boolean) as string[] | undefined;
+
+  // Home page: the big clean player. Just the play button; no lettering. Same playback as /live.
+  if (variant === "home") {
+    return (
+      <div className={`home-live-feature home-live-player${tunedIn ? " is-playing" : ""}${mode === "live" ? " is-on-air" : ""}`}>
+        <button
+          type="button"
+          className="home-live-playbtn"
+          aria-label={tunedIn ? "Pause NEON Live" : "Play NEON Live"}
+          aria-pressed={tunedIn}
+          onClick={tunedIn ? tuneOut : tuneIn}
+        />
+        {error ? <p className="home-live-note" role="status">{error}</p> : elsewhere ? <p className="home-live-note" role="status">Playing in another tab.</p> : null}
+        {asking !== null ? (
+          <div className="live-still" role="alertdialog" aria-modal="true" aria-labelledby="live-still-title">
+            <p id="live-still-title" className="live-still-title">Still listening?</p>
+            <p className="live-still-sub">NEON Live pauses in {asking}s to save energy.</p>
+            <button type="button" className="live-stage-cta" onClick={stillHere} autoFocus>Yes, keep playing</button>
+          </div>
+        ) : null}
+        {away ? (
+          <div className="live-still" role="dialog" aria-labelledby="live-away-title">
+            <p id="live-away-title" className="live-still-title">Paused</p>
+            <p className="live-still-sub">We paused NEON Live because nobody answered. Pick up where it is now.</p>
+            <button type="button" className="live-stage-cta" onClick={comeBack} autoFocus>I&apos;m back</button>
+          </div>
+        ) : null}
+        <audio ref={audioRef} onEnded={finished} onError={finished} preload="auto" />
+      </div>
+    );
+  }
 
   return (
     <>

@@ -56,7 +56,13 @@ test("links to private networks are refused before any fetch", async () => {
   for (const ip of ["127.0.0.1", "10.1.2.3", "172.20.0.1", "192.168.1.1", "169.254.169.254", "100.64.0.1", "0.0.0.0", "::1", "fd00::1", "fe80::1", "::ffff:127.0.0.1"]) {
     assert.equal(isPrivateAddress(ip), true, ip);
   }
-  for (const ip of ["93.184.216.34", "1.1.1.1", "2606:4700::1111"]) assert.equal(isPrivateAddress(ip), false, ip);
+  // Forms a prefix check misses: URL normalizes mapped addresses to hex
+  // groups, link-local is fe80::/10 (not just fe80:), and NAT64/6to4 embed
+  // an IPv4 that must be checked too.
+  for (const ip of ["::ffff:7f00:1", "::ffff:a9fe:a9fe", "fe90::1", "febf::1", "fec0::1", "fc00::1", "ff02::1", "100::1", "2001:db8::1", "64:ff9b::a9fe:a9fe", "64:ff9b:1::1", "2002:7f00:1::1", "192.0.2.1", "198.51.100.1", "203.0.113.1"]) {
+    assert.equal(isPrivateAddress(ip), true, ip);
+  }
+  for (const ip of ["93.184.216.34", "1.1.1.1", "2606:4700::1111", "::ffff:5db8:d822", "2002:5db8:d822::1"]) assert.equal(isPrivateAddress(ip), false, ip);
 
   const resolveTo = (ips) => async () => ips;
   assert.match(await checkPublicUrl("ftp://x.test/a"), /Only web links/);
@@ -65,6 +71,9 @@ test("links to private networks are refused before any fetch", async () => {
   assert.match(await checkPublicUrl("http://x.test:8080/"), /unusual port/);
   assert.match(await checkPublicUrl("http://127.0.0.1/"), /can't open/);
   assert.match(await checkPublicUrl("http://[::1]/"), /can't open/);
+  assert.match(await checkPublicUrl("http://[::ffff:127.0.0.1]/"), /can't open/);
+  assert.match(await checkPublicUrl("http://[fe90::1]/"), /can't open/);
+  assert.match(await checkPublicUrl("https://sneaky.test/", resolveTo(["::ffff:7f00:1"])), /can't open/);
   assert.match(await checkPublicUrl("https://sneaky.test/", resolveTo(["93.184.216.34", "10.0.0.5"])), /can't open/);
   assert.match(await checkPublicUrl("https://gone.test/", async () => { throw new Error("ENOTFOUND"); }), /couldn't find that website/);
   const ok = await checkPublicUrl("https://news.test/story", resolveTo(["93.184.216.34"]));

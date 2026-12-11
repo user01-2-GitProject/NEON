@@ -134,3 +134,20 @@ test("failed scheduled generations reach Sentry from the dispatch route", () => 
   // Stable context only: a per-run value would explode Sentry tag cardinality.
   assert.doesNotMatch(src, /captureServerException\([^)]*\$\{/);
 });
+
+test("reaped stuck runs reach Sentry from the reaper and the dispatch route", () => {
+  // A worker that dies mid-run throws nothing: neither the background
+  // funnel nor the dispatch settled loop can see it. The only record was
+  // the runs row the reaper (manual runs) and the dispatch stale update
+  // (scheduled runs) write — so both must capture, or a dead worker is
+  // invisible in Sentry. Fixed message and context in both: Sentry groups
+  // the timeouts into one issue per path and counts them.
+  const reaper = read("lib/reap-runs.ts");
+  assert.match(reaper, /import \{ captureServerException \} from "@\/sentry\.server\.config"/);
+  assert.match(reaper, /returning id/);
+  assert.match(reaper, /captureServerException\(new Error\("Generation timed out after 10 minutes"\), "stuck run reaped"\)/);
+  assert.doesNotMatch(reaper, /captureServerException\([^)]*\$\{/);
+  const dispatch = read("app/api/cron/dispatch/route.ts");
+  assert.match(dispatch, /captureServerException\(new Error\("Generation attempt timed out"\), "stale scheduled run"\)/);
+  assert.doesNotMatch(dispatch, /captureServerException\([^)]*\$\{/);
+});

@@ -322,3 +322,47 @@ test("a failed piece stops the recording; asking again resumes from the last fin
   assert.equal((await sql`select status from episodes where id = ${episodeId}`)[0].status, "published");
   assert.equal(calls, 3, "the finished first piece wasn't recorded again");
 });
+
+test("the engine retries while the container is still starting, then speaks", async () => {
+  const owner = await user("jimmy@example.com");
+  const showId = await show(owner);
+  const r = await routes(caller(owner));
+  const { voice } = await (await r.list.POST(upload(showId, { speaker: "Cleo", consent: "yes" }), params(showId))).json();
+
+  // First start after a deploy: the container answers 503 until placed.
+  const engine = await import("../lib/voice-clone-engine.ts");
+  let calls = 0;
+  engine.useVoiceEngine({
+    fetch: async () => (++calls <= 2 ? new Response("starting", { status: 503 }) : new Response(new Uint8Array([0xff, 0xfb, 1]))),
+  });
+  const res = await r.preview.POST(
+    new Request("https://x", { method: "POST", body: JSON.stringify({ text: "Hello there." }) }),
+    params(showId, voice.id),
+  );
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("content-type"), "audio/mpeg");
+  assert.equal(calls, 3, "two 503s retried, third call spoke");
+});
+
+test("after five 503s the preview fails instead of retrying forever", async () => {
+  const owner = await user("jimmy@example.com");
+  const showId = await show(owner);
+  const r = await routes(caller(owner));
+  const { voice } = await (await r.list.POST(upload(showId, { speaker: "Cleo", consent: "yes" }), params(showId))).json();
+
+  const engine = await import("../lib/voice-clone-engine.ts");
+  let calls = 0;
+  engine.useVoiceEngine({
+    fetch: async () => {
+      calls++;
+      return new Response("starting", { status: 503 });
+    },
+  });
+  const res = await r.preview.POST(
+    new Request("https://x", { method: "POST", body: JSON.stringify({ text: "Hello there." }) }),
+    params(showId, voice.id),
+  );
+  assert.equal(res.status, 502);
+  assert.match((await res.json()).error, /Cloned voice failed \(503\): starting/);
+  assert.equal(calls, 5, "one try plus four retries, then it gives up");
+});
