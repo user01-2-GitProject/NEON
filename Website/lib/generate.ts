@@ -73,7 +73,7 @@ export async function generateEpisode(
   if (!show) throw new Error("Show not found");
 
   const mode: NarrationMode =
-    modeOverride ?? show.narration_mode === "external" ? "external" : "auto";
+    modeOverride ?? (show.narration_mode === "external" ? "external" : "auto");
   // Cloned voices are recorded on the server piece by piece, which takes far
   // longer than this run may last (lib/clone-render.ts): the script is saved as
   // a draft, like "external", and recording starts right after.

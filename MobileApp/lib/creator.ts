@@ -190,15 +190,15 @@ export function outOfEpisodes(usage: Usage | null): boolean {
 }
 
 export type RunStatus = { status: string; error?: string | null; episodeId?: string | null };
-export type Stage = "writing" | "recording" | "done" | "failed" | "cancelled";
+export type Stage = "writing" | "recording" | "done" | "review" | "failed" | "cancelled";
 
 export type RunApi = {
   run: (runId: string) => Promise<RunStatus>;
-  /** One step of audio: true once the whole episode is recorded and published. */
-  audio: (episodeId: string, runId: string) => Promise<boolean>;
+  /** Reports recording completion and whether review is holding the episode. */
+  audio: (episodeId: string, runId: string) => Promise<boolean | { complete: boolean; published?: boolean }>;
 };
 
-export type DriveResult = { stage: "done"; episodeId: string } | { stage: "failed"; error: string } | { stage: "cancelled" };
+export type DriveResult = { stage: "done" | "review"; episodeId: string } | { stage: "failed"; error: string } | { stage: "cancelled" };
 
 /**
  * Drives a run the same way the website does (components/generation-client.ts):
@@ -244,7 +244,10 @@ export async function driveRun(
     for (let step = 1; step <= maxPolls; step++) {
       if (stop()) return { stage: "cancelled" };
       opts.onStage?.("recording", step);
-      if (await api.audio(episodeId, runId)) return { stage: "done", episodeId };
+      const result = await api.audio(episodeId, runId);
+      if (typeof result === "boolean" ? result : result.complete) {
+        return { stage: typeof result !== "boolean" && result.published === false ? "review" : "done", episodeId };
+      }
       await delay(pollMs);
     }
     return { stage: "failed", error: "Recording is taking longer than expected. Check back in a few minutes." };

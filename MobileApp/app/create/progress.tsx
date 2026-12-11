@@ -50,7 +50,7 @@ export default function Progress() {
       if (cancelRequested.current) return; // cancel() reports the outcome
       if (stopped.current) return; // left the screen
       setStage(result.stage);
-      if (result.stage === "done") setEpisodeId(result.episodeId);
+      if (result.stage === "done" || result.stage === "review") setEpisodeId(result.episodeId);
       if (result.stage === "failed") setError(result.error);
     });
     return () => {
@@ -113,7 +113,9 @@ export default function Progress() {
       <Text style={[styles.sub, { color: c.muted }]}>
         {stage === "done"
           ? "Your episode is ready."
-          : stage === "cancelled"
+          : stage === "review"
+            ? "Recording finished. This episode is a draft pending review. See Fact-check notes on the NEON website."
+            : stage === "cancelled"
             ? "Cancelled. Nothing was published and it doesn't count toward today's episodes."
             : stage === "failed"
               ? "This one didn't work."
@@ -122,7 +124,7 @@ export default function Progress() {
 
       <View style={styles.list} accessibilityLabel="Progress">
         {STAGES.map((s, i) => {
-          const done = at > i || stage === "done";
+          const done = at > i || stage === "done" || (stage === "review" && s.id !== "done");
           const current = at === i && working;
           return (
             <View key={s.id} style={styles.stageRow}>

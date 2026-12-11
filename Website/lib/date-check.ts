@@ -57,7 +57,7 @@ export function checkDates(script: string, air: AirDate): FactCheckNote[] {
     seen.add(key);
     notes.push({ kind: "wrong", message: message.slice(0, 240), excerpt });
   };
-  const text = script || "";
+  const text = (script || "").replace(/’/g, "'");
   const today = WEEKDAYS[air.weekday];
 
   // "happy Monday", "today is Monday", "it's Monday", "this Monday morning", "on this Monday"
@@ -87,12 +87,13 @@ export function checkDates(script: string, air: AirDate): FactCheckNote[] {
   }
 
   // "today, December 4" / "today is December 4" / "it's December 4th"
-  const dateRe = new RegExp(`\\b(today,?|today is|it's|it is)\\s+(?:(?:${wd}),?\\s+)?(${mo})\\s+(\\d{1,2})(?:st|nd|rd|th)?`, "gi");
+  const dateRe = new RegExp(`\\b(today is|today[,:]?|it's|it is)\\s+(?:(?:${wd}),?\\s+)?(${mo})\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?`, "gi");
   for (const m of text.matchAll(dateRe)) {
     const month = MONTHS.indexOf(m[2].toLowerCase()) + 1;
     const day = Number(m[3]);
-    if (month !== air.month || day !== air.day) {
-      add(`Says today is ${cap(m[2])} ${day}, but this episode airs ${air.label}.`, excerptAt(text, m.index ?? 0, m[0].length));
+    const year = m[4] ? Number(m[4]) : air.year;
+    if (month !== air.month || day !== air.day || year !== air.year) {
+      add(`Says today is ${cap(m[2])} ${day}, ${year}, but this episode airs ${air.label}.`, excerptAt(text, m.index ?? 0, m[0].length));
     }
   }
 

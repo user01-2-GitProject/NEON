@@ -216,10 +216,10 @@ export const creatorApi = {
     apiRequest<{ status: string; error: string | null; episodeId: string | null }>(token, `/api/runs/${encodeURIComponent(runId)}`),
   /** Check background recording, or advance a legacy run. */
   audio: (token: string, episodeId: string, runId: string) =>
-    apiRequest<{ complete: boolean }>(token, `/api/episodes/${encodeURIComponent(episodeId)}/audio`, {
+    apiRequest<{ complete: boolean; published?: boolean }>(token, `/api/episodes/${encodeURIComponent(episodeId)}/audio`, {
       method: "POST",
       body: JSON.stringify({ runId }),
-    }).then((r) => r.complete),
+    }),
   /** Upload a picture for one episode (a square JPEG made by lib/pick-art.ts). */
   episodeArt: (token: string, episodeId: string, fileUri: string) =>
     uploadPicture(token, `/api/episodes/${encodeURIComponent(episodeId)}/artwork`, fileUri),

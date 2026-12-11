@@ -131,7 +131,7 @@ export async function POST(req: Request, { params }: Params) {
     `) as { run_status: string; episode_status: string; tts_provider: string | null; audio_url: string | null }[];
     if (!state[0]) return NextResponse.json({ error: "That draft could not be found." }, { status: 409 });
     if (state[0].run_status === "done" && (state[0].episode_status === "published" || state[0].audio_url)) {
-      return NextResponse.json({ runId, complete: true });
+      return NextResponse.json({ runId, complete: true, published: state[0].episode_status === "published" });
     }
     // Cloned voices record on the server (lib/clone-render.ts): this call
     // starts that once, then just reports it's under way.

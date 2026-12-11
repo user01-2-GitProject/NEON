@@ -296,3 +296,10 @@ test("a show about now whose look-up fails is held as a draft, not written from 
     assert.ok(!calls.some((c) => c.values.includes("published")), "nothing is published");
   } finally { console.warn = orig; }
 });
+
+test("explicit auto narration queues audio even for a show configured as script-only", async () => {
+  const show = { id: "s4", title: "Desk", style_guide: "", target_minutes: 1, narration_mode: "external", timezone: "UTC" };
+  const { gen, calls } = loadGenerate(show, async () => { throw new Error("unexpected look-up"); }, () => {});
+  await gen.generateEpisode(show.id, "auto", undefined, undefined, "run-1");
+  assert.ok(calls.some(({ text, values }) => text.includes("tts_provider =") && values.includes("queued")));
+});

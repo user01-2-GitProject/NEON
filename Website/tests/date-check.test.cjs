@@ -31,3 +31,11 @@ test("a script that knows what day it is passes", async () => {
   const { checkDates } = await load();
   assert.deepEqual(checkDates("Happy Saturday! Today is Saturday, December 5th, here in 2026. Monday we'll be back.", await air()), []);
 });
+
+test("an accurate historical calendar date still fails if the script presents it as today", async () => {
+  const { airDateIn, checkDates } = await load();
+  const air = airDateIn("UTC", new Date("2026-11-02T12:00:00Z"));
+  assert.ok(checkDates("Today: Tuesday, November 3rd, 2026.", air).length > 0);
+  assert.deepEqual(checkDates("The event is Tuesday, November 3rd, 2026.", air), []);
+  assert.deepEqual(checkDates("Today: Monday, November 2nd, 2026.", air), []);
+});
