@@ -127,3 +127,27 @@ stored hostile type are served as `audio/mpeg`.
 **Prevention:** When a new upload route lands, check it against the
 cover/avatar/audio trio: magic-byte validation, a size cap, and a pinned
 served type — never store or serve a caller-supplied Content-Type.
+
+## 2026-12-11 - SSRF guard checked IPv6 by string prefix; mapped/link-local forms slipped past
+
+**Vulnerability:** `isPrivateAddress` in `lib/fetch-page.ts` (the guard on
+the owner-pasted source-material URL fetch) checked IPv6 by string prefix:
+`fc`/`fd`/`fe80`/`ff`, plus a dotted `::ffff:` strip. But `new URL()`
+normalizes `http://[::ffff:127.0.0.1]/` to hostname `::ffff:7f00:1`, which
+matched no prefix and was treated as public — as were `fe90::1`/`febf::1`
+(link-local is fe80::/10, not just fe80:), NAT64 `64:ff9b::a9fe:a9fe`
+(embeds 169.254.169.254), and 6to4 `2002:7f00:1::` (embeds 127.0.0.1).
+The route is owner-only, so this needed an owner to paste a hostile link,
+but the guard existed precisely for pasted links and did not hold.
+
+**Learning:** Address checks must parse, not prefix-match: the same address
+has many spellings, and URL/DNS layers normalize to forms the string check
+never sees. Embedded-IPv4 transition forms (mapped, NAT64, 6to4) carry the
+real destination inside the IPv6 groups.
+
+**Prevention:** `isPrivateAddress` now parses the eight IPv6 groups and
+checks ranges by mask (fc00::/7, fe80::/10, fec0::/10, ff00::/8, 100::/64,
+2001:db8::/32), recursing into the embedded IPv4 for mapped/6to4 and
+refusing NAT64 outright. `tests/source-material.test.cjs` pins the bypass
+spellings. Any future address guard gets parsed-range checks plus a test
+per spelling, never a prefix list.
