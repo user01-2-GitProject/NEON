@@ -45,6 +45,12 @@ export async function GET(req: Request) {
     returning show_id, scheduled_for, attempt_count
   `) as { show_id: string; scheduled_for: string; attempt_count: number }[];
   for (const run of stale) {
+    // Same gap as the manual-run reaper: a worker that died mid-run leaves
+    // no throw for the settled loop below to catch, so report the timeout
+    // here or the failure is invisible in Sentry. The show and slot
+    // identify the run in the log line and the runs row.
+    console.error(`[dispatch] scheduled run for show ${run.show_id} at ${run.scheduled_for} timed out after 10 minutes`);
+    captureServerException(new Error("Generation attempt timed out"), "stale scheduled run");
     if (run.attempt_count >= MAX_SCHEDULED_ATTEMPTS) await advanceShowSlot(sql, run.show_id, run.scheduled_for);
   }
 
