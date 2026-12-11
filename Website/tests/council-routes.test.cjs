@@ -210,7 +210,7 @@ test("publishIfReady fires only for an opted-in draft with audio on a pass", asy
     if (shouldPublish) {
       assert.match(db.calls[0].text, /update episodes/);
       assert.match(db.calls[0].text, /status = 'published'/);
-      assert.deepEqual(db.calls[0].values, [episode.episode_id, episode.show_id]);
+      assert.deepEqual(db.calls[0].values, [episode.episode_id, episode.show_id, episode.episode_id, null, null]);
     }
   }
 });

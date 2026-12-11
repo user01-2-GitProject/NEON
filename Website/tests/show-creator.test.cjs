@@ -118,7 +118,7 @@ test("generate: members only for their own shows, one run at a time, capped per 
   assert.equal(res.status, 202);
   assert.equal((await res.json()).runId, RUN);
   assert.equal(enqueued[0].runId, RUN);
-  assert.equal(enqueued[0].args[1], "external");
+  assert.equal(enqueued[0].args[1], undefined);
 
   // App and website at the same moment: both pass the first check, but the
   // single-statement claim lets only one insert; the other gets its run back.

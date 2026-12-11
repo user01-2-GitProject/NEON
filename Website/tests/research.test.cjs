@@ -152,6 +152,8 @@ test("a show that asks for it gets its look-up as a briefing, sources in the not
     // B1 QA is a separate pass; stub it so this test stays offline.
     "@/lib/script-qa": { runScriptQa: async () => ({ notes: [], model: null, checked_at: "2026-01-01T00:00:00.000Z" }) },
     "@/lib/fact-check": { runFactCheck: async () => ({ notes: [], model: null, checked_at: "2026-01-01T00:00:00.000Z" }) },
+
+    "@/lib/council-runner": { runCrewForEpisode: async () => ({ ok: false, reason: "no-key", message: "" }) },
     "@/lib/research": {
       ...research,
       lookUp: async (a) => {
@@ -254,6 +256,7 @@ function loadGenerate(show, lookUp, onWrite) {
     "@/lib/episode-spec": require("../lib/episode-spec.ts"),
     "@/lib/script-check": require("../lib/script-check.ts"),
     "@/lib/script-qa": { runScriptQa: async () => ({ notes: [], model: null, checked_at: "2026-01-01T00:00:00.000Z" }) },
+    "@/lib/council-runner": { runCrewForEpisode: async () => ({ ok: false, reason: "no-key", message: "" }) },
     "@/lib/fact-check": { runFactCheck: async () => ({ notes: [], model: null, checked_at: "2026-01-01T00:00:00.000Z" }) },
     "@/lib/research": { ...research, lookUp },
     "@/sentry.server.config": { captureServerException: () => {} },
@@ -292,4 +295,11 @@ test("a show about now whose look-up fails is held as a draft, not written from 
     assert.ok(held, "the run notes why it was held");
     assert.ok(!calls.some((c) => c.values.includes("published")), "nothing is published");
   } finally { console.warn = orig; }
+});
+
+test("explicit auto narration queues audio even for a show configured as script-only", async () => {
+  const show = { id: "s4", title: "Desk", style_guide: "", target_minutes: 1, narration_mode: "external", timezone: "UTC" };
+  const { gen, calls } = loadGenerate(show, async () => { throw new Error("unexpected look-up"); }, () => {});
+  await gen.generateEpisode(show.id, "auto", undefined, undefined, "run-1");
+  assert.ok(calls.some(({ text, values }) => text.includes("tts_provider =") && values.includes("queued")));
 });
