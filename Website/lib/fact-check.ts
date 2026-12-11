@@ -31,6 +31,8 @@ export interface FactCheck {
   /** Comma-separated list of models that answered, or null if none did. */
   model: string | null;
   checked_at: string;
+  /** Set when nothing was checked, so an empty notes list isn't read as clean. */
+  skipped?: "no-briefing" | "no-key";
   /** Layer-2 flags, attributed to the persona that raised them. */
   agent_notes?: CouncilFlag[];
   verdict?: "pass" | "fail";
@@ -285,13 +287,13 @@ export interface RunFactCheckOptions {
 export async function runFactCheck(opts: RunFactCheckOptions): Promise<FactCheck> {
   const checkedAt = new Date().toISOString();
   if (!opts.briefingSnapshot?.trim()) {
-    return { notes: [], model: null, checked_at: checkedAt };
+    return { notes: [], model: null, checked_at: checkedAt, skipped: "no-briefing" };
   }
 
   try {
     const config = opts.config ?? (await resolveLlmConfig());
     const key = config.openRouterApiKey;
-    if (!key) return { notes: [], model: null, checked_at: checkedAt };
+    if (!key) return { notes: [], model: null, checked_at: checkedAt, skipped: "no-key" };
 
     const { system, user } = buildFactCheckPrompt(opts.script, opts.briefingSnapshot);
     const doFetch = opts.fetchImpl ?? fetch;

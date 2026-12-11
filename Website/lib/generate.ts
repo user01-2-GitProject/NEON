@@ -14,7 +14,7 @@ import { runScriptQa, type ScriptQa } from "@/lib/script-qa";
 import { runFactCheck } from "@/lib/fact-check";
 import { getStorage } from "@/lib/storage";
 import { selectBriefings, todayIn } from "@/lib/episode-spec";
-import { researchBrief, lookUp, researchBriefing, sourcesNote, SEARCH_COST_CENTS } from "@/lib/research";
+import { researchBrief, defaultResearchBrief, isCurrentShow, lookUp, researchBriefing, sourcesNote, SEARCH_COST_CENTS } from "@/lib/research";
 import type { Show, Briefing, Episode, NarrationMode, Pronunciation } from "@/lib/types";
 import { captureServerException } from "@/sentry.server.config";
 
@@ -126,14 +126,22 @@ export async function generateEpisode(
       `;
     }
 
+    // The date the writer is given and the script is checked against. A
+    // scheduled run airs on its slot's day in the show's time zone.
+    const today = todayIn(show.timezone);
+    const airDate = scheduledRun ? todayIn(show.timezone, new Date(scheduledRun.scheduledFor)) : today;
+    const currentShow = isCurrentShow(show.style_guide);
+
     // Shows that ask for it get one web look-up first; what it found becomes
-    // one more briefing (and the episode's sources).
-    const brief = researchBrief(show.style_guide);
+    // one more briefing (and the episode's sources). Shows about now (news,
+    // markets, "this week") are looked up even without that section, from
+    // the rest of their setup, so they're never written from memory.
+    const ownBrief = researchBrief(show.style_guide);
+    const brief = ownBrief ?? defaultResearchBrief(show.style_guide, show.description);
     let docs = selection.docs;
     let research: Awaited<ReturnType<typeof lookUp>> | null = null;
     if (brief) {
-      const today = todayIn(show.timezone);
-      research = await lookUp({
+      const args = {
         showTitle: show.title,
         showDescription: show.description,
         brief,
@@ -141,7 +149,21 @@ export async function generateEpisode(
         timezone: show.timezone,
         episodeTitle: selection.plan?.title || undefined,
         priority: mostImportant(show.style_guide),
-      });
+      };
+      if (ownBrief) {
+        research = await lookUp(args);
+      } else {
+        // The owner didn't ask for this look-up, so its failure doesn't stop
+        // the run; the episode is held as a draft below instead.
+        try {
+          research = await lookUp(args);
+        } catch (err) {
+          console.warn(`[research] default look-up failed: ${err instanceof Error ? err.message : String(err)}`);
+          captureServerException(err, "default research");
+        }
+      }
+    }
+    if (research) {
       const looked = researchBriefing(research, today);
       docs = [...selection.docs, looked];
       storedSnapshot = `${briefingSnapshot}\n\n### ${looked.filename}\n${looked.content_md}`;
@@ -158,6 +180,9 @@ export async function generateEpisode(
       limit 5
     `) as { title: string; show_notes: string }[];
 
+    // Facts from now: a look-up, or briefings the owner gave for this episode.
+    const freshFacts = Boolean(research) || selection.docs.length > 0;
+
     const scriptArgs = {
       showTitle: show.title,
       showDescription: show.description,
@@ -168,26 +193,42 @@ export async function generateEpisode(
       recentEpisodes,
       neverSay: pronunciations.filter((p) => isNeverSay(p.term)).map((p) => ({ term: p.term, say_as: p.say_as })),
       hosts: show.hosts || undefined,
+      today,
+      airDate,
+      timezone: show.timezone,
+      currentShow,
+      freshFacts,
     };
     let { result, model, inputTokens, outputTokens } = await generateScript(scriptArgs);
 
     // Check the script before it becomes audio. A draft with a real problem
     // (repeats, leftover blanks or markup, cut off) gets one rewrite; what's
     // still wrong after that is noted on the run for the owner to see.
-    let issues = checkScript(result.script, show.target_minutes);
+    const dateCheck = { airDate, currentShow };
+    let issues = checkScript(result.script, show.target_minutes, dateCheck);
     if (needsRewrite(issues)) {
       console.warn(`[script-check] rewriting: ${issues.map((i) => i.kind).join(", ")}`);
       const second = await generateScript({ ...scriptArgs, fixNotes: rewriteNotes(issues) });
       inputTokens += second.inputTokens;
       outputTokens += second.outputTokens;
-      const secondIssues = checkScript(second.result.script, show.target_minutes);
+      const secondIssues = checkScript(second.result.script, show.target_minutes, dateCheck);
       if (secondIssues.length <= issues.length) {
         result = second.result;
         model = second.model;
         issues = secondIssues;
       }
     }
-    const checkNote = issues.length ? `Script check: ${issues.map((i) => i.message).join(" ")}` : null;
+    // A show about now is held as a draft when it had no fresh facts or still
+    // gives the wrong date, so a stale episode never publishes by itself.
+    const holdReason = currentShow && !freshFacts
+      ? "Held as a draft: no current facts could be found for this episode, so it may be out of date."
+      : issues.some((i) => i.kind === "wrong-date")
+        ? "Held as a draft: the script still gives the wrong date."
+        : null;
+    const checkNote = [
+      ...(holdReason ? [holdReason] : []),
+      ...(issues.length ? [`Script check: ${issues.map((i) => i.message).join(" ")}`] : []),
+    ].join(" ") || null;
 
     // B1: a cheap QA pass over the finished script. Its notes are stored on
     // the run for the owner; they never rewrite the script or block publishing.
@@ -202,7 +243,7 @@ export async function generateEpisode(
 
     // Shows that opted in to the fact-check council stay drafts until the
     // council has passed them, even in auto mode.
-    const autoStatus = show.fact_check_council ? "draft" : "published";
+    const autoStatus = show.fact_check_council || holdReason ? "draft" : "published";
 
     // A planned episode keeps the title it was planned with; otherwise the
     // writer's title is tidied into a clean automatic one (lib/episode-title).

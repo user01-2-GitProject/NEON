@@ -130,3 +130,23 @@ test("the writer is told the setup is direction, not something to read out", asy
   const { system } = buildPrompt({ showTitle: "T", showDescription: "d", targetMinutes: 5, briefings: [], styleGuide: "Rule: biggest loser every day." });
   assert.match(system, /never read it out or talk about it/);
 });
+
+test("a show about now that opens on another year is caught", async () => {
+  const { checkScript, needsRewrite, yearsIn } = await import("../lib/script-check.ts");
+  assert.deepEqual(yearsIn("December twentieth, twenty twenty-four."), [2024]);
+  assert.deepEqual(yearsIn("It is 2026, two thousand and twenty-six, twenty fifteen."), [2026, 2026, 2015]);
+  const check = { airDate: "2026-12-09", currentShow: true };
+  const stale = "Good morning. This is Sports Card Trendz for December twentieth, twenty twenty-four. " + scriptOf(95);
+  const issues = checkScript(stale, 10, check);
+  assert.deepEqual(issues.map((i) => i.kind), ["wrong-date"]);
+  assert.match(issues[0].message, /2024/);
+  assert.equal(needsRewrite(issues), true);
+  const fresh = "Good morning. This is Sports Card Trendz for Wednesday, December ninth, twenty twenty-six. " + scriptOf(95);
+  assert.deepEqual(checkScript(fresh, 10, check), []);
+  // History shows name old years on purpose, and no check means no date rule.
+  assert.deepEqual(checkScript(stale, 10, { ...check, currentShow: false }), []);
+  assert.deepEqual(checkScript(stale, 10), []);
+  // Old years deeper in the script (a 1986 rookie card) are fine.
+  const deep = scriptOf(95) + " The 1986 Topps Jerry Rice rookie held steady.";
+  assert.deepEqual(checkScript(deep, 10, check), []);
+});
