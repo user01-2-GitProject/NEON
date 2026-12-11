@@ -226,3 +226,12 @@ test("players fill with a bumper only while the hosts are on, and not forever", 
   assert.equal(shouldFill({ ...base, hasBumpers: false }), false);
   assert.equal(shouldFill({ ...base, fillersInARow: MAX_FILLERS_IN_A_ROW }), false);
 });
+
+test("turning the channel off invalidates a pending pass and blocks new bumpers", async () => {
+  await ch.getState(sql);
+  await sql`insert into app_settings (key, value) values (${ch.CHANNEL_PASS_KEY}, 'future')`;
+  await ch.updateChannel(sql, ids.sessionId, { enabled: false });
+  assert.equal((await sql`select key from app_settings where key = ${ch.CHANNEL_PASS_KEY}`).length, 0);
+  assert.deepEqual(await ch.ensureBumpers(sql, ids, "news"), []);
+  assert.equal(await ch.channelNeedsWork(sql, ids.sessionId), false);
+});

@@ -490,7 +490,7 @@ export async function ensureBumpers(db: SqlFn, ids: ChannelIds, genre: string): 
           insert into live_turns (session_id, participant_id, seq, kind, text, audio_status, dropped, segment)
           select ${ids.sessionId}, ${ids.participants.announcer}, min(coalesce(min(seq), 0), 0) - 1, 'speech', ${text}, 'pending', 1, 'bumper'
           from live_turns where session_id = ${ids.sessionId}
-          having coalesce((select enabled from live_channel_state where id), 0)
+          having coalesce((select enabled from live_channel_state where id), 1)
             and not exists (
             select 1 from live_turns
             where session_id = ${ids.sessionId} and segment = 'bumper' and dropped and seq < 0 and text = ${text}
