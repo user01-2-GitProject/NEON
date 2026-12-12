@@ -20,7 +20,7 @@ test("header genres open their own pages for guests", async ({ page }) => {
   const destinations = [
     ["All", "/", null],
     ["News", "/news", "News"],
-    ["LIVE", "/live", null],
+    ["LIVE", "/#live-player", null],
     ["Sports", "/sports", "Sports"],
     ["Comedy", "/comedy", "Comedy"],
     ["Tech", "/tech", "Tech"],
@@ -42,11 +42,13 @@ test("header genres open their own pages for guests", async ({ page }) => {
     const link = nav.getByRole("link", { name: label, exact: true });
     await expect(link).toHaveAttribute("href", path);
     await link.click();
-    await expect.poll(() => new URL(page.url()).pathname).toBe(path);
+    // LIVE jumps to the big live player on the home page rather than a page of its own.
+    const landing = path.split("#")[0];
+    await expect.poll(() => new URL(page.url()).pathname).toBe(landing);
     if (heading) {
       await expect(page.getByRole("heading", { name: heading, level: 1 })).toBeVisible();
     }
-    await expect(link).toHaveAttribute("aria-current", "page");
+    if (landing === path) await expect(link).toHaveAttribute("aria-current", "page");
   }
 });
 

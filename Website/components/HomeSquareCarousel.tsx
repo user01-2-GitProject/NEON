@@ -130,22 +130,36 @@ export default function HomeSquareCarousel({ episodes }: { episodes: HomeSquareE
       ))}
     </div>
     {episodes.length >= 3 ? (
-      <input
-        type="range"
-        className="home-square-slider"
-        min={0}
-        max={1000}
-        value={slider}
-        aria-label="Slide the newest episodes"
-        onChange={(e) => {
-          const track = trackRef.current;
-          if (track) track.scrollLeft = (Number(e.target.value) / 1000) * (track.scrollWidth - track.clientWidth);
-        }}
-        onPointerDown={() => drag(true)}
-        onPointerUp={() => drag(false)}
-        onPointerCancel={() => drag(false)}
-        onBlur={() => drag(false)}
-      />
+      // The gold bar under the covers is the slider: a glowing gold handle
+      // (one episode wide) rides the bar, and a native range input on top
+      // takes the drag, taps and arrow keys.
+      <div className="home-square-slider-wrap">
+        <span className="home-square-slider-bar" aria-hidden="true" />
+        <span
+          className="home-square-slider-handle"
+          aria-hidden="true"
+          style={{
+            width: `${100 / episodes.length}%`,
+            left: `${(slider / 1000) * (100 - 100 / episodes.length)}%`,
+          }}
+        />
+        <input
+          type="range"
+          className="home-square-slider"
+          min={0}
+          max={1000}
+          value={slider}
+          aria-label="Slide the newest episodes"
+          onChange={(e) => {
+            const track = trackRef.current;
+            if (track) track.scrollLeft = (Number(e.target.value) / 1000) * (track.scrollWidth - track.clientWidth);
+          }}
+          onPointerDown={() => drag(true)}
+          onPointerUp={() => drag(false)}
+          onPointerCancel={() => drag(false)}
+          onBlur={() => drag(false)}
+        />
+      </div>
     ) : null}
     </>
   );

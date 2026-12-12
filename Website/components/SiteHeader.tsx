@@ -18,7 +18,7 @@ export default function SiteHeader() {
   useEffect(() => {
     if (BARE.some((p) => path.startsWith(p))) return;
     let live = true;
-    fetch("/api/me", { cache: "no-store" })
+    fetch("/api/viewer", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
         const u = j?.user;

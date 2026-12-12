@@ -126,6 +126,15 @@ export default async function HomePage() {
           </section>
         ) : null}
 
+        {/* The gap between the covers and the live player carries the
+            network's picture and name. */}
+        <section className="blend-navy home-network-band" aria-label="Network">
+          <div className="home-wrap home-network">
+            <Image className="home-network-mark" src="/brand/neon-logo-orbit-still.png" alt="NEON" width={112} height={112} unoptimized />
+            <h1 className="home-network-name">Needlessly Engineered Online Network</h1>
+          </div>
+        </section>
+
         {/* LIVE is a permanent editorial feature, not only a transient status strip. */}
         <section id="live-player" className="blend-navy home-band home-live-band" aria-label="NEON Live">
           <div className="home-wrap">

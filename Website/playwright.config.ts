@@ -2,7 +2,10 @@ import { defineConfig, devices } from "@playwright/test";
 
 // Point PLAYWRIGHT_BASE_URL at an already-running preview/prod app to test that
 // instead of booting a local build (the webServer is skipped in that case).
-const localBaseURL = "http://127.0.0.1:3000";
+// Port 3000 is often taken on the self-hosted runner (a preview runs there), so
+// the smoke build gets its own port; PLAYWRIGHT_PORT overrides it.
+const port = process.env.PLAYWRIGHT_PORT ?? "3417";
+const localBaseURL = `http://127.0.0.1:${port}`;
 const baseURL = (process.env.PLAYWRIGHT_BASE_URL ?? localBaseURL).replace(/\/+$/, "");
 
 // Smoke tests run against the real Cloudflare Worker build (workerd via
@@ -36,7 +39,7 @@ export default defineConfig({
   webServer: process.env.PLAYWRIGHT_BASE_URL
     ? undefined
     : {
-        command: `printf '${devVars}\\n' > .dev.vars && npm run cf:build && npx wrangler d1 migrations apply neon --local && npx wrangler dev --local --enable-containers=false --port 3000 --ip 127.0.0.1`,
+        command: `printf '${devVars}\\n' > .dev.vars && npm run cf:build && npx wrangler d1 migrations apply neon --local && npx wrangler dev --local --enable-containers=false --port ${port} --ip 127.0.0.1`,
         url: localBaseURL,
         reuseExistingServer: !process.env.CI,
         timeout: 600_000,
