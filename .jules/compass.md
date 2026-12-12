@@ -174,3 +174,22 @@ fixed message and context so Sentry can count dead workers, and let the
 `where status = 'running'` clause be the exactly-once guard: a run is
 reaped — and reported — only while still running, so a failure the
 funnel already captured is never reaped and never reported twice.
+
+## 2026-12-12 - The live channel's funnel swallowed the whole show
+
+**Learning:** `runChannel` is the funnel every NEON Live pass runs through
+(wake, bumper voicing, segment top-up, line voicing), and its outer catch
+only `console.error`d — while the queue job route answers `{ ok: true }`
+regardless and the heartbeat route's own catch only logs too. A channel
+pass dying on the model, the database, or voicing left no Sentry signal at
+all: the live show could be down with viewers watching and nothing would
+count it. Same class as the Dec 7 background-generation funnel, in the
+newest feature: the funnel that swallows is the funnel that must report.
+Note the remaining hole this does not close: per-line TTS failures return
+`false` from `speakTurn` instead of throwing, so they still never reach
+this catch.
+**Action:** When a feature grows a swallow-everything funnel (queue job,
+heartbeat, `after()`), put the capture in the funnel's catch with a stable
+context and pin it statically, checking the callers don't also capture.
+Audit return-false failure paths separately — a catch-based signal cannot
+see failures that are values, not throws.
