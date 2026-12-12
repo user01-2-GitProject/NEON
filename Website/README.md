@@ -132,11 +132,12 @@ Before opening a PR, run these from `Website/`:
 ```bash
 npm run typecheck   # tsc --noEmit
 npm test            # node test runner over tests/*.test.cjs
+npm run check:sql   # compile every SQL tagged template against the D1 schema
 npm run build       # next build
 ```
 
 `npm run lint` does not work right now: Next.js 16 removed `next lint`
-and the repo has no ESLint setup yet, so run `typecheck` + `test` instead.
+and the repo has no ESLint setup yet, so run `typecheck` + `test` + `check:sql` instead.
 
 ## API tokens
 

@@ -172,3 +172,20 @@ helper scripts (`secrets:push`) for the old platform's name — a script
 that silently targets the retired platform is worse than a stale
 sentence. `wrangler.jsonc` is the source of truth for where production
 runs; a README deploy section that disagrees with it is wrong.
+
+---
+
+## 2026-12-12 - The README Checks list drifted from CI
+
+**Learning:** CI's `check` job runs four commands from `Website/`
+(`typecheck`, `test`, `check:sql`, `build`), but the README's "Checks"
+section listed only three — `check:sql` (compiles every SQL tagged
+template against the D1 schema) was missing. A developer who followed
+the README exactly could still go red in CI on a SQL dialect mistake
+nothing local had checked. Seventh README-drift instance in this
+journal; the trigger this time was a check added to CI without the
+README list being updated in the same PR.
+
+**Action:** `.github/workflows/ci.yml` is the source of truth for the
+pre-PR checks. When a step is added to or removed from CI's `check`
+job, update the README "Checks" list in the same PR, in CI's order.
