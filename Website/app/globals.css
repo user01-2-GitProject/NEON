@@ -4,6 +4,7 @@
    Antique gold is for hairlines and frames, never body text. */
 :root[data-theme="light"] {
   --cream: #F9F2E2;        /* fixed brand cream (usage bar) */
+  --brand-gold: #D9C79A;   /* fixed soft gold (header wordmark) */
   --navy: #183341;
   color-scheme: light;
   --bg: #F9F2E2;          /* Cream: the logo's paper */
@@ -36,6 +37,7 @@
 }
 :root[data-theme="dark"] {
   --cream: #F9F2E2;        /* fixed brand cream (usage bar) */
+  --brand-gold: #D9C79A;   /* fixed soft gold (header wordmark) */
   --navy: #183341;
   color-scheme: dark;
   --bg: #183341;          /* Needlessly Navy */
@@ -639,7 +641,7 @@ body::before {
 .site-brand-words { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; font-family: var(--font-display); font-weight: 800; line-height: 1.05; }
 .site-brand-words .bw-line { display: block; white-space: nowrap; text-align: center; font-size: 6.4cqw; }
 .site-brand-words .bw-a { color: var(--cream); }
-.site-brand-words .bw-b { color: #D9C79A; }
+.site-brand-words .bw-b { color: var(--brand-gold); }
 .site-header .site-circle-profile { flex: 0 0 auto; }
 .site-header .site-brand-mark { width: 52px; height: 52px; margin-right: 10px; flex: 0 0 auto; }
 .site-header .site-circle-profile { width: 46px; height: 46px; font-size: 20px; }
@@ -664,7 +666,7 @@ body::before {
 /* Desktop one-line colours: cream, gold, cream, gold. Phones keep their own pattern. */
 @media (min-width: 720px) {
   .site-brand-words .bw-line:last-child .bw-b { color: var(--cream); }
-  .site-brand-words .bw-line:last-child .bw-a { color: #D9C79A; }
+  .site-brand-words .bw-line:last-child .bw-a { color: var(--brand-gold); }
 }
 @media (min-width: 720px) and (max-width: 999px) {
   .site-brand-words .bw-line { font-size: clamp(16px, 3.5cqw, 64px); }

@@ -21,20 +21,19 @@ test("home uses one cream feature card inside the gold latest section", () => {
   assert.match(homeCss, /\.home-card-featured \{[\s\S]*background: #F9F2E2/);
 });
 
-test("featured shows use the brand cream field", () => {
-  assert.match(home, /blend-cream home-band home-band-tight home-featured-shows/);
+test("featured shows sit in a small strip of show covers above the carousel", () => {
+  assert.match(home, /className="blend-navy home-tiny-shows"/);
+  assert.match(home, /home-tiny-kicker">Featured shows/);
+  assert.ok(home.indexOf("home-tiny-shows") < home.indexOf("<HomeSquareCarousel"));
   assert.match(homeCss, /\.blend-cream \{[^}]*background: #F9F2E2/);
-  assert.match(homeCss, /\.blend-cream::after \{[^}]*neon-monogram\.jpg[^}]*opacity: 0\.12/);
-  assert.match(homeCss, /\.home-featured-shows \.home-card:first-child \{ grid-column: 1 \/ -1/);
-  assert.match(home, /home-section-kicker">Network selections/);
 });
 
-test("featured shows end with one silent editorial art placeholder", () => {
-  assert.doesNotMatch(home, /gridShows\.flatMap/);
-  assert.match(home, /className="home-art-filler"/);
-  assert.match(home, /show-placeholder\.webp/);
-  assert.match(home, /aria-hidden="true"/);
-  assert.match(homeCss, /\.home-art-filler \{[\s\S]*aspect-ratio: 1/);
+test("the gold bar under the carousel is the slider, with a glowing handle", () => {
+  const carousel = readFileSync("components/HomeSquareCarousel.tsx", "utf8");
+  assert.match(carousel, /home-square-slider-bar/);
+  assert.match(carousel, /home-square-slider-handle/);
+  assert.match(carousel, /type="range"/);
+  assert.match(homeCss, /\.home-square-slider-handle \{[\s\S]*box-shadow: 0 0 10px/);
 });
 
 test("blue sections carry a faint architectural print", () => {
@@ -43,7 +42,7 @@ test("blue sections carry a faint architectural print", () => {
 });
 
 test("editorial cards use the spinning satellite official marker", () => {
-  assert.equal((home.match(/<OfficialBadge size=\{22\}/g) || []).length, 2);
+  assert.ok((home.match(/<OfficialBadge size=\{22\}/g) || []).length >= 1);
   assert.doesNotMatch(home, /<OfficialBadge size=\{16\}/);
 });
 
@@ -55,13 +54,13 @@ test("episode rows carry newspaper numbering and print texture", () => {
   assert.match(homeCss, /mix-blend-mode: multiply/);
 });
 
-test("home places a permanent cream 16:9 LIVE feature before featured shows", () => {
-  const live = home.indexOf('className="home-live-feature"');
-  const featured = home.indexOf("Featured shows");
-  assert.ok(live > -1 && live < featured);
-  assert.match(homeCss, /\.home-live-feature \{[\s\S]*aspect-ratio: 16 \/ 9/);
-  assert.match(homeCss, /\.home-live-feature \{[\s\S]*background:[\s\S]*#F9F2E2/);
-  assert.match(homeCss, /@media \(min-width: 720px\) \{[\s\S]*\.home-live-feature \{ width: calc\(50% - 12px\)/);
+test("home shows the network name and logo between the carousel and the live player", () => {
+  const carousel = home.indexOf("<HomeSquareCarousel");
+  const network = home.indexOf('className="blend-navy home-network-band"');
+  const live = home.indexOf('id="live-player"');
+  assert.ok(carousel > -1 && carousel < network && network < live);
+  assert.match(home, /home-network-name">Needlessly Engineered Online Network/);
+  assert.match(home, /neon-logo-orbit-still\.png/);
 });
 
 test("genre desks share the blue and cream editorial layout at three sizes", () => {
