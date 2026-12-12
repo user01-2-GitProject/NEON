@@ -21,7 +21,8 @@
     "cf:push-voice": "wrangler containers build -p -t neon-voice:v1 containers/voice",
     "cf:typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "db:migrate:local": "wrangler d1 migrations apply neon --local",
-    "check:sql": "node --import tsx scripts/check-sql.ts"
+    "check:sql": "node --import tsx scripts/check-sql.ts",
+    "publish:episode": "node scripts/publish-episode.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.68.0",

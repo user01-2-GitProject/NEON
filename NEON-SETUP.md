@@ -37,3 +37,8 @@ Settings and bindings: `Website/wrangler.jsonc`. Secrets (API keys) live on the 
 ## Retired (don't use or revive)
 Vercel project `neon-website` (paused), Google Cloud Run `neon-podcasts-app` and its GitHub jobs (off),
 Neon database (locked), Supabase projects (empty), `neon-podcasts.vercel.app` (gone).
+
+## Publishing a new episode
+From `Website/`: `npm run publish:episode -- --show <show> --mp3 <file> --art <cover> --title "..." --description "..."`
+(add `--dry-run` to preview). It uploads the audio and art to `neon-audio`, adds the episode to the top of
+that show's feed, and keeps everything on your domain. The old `deploy_pages.py neon-feeds` step is retired.
