@@ -23,9 +23,15 @@ export const dynamic = "force-dynamic";
 export default async function SettingsPage() {
   const session = await auth();
   if (!session?.user) redirect("/login?next=/settings");
-  const view = await viewForSession(session);
+  // viewForSession reads owner_approved from the users table and
+  // getUserProfile reads the profile row; both only need the session, and
+  // each `sql` call is its own HTTPS round-trip, so fire them together
+  // instead of serializing two round-trips per settings load.
+  const [view, profile] = await Promise.all([
+    viewForSession(session),
+    session.user.id ? getUserProfile(sql, session.user.id) : Promise.resolve(null),
+  ]);
   const isOwner = view.role === "owner";
-  const profile = session.user.id ? await getUserProfile(sql, session.user.id) : null;
   const name = profile?.display_name || session.user.name || session.user.email || "NEON Listener";
   const avatarUrl = profile?.avatar_url ?? null;
   const plan = view.plan === "admin" ? "Admin" : view.plan === "subscriber" ? "Subscriber" : "Free plan";
