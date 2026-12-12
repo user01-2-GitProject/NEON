@@ -28,7 +28,10 @@ export default auth(async (req) => {
   // The routes check everything themselves (owner-only PATCH, aired-only audio).
   // The header on every page: the LIVE chip's on-air check and the profile
   // circle. Both answer guests with a 200, so signed-out pages log no errors.
-  if ((pathname === "/api/live/status" || pathname === "/api/viewer") && req.method === "GET") return NextResponse.next();
+  // A bearer call to /api/viewer still goes through the token check below, so
+  // the token's last-used time stays current.
+  if (pathname === "/api/live/status" && req.method === "GET") return NextResponse.next();
+  if (pathname === "/api/viewer" && req.method === "GET" && !req.headers.get("authorization")) return NextResponse.next();
   if (pathname === "/api/live/channel" || pathname === "/api/live/channel/heartbeat" || /^\/api\/live\/turns\/[^/]+\/audio$/.test(pathname)) {
     return NextResponse.next();
   }
