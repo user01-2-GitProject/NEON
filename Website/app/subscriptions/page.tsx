@@ -4,6 +4,7 @@ import OfficialBadge from "@/components/OfficialBadge";
 import { sql } from "@/lib/db";
 import { formatDate } from "@/lib/format-date";
 import { subscriberEmail } from "@/lib/subscriptions";
+import { sanitizeError } from "@/lib/errors";
 import ThemeToggle from "@/components/ThemeToggle";
 
 export const runtime = "nodejs";
@@ -29,7 +30,7 @@ export default async function SubscriptionsPage() {
   const email = subscriberEmail(await auth());
   let episodes: FollowedEpisode[] = [];
   let shows: MyShow[] = [];
-  let dbError: string | null = null;
+  let dbError = false;
   try {
     if (email) {
       // The followed-episodes and my-shows reads only depend on the email,
@@ -60,7 +61,9 @@ export default async function SubscriptionsPage() {
       ]);
     }
   } catch (err) {
-    dbError = err instanceof Error ? err.message : String(err);
+    // Log the raw error server-side only; rendering it would leak DB details.
+    sanitizeError(err, "library load");
+    dbError = true;
   }
 
   return (
@@ -84,10 +87,6 @@ export default async function SubscriptionsPage() {
           {dbError ? (
             <>
               <p className="muted">We couldn&apos;t load your library right now. Please try again in a bit.</p>
-              <details>
-                <summary>Technical details</summary>
-                <p className="error">{dbError}</p>
-              </details>
             </>
           ) : episodes.length === 0 ? (
             <>

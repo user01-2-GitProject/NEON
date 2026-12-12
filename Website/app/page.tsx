@@ -12,6 +12,7 @@ import { shortDate } from "@/lib/format-date";
 import { getHomeRails } from "@/lib/home-rails";
 import { activeViewers } from "@/lib/live-channel";
 import { subscriberEmail } from "@/lib/subscriptions";
+import { sanitizeError } from "@/lib/errors";
 
 import "./neon-home.css";
 import "./live/live.css";
@@ -41,7 +42,7 @@ export default async function HomePage() {
     fresh_episodes: [],
     everything: [],
   } as Awaited<ReturnType<typeof getHomeRails>>;
-  let dbError: string | null = null;
+  let dbError = false;
   // NEON Live runs only while someone is listening; flag it when it is.
   let listening = 0;
   const [railsResult, viewersResult] = await Promise.allSettled([
@@ -52,7 +53,9 @@ export default async function HomePage() {
     rails = railsResult.value;
   } else {
     const err: unknown = railsResult.reason;
-    dbError = err instanceof Error ? err.message : String(err);
+    // Log the raw error server-side only; rendering it would leak DB details.
+    sanitizeError(err, "home page shows load");
+    dbError = true;
   }
   if (viewersResult.status === "fulfilled") {
     listening = viewersResult.value;
@@ -81,10 +84,6 @@ export default async function HomePage() {
             <div className="panel">
               <h2>Shows aren&apos;t loading right now</h2>
               <p className="muted">We&apos;re having trouble reaching the shows. Please try again in a bit.</p>
-              <details>
-                <summary>Technical details</summary>
-                <p className="error">{dbError}</p>
-              </details>
             </div>
           </div>
         ) : null}

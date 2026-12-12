@@ -151,3 +151,21 @@ checks ranges by mask (fc00::/7, fe80::/10, fec0::/10, ff00::/8, 100::/64,
 refusing NAT64 outright. `tests/source-material.test.cjs` pins the bypass
 spellings. Any future address guard gets parsed-range checks plus a test
 per spelling, never a prefix list.
+
+## 2026-12-12 - API routes sanitized errors; public pages rendered them raw
+
+**Vulnerability:** Every API route funnels server errors through
+`sanitizeError`, but the home, browse, and library pages rendered the raw
+database error message in a "Technical details" disclosure — home and
+browse are guest-readable, so a DB outage would show table/column/
+connection details to anyone.
+
+**Learning:** The sanitization funnel only covers the surfaces that call
+it. Server-component pages that catch their own load errors are a separate
+surface, and a friendly headline above a raw-details block is still a
+raw-details block.
+
+**Prevention:** Pages that catch load errors log through `sanitizeError`
+and render only the friendly copy (a boolean flag, never the message).
+`tests/errors.test.cjs` pins the three pages; extend it when a new page
+catches its own load error.

@@ -8,6 +8,7 @@ import { EXAMPLE_SHOWS, isExampleShow } from "@/lib/example-shows";
 import { sql } from "@/lib/db";
 import { formatDate } from "@/lib/format-date";
 import { listFollows, subscriberEmail } from "@/lib/subscriptions";
+import { sanitizeError } from "@/lib/errors";
 import ThemeToggle from "@/components/ThemeToggle";
 
 export const runtime = "nodejs";
@@ -33,7 +34,7 @@ export default async function BrowsePage() {
   const email = subscriberEmail(await auth());
   let shows: BrowseShow[] = [];
   let followed: string[] = [];
-  let dbError: string | null = null;
+  let dbError = false;
   try {
     // `sql` is the D1 HTTP driver: every query is its own HTTPS round-trip,
     // so the show list and the follow list used to serialize two round-trips
@@ -62,7 +63,9 @@ export default async function BrowsePage() {
     shows = loadedShows;
     followed = loadedFollowed;
   } catch (err) {
-    dbError = err instanceof Error ? err.message : String(err);
+    // Log the raw error server-side only; rendering it would leak DB details.
+    sanitizeError(err, "browse shows load");
+    dbError = true;
   }
 
   return (
@@ -88,10 +91,6 @@ export default async function BrowsePage() {
           {dbError ? (
             <>
               <p className="muted">We couldn&apos;t load the shows right now. Please try again in a bit.</p>
-              <details>
-                <summary>Technical details</summary>
-                <p className="error">{dbError}</p>
-              </details>
             </>
           ) : shows.length === 0 ? (
             <p className="muted">No shows have published episodes yet.</p>

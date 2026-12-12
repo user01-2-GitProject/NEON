@@ -47,3 +47,14 @@ test("sanitizeError hides internals from the client but logs them server-side", 
   }
   assert.match(logged.join("\n"), /secret db password=hunter2/);
 });
+
+test("public pages never render raw load errors", () => {
+  const { readFileSync } = require("node:fs");
+  const { join } = require("node:path");
+  for (const page of ["app/page.tsx", "app/browse/page.tsx", "app/subscriptions/page.tsx"]) {
+    const src = readFileSync(join(__dirname, "..", page), "utf8");
+    assert.doesNotMatch(src, /Technical details/, page);
+    assert.doesNotMatch(src, /dbError = err/, page);
+    assert.match(src, /sanitizeError\(err,/, page);
+  }
+});
