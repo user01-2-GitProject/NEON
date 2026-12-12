@@ -93,3 +93,19 @@ test("members reach the show-creator routes; uploads and other show writes stay 
   assert.equal((await request(`/api/shows/${id}/generate`, { email: "member@example.com", role: "member" })).status, 200);
   assert.equal((await request("/api/shows/spec", { method: "POST" })).status, 401);
 });
+
+test("viewer answers guests, but a bearer call still goes through the token check", async () => {
+  // The profile circle asks /api/viewer on every page; guests get a 200 so
+  // signed-out pages log no errors.
+  const guest = await request("/api/viewer");
+  assert.equal(guest.status, 200);
+  assert.equal(guest.headers.get("x-middleware-next"), "1");
+  // A bearer call must NOT take the guest shortcut: the token check below is
+  // what stamps the token's last-used time (#360). An invalid token is
+  // rejected there instead of sailing through as a guest.
+  assert.equal((await request("/api/viewer", { authorization: "Bearer invalid" })).status, 401);
+  // The shortcut is read-only, and live status stays public either way.
+  assert.equal((await request("/api/viewer", { method: "POST" })).status, 401);
+  assert.equal((await request("/api/live/status")).status, 200);
+  assert.equal((await request("/api/live/status", { authorization: "Bearer invalid" })).status, 200);
+});
