@@ -14,7 +14,8 @@ export const LIMIT_KEYS = {
 export type Limits = { episodesPerDay: number; costCentsPerDay: number };
 
 // Used when a key is unset or not a non-negative integer.
-export const DEFAULT_LIMITS: Limits = { episodesPerDay: 5, costCentsPerDay: 100 };
+// Sized so free users cost little: about 1 cent an episode on Haiku 5.5.
+export const DEFAULT_LIMITS: Limits = { episodesPerDay: 1, costCentsPerDay: 5 };
 
 export type Usage = { episodes: number; costCents: number };
 
@@ -31,7 +32,9 @@ export const PLUS_KEYS = {
   costCentsPerDay: "plus_limit_cost_cents_per_day",
 } as const;
 export type PlusCaps = { shows: number; episodesPerDay: number; costCentsPerDay: number };
-export const DEFAULT_PLUS_CAPS: PlusCaps = { shows: 10, episodesPerDay: 20, costCentsPerDay: 400 };
+// Glow at $4.99/mo keeps about $4.24 after Google. 2 episodes a day at about
+// 1 cent each (Haiku 5.5) costs under $1 a month for a maxed-out user.
+export const DEFAULT_PLUS_CAPS: PlusCaps = { shows: 3, episodesPerDay: 2, costCentsPerDay: 10 };
 
 export type LimitDecision =
   | { allowed: true; unlimited: boolean }
@@ -254,7 +257,7 @@ export async function skipScheduledRun(db: SqlFn, runId: string, reason: string)
 // Free tier: how many shows a non-owner may have at once. Owners are
 // unlimited. Stored in app_settings so it can change without a deploy.
 export const SHOW_LIMIT_KEY = "gen_limit_shows_per_user";
-export const DEFAULT_SHOW_LIMIT = 3;
+export const DEFAULT_SHOW_LIMIT = 1;
 
 export async function checkShowCreation(db: SqlFn, subject: LimitSubject): Promise<LimitDecision> {
   if (subject.isOwner) return { allowed: true, unlimited: true };

@@ -145,7 +145,7 @@ user-generated content = yes (members make their own AI-written shows); digital 
 **Monetization → Subscriptions (Play Console)**
 - Product id `neon_glow`, name "NEON Glow", one auto-renewing base plan `monthly` (P1M).
   Price: **(decide)**. The app reads the price from Play, so nothing in code changes when it does.
-- Benefits list (Play shows up to 4): "Up to 10 of your own shows", "Up to 20 new episodes a day",
+- Benefits list (Play shows up to 4): "Up to 3 of your own shows", "Up to 2 new episodes a day",
   "Post in Live chat".
 - Caps live in D1 `app_settings` (`plus_limit_shows_per_user`, `plus_limit_episodes_per_day`,
   `plus_limit_cost_cents_per_day`), so a pricing change doesn't need an app update.

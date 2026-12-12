@@ -193,11 +193,11 @@ test("Plus raises the show and episode caps; free stays as it was", async () => 
       [/app_settings/, []],
       [/count\(\*\)/, [{ n }]],
     ]);
-  assert.equal((await checkShowCreation(showsDb(3, false), { userId: USER, isOwner: false })).allowed, false);
-  assert.equal((await checkShowCreation(showsDb(3, true), { userId: USER, isOwner: false })).allowed, true);
+  assert.equal((await checkShowCreation(showsDb(1, false), { userId: USER, isOwner: false })).allowed, false);
+  assert.equal((await checkShowCreation(showsDb(2, true), { userId: USER, isOwner: false })).allowed, true);
   const full = await checkShowCreation(showsDb(DEFAULT_PLUS_CAPS.shows, true), { userId: USER, isOwner: false });
   assert.equal(full.allowed, false);
-  assert.match(full.reason, /NEON Glow accounts can have 10 shows/);
+  assert.match(full.reason, /NEON Glow accounts can have 3 shows/);
 
   const genDb = (episodes, plus) =>
     fakeSql([
@@ -205,21 +205,21 @@ test("Plus raises the show and episode caps; free stays as it was", async () => 
       [/is_subscriber from users/, [{ is_subscriber: plus }]],
       [/app_settings/, []],
     ]);
-  assert.equal((await checkGeneration(genDb(5, false), { userId: USER, isOwner: false })).allowed, false);
-  assert.equal((await checkGeneration(genDb(5, true), { userId: USER, isOwner: false })).allowed, true);
-  assert.equal((await checkGeneration(genDb(20, true), { userId: USER, isOwner: false })).allowed, false);
+  assert.equal((await checkGeneration(genDb(1, false), { userId: USER, isOwner: false })).allowed, false);
+  assert.equal((await checkGeneration(genDb(1, true), { userId: USER, isOwner: false })).allowed, true);
+  assert.equal((await checkGeneration(genDb(2, true), { userId: USER, isOwner: false })).allowed, false);
 
   // A Plus cap never lowers a free cap someone raised.
-  assert.deepEqual(withPlus({ episodesPerDay: 50, costCentsPerDay: 10 }, DEFAULT_PLUS_CAPS), { episodesPerDay: 50, costCentsPerDay: 400 });
+  assert.deepEqual(withPlus({ episodesPerDay: 50, costCentsPerDay: 10 }, DEFAULT_PLUS_CAPS), { episodesPerDay: 50, costCentsPerDay: 10 });
 
   const plan = planScheduledRuns(
     [
       { runId: "a", subject: { userId: USER, isOwner: false, isSubscriber: true } },
       { runId: "b", subject: { userId: OTHER, isOwner: false, isSubscriber: false } },
     ],
-    new Map([[USER, { episodes: 5, costCents: 0 }], [OTHER, { episodes: 5, costCents: 0 }]]),
-    { episodesPerDay: 5, costCentsPerDay: 100 },
-    { episodesPerDay: 20, costCentsPerDay: 400 },
+    new Map([[USER, { episodes: 1, costCents: 0 }], [OTHER, { episodes: 1, costCents: 0 }]]),
+    { episodesPerDay: 1, costCentsPerDay: 5 },
+    { episodesPerDay: 2, costCentsPerDay: 10 },
   );
   assert.deepEqual(plan.allowed, ["a"]);
 });

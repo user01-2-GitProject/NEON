@@ -115,7 +115,7 @@ test("a scheduler batch approves runs in order until each user's cap", async () 
 test("the scheduler batch doesn't count its own claimed runs as prior usage", async () => {
   const { decideScheduledBatch } = await import("../lib/limits.ts");
   const member = [{ id: USER, role: "member", owner_approved: false }];
-  const db = scriptedSql([member, member, [], [{ episodes: 0, cost_cents: 0 }]]);
+  const db = scriptedSql([member, member, [{ key: "gen_limit_episodes_per_day", value: "5" }, { key: "gen_limit_cost_cents_per_day", value: "50" }], [{ episodes: 0, cost_cents: 0 }]]);
   const plan = await decideScheduledBatch(db, [
     { id: "run-1", show_id: "s1" },
     { id: "run-2", show_id: "s2" },
