@@ -35,8 +35,6 @@
 .genre-lead-card, .genre-card-featured { background: #F9F2E2; color: #183341; }
 .genre-lead-card .genre-show-name, .genre-card-featured .genre-show-name { color: #3D5A7E; }
 .genre-lead-card .genre-card-kicker, .genre-card-featured .genre-card-kicker { color: #7A5C2E; }
-.genre-teams { border-top: 1px solid rgba(168, 137, 94, 0.7); margin-top: 2rem; padding-top: 1.25rem; }
-.genre-teams p { color: #A9BCD0; }
 .genre-footer { border-top: 1px solid rgba(168, 137, 94, 0.7); padding-top: 1rem; margin-top: 2rem; }
 
 @media (min-width: 700px) {

@@ -109,13 +109,6 @@ export default async function GenrePage({ params }: Props) {
         ) : (
           <p>No published episodes in this genre yet.</p>
         )}
-        {isNews && (
-          <section className="genre-teams">
-            <h2>DC teams</h2>
-            <p>Wizards · Capitals · Nationals · Commanders</p>
-            <Link href="/sports">Browse sports shows</Link>
-          </section>
-        )}
         <footer className="genre-footer">
           <Link href="/browse">Browse all shows</Link>
         </footer>
