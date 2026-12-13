@@ -39,6 +39,7 @@ const existing = {
 function patchRoute(sql) {
   return loadRoute("app/api/shows/[id]/route.ts", {
     "next/server": require("next/server"),
+    "@/lib/research": require("../lib/research.ts"),
     "@/auth": { auth: async () => null },
     "@/lib/db": { sql },
     "@/lib/current-user": { currentCaller: async () => null },
@@ -154,4 +155,17 @@ test("RSS uses the show image as <itunes:image>, falling back to its generated c
   assert.match(await feedBody({ ...base, image_url: "javascript:alert(1)" }), generated);
   // An outside picture saved before links were turned off never reaches the feed.
   assert.match(await feedBody({ ...base, image_url: "https://cdn.example/art.png" }), generated);
+});
+
+test("PATCH won't switch the fact check crew off for a news show, but still allows it elsewhere", async () => {
+  const news = { ...existing, genres: ["news"], fact_check_council: true };
+  const sql = recordingSql((text) => (text.includes("select * from shows") ? [news] : [news]));
+  const res = await patch(sql, { fact_check_council: false });
+  assert.equal(res.status, 400);
+  assert.ok(!sql.calls.some((c) => c.text.includes("set fact_check_council")));
+
+  const plain = { ...existing, genres: ["comedy"], fact_check_council: true };
+  const ok = recordingSql((text) => (text.includes("select * from shows") ? [plain] : [plain]));
+  assert.equal((await patch(ok, { fact_check_council: false })).status, 200);
+  assert.ok(ok.calls.some((c) => c.text.includes("set fact_check_council")));
 });

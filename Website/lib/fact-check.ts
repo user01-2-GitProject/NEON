@@ -32,7 +32,7 @@ export interface FactCheck {
   model: string | null;
   checked_at: string;
   /** Set when nothing was checked, so an empty notes list isn't read as clean. */
-  skipped?: "no-briefing" | "no-key";
+  skipped?: "no-briefing" | "no-key" | "failed";
   /** Layer-2 flags, attributed to the persona that raised them. */
   agent_notes?: CouncilFlag[];
   verdict?: "pass" | "fail";
@@ -328,10 +328,10 @@ export async function runFactCheck(opts: RunFactCheckOptions): Promise<FactCheck
       return { notes: fallback.notes, model: fallback.model, checked_at: checkedAt };
     }
 
-    return { notes: [], model: null, checked_at: checkedAt };
+    return { notes: [], model: null, checked_at: checkedAt, skipped: "failed" };
   } catch (err) {
     sanitizeError(err, "fact-check");
-    return { notes: [], model: null, checked_at: checkedAt };
+    return { notes: [], model: null, checked_at: checkedAt, skipped: "failed" };
   }
 }
 

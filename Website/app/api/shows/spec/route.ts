@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { councilRequired } from "@/lib/research";
 import { sql } from "@/lib/db";
 import { firstSlot } from "@/lib/cadence";
 import { currentCaller } from "@/lib/current-user";
@@ -54,7 +55,7 @@ export async function POST(req: Request) {
   }
 
   const f = specToShowFields(spec);
-  const factCheck = ["news", "history", "tech", "technology"].includes(spec.category.trim().toLowerCase());
+  const factCheck = ["news", "history", "tech", "technology"].includes(spec.category.trim().toLowerCase()) || councilRequired(f);
   const firstRun = firstSlot(f.cadence, f.schedule_time, f.timezone, new Date(), f.air_days)?.toISOString() ?? null;
   const userId = caller.userId;
   const prons = spec.pronunciations.map((p) => ({ term: p.term, say_as: p.say_as, match_mode: p.match }));

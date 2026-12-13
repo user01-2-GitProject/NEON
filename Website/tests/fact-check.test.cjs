@@ -233,6 +233,7 @@ test("runFactCheck returns empty when every model fails", async () => {
   });
   assert.deepEqual(out.notes, []);
   assert.equal(out.model, null);
+  assert.equal(out.skipped, "failed", "an unanswered check must not read as clean");
   assert.equal(calls.length, 4);
 });
 
