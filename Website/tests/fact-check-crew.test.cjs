@@ -53,6 +53,21 @@ test("a dismissal passes only if the flagger agrees", async () => {
   assert.equal((await runCrew({ script: "s", briefing: "b", apiKey: "k", fetchImpl: dispute, models })).verdict, "fail");
 });
 
+test("every flag the Lead dismisses gets reviewed, however many there are", async () => {
+  const { runCrew } = await load();
+  const many = (who) => JSON.stringify({ notes: Array.from({ length: 8 }, (_, i) => ({ kind: "unsupported", message: `${who} claim ${i}`, excerpt: `${who} ${i}` })) });
+  const lead = JSON.stringify({ decisions: Array.from({ length: 16 }, (_, id) => ({ id, uphold: false, reason: "The source says exactly this." })) });
+  const f = fakeFetch({
+    "q-model": (b) => (b.max_tokens === 100 ? '{"agrees":true}' : many("q")),
+    "s-model": (b) => (b.max_tokens === 100 ? '{"agrees":true}' : many("s")),
+    "l-model": lead,
+  });
+  const s = await runCrew({ script: "s", briefing: "b", apiKey: "k", fetchImpl: f, models });
+  assert.equal(s.dismissed.length, 16);
+  assert.equal(s.upheld.length, 0);
+  assert.equal(s.verdict, "pass");
+});
+
 test("a flag the Lead skips or dismisses without a reason stays upheld", async () => {
   const { parseLeadDecisions } = await load();
   const { decisions } = parseLeadDecisions('{"decisions":[{"id":0,"uphold":false},{"id":9,"uphold":false,"reason":"x"}]}', 2);
