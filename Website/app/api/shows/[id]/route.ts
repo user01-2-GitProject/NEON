@@ -64,10 +64,14 @@ export async function PATCH(req: Request, { params }: Params) {
   // fact_check_council: owner opt-in that holds auto episodes as drafts until
   // the fact-check council passes them. Owner-gated by middleware like is_official.
   if (body.fact_check_council !== undefined) {
-    if (body.fact_check_council !== true && councilRequired(show)) {
-      return NextResponse.json({ error: "News and current-events shows always go through the fact check crew." }, { status: 400 });
+    const on = body.fact_check_council === true;
+    if (!on && councilRequired(show)) {
+      const caller = await currentCaller({ session: await auth(), authHeader: req.headers.get("authorization"), db: sql });
+      if (caller?.role !== "owner") {
+        return NextResponse.json({ error: "News and current-events shows always go through the fact check crew." }, { status: 400 });
+      }
     }
-    await sql`update shows set fact_check_council = ${body.fact_check_council === true} where id = ${id}`;
+    await sql`update shows set fact_check_council = ${on}, fact_check_override = ${!on && councilRequired(show)} where id = ${id}`;
   }
   // Artwork is written only when the request sets it, so other edits keep
   // working before migration 009 adds the column.

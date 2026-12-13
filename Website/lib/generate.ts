@@ -132,7 +132,7 @@ export async function generateEpisode(
     const today = todayIn(show.timezone);
     const airDate = scheduledRun ? todayIn(show.timezone, new Date(scheduledRun.scheduledFor)) : today;
     const currentShow = isCurrentShow(show.style_guide);
-    if (!show.fact_check_council && councilRequired(show)) {
+    if (!show.fact_check_council && !show.fact_check_override && councilRequired(show)) {
       await sql`update shows set fact_check_council = true where id = ${showId}`;
       show.fact_check_council = true;
     }

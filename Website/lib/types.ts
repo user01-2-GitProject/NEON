@@ -26,6 +26,8 @@ export interface Show {
   video_url: string | null;
   /** Opted in to the fact-check council: auto episodes stay drafts until it passes them. */
   fact_check_council: boolean;
+  /** The site owner switched the crew off for a show that would otherwise require it. */
+  fact_check_override?: boolean;
   /** ISO weekdays (1 = Mon … 7 = Sun) for cadence "days". */
   air_days?: number[] | null;
   /** True for shows made and run by NEON itself — shows a badge next to the title. */
