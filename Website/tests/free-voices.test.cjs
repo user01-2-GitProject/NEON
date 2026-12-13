@@ -17,6 +17,7 @@ test("voice ids route to the right engine", async () => {
   assert.equal(voiceSource("kokoro:bm_george"), "kokoro");
   assert.equal(voiceSource("fish:8afa9a38f85e4c09a4d691735475e123"), "fish");
   assert.equal(voiceSource("assemblyai:aai-kyla"), "assemblyai");
+  assert.equal(voiceSource("elevenlabs:JBFqnCBsd6RMkjVDRZzb"), "elevenlabs");
   assert.equal(voiceSource("onyx"), "openai");
   assert.equal(voiceSource("my-cloned-jimmy"), null);
   assert.equal(voiceSource(""), null);
@@ -24,6 +25,7 @@ test("voice ids route to the right engine", async () => {
   assert.equal(voiceName("kokoro:bm_george"), "bm_george");
   assert.equal(voiceName("fish:8afa9a38f85e4c09a4d691735475e123"), "8afa9a38f85e4c09a4d691735475e123");
   assert.equal(voiceName("assemblyai:aai-kyla"), "aai-kyla");
+  assert.equal(voiceName("elevenlabs:JBFqnCBsd6RMkjVDRZzb"), "JBFqnCBsd6RMkjVDRZzb");
   assert.equal(voiceName("onyx"), "onyx");
 });
 
@@ -44,6 +46,7 @@ test("a free voice stays free whatever the app-wide provider is", async () => {
   assert.equal(providerFor("fish:8afa9a38f85e4c09a4d691735475e123", "openai"), "fish");
   assert.equal(providerFor("fish:8afa9a38f85e4c09a4d691735475e123", "edge"), "fish");
   assert.equal(providerFor("assemblyai:aai-kyla", "openai"), "assemblyai");
+  assert.equal(providerFor("elevenlabs:JBFqnCBsd6RMkjVDRZzb", "edge"), "elevenlabs");
   assert.equal(providerFor("onyx", "openai"), "openai");
   assert.equal(providerFor("onyx", "edge"), "edge");
   assert.equal(providerFor(null, "edge"), "edge");
@@ -84,4 +87,16 @@ test("wizard host: one-tap pick, custom name, preview voice, and format fallback
   const two = { ...base, host_count: 2, answers: { host2_preset: "maeve", host2_name: "Sam" } };
   assert.equal(wizardHost(two, 2).name, "Sam");
   assert.equal(wizardHost({ ...base, host_count: 2 }, 2).name, "");
+});
+
+test("voice plans: free gets free voices, Lights adds OpenAI and AssemblyAI, Glow adds ElevenLabs", () => {
+  const { voicePlanNeeded, planCovers } = require("../lib/voices.ts");
+  assert.equal(voicePlanNeeded("edge:en-US-AndrewNeural"), "free");
+  assert.equal(voicePlanNeeded("onyx"), "lights");
+  assert.equal(voicePlanNeeded("assemblyai:aai-kyla"), "lights");
+  assert.equal(voicePlanNeeded("elevenlabs:JBFqnCBsd6RMkjVDRZzb"), "glow");
+  assert.equal(planCovers("free", "lights"), false);
+  assert.equal(planCovers("lights", "lights"), true);
+  assert.equal(planCovers("lights", "glow"), false);
+  assert.equal(planCovers("glow", "glow"), true);
 });

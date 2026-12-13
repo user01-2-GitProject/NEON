@@ -79,6 +79,17 @@ function isFlag(value: unknown): boolean {
   return value === true || value === 1 || value === "1";
 }
 
+/** Owners and NEON Glow members get every voice; NEON Lights gets the middle set. */
+export async function voicePlanOf(db: SqlFn, userId: string): Promise<"free" | "lights" | "glow"> {
+  const rows = (await db`select role, owner_approved, is_subscriber, is_lights from users where id = ${userId} limit 1`) as {
+    role: string; owner_approved: unknown; is_subscriber: unknown; is_lights: unknown;
+  }[];
+  const u = rows[0];
+  if (!u) return "free";
+  if ((u.role === "owner" && isFlag(u.owner_approved)) || isFlag(u.is_subscriber)) return "glow";
+  return isFlag(u.is_lights) ? "lights" : "free";
+}
+
 async function hasPlus(db: SqlFn, subject: LimitSubject): Promise<boolean> {
   if (subject.isSubscriber !== undefined) return subject.isSubscriber;
   const rows = (await db`select is_subscriber from users where id = ${subject.userId} limit 1`) as { is_subscriber: unknown }[];

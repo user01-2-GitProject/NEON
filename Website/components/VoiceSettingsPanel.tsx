@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import VoiceAudition from "@/components/VoiceAudition";
+import { ELEVENLABS_SIGNUP_URL } from "@/lib/voices";
 
 type VoiceView = {
   provider: "openai" | "elevenlabs" | "local" | "edge" | "fish" | "assemblyai";
@@ -295,6 +296,10 @@ export default function VoiceSettingsPanel() {
           ))}
         </select>
         <h3 style={{ margin: "18px 0 4px", fontSize: 15 }}>ElevenLabs</h3>
+        <p className="muted" style={{ fontSize: 13, margin: "0 0 8px" }}>
+          No account yet?{" "}
+          <a href={ELEVENLABS_SIGNUP_URL} target="_blank" rel="noreferrer sponsored">Sign up for ElevenLabs</a> (affiliate link).
+        </p>
         <label htmlFor="elevenlabs-key">ElevenLabs API key (site key)</label>
         <input
           id="elevenlabs-key"

@@ -12,7 +12,7 @@ import { audioTools } from "@/lib/audio-tools";
 import { fishSpeech } from "@/lib/fish";
 import { joinMp3 } from "@/lib/mp3";
 import { pickOpenAiVoice, resolveFishKey, resolveTtsConfig, type TtsConfig, type TtsProvider } from "@/lib/settings";
-import { DEFAULT_EDGE_VOICE, voiceName, voiceSource } from "@/lib/voices";
+import { DEFAULT_EDGE_VOICE, planCovers, VOICE_PLAN_NAMES, voiceName, voicePlanNeeded, voiceSource } from "@/lib/voices";
 import { fetchWithTimeout } from "@/lib/request-timeout";
 import { cloneIdOf, isCloneVoice } from "@/lib/voice-clones";
 
@@ -92,6 +92,13 @@ async function clonedTts(script: string, voiceId: string, opts: TtsOptions): Pro
 
 async function synthesizeText(script: string, voiceOverride?: string | null, opts: TtsOptions = {}): Promise<TtsResult> {
   if (isCloneVoice(voiceOverride)) return clonedTts(script, voiceOverride!, opts);
+  const needed = voicePlanNeeded(voiceOverride);
+  if (needed !== "free" && opts.userId) {
+    const [{ sql }, { voicePlanOf }] = await Promise.all([import("@/lib/db"), import("@/lib/limits")]);
+    if (!planCovers(await voicePlanOf(sql, opts.userId), needed)) {
+      throw new Error(`That voice comes with ${VOICE_PLAN_NAMES[needed]}. Pick a voice your plan includes.`);
+    }
+  }
   const config = await resolveTtsConfig();
   const provider = providerFor(voiceOverride, config.provider);
   const voice = voiceOverride ? voiceName(voiceOverride) : voiceOverride;
@@ -108,7 +115,7 @@ async function synthesizeText(script: string, voiceOverride?: string | null, opt
     } else if (provider === "assemblyai") {
       buffers.push(await assemblyTts(chunk, voiceSource(voiceOverride) === "assemblyai" ? voice : null, config));
     } else if (provider === "elevenlabs") {
-      buffers.push(await elevenLabs(chunk, voice, config));
+      buffers.push(await elevenLabs(chunk, voiceSource(voiceOverride) === "elevenlabs" ? voice : null, config));
     } else if (provider === "local") {
       buffers.push(await localOpenAICompatible(chunk, voice));
     } else {
@@ -128,6 +135,7 @@ export function providerFor(voiceId: string | null | undefined, appProvider: Tts
   if (source === "kokoro") return "local";
   if (source === "fish") return "fish";
   if (source === "assemblyai") return "assemblyai";
+  if (source === "elevenlabs") return "elevenlabs";
   return appProvider;
 }
 
