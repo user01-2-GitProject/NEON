@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import VoiceAudition from "@/components/VoiceAudition";
 
 type VoiceView = {
-  provider: "openai" | "elevenlabs" | "local" | "edge" | "fish";
+  provider: "openai" | "elevenlabs" | "local" | "edge" | "fish" | "assemblyai";
   openai_voice: string;
   voices: string[];
   openai_key_set: boolean;
@@ -16,9 +16,15 @@ type VoiceView = {
   fish_model: string;
   fish_models: string[];
   fish_byok_required: boolean;
+  assemblyai_key_set: boolean;
+  assemblyai_key_source: "settings" | "env" | "none";
+  assemblyai_key_hint: string | null;
+  assemblyai_voice: string;
+  assemblyai_model: string;
+  assemblyai_models: string[];
 };
 
-type ProviderChoice = "edge" | "openai" | "fish";
+type ProviderChoice = "edge" | "openai" | "fish" | "assemblyai";
 
 // Owner-only: the hosted voice that auto-narrated shows use. One OpenAI key
 // here gives every show an mp3 with no local voice server or Muse needed.
@@ -30,6 +36,9 @@ export default function VoiceSettingsPanel() {
   const [fishApiKey, setFishApiKey] = useState("");
   const [fishModel, setFishModel] = useState("s3-pro");
   const [fishByok, setFishByok] = useState(false);
+  const [assemblyApiKey, setAssemblyApiKey] = useState("");
+  const [assemblyVoice, setAssemblyVoice] = useState("aai-kyla");
+  const [assemblyModel, setAssemblyModel] = useState("assemblyai-tts-1-1");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -40,9 +49,16 @@ export default function VoiceSettingsPanel() {
     if (!res.ok) throw new Error(data.error || "Request failed");
     setView(data);
     setVoice(data.openai_voice);
-    setSource(data.provider === "openai" ? "openai" : data.provider === "fish" ? "fish" : "edge");
+    setSource(
+      data.provider === "openai" ? "openai"
+        : data.provider === "fish" ? "fish"
+          : data.provider === "assemblyai" ? "assemblyai"
+            : "edge",
+    );
     setFishModel(data.fish_model);
     setFishByok(data.fish_byok_required);
+    setAssemblyVoice(data.assemblyai_voice);
+    setAssemblyModel(data.assemblyai_model);
   }
 
   useEffect(() => {
@@ -57,6 +73,7 @@ export default function VoiceSettingsPanel() {
       await send({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       setApiKey("");
       setFishApiKey("");
+      setAssemblyApiKey("");
       setSaved(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -72,9 +89,12 @@ export default function VoiceSettingsPanel() {
       openai_voice: voice,
       fish_model: fishModel,
       fish_byok_required: fishByok,
+      assemblyai_voice: assemblyVoice.trim(),
+      assemblyai_model: assemblyModel,
     };
     if (apiKey.trim()) payload.openai_api_key = apiKey.trim();
     if (fishApiKey.trim()) payload.fish_api_key = fishApiKey.trim();
+    if (assemblyApiKey.trim()) payload.assemblyai_api_key = assemblyApiKey.trim();
     void post(payload);
   }
 
@@ -92,6 +112,13 @@ export default function VoiceSettingsPanel() {
         ? "Set via environment — paste a key here to override"
         : "Paste your Fish Audio key";
 
+  const assemblyPlaceholder =
+    view?.assemblyai_key_source === "settings"
+      ? `Saved: ${view.assemblyai_key_hint ?? "••••"} — paste a new key to replace`
+      : view?.assemblyai_key_source === "env"
+        ? "Set via environment — paste a key here to override"
+        : "Paste your AssemblyAI key";
+
   return (
     <div className="panel">
       <h2>Voice</h2>
@@ -100,7 +127,7 @@ export default function VoiceSettingsPanel() {
         whatever you choose here. Shows set to Script only are unaffected.
       </p>
       {view === null && !error ? <p className="muted">Loading…</p> : null}
-      {view && view.provider !== "openai" && view.provider !== "edge" && view.provider !== "fish" ? (
+      {view && view.provider !== "openai" && view.provider !== "edge" && view.provider !== "fish" && view.provider !== "assemblyai" ? (
         <p className="muted">
           Currently using <code>{view.provider}</code> voices. Saving here switches away from them.
         </p>
@@ -136,6 +163,17 @@ export default function VoiceSettingsPanel() {
             <span className="wizard-choice-title">Fish Audio voices</span>
             <span className="muted" style={{ display: "block", fontSize: 13 }}>
               Fish Audio&rsquo;s whole voice library. Needs a Fish Audio key below.
+            </span>
+          </button>
+          <button
+            type="button"
+            className={`wizard-choice${source === "assemblyai" ? " wizard-choice-selected" : ""}`}
+            aria-pressed={source === "assemblyai"}
+            onClick={() => setSource("assemblyai")}
+          >
+            <span className="wizard-choice-title">AssemblyAI voices</span>
+            <span className="muted" style={{ display: "block", fontSize: 13 }}>
+              Thousands of voices in 25 languages. Needs an AssemblyAI key below.
             </span>
           </button>
         </div>
@@ -196,6 +234,41 @@ export default function VoiceSettingsPanel() {
             </span>
           </span>
         </label>
+        <h3 style={{ margin: "18px 0 4px", fontSize: 15 }}>AssemblyAI</h3>
+        <p className="muted" style={{ fontSize: 13, margin: "0 0 8px" }}>
+          Any show can pick an AssemblyAI voice, whatever the choice above says. Copy a voice id from the
+          AssemblyAI voice catalog; the site key below covers everyone.
+        </p>
+        <label htmlFor="assemblyai-key">AssemblyAI API key (site key)</label>
+        <input
+          id="assemblyai-key"
+          type="password"
+          autoComplete="off"
+          value={assemblyApiKey}
+          onChange={(e) => setAssemblyApiKey(e.target.value)}
+          placeholder={assemblyPlaceholder}
+        />
+        <label htmlFor="assemblyai-voice" style={{ marginTop: 12 }}>
+          Default AssemblyAI voice
+        </label>
+        <input
+          id="assemblyai-voice"
+          type="text"
+          autoComplete="off"
+          value={assemblyVoice}
+          onChange={(e) => setAssemblyVoice(e.target.value)}
+          placeholder="aai-kyla"
+        />
+        <label htmlFor="assemblyai-model" style={{ marginTop: 12 }}>
+          AssemblyAI model
+        </label>
+        <select id="assemblyai-model" value={assemblyModel} onChange={(e) => setAssemblyModel(e.target.value)}>
+          {(view?.assemblyai_models ?? ["assemblyai-tts-1-1"]).map((m) => (
+            <option key={m} value={m}>
+              {m}
+            </option>
+          ))}
+        </select>
         {error ? <p className="error">{error}</p> : null}
         {saved ? <p className="muted" style={{ marginTop: 8 }}>✅ Saved</p> : null}
         <div style={{ marginTop: 14, display: "flex", gap: 8 }}>
@@ -210,6 +283,11 @@ export default function VoiceSettingsPanel() {
           {view?.fish_key_source === "settings" ? (
             <button type="button" className="secondary" disabled={busy} onClick={() => void post({ clear_fish_api_key: true })}>
               Clear saved Fish key
+            </button>
+          ) : null}
+          {view?.assemblyai_key_source === "settings" ? (
+            <button type="button" className="secondary" disabled={busy} onClick={() => void post({ clear_assemblyai_api_key: true })}>
+              Clear saved AssemblyAI key
             </button>
           ) : null}
         </div>
