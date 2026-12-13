@@ -59,23 +59,63 @@ export async function synthesize(
   opts: TtsOptions = {},
 ): Promise<TtsResult> {
   if (hosts && hosts.length > 1) {
-    const runs = speakerRuns(script, hosts);
-    if (runs.length) {
+    const turns = speakerRuns(script, hosts);
+    if (turns.length) {
       // Cloned voices run on one CPU container, so read those runs in order
-      // instead of all at once (they'd only queue up and time out).
-      const anyClone = runs.some((run) => isCloneVoice(run.voice || voiceOverride));
-      const rendered = anyClone
-        ? await inOrder(runs, (run) => synthesizeText(run.text, run.voice || voiceOverride || null, opts))
-        : await Promise.all(runs.map((run) => synthesizeText(run.text, run.voice || voiceOverride || null, opts)));
+      // instead of all at once (they'd only queue up and time out). Other
+      // voices read a few pieces at a time: the free Edge voices go through
+      // one audio container, and Microsoft drops streams when dozens are
+      // opened at once (District Daily Dose failed every day this way).
+      // Back-to-back turns in the same voice are read as one piece, so a long
+      // two-host script isn't sent as dozens of tiny requests.
+      const anyClone = turns.some((run) => isCloneVoice(run.voice || voiceOverride));
+      const runs = anyClone ? turns : mergeSameVoiceRuns(turns, voiceOverride, EDGE_MAX_CHARS);
+      const rendered = await inBatches(runs, anyClone ? 1 : VOICE_PIECES_AT_ONCE, (run) =>
+        synthesizeText(run.text, run.voice || voiceOverride || null, opts),
+      );
       return { audio: joinMp3(rendered.map((r) => r.audio)), contentType: "audio/mpeg", provider: rendered[0].provider };
     }
   }
   return synthesizeText(script, voiceOverride, opts);
 }
 
-async function inOrder<T, R>(items: T[], fn: (item: T) => Promise<R>): Promise<R[]> {
-  const out: R[] = [];
-  for (const item of items) out.push(await fn(item));
+// How many voice pieces of one episode are read at the same time.
+const VOICE_PIECES_AT_ONCE = 2;
+
+/** Runs fn over items, at most `limit` at a time, keeping the items' order. */
+export async function inBatches<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const index = next++;
+      out[index] = await fn(items[index]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, worker));
+  return out;
+}
+
+/**
+ * Joins back-to-back speaker turns that are read in the same voice (a host
+ * with no voice of their own reads in the show's voice) into one piece of at
+ * most `limit` characters. Turns in different voices stay separate.
+ */
+export function mergeSameVoiceRuns(
+  runs: { text: string; voice: string | null }[],
+  fallback: string | null | undefined,
+  limit: number,
+): { text: string; voice: string | null }[] {
+  const spoken = (voice: string | null) => voice || fallback || null;
+  const out: { text: string; voice: string | null }[] = [];
+  for (const run of runs) {
+    const last = out.at(-1);
+    if (last && spoken(last.voice) === spoken(run.voice) && last.text.length + 2 + run.text.length <= limit) {
+      last.text = `${last.text}\n\n${run.text}`;
+    } else {
+      out.push({ ...run });
+    }
+  }
   return out;
 }
 
@@ -117,7 +157,8 @@ async function synthesizeText(script: string, voiceOverride?: string | null, opt
 
   for (const chunk of chunks) {
     if (provider === "edge") {
-      buffers.push(await edgeTts(chunk, voiceSource(voiceOverride) === "edge" ? voice : null));
+      const edgeVoice = voiceSource(voiceOverride) === "edge" ? voice : null;
+      buffers.push(await withRetries(() => edgeTts(chunk, edgeVoice), EDGE_TRIES));
     } else if (provider === "fish") {
       buffers.push(await fishTts(chunk, voiceSource(voiceOverride) === "fish" ? voice : null, config, fishKey));
     } else if (provider === "assemblyai") {
@@ -186,24 +227,66 @@ async function fishTts(text: string, referenceId: string | null | undefined, con
 // It's unofficial, so if Microsoft changes it the error below says so plainly
 // and the script is kept (lib/generate.ts).
 const EDGE_MAX_CHARS = 2500;
+// The Edge service now and then drops a stream part way ("no turn.end
+// received") or stalls. One piece is tried this many times before the
+// episode fails; each try waits a little longer first.
+const EDGE_TRIES = 3;
+const EDGE_RETRY_WAIT_MS = 3_000;
+// The container gives up on Microsoft after 90 seconds; this covers a
+// container that never answers at all, so a piece can't hang the run.
+const EDGE_CONTAINER_TIMEOUT_MS = 150_000;
+
+class PermanentVoiceError extends Error {}
+
+/** Tries fn up to `tries` times, waiting longer before each new try. */
+export async function withRetries<T>(fn: () => Promise<T>, tries: number, waitMs = EDGE_RETRY_WAIT_MS): Promise<T> {
+  let lastErr: unknown;
+  for (let attempt = 1; attempt <= tries; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      lastErr = err;
+      if (err instanceof PermanentVoiceError || attempt === tries) break;
+      console.warn(`[voice] piece failed (try ${attempt}/${tries}), trying again: ${err instanceof Error ? err.message : String(err)}`);
+      if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs * attempt));
+    }
+  }
+  throw lastErr;
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number, what: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${what} timed out after ${Math.round(ms / 1000)} seconds`)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
 
 async function edgeTts(text: string, voice: string | null | undefined): Promise<Buffer> {
   // On Workers the Edge client's WebSocket library can't run; the audio
   // container does it (containers/audio, POST /edge-tts).
   const tools = await audioTools();
   if (tools) {
-    const res = await tools.fetch("http://audio/edge-tts", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ text: escapeXml(text), voice: voice || DEFAULT_EDGE_VOICE }),
-    });
-    if (!res.ok) throw new Error(`Free voice failed (Microsoft Edge): ${(await res.text()).slice(0, 200)}`);
-    return Buffer.from(await res.arrayBuffer());
+    const audio = await withTimeout(
+      (async () => {
+        const res = await tools.fetch("http://audio/edge-tts", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ text: escapeXml(text), voice: voice || DEFAULT_EDGE_VOICE }),
+        });
+        if (!res.ok) throw new Error(`Free voice failed (Microsoft Edge): ${(await res.text()).slice(0, 200)}`);
+        return Buffer.from(await res.arrayBuffer());
+      })(),
+      EDGE_CONTAINER_TIMEOUT_MS,
+      "Free voice failed (Microsoft Edge): the audio container",
+    );
+    if (!audio.length) throw new Error("Free voice failed (Microsoft Edge): no audio came back");
+    return audio;
   }
   // On Workers without the container the package below can't open its
   // WebSocket; say what's actually wrong instead of a confusing socket error.
   if (onWorkers()) {
-    throw new Error("Free voice failed (Microsoft Edge): the audio container isn't connected to this site (AUDIO_TOOLS binding in wrangler.jsonc)");
+    throw new PermanentVoiceError("Free voice failed (Microsoft Edge): the audio container isn't connected to this site (AUDIO_TOOLS binding in wrangler.jsonc)");
   }
   const { MsEdgeTTS, OUTPUT_FORMAT } = await import("msedge-tts");
   const tts = new MsEdgeTTS();
