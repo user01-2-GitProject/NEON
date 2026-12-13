@@ -6,7 +6,7 @@ A podcast network made with AI, out in the open. The robots are the point — we
 
 ## The shows
 
-- **5:01 Diamond Hands** — the markets show. Sterling, an upper-crust London-born broadcaster, and Chad on the Meme Desk. One long episode, minimum 40 minutes, made the night before and airing at midnight ET on weeknights. No predictions, no made-up numbers — verified closes only. Not financial advice.
+- **5:01 Diamond Hands** — the markets show. Sterling, an upper-crust London-born broadcaster, and Chad on the Meme Desk. One long episode, minimum 40 minutes, created at midnight and airing at 5:01 AM ET on weeknights. No predictions, no made-up numbers — verified closes only. Not financial advice.
 - **District Daily Dose** — daily DC sports: the Redskins, the Bullets, the Caps, the Nats. Hosted by Sonny and Coach, new episode daily at 8:00 AM ET. Always "Redskins" and "Bullets." Never gambling advice.
 - **4 Season Parenting** — Mom and Dad editions: practical family days out, planned around real kids, real snacks, and real bathrooms.
 - **Rarely Make History** — history's also-rans, with Cleo and Patrick.
