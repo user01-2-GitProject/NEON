@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CADENCES, CADENCE_LABELS, DAY_SHORT } from "@/lib/cadence";
 import { GENRES } from "@/lib/genres";
-import { TIMEZONE_OPTIONS, HOST_PRESETS, VOICE_CATALOG, VOICE_PLAN_NAMES, planCovers, type CatalogVoice, type VoicePlan } from "@/lib/voices";
+import { TIMEZONE_OPTIONS, HOST_PRESETS, VOICE_CATALOG, VOICE_PLAN_NAMES, ELEVENLABS_SIGNUP_URL, planCovers, type CatalogVoice, type VoicePlan } from "@/lib/voices";
 import {
   BODY_TEMPLATE,
   MAX_SHOW_GENRES,
@@ -573,7 +573,9 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                 );
               })()}
               <p className="muted" style={{ marginTop: 4, fontSize: 12 }}>
-                Free voices cost nothing. OpenAI voices need your key. Custom is for your own cloned voice.
+                Free voices cost nothing. Locked voices open with NEON Lights or NEON Glow. Custom is for your own cloned voice.
+                Want ElevenLabs for your own projects?{" "}
+                <a href={ELEVENLABS_SIGNUP_URL} target="_blank" rel="noreferrer sponsored">Try ElevenLabs</a> (affiliate link).
               </p>
             </div>
           </div>

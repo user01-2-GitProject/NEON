@@ -29,6 +29,9 @@ export interface VoiceOption {
 // their Get Started page ("Get your API key", one click, free account).
 export const FISH_GET_KEY_URL = "https://fish.audio/app/developers/get-started/";
 
+/** NEON's ElevenLabs affiliate link. */
+export const ELEVENLABS_SIGNUP_URL = "https://try.elevenlabs.io/ifug6cs4fi2u";
+
 export const OPENAI_VOICE_OPTIONS: VoiceOption[] = [
   { id: "alloy", label: "Alloy - neutral, friendly" },
   { id: "ash", label: "Ash - warm, grounded" },
