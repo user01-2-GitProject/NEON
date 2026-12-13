@@ -7,7 +7,7 @@ const panel = readFileSync("components/EpisodesPanel.tsx", "utf8");
 
 test("show PATCH stores fact_check_council only for a literal true", () => {
   assert.match(route, /body\.fact_check_council !== undefined/);
-  assert.match(route, /fact_check_council = \$\{body\.fact_check_council === true\}/);
+  assert.match(route, /const on = body\.fact_check_council === true;/);
 });
 
 test("episodes panel offers the council toggle", () => {

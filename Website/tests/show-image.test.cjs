@@ -36,13 +36,13 @@ const existing = {
   schedule_time: "09:00", timezone: "UTC", target_minutes: 5, is_active: true, image_url: null,
 };
 
-function patchRoute(sql) {
+function patchRoute(sql, caller = null) {
   return loadRoute("app/api/shows/[id]/route.ts", {
     "next/server": require("next/server"),
     "@/lib/research": require("../lib/research.ts"),
     "@/auth": { auth: async () => null },
     "@/lib/db": { sql },
-    "@/lib/current-user": { currentCaller: async () => null },
+    "@/lib/current-user": { currentCaller: async () => caller },
     "@/lib/show-access": { callerCanManageShow: async () => false },
     "@/lib/schedule": require("../lib/schedule.ts"),
     "@/lib/cadence": require("../lib/cadence.ts"),
@@ -51,9 +51,9 @@ function patchRoute(sql) {
   }).PATCH;
 }
 
-async function patch(sql, body) {
+async function patch(sql, body, caller = null) {
   const req = new Request(`https://app.test/api/shows/${SHOW_ID}`, { method: "PATCH", body: JSON.stringify(body) });
-  return patchRoute(sql)(req, { params: Promise.resolve({ id: SHOW_ID }) });
+  return patchRoute(sql, caller)(req, { params: Promise.resolve({ id: SHOW_ID }) });
 }
 
 test("image URLs must be http(s); empty or null clears", async () => {
@@ -168,4 +168,15 @@ test("PATCH won't switch the fact check crew off for a news show, but still allo
   const ok = recordingSql((text) => (text.includes("select * from shows") ? [plain] : [plain]));
   assert.equal((await patch(ok, { fact_check_council: false })).status, 200);
   assert.ok(ok.calls.some((c) => c.text.includes("set fact_check_council")));
+});
+
+test("the site owner can switch the crew off for a news show, and it stays off until switched back on", async () => {
+  const news = { ...existing, genres: ["news"], fact_check_council: true };
+  const off = recordingSql(() => [news]);
+  assert.equal((await patch(off, { fact_check_council: false }, { userId: "u1", role: "owner" })).status, 200);
+  assert.deepEqual(off.calls.find((c) => c.text.includes("set fact_check_council")).values, [false, true, SHOW_ID]);
+
+  const on = recordingSql(() => [news]);
+  await patch(on, { fact_check_council: true }, { userId: "u1", role: "owner" });
+  assert.deepEqual(on.calls.find((c) => c.text.includes("set fact_check_council")).values, [true, false, SHOW_ID]);
 });

@@ -139,7 +139,7 @@ export async function PUT(req: Request, { params }: Params) {
         voice_id = ${f.voice_id},
         hosts = ${JSON.stringify(f.hosts)},
         genres = ${JSON.stringify(f.genres)},
-        fact_check_council = fact_check_council or ${councilRequired(f)},
+        fact_check_council = fact_check_council or (${councilRequired(f)} and not fact_check_override),
         narration_mode = ${f.narration_mode},
         cadence = ${f.cadence},
         schedule_time = ${f.schedule_time},
