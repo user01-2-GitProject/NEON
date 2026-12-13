@@ -1752,10 +1752,10 @@
    and bottoms line up in a straight line like on desktop. */
 @media (max-width: 719px) {
   .home-live-info-grid { grid-template-columns: minmax(0, 1fr) 108px; row-gap: 10px; }
-  .home-live-info .home-live-hosts { width: 108px; grid-column: 2; grid-row: 1 / span 2; display: grid; grid-template-rows: repeat(3, 1fr); gap: 8px; align-self: stretch; }
+  .home-live-info .home-live-hosts { width: 108px; grid-column: 2; grid-row: 1; display: grid; grid-template-rows: repeat(3, 1fr); gap: 8px; align-self: stretch; }
   .home-live-info .home-live-host-card { height: auto; min-height: 0; }
-  .home-live-info-actions { grid-column: 1; grid-row: 2; flex-wrap: wrap; gap: 8px; align-self: end; margin-top: 0; }
-  .home-live-info .home-btn { font-size: 12px; padding: 9px 11px; white-space: nowrap; }
+  .home-live-info-actions { grid-column: 1 / -1; grid-row: 2; flex-wrap: wrap; gap: 8px; align-self: end; margin-top: 0; }
+  .home-live-info .home-btn { font-size: 12px; min-height: 44px; padding: 9px 11px; white-space: nowrap; }
 }
 
 /* Invisible rectangle: the host column's top edge meets the top of the lettering, bottom meets the buttons. */
