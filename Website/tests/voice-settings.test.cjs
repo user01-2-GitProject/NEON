@@ -47,19 +47,19 @@ test("ttsConfigFrom: saved settings beat env, env beats defaults", () => {
   assert.deepEqual(ttsConfigFrom({}, {}), {
     provider: "openai", openAiApiKey: null, openAiVoice: "alloy", openAiModel: "gpt-4o-mini-tts",
     fishApiKey: null, fishModel: "s3-pro", fishByokRequired: false,
-    assemblyAiApiKey: null, assemblyAiVoice: "aai-kyla", assemblyAiModel: "assemblyai-tts-1-1",
+    assemblyAiApiKey: null, assemblyAiVoice: "aai-kyla", assemblyAiModel: "assemblyai-tts-1-1", elevenLabsApiKey: null,
   });
   const env = { TTS_PROVIDER: "local", OPENAI_API_KEY: "sk-env", OPENAI_TTS_VOICE: "nova", OPENAI_TTS_MODEL: "tts-1" };
   assert.deepEqual(ttsConfigFrom({}, env), {
     provider: "local", openAiApiKey: "sk-env", openAiVoice: "nova", openAiModel: "tts-1",
     fishApiKey: null, fishModel: "s3-pro", fishByokRequired: false,
-    assemblyAiApiKey: null, assemblyAiVoice: "aai-kyla", assemblyAiModel: "assemblyai-tts-1-1",
+    assemblyAiApiKey: null, assemblyAiVoice: "aai-kyla", assemblyAiModel: "assemblyai-tts-1-1", elevenLabsApiKey: null,
   });
   const saved = { tts_provider: "openai", openai_tts_api_key: "sk-saved", openai_tts_voice: "onyx", openai_tts_model: "gpt-4o-mini-tts" };
   assert.deepEqual(ttsConfigFrom(saved, env), {
     provider: "openai", openAiApiKey: "sk-saved", openAiVoice: "onyx", openAiModel: "gpt-4o-mini-tts",
     fishApiKey: null, fishModel: "s3-pro", fishByokRequired: false,
-    assemblyAiApiKey: null, assemblyAiVoice: "aai-kyla", assemblyAiModel: "assemblyai-tts-1-1",
+    assemblyAiApiKey: null, assemblyAiVoice: "aai-kyla", assemblyAiModel: "assemblyai-tts-1-1", elevenLabsApiKey: null,
   });
   assert.equal(ttsConfigFrom({ tts_provider: "bogus" }, {}).provider, "openai");
 });
@@ -70,13 +70,13 @@ test("ttsConfigFrom: fish key, engine and byok toggle follow settings then env",
   assert.deepEqual(ttsConfigFrom({}, env), {
     provider: "openai", openAiApiKey: null, openAiVoice: "alloy", openAiModel: "gpt-4o-mini-tts",
     fishApiKey: "fish-env", fishModel: "s2.1-pro", fishByokRequired: false,
-    assemblyAiApiKey: null, assemblyAiVoice: "aai-kyla", assemblyAiModel: "assemblyai-tts-1-1",
+    assemblyAiApiKey: null, assemblyAiVoice: "aai-kyla", assemblyAiModel: "assemblyai-tts-1-1", elevenLabsApiKey: null,
   });
   const saved = { fish_api_key: "fish-saved", fish_tts_model: "drama-3", fish_byok_required: "1", tts_provider: "fish" };
   assert.deepEqual(ttsConfigFrom(saved, env), {
     provider: "fish", openAiApiKey: null, openAiVoice: "alloy", openAiModel: "gpt-4o-mini-tts",
     fishApiKey: "fish-saved", fishModel: "drama-3", fishByokRequired: true,
-    assemblyAiApiKey: null, assemblyAiVoice: "aai-kyla", assemblyAiModel: "assemblyai-tts-1-1",
+    assemblyAiApiKey: null, assemblyAiVoice: "aai-kyla", assemblyAiModel: "assemblyai-tts-1-1", elevenLabsApiKey: null,
   });
   // An unknown engine name falls back to the default rather than reaching Fish.
   assert.equal(ttsConfigFrom({ fish_tts_model: "nope" }, {}).fishModel, "s3-pro");
@@ -235,4 +235,18 @@ test("assemblyai: bad model, bad voice and bad key are rejected", async () => {
     assert.equal((await route.POST(post(bad))).status, 400, JSON.stringify(bad));
   }
   assert.deepEqual(db.rows, {});
+});
+
+test("elevenlabs: key saves, stays hidden, clears, and bad keys are rejected", async () => {
+  const db = fakeDb();
+  const route = voiceRoute(db, "owner-1");
+  const body = await (await route.POST(post({ provider: "elevenlabs", elevenlabs_api_key: "  sk_eleven1234567890  " }))).json();
+  assert.equal(db.rows.elevenlabs_api_key, "sk_eleven1234567890");
+  assert.equal(db.rows.tts_provider, "elevenlabs");
+  assert.equal(body.elevenlabs_key_source, "settings");
+  assert.ok(!JSON.stringify(body).includes("sk_eleven1234567890"));
+  const body2 = await (await route.POST(post({ clear_elevenlabs_api_key: true }))).json();
+  assert.equal(db.rows.elevenlabs_api_key, undefined);
+  assert.equal(body2.elevenlabs_key_set, false);
+  assert.equal((await route.POST(post({ elevenlabs_api_key: "has spaces" }))).status, 400);
 });

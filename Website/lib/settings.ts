@@ -17,6 +17,7 @@ export const SETTING_KEYS = {
   assemblyAiApiKey: "assemblyai_api_key",
   assemblyAiVoice: "assemblyai_tts_voice",
   assemblyAiModel: "assemblyai_tts_model",
+  elevenLabsApiKey: "elevenlabs_api_key",
 } as const;
 
 // "edge" = free Microsoft Edge voices (no key). See lib/voices.ts.
@@ -109,6 +110,7 @@ export interface TtsConfig {
   assemblyAiApiKey: string | null;
   assemblyAiVoice: string;
   assemblyAiModel: string;
+  elevenLabsApiKey: string | null;
 }
 
 // Effective voice config. In-app settings override env vars, so an owner can
@@ -129,6 +131,7 @@ export function ttsConfigFrom(s: Record<string, string>, env: Record<string, str
     assemblyAiApiKey: s[SETTING_KEYS.assemblyAiApiKey] || env.ASSEMBLYAI_API_KEY || null,
     assemblyAiVoice: s[SETTING_KEYS.assemblyAiVoice] || env.ASSEMBLYAI_TTS_VOICE || DEFAULT_ASSEMBLYAI_VOICE,
     assemblyAiModel: (ASSEMBLYAI_MODELS as readonly string[]).includes(rawAssemblyModel) ? rawAssemblyModel : DEFAULT_ASSEMBLYAI_MODEL,
+    elevenLabsApiKey: s[SETTING_KEYS.elevenLabsApiKey] || env.ELEVENLABS_API_KEY || null,
   };
 }
 

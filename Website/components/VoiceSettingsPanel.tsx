@@ -22,9 +22,12 @@ type VoiceView = {
   assemblyai_voice: string;
   assemblyai_model: string;
   assemblyai_models: string[];
+  elevenlabs_key_set: boolean;
+  elevenlabs_key_source: "settings" | "env" | "none";
+  elevenlabs_key_hint: string | null;
 };
 
-type ProviderChoice = "edge" | "openai" | "fish" | "assemblyai";
+type ProviderChoice = "edge" | "openai" | "fish" | "assemblyai" | "elevenlabs";
 
 // Owner-only: the hosted voice that auto-narrated shows use. One OpenAI key
 // here gives every show an mp3 with no local voice server or Muse needed.
@@ -39,6 +42,7 @@ export default function VoiceSettingsPanel() {
   const [assemblyApiKey, setAssemblyApiKey] = useState("");
   const [assemblyVoice, setAssemblyVoice] = useState("aai-kyla");
   const [assemblyModel, setAssemblyModel] = useState("assemblyai-tts-1-1");
+  const [elevenApiKey, setElevenApiKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -53,7 +57,8 @@ export default function VoiceSettingsPanel() {
       data.provider === "openai" ? "openai"
         : data.provider === "fish" ? "fish"
           : data.provider === "assemblyai" ? "assemblyai"
-            : "edge",
+            : data.provider === "elevenlabs" ? "elevenlabs"
+              : "edge",
     );
     setFishModel(data.fish_model);
     setFishByok(data.fish_byok_required);
@@ -74,6 +79,7 @@ export default function VoiceSettingsPanel() {
       setApiKey("");
       setFishApiKey("");
       setAssemblyApiKey("");
+      setElevenApiKey("");
       setSaved(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -95,6 +101,7 @@ export default function VoiceSettingsPanel() {
     if (apiKey.trim()) payload.openai_api_key = apiKey.trim();
     if (fishApiKey.trim()) payload.fish_api_key = fishApiKey.trim();
     if (assemblyApiKey.trim()) payload.assemblyai_api_key = assemblyApiKey.trim();
+    if (elevenApiKey.trim()) payload.elevenlabs_api_key = elevenApiKey.trim();
     void post(payload);
   }
 
@@ -119,6 +126,13 @@ export default function VoiceSettingsPanel() {
         ? "Set via environment — paste a key here to override"
         : "Paste your AssemblyAI key";
 
+  const elevenPlaceholder =
+    view?.elevenlabs_key_source === "settings"
+      ? `Saved: ${view.elevenlabs_key_hint ?? "••••"} — paste a new key to replace`
+      : view?.elevenlabs_key_source === "env"
+        ? "Set via environment — paste a key here to override"
+        : "Paste your ElevenLabs key";
+
   return (
     <div className="panel">
       <h2>Voice</h2>
@@ -127,7 +141,7 @@ export default function VoiceSettingsPanel() {
         whatever you choose here. Shows set to Script only are unaffected.
       </p>
       {view === null && !error ? <p className="muted">Loading…</p> : null}
-      {view && view.provider !== "openai" && view.provider !== "edge" && view.provider !== "fish" && view.provider !== "assemblyai" ? (
+      {view && view.provider !== "openai" && view.provider !== "edge" && view.provider !== "fish" && view.provider !== "assemblyai" && view.provider !== "elevenlabs" ? (
         <p className="muted">
           Currently using <code>{view.provider}</code> voices. Saving here switches away from them.
         </p>
@@ -174,6 +188,17 @@ export default function VoiceSettingsPanel() {
             <span className="wizard-choice-title">AssemblyAI voices</span>
             <span className="muted" style={{ display: "block", fontSize: 13 }}>
               Thousands of voices in 25 languages. Needs an AssemblyAI key below.
+            </span>
+          </button>
+          <button
+            type="button"
+            className={`wizard-choice${source === "elevenlabs" ? " wizard-choice-selected" : ""}`}
+            aria-pressed={source === "elevenlabs"}
+            onClick={() => setSource("elevenlabs")}
+          >
+            <span className="wizard-choice-title">ElevenLabs voices</span>
+            <span className="muted" style={{ display: "block", fontSize: 13 }}>
+              Lifelike paid voices. Needs an ElevenLabs key below.
             </span>
           </button>
         </div>
@@ -269,6 +294,16 @@ export default function VoiceSettingsPanel() {
             </option>
           ))}
         </select>
+        <h3 style={{ margin: "18px 0 4px", fontSize: 15 }}>ElevenLabs</h3>
+        <label htmlFor="elevenlabs-key">ElevenLabs API key (site key)</label>
+        <input
+          id="elevenlabs-key"
+          type="password"
+          autoComplete="off"
+          value={elevenApiKey}
+          onChange={(e) => setElevenApiKey(e.target.value)}
+          placeholder={elevenPlaceholder}
+        />
         {error ? <p className="error">{error}</p> : null}
         {saved ? <p className="muted" style={{ marginTop: 8 }}>✅ Saved</p> : null}
         <div style={{ marginTop: 14, display: "flex", gap: 8 }}>
@@ -288,6 +323,11 @@ export default function VoiceSettingsPanel() {
           {view?.assemblyai_key_source === "settings" ? (
             <button type="button" className="secondary" disabled={busy} onClick={() => void post({ clear_assemblyai_api_key: true })}>
               Clear saved AssemblyAI key
+            </button>
+          ) : null}
+          {view?.elevenlabs_key_source === "settings" ? (
+            <button type="button" className="secondary" disabled={busy} onClick={() => void post({ clear_elevenlabs_api_key: true })}>
+              Clear saved ElevenLabs key
             </button>
           ) : null}
         </div>
