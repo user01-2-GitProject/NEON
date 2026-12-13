@@ -71,3 +71,25 @@ test("showToSpec leaves an uploaded cover out of the editable setup", async () =
   const site = "https://needlesslyengineeredonlinenetwork.com/a.png";
   assert.equal(showToSpec({ ...base, image_url: site }, []).image_url, site);
 });
+
+test("a generated picture is resized into a cover Apple accepts", async () => {
+  const { encode } = await import("fast-png");
+  const { toCoverJpeg, decodeImageDataUrl, imagePrompt } = await import("../lib/cover-generate.ts");
+  const { checkCover, imageInfo } = await import("../lib/cover-upload.ts");
+  const png = encode({ width: 1024, height: 1024, data: new Uint8Array(1024 * 1024 * 3).fill(180), channels: 3 });
+  assert.equal("error" in checkCover(Buffer.from(png)), true);
+  const dataUrl = "data:image/png;base64," + Buffer.from(png).toString("base64");
+  const cover = toCoverJpeg(decodeImageDataUrl(dataUrl));
+  assert.deepEqual(checkCover(cover), { contentType: "image/jpeg" });
+  assert.equal(imageInfo(cover).width, 1600);
+  assert.equal(imageInfo(toCoverJpeg(cover)).width, 1600);
+  assert.equal(decodeImageDataUrl("https://evil.example/x.png"), null);
+  assert.match(imagePrompt("a fox"), /no text/i);
+  const { artSquare } = await import("../lib/cover-generate.ts");
+  const framed = { width: 100, height: 100, data: new Uint8Array(100 * 100 * 4).fill(255) };
+  for (let y = 15; y < 85; y++) for (let x = 15; x < 85; x++) framed.data.fill(20, (y * 100 + x) * 4, (y * 100 + x) * 4 + 3);
+  assert.deepEqual(artSquare(framed), { x: 15, y: 15, side: 70 });
+  const tiny = { width: 100, height: 100, data: new Uint8Array(100 * 100 * 4).fill(255) };
+  tiny.data.fill(20, (50 * 100 + 50) * 4, (50 * 100 + 50) * 4 + 3);
+  assert.deepEqual(artSquare(tiny), { x: 0, y: 0, side: 100 });
+});

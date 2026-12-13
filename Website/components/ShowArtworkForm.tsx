@@ -14,25 +14,35 @@ export default function ShowArtworkForm({ showId, initialImageUrl }: { showId: s
   const [done, setDone] = useState<string | null>(null);
   const uploaded = !!initialImageUrl && initialImageUrl.startsWith(`/art/${showId}?u=`);
 
-  async function send(method: "POST" | "DELETE", file?: File) {
+  const [making, setMaking] = useState(false);
+
+  async function send(method: "POST" | "DELETE", file?: File, generate = false) {
     setBusy(true);
+    setMaking(generate);
     setError(null);
     setDone(null);
     try {
-      let body: FormData | undefined;
+      let body: FormData | string | undefined;
+      const headers: Record<string, string> = {};
       if (file) {
         body = new FormData();
         body.append("file", file);
+      } else if (generate) {
+        body = JSON.stringify({ generate: true });
+        headers["Content-Type"] = "application/json";
       }
-      const res = await fetch(`/api/shows/${showId}/artwork`, { method, body });
+      const res = await fetch(`/api/shows/${showId}/artwork`, { method, body, headers });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "That didn't work. Try again.");
-      setDone(method === "POST" ? "New cover saved. It's in your feed now." : "Back to the free cover.");
+      setDone(
+        generate ? "Your new cover is ready. Don't love it? Press again for another." : method === "POST" ? "New cover saved. It's in your feed now." : "Back to the free cover.",
+      );
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
+      setMaking(false);
       if (input.current) input.current.value = "";
     }
   }
@@ -53,8 +63,11 @@ export default function ShowArtworkForm({ showId, initialImageUrl }: { showId: s
           if (f) void send("POST", f);
         }}
       />
-      <button type="button" className="btn" disabled={busy} onClick={() => input.current?.click()}>
-        {busy ? "Saving…" : uploaded ? "Upload a different cover" : "Upload my own cover"}
+      <button type="button" className="btn" disabled={busy} onClick={() => void send("POST", undefined, true)}>
+        {making ? "Painting your cover… (about 30 seconds)" : "Make a cover for me"}
+      </button>{" "}
+      <button type="button" className="btn secondary" disabled={busy} onClick={() => input.current?.click()}>
+        {busy && !making ? "Saving…" : uploaded ? "Upload a different cover" : "Upload my own cover"}
       </button>{" "}
       {uploaded ? (
         <button type="button" className="btn secondary" disabled={busy} onClick={() => void send("DELETE")}>

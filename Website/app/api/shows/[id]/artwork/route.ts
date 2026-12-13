@@ -5,10 +5,14 @@ import { sql } from "@/lib/db";
 import { callerCanManageShow } from "@/lib/show-access";
 import { checkCover, uploadedCoverPath } from "@/lib/cover-upload";
 import { sanitizeError } from "@/lib/errors";
+import { generateCover } from "@/lib/cover-generate";
+import { createLimiter, tooManyResponseInit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
 type Params = { params: Promise<{ id: string }> };
+
+const coverArtLimiter = createLimiter("COVER_ART_RATE_LIMIT");
 
 const MISSING_TABLE = "Cover uploads aren't switched on yet (the database needs one small update).";
 
@@ -29,15 +33,35 @@ export async function POST(req: Request, { params }: Params) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "We couldn't find that show." }, { status: 404 });
   const denied = await mayManage(req, id);
   if (denied) return denied;
-  const shows = (await sql`select id from shows where id = ${id}`) as { id: string }[];
-  if (!shows[0]) return NextResponse.json({ error: "We couldn't find that show." }, { status: 404 });
+  const shows = (await sql`select id, title, description, style_guide, hosts from shows where id = ${id}`) as {
+    id: string;
+    title: string;
+    description: string;
+    style_guide: string | null;
+    hosts: { name: string }[] | null;
+  }[];
+  const show = shows[0];
+  if (!show) return NextResponse.json({ error: "We couldn't find that show." }, { status: 404 });
 
-  const form = await req.formData().catch(() => null);
-  const file = form?.get("file");
-  if (!file || typeof file === "string") {
-    return NextResponse.json({ error: "Pick a picture to upload." }, { status: 400 });
+  let bytes: Buffer;
+  if (req.headers.get("content-type")?.includes("application/json")) {
+    const limit = await coverArtLimiter.hit("cover-art:show:" + id);
+    if (!limit.ok) {
+      return NextResponse.json({ error: "That's a lot of covers at once. Wait a minute and try again." }, tooManyResponseInit(limit.retryAfterSeconds));
+    }
+    try {
+      bytes = await generateCover(show);
+    } catch (err) {
+      return NextResponse.json({ error: sanitizeError(err, "cover art generate") }, { status: 502 });
+    }
+  } else {
+    const form = await req.formData().catch(() => null);
+    const file = form?.get("file");
+    if (!file || typeof file === "string") {
+      return NextResponse.json({ error: "Pick a picture to upload." }, { status: 400 });
+    }
+    bytes = Buffer.from(await file.arrayBuffer());
   }
-  const bytes = Buffer.from(await file.arrayBuffer());
   const checked = checkCover(bytes);
   if ("error" in checked) return NextResponse.json({ error: checked.error }, { status: 400 });
 
