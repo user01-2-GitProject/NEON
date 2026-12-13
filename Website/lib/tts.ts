@@ -108,7 +108,7 @@ async function synthesizeText(script: string, voiceOverride?: string | null, opt
     } else if (provider === "assemblyai") {
       buffers.push(await assemblyTts(chunk, voiceSource(voiceOverride) === "assemblyai" ? voice : null, config));
     } else if (provider === "elevenlabs") {
-      buffers.push(await elevenLabs(chunk, voice, config));
+      buffers.push(await elevenLabs(chunk, voiceSource(voiceOverride) === "elevenlabs" ? voice : null, config));
     } else if (provider === "local") {
       buffers.push(await localOpenAICompatible(chunk, voice));
     } else {
@@ -128,6 +128,7 @@ export function providerFor(voiceId: string | null | undefined, appProvider: Tts
   if (source === "kokoro") return "local";
   if (source === "fish") return "fish";
   if (source === "assemblyai") return "assemblyai";
+  if (source === "elevenlabs") return "elevenlabs";
   return appProvider;
 }
 

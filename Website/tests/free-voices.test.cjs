@@ -17,6 +17,7 @@ test("voice ids route to the right engine", async () => {
   assert.equal(voiceSource("kokoro:bm_george"), "kokoro");
   assert.equal(voiceSource("fish:8afa9a38f85e4c09a4d691735475e123"), "fish");
   assert.equal(voiceSource("assemblyai:aai-kyla"), "assemblyai");
+  assert.equal(voiceSource("elevenlabs:JBFqnCBsd6RMkjVDRZzb"), "elevenlabs");
   assert.equal(voiceSource("onyx"), "openai");
   assert.equal(voiceSource("my-cloned-jimmy"), null);
   assert.equal(voiceSource(""), null);
@@ -24,6 +25,7 @@ test("voice ids route to the right engine", async () => {
   assert.equal(voiceName("kokoro:bm_george"), "bm_george");
   assert.equal(voiceName("fish:8afa9a38f85e4c09a4d691735475e123"), "8afa9a38f85e4c09a4d691735475e123");
   assert.equal(voiceName("assemblyai:aai-kyla"), "aai-kyla");
+  assert.equal(voiceName("elevenlabs:JBFqnCBsd6RMkjVDRZzb"), "JBFqnCBsd6RMkjVDRZzb");
   assert.equal(voiceName("onyx"), "onyx");
 });
 
@@ -44,6 +46,7 @@ test("a free voice stays free whatever the app-wide provider is", async () => {
   assert.equal(providerFor("fish:8afa9a38f85e4c09a4d691735475e123", "openai"), "fish");
   assert.equal(providerFor("fish:8afa9a38f85e4c09a4d691735475e123", "edge"), "fish");
   assert.equal(providerFor("assemblyai:aai-kyla", "openai"), "assemblyai");
+  assert.equal(providerFor("elevenlabs:JBFqnCBsd6RMkjVDRZzb", "edge"), "elevenlabs");
   assert.equal(providerFor("onyx", "openai"), "openai");
   assert.equal(providerFor("onyx", "edge"), "edge");
   assert.equal(providerFor(null, "edge"), "edge");

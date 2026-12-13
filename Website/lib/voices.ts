@@ -12,6 +12,9 @@
 //   - "assemblyai": AssemblyAI voices (paid, needs an AssemblyAI key). Their
 //     catalog is in the AssemblyAI dashboard; ASSEMBLYAI_VOICES is the starter
 //     set. Ids look like "assemblyai:aai-kyla", AssemblyAI's library slug.
+//   - "elevenlabs": ElevenLabs voices (paid, needs an ElevenLabs key).
+//     ELEVENLABS_VOICES is a starter set of their default voices. Ids look
+//     like "elevenlabs:<voice_id>".
 // lib/tts.ts routes each episode by the id's prefix, so one show can use a
 // free voice while another uses OpenAI. Labels are what a non-technical
 // owner sees, so "Which one is onyx?" is answered without a preview button.
@@ -80,7 +83,7 @@ export const TIMEZONE_OPTIONS: string[] = [
 
 // --- Free voices ------------------------------------------------------------
 
-export type VoiceSource = "openai" | "edge" | "kokoro" | "fish" | "assemblyai";
+export type VoiceSource = "openai" | "edge" | "kokoro" | "fish" | "assemblyai" | "elevenlabs";
 
 export interface CatalogVoice {
   id: string;
@@ -119,6 +122,26 @@ const assemblyai = (slug: string, label: string, gender: "man" | "woman", accent
   gender,
   accent,
 });
+
+const elevenlabs = (voiceId: string, label: string, gender: "man" | "woman", accent: string): CatalogVoice => ({
+  id: `elevenlabs:${voiceId}`,
+  label,
+  source: "elevenlabs",
+  free: false,
+  gender,
+  accent,
+});
+
+export const ELEVENLABS_VOICES: CatalogVoice[] = [
+  elevenlabs("EXAVITQu4vr4xnSDxMaL", "Sarah - American woman, soft news", "woman", "American"),
+  elevenlabs("Xb7hH8MSUJpSbSDYk0k2", "Alice - British woman, confident news", "woman", "British"),
+  elevenlabs("pNInz6obpgDQGcFmaJgB", "Adam - American man, deep narration", "man", "American"),
+  elevenlabs("nPczCjzI2devNBz1zQrb", "Brian - American man, deep narration", "man", "American"),
+  elevenlabs("iP95p4xoKVk53GoZ742B", "Chris - American man, casual", "man", "American"),
+  elevenlabs("JBFqnCBsd6RMkjVDRZzb", "George - British man, warm narration", "man", "British"),
+  elevenlabs("IKne3meq5aSn9XLyUdCD", "Charlie - Australian man, casual", "man", "Australian"),
+  elevenlabs("N2lVS1w4EtoT3dr4eOWO", "Callum - American man, gravelly", "man", "American"),
+];
 
 export const ASSEMBLYAI_VOICES: CatalogVoice[] = [
   assemblyai("aai-kyla", "Kyla - American woman, the default voice", "woman", "American"),
@@ -196,7 +219,7 @@ export const OPENAI_CATALOG: CatalogVoice[] = OPENAI_VOICE_OPTIONS.map((v) => ({
 
 // Free voices first: they cost nothing to try. Labels intentionally avoid
 // engine and character names; ids remain stable for storage and TTS routing.
-const RAW_VOICE_CATALOG: CatalogVoice[] = [...EDGE_VOICES, ...KOKORO_VOICES, ...OPENAI_CATALOG, ...ASSEMBLYAI_VOICES];
+const RAW_VOICE_CATALOG: CatalogVoice[] = [...EDGE_VOICES, ...KOKORO_VOICES, ...OPENAI_CATALOG, ...ASSEMBLYAI_VOICES, ...ELEVENLABS_VOICES];
 const voiceGroupCounts = new Map<string, number>();
 export const VOICE_CATALOG: CatalogVoice[] = RAW_VOICE_CATALOG.map((voice) => {
   const group = `${voice.accent} ${voice.gender === "man" ? "male" : "female"}`;
@@ -218,13 +241,14 @@ export function voiceSource(voiceId: string | null | undefined): VoiceSource | n
   if (/^kokoro:/i.test(v)) return "kokoro";
   if (/^fish:/i.test(v)) return "fish";
   if (/^assemblyai:/i.test(v)) return "assemblyai";
+  if (/^elevenlabs:/i.test(v)) return "elevenlabs";
   if (OPENAI_VOICE_OPTIONS.some((o) => o.id === v.toLowerCase())) return "openai";
   return null; // a local cloned-voice name, or something we don't know
 }
 
 /** The engine's own voice name: "edge:en-GB-RyanNeural" → "en-GB-RyanNeural". */
 export function voiceName(voiceId: string): string {
-  return voiceId.trim().replace(/^(edge|kokoro|fish|assemblyai):/i, "");
+  return voiceId.trim().replace(/^(edge|kokoro|fish|assemblyai|elevenlabs):/i, "");
 }
 
 /** Friendly label for any voice id, for review screens and show pages. */
