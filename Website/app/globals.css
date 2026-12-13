@@ -2,31 +2,13 @@
    lib/theme.ts sets data-theme on <html> before first paint: the saved choice,
    else the system preference. Every color below this block is a token.
    Antique gold is for hairlines and frames, never body text. */
+@import "./tokens.generated.css";
+
 :root[data-theme="light"] {
-  --cream: #F9F2E2;        /* fixed brand cream (usage bar) */
-  --brand-gold: #D9C79A;   /* fixed soft gold (header wordmark) */
-  --navy: #183341;
   color-scheme: light;
-  --bg: #F9F2E2;          /* Cream: the logo's paper */
-  --panel: #FFFBF2;
-  --panel-2: #F1E7D1;
-  --border: #DFD1B4;
-  --hairline: #A8895E;    /* Antique Gold */
-  --text: #183341;        /* Needlessly Navy */
-  --heading: #183341;
-  --muted: #55666E;
-  --accent: #3D5A7E;      /* Slate: links, primary buttons */
-  --accent-2: #3D5A7E;
-  --on-accent: #F9F2E2;
   --accent-soft: rgba(61, 90, 126, 0.1);
-  --gold-ink: #7A5C2E;    /* gold that reads as text on cream */
   /* Text roles: show names gold, episode titles the main ink, descriptions blue. */
-  --show-title-color: #7A5C2E;    /* Gold Ink */
-  --episode-title-color: #183341; /* Needlessly Navy */
-  --description-color: #3D5A7E;   /* Slate */
-  --danger: #A3332B;
   --warn: #7A5C2E;
-  --warn-border: #A8895E;
   --warn-soft: rgba(168, 137, 94, 0.14);
   --tint: rgba(24, 51, 65, 0.03);
   --tint-2: rgba(24, 51, 65, 0.06);
@@ -36,30 +18,10 @@
   --shadow: rgba(24, 51, 65, 0.22);
 }
 :root[data-theme="dark"] {
-  --cream: #F9F2E2;        /* fixed brand cream (usage bar) */
-  --brand-gold: #D9C79A;   /* fixed soft gold (header wordmark) */
-  --navy: #183341;
   color-scheme: dark;
-  --bg: #183341;          /* Needlessly Navy */
-  --panel: #1E3D4D;
-  --panel-2: #25485A;
-  --border: #36586A;
-  --hairline: #A8895E;    /* Antique Gold */
-  --text: #F9F2E2;        /* Cream */
-  --heading: #F9F2E2;
-  --muted: #B9C3C5;
-  --accent: #D9C79A;      /* Soft Gold */
-  --accent-2: #D9C79A;
-  --on-accent: #183341;
   --accent-soft: rgba(217, 199, 154, 0.12);
-  --gold-ink: #D9C79A;
   /* Text roles: show names gold, episode titles the main ink, descriptions blue. */
-  --show-title-color: #D9C79A;    /* Soft Gold */
-  --episode-title-color: #F9F2E2; /* Cream */
-  --description-color: #A9BCD0;   /* Light Slate */
-  --danger: #FF9A8F;
   --warn: #D9C79A;
-  --warn-border: #A8895E;
   --warn-soft: rgba(217, 199, 154, 0.12);
   --tint: rgba(249, 242, 226, 0.03);
   --tint-2: rgba(249, 242, 226, 0.07);

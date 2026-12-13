@@ -22,7 +22,11 @@
     "cf:typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "db:migrate:local": "wrangler d1 migrations apply neon --local",
     "check:sql": "node --import tsx scripts/check-sql.ts",
-    "publish:episode": "node scripts/publish-episode.mjs"
+    "publish:episode": "node scripts/publish-episode.mjs",
+    "prebuild": "node ../scripts/sync-shared.mjs",
+    "predev": "node ../scripts/sync-shared.mjs",
+    "prestart": "node ../scripts/sync-shared.mjs",
+    "pretypecheck": "node ../scripts/sync-shared.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.68.0",

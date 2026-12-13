@@ -110,7 +110,7 @@ export function AppHeader({ canGoBack }: { canGoBack?: boolean }) {
         </Pressable>
       ) : null}
       <Pressable onPress={() => goTo("/")} style={styles.brand} accessibilityRole="header" accessibilityLabel="NEON, home">
-        <Image source={require("../assets/brand/neon-logo-orbit-still.png")} style={styles.mark} resizeMode="contain" />
+        <Image source={require("../../shared/brand/neon-logo-orbit-still.png")} style={styles.mark} resizeMode="contain" />
         <Text style={[styles.eon, { color: c.heading, fontFamily: displayFont }]}>NEON</Text>
       </Pressable>
       <View style={{ flex: 1 }} />

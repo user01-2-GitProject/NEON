@@ -34,3 +34,12 @@ Archives/
 
 # The secrets vault (see SECRETS.env). Never committed.
 SECRETS.env
+
+Website/app/tokens.generated.css
+Website/public/brand/ALneonicon.jpg
+Website/public/brand/NEONspelledout.png
+Website/public/brand/n-removebg-preview.png
+Website/public/brand/neon-letter-n.png
+Website/public/brand/neon-logo-orbit-still.png
+Website/public/brand/neon-logo-orbit-360-clean.gif
+MobileApp/assets/brand/
