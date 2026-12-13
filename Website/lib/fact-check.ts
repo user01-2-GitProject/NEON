@@ -63,6 +63,8 @@ export const PERSONA_PREFIX: Record<"quickdraw" | "scholar", string> = {
 /** A fact-check note with the council member who raised it. */
 export interface CouncilFlag extends FactCheckNote {
   persona: CouncilPersona;
+  /** Link in the episode's sources where the Lead found the claim. */
+  source?: string;
 }
 
 /** The Lead's review of one flag. A false positive needs a reason; if the
@@ -75,13 +77,18 @@ export interface CouncilDismissal {
   source?: string;
 }
 
-/** Lite (default): a disputed dismissal fails the script unless it's about
- * support (not a wrong or outdated fact) and the Lead traced the claim to a
- * source link. Strict: every disputed dismissal fails. */
+/** Lite (default) fails only on: a wrong or outdated fact, or an unsupported
+ * claim with no source link. Missing context never fails Lite. */
+export function liteBlocks(kind: FactCheckKind, source?: string): boolean {
+  if (kind === "wrong" || kind === "outdated") return true;
+  if (kind === "unsupported") return !source;
+  return false;
+}
+
+/** Strict: every disputed dismissal fails. Lite: see liteBlocks. */
 export function disputeBlocks(d: CouncilDismissal, strict = false): boolean {
   if (d.flagger_agrees) return false;
-  if (strict) return true;
-  return !(d.source && (d.flag.kind === "unsupported" || d.flag.kind === "missing-context"));
+  return strict || liteBlocks(d.flag.kind, d.source ?? d.flag.source);
 }
 
 export interface CouncilMemberResult {
@@ -378,7 +385,7 @@ export function buildCouncilPrompt(
 /** One upheld flag fails the script, and so does a disputed dismissal unless
  * the claim was traced to a source (disputeBlocks). Everyone clean = pass. */
 export function councilVerdict(s: Pick<CouncilSubmission, "upheld" | "dismissed">, strict = false): "pass" | "fail" {
-  if (s.upheld.length > 0) return "fail";
+  if (s.upheld.some((f) => strict || liteBlocks(f.kind, f.source))) return "fail";
   if (s.dismissed.some((d) => disputeBlocks(d, strict))) return "fail";
   return "pass";
 }
@@ -417,7 +424,8 @@ function normalizeFlag(value: unknown): CouncilFlag | null {
   if (!note || !value || typeof value !== "object") return null;
   const persona = (value as { persona?: unknown }).persona;
   if (!isPersona(persona)) return null;
-  return { ...note, persona };
+  const source = (value as { source?: unknown }).source;
+  return { ...note, persona, ...(typeof source === "string" && /^https?:\/\//i.test(source) ? { source: source.slice(0, MAX_URL) } : {}) };
 }
 
 /** Normalize and trust-check a leader submission. The submitted verdict is

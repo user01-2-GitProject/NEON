@@ -317,3 +317,15 @@ test("mergeCouncilResult: a disputed dismissal survives as a Lead-reviewed flag"
   assert.equal(merged.dismissed[0].reason, "Policy changed in 2025.");
   assert.equal(merged.grade.score, "D");
 });
+
+test("Lite fails only on wrong or outdated facts, or unsupported claims with no source", async () => {
+  const { councilVerdict } = await load();
+  const f = (kind, source) => ({ kind, message: "m", persona: "scholar", ...(source ? { source } : {}) });
+  const v = (flag, strict) => councilVerdict({ upheld: [flag], dismissed: [] }, strict);
+  assert.equal(v(f("wrong", "https://a")), "fail");
+  assert.equal(v(f("outdated")), "fail");
+  assert.equal(v(f("unsupported")), "fail");
+  assert.equal(v(f("unsupported", "https://a")), "pass");
+  assert.equal(v(f("missing-context")), "pass");
+  assert.equal(v(f("missing-context"), true), "fail", "strict fails any upheld flag");
+});
