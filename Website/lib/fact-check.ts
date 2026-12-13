@@ -143,6 +143,7 @@ export function buildFactCheckPrompt(
       '- "outdated": the script uses a fact the sources show has changed or been superseded.',
       '- "missing-context": the script leaves out important context that changes the meaning of a claim.',
       "Do NOT flag opinions, style choices, summaries that simplify without distorting, or general knowledge.",
+      "Scripts are read aloud, so numbers, dates and years are written as spoken words (\"twenty twenty-six\" is 2026). Do NOT flag that, or rounding and phrasing that keep the same meaning.",
       "If there are no factual problems, return an empty notes list.",
       "Return ONLY a JSON object: {\"notes\":[{\"kind\":...,\"message\":...,\"excerpt\":...}]}.",
       `Report at most ${MAX_NOTES} notes, most serious first.`,
