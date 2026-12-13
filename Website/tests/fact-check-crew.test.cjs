@@ -53,6 +53,22 @@ test("a dismissal passes only if the flagger agrees", async () => {
   assert.equal((await runCrew({ script: "s", briefing: "b", apiKey: "k", fetchImpl: dispute, models })).verdict, "fail");
 });
 
+test("a disputed unsupported flag passes only when the Lead traces it to a link in the sources", async () => {
+  const { runCrew } = await load();
+  const unsupported = JSON.stringify({ notes: [{ kind: "unsupported", message: "No source for the vote count", excerpt: "82 to 14" }] });
+  const run = (lead, flagKind = unsupported) => runCrew({
+    script: "s", briefing: "Senators voted 82-14 https://example.com/vote", apiKey: "k", models,
+    fetchImpl: fakeFetch({ "q-model": (b) => (b.max_tokens === 100 ? '{"agrees":false}' : flagKind), "s-model": clean, "l-model": lead }),
+  });
+  const traced = '{"decisions":[{"id":0,"uphold":false,"reason":"Source says 82-14","source":"https://example.com/vote"}]}';
+  const s = await run(traced);
+  assert.equal(s.verdict, "pass");
+  assert.equal(s.dismissed[0].source, "https://example.com/vote");
+  assert.equal((await run('{"decisions":[{"id":0,"uphold":false,"reason":"Source says 82-14"}]}')).verdict, "fail", "no link");
+  assert.equal((await run('{"decisions":[{"id":0,"uphold":false,"reason":"x","source":"https://made-up.example/"}]}')).verdict, "fail", "link not in the sources");
+  assert.equal((await run(traced, wrong)).verdict, "fail", "a disputed wrong fact still fails");
+});
+
 test("every flag the Lead dismisses gets reviewed, however many there are", async () => {
   const { runCrew } = await load();
   const many = (who) => JSON.stringify({ notes: Array.from({ length: 8 }, (_, i) => ({ kind: "unsupported", message: `${who} claim ${i}`, excerpt: `${who} ${i}` })) });

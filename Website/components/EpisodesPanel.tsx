@@ -80,6 +80,7 @@ interface CouncilDismissalView {
   flag: CouncilFlagView;
   reason: string;
   flagger_agrees?: boolean;
+  source?: string;
 }
 interface GradeView {
   score: string;
@@ -296,6 +297,11 @@ function FactCheckNotes({
                   </span>
                   <strong>{FACT_CHECK_LABELS[item.flag.kind] || "Note"}:</strong>{" "}
                   {item.flag.message} — <strong>Lead said:</strong> {item.reason}
+                  {item.source ? (
+                    <>
+                      {" "}· <a href={item.source} target="_blank" rel="noopener noreferrer">Source</a>
+                    </>
+                  ) : null}
                   {item.flagger_agrees === false ? (
                     <span className="muted"> · The flagger still disagrees</span>
                   ) : null}
