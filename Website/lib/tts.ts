@@ -108,7 +108,7 @@ async function synthesizeText(script: string, voiceOverride?: string | null, opt
     } else if (provider === "assemblyai") {
       buffers.push(await assemblyTts(chunk, voiceSource(voiceOverride) === "assemblyai" ? voice : null, config));
     } else if (provider === "elevenlabs") {
-      buffers.push(await elevenLabs(chunk, voice));
+      buffers.push(await elevenLabs(chunk, voice, config));
     } else if (provider === "local") {
       buffers.push(await localOpenAICompatible(chunk, voice));
     } else {
@@ -269,9 +269,9 @@ async function openai(text: string, voiceOverride: string | null | undefined, co
   return Buffer.from(await res.arrayBuffer());
 }
 
-async function elevenLabs(text: string, voiceOverride?: string | null): Promise<Buffer> {
-  const apiKey = process.env.ELEVENLABS_API_KEY;
-  if (!apiKey) throw new Error("ELEVENLABS_API_KEY is not set");
+async function elevenLabs(text: string, voiceOverride: string | null | undefined, config: TtsConfig): Promise<Buffer> {
+  const apiKey = config.elevenLabsApiKey;
+  if (!apiKey) throw new Error("No ElevenLabs key. Paste one in Settings → Voice.");
   const voiceId = voiceOverride || process.env.ELEVENLABS_VOICE_ID || "21m00Tcm4TlvDq8ikWAM";
   const modelId = process.env.ELEVENLABS_MODEL_ID || "eleven_multilingual_v2";
 

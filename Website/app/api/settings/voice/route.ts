@@ -24,6 +24,7 @@ async function view() {
   const dbKey = s[SETTING_KEYS.openAiTtsApiKey] || null;
   const dbFishKey = s[SETTING_KEYS.fishApiKey] || null;
   const dbAssemblyKey = s[SETTING_KEYS.assemblyAiApiKey] || null;
+  const dbElevenKey = s[SETTING_KEYS.elevenLabsApiKey] || null;
   return {
     provider: cfg.provider,
     openai_voice: cfg.openAiVoice,
@@ -47,6 +48,9 @@ async function view() {
     assemblyai_voice: cfg.assemblyAiVoice,
     assemblyai_model: cfg.assemblyAiModel,
     assemblyai_models: ASSEMBLYAI_MODELS,
+    elevenlabs_key_set: Boolean(cfg.elevenLabsApiKey),
+    elevenlabs_key_source: dbElevenKey ? "settings" : process.env.ELEVENLABS_API_KEY ? "env" : "none",
+    elevenlabs_key_hint: maskSecret(dbElevenKey),
   };
 }
 
@@ -124,6 +128,13 @@ export async function POST(req: Request) {
     const key = body.assemblyai_api_key.trim();
     if (key.length > 300 || /\s/.test(key)) return NextResponse.json({ error: "That doesn't look like an AssemblyAI key. Copy the whole key from AssemblyAI and paste it again." }, { status: 400 });
     updates[SETTING_KEYS.assemblyAiApiKey] = key;
+  }
+  if (body.clear_elevenlabs_api_key === true) {
+    updates[SETTING_KEYS.elevenLabsApiKey] = null;
+  } else if (typeof body.elevenlabs_api_key === "string" && body.elevenlabs_api_key.trim() !== "") {
+    const key = body.elevenlabs_api_key.trim();
+    if (key.length > 300 || /\s/.test(key)) return NextResponse.json({ error: "That doesn't look like an ElevenLabs key. Copy the whole key from ElevenLabs and paste it again." }, { status: 400 });
+    updates[SETTING_KEYS.elevenLabsApiKey] = key;
   }
 
   if (Object.keys(updates).length) await setSettings(updates);
