@@ -246,6 +246,23 @@ export function voiceSource(voiceId: string | null | undefined): VoiceSource | n
   return null; // a local cloned-voice name, or something we don't know
 }
 
+export type VoicePlan = "free" | "lights" | "glow";
+
+export const VOICE_PLAN_NAMES: Record<VoicePlan, string> = { free: "Free", lights: "NEON Lights", glow: "NEON Glow" };
+
+/** The cheapest plan that can use this voice. Free, Kokoro, Fish and cloned voices need no plan. */
+export function voicePlanNeeded(voiceId: string | null | undefined): VoicePlan {
+  const source = voiceSource(voiceId);
+  if (source === "elevenlabs") return "glow";
+  if (source === "openai" || source === "assemblyai") return "lights";
+  return "free";
+}
+
+export function planCovers(plan: VoicePlan, needed: VoicePlan): boolean {
+  const rank: Record<VoicePlan, number> = { free: 0, lights: 1, glow: 2 };
+  return rank[plan] >= rank[needed];
+}
+
 /** The engine's own voice name: "edge:en-GB-RyanNeural" → "en-GB-RyanNeural". */
 export function voiceName(voiceId: string): string {
   return voiceId.trim().replace(/^(edge|kokoro|fish|assemblyai|elevenlabs):/i, "");

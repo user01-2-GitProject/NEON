@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CADENCES, CADENCE_LABELS, DAY_SHORT } from "@/lib/cadence";
 import { GENRES } from "@/lib/genres";
-import { TIMEZONE_OPTIONS, HOST_PRESETS, VOICE_CATALOG, type CatalogVoice } from "@/lib/voices";
+import { TIMEZONE_OPTIONS, HOST_PRESETS, VOICE_CATALOG, VOICE_PLAN_NAMES, planCovers, type CatalogVoice, type VoicePlan } from "@/lib/voices";
 import {
   BODY_TEMPLATE,
   MAX_SHOW_GENRES,
@@ -67,6 +67,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
   // Fish Audio's library is too big to ship in the page; it arrives from
   // /api/voices, and only when a Fish key can speak for this user.
   const [fishVoices, setFishVoices] = useState<CatalogVoice[]>([]);
+  const [voicePlan, setVoicePlan] = useState<VoicePlan>("free");
   useEffect(() => {
     let live = true;
     fetch("/api/voices")
@@ -74,6 +75,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
       .then((data) => {
         if (!live || !Array.isArray(data?.voices)) return;
         setFishVoices((data.voices as CatalogVoice[]).filter((v) => v.source === "fish"));
+        if (data.plan === "lights" || data.plan === "glow") setVoicePlan(data.plan);
       })
       .catch(() => {});
     return () => {
@@ -532,11 +534,19 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                           <option key={o.id} value={o.id}>{o.label}</option>
                         ))}
                       </optgroup>
-                      <optgroup label="OpenAI voices (paid, needs your key)">
-                        {VOICE_CATALOG.filter((o) => o.source === "openai").map((o) => (
-                          <option key={o.id} value={o.id}>{o.label}</option>
-                        ))}
-                      </optgroup>
+                      {([["openai", "OpenAI voices"], ["assemblyai", "AssemblyAI voices"], ["elevenlabs", "ElevenLabs voices"]] as const).map(([source, name]) => {
+                        const needed = source === "elevenlabs" ? "glow" : "lights";
+                        const locked = !planCovers(voicePlan, needed);
+                        return (
+                          <optgroup key={source} label={`${name} (${VOICE_PLAN_NAMES[needed]}${locked ? ", locked" : ""})`}>
+                            {VOICE_CATALOG.filter((o) => o.source === source).map((o) => (
+                              <option key={o.id} value={o.id} disabled={locked && o.id !== v}>
+                                {locked ? `🔒 ${o.label}` : o.label}
+                              </option>
+                            ))}
+                          </optgroup>
+                        );
+                      })}
                       <optgroup label="Free, on your own computer (Kokoro)">
                         {VOICE_CATALOG.filter((o) => o.source === "kokoro").map((o) => (
                           <option key={o.id} value={o.id}>{o.label}</option>

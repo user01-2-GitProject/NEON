@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { currentCaller } from "@/lib/current-user";
 import { sql } from "@/lib/db";
 import { listFishVoices } from "@/lib/fish";
+import { voicePlanOf } from "@/lib/limits";
 import { resolveFishKey, resolveTtsConfig } from "@/lib/settings";
 import { HOST_PRESETS, VOICE_CATALOG, type CatalogVoice } from "@/lib/voices";
 
@@ -24,6 +25,7 @@ export async function GET(req: Request) {
   const cfg = await resolveTtsConfig();
   const caller = await currentCaller({ session: await auth(), authHeader: req.headers.get("authorization"), db: sql });
   const fishKey = await resolveFishKey(caller?.userId ?? null);
+  const plan = caller ? await voicePlanOf(sql, caller.userId) : "free";
   const available = {
     edge: true,
     openai: Boolean(cfg.openAiApiKey),
@@ -42,6 +44,7 @@ export async function GET(req: Request) {
   return NextResponse.json(
     {
       voices,
+      plan,
       hosts: HOST_PRESETS,
       available,
       default_provider: cfg.provider,

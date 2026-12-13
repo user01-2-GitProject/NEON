@@ -88,3 +88,15 @@ test("wizard host: one-tap pick, custom name, preview voice, and format fallback
   assert.equal(wizardHost(two, 2).name, "Sam");
   assert.equal(wizardHost({ ...base, host_count: 2 }, 2).name, "");
 });
+
+test("voice plans: free gets free voices, Lights adds OpenAI and AssemblyAI, Glow adds ElevenLabs", () => {
+  const { voicePlanNeeded, planCovers } = require("../lib/voices.ts");
+  assert.equal(voicePlanNeeded("edge:en-US-AndrewNeural"), "free");
+  assert.equal(voicePlanNeeded("onyx"), "lights");
+  assert.equal(voicePlanNeeded("assemblyai:aai-kyla"), "lights");
+  assert.equal(voicePlanNeeded("elevenlabs:JBFqnCBsd6RMkjVDRZzb"), "glow");
+  assert.equal(planCovers("free", "lights"), false);
+  assert.equal(planCovers("lights", "lights"), true);
+  assert.equal(planCovers("lights", "glow"), false);
+  assert.equal(planCovers("glow", "glow"), true);
+});
