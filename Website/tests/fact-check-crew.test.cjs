@@ -89,6 +89,12 @@ test("every flag the Lead dismisses gets reviewed, however many there are", asyn
   assert.equal(s.verdict, "pass");
 });
 
+test("Lite tells the Lead that silent web evidence isn't a reason to uphold; Strict doesn't", async () => {
+  const { leadPrompts } = await load();
+  assert.match(leadPrompts("t", [], "s", "b").system, /not a reason to uphold/);
+  assert.doesNotMatch(leadPrompts("t", [], "s", "b", true).system, /not a reason to uphold/);
+});
+
 test("a flag the Lead skips or dismisses without a reason stays upheld", async () => {
   const { parseLeadDecisions } = await load();
   const { decisions } = parseLeadDecisions('{"decisions":[{"id":0,"uphold":false},{"id":9,"uphold":false,"reason":"x"}]}', 2);
