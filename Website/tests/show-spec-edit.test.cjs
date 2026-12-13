@@ -183,10 +183,10 @@ test("GET sends an ETag; PUT with a stale If-Match is refused and writes nothing
   const etag = got.headers.get("etag");
   assert.match(etag, /^"[0-9a-f]{24}"$/);
 
-  // Fresh copy: the save goes through and hands back the new ETag.
+  // Fresh copy, with the ETag weakened as Cloudflare does on compressed responses: the save goes through.
   const fresh = new Request("https://app.test/api/shows/show-1/spec", {
     method: "PUT",
-    headers: { "If-Match": etag },
+    headers: { "If-Match": `W/${etag}` },
     body: JSON.stringify({ markdown: EXAMPLE }),
   });
   const ok = await route(db).PUT(fresh, ctx);
