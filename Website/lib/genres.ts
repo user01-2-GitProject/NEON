@@ -23,7 +23,8 @@ export function findGenre(slug: string) {
   return GENRES.find((genre) => genre.slug === slug);
 }
 
-export function genreIncludesShow(genre: Genre, show: { id: string; title: string }): boolean {
-  return Boolean(genre.showIds?.includes(show.id))
+export function genreIncludesShow(genre: Genre, show: { id: string; title: string; genres?: string[] | null }): boolean {
+  return Boolean(show.genres?.includes(genre.slug))
+    || Boolean(genre.showIds?.includes(show.id))
     || genre.shows.some((title) => normaliseTitle(title) === normaliseTitle(show.title));
 }

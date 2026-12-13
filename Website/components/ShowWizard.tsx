@@ -42,6 +42,7 @@ import {
   type WizardDraft,
   type WizardStep,
 } from "@/lib/wizard-steps";
+import { SHOW_FORMATS } from "@/lib/show-formats";
 
 const DRAFT_KEY = "neon.wizard.draft.v2";
 
@@ -118,6 +119,7 @@ export default function ShowWizard() {
         title: brandedTitle(draft.title),
         tagline: "",
         category: draft.format,
+        genres: [SHOW_FORMATS.find((f) => f.id === draft.format)?.genre].filter((g): g is string => Boolean(g)),
         hosts,
         cadence,
         schedule_time: draft.answers.schedule_time?.trim() || "08:00",

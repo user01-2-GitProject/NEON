@@ -27,7 +27,7 @@ interface Driver {
   batch(qs: Query[]): Promise<Row[][]>;
 }
 
-const JSON_COLUMNS = new Set(["hosts", "fact_check", "script_qa", "air_days", "council"]);
+const JSON_COLUMNS = new Set(["hosts", "genres", "fact_check", "script_qa", "air_days", "council"]);
 const BOOL_COLUMNS = new Set([
   "owner_approved", "is_subscriber", "is_public", "is_active", "fact_check_council", "is_official",
   "is_channel", "muted", "removed", "dropped", "hidden", "enabled",

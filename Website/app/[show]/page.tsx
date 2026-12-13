@@ -16,6 +16,7 @@ type Episode = {
   show_title: string;
   audio_url: string | null;
   rss_token: string;
+  genres: string[] | null;
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -48,30 +49,28 @@ export default async function GenrePage({ params }: Props) {
   const genre = findGenre((await params).show);
   if (!genre) notFound();
   const isNews = genre.slug === "news";
-  const matchesGenre = (episode: Episode) => genreIncludesShow(genre, { id: episode.show_id, title: episode.show_title });
+  const matchesGenre = (episode: Episode) => genreIncludesShow(genre, { id: episode.show_id, title: episode.show_title, genres: episode.genres });
 
   let episodes: Episode[] = [];
   let unavailable = false;
-  if (isNews || genre.shows.length || genre.showIds?.length) {
-    try {
-      const latest = (await sql`
-        select s.id as show_id, s.title as show_title, s.rss_token,
-               e.id, e.title, e.audio_url
-        from shows s
-        join episodes e on e.id = (
-          select id
-          from episodes
-          where show_id = s.id and status = 'published'
-          order by published_at desc nulls last, created_at desc, id desc
-          limit 1
-        )
-        where s.is_active
-        order by e.published_at desc nulls last, e.created_at desc, e.id desc
-      `) as Episode[];
-      episodes = isNews ? latest : latest.filter(matchesGenre);
-    } catch {
-      unavailable = true;
-    }
+  try {
+    const latest = (await sql`
+      select s.id as show_id, s.title as show_title, s.genres, s.rss_token,
+             e.id, e.title, e.audio_url
+      from shows s
+      join episodes e on e.id = (
+        select id
+        from episodes
+        where show_id = s.id and status = 'published'
+        order by published_at desc nulls last, created_at desc, id desc
+        limit 1
+      )
+      where s.is_active
+      order by e.published_at desc nulls last, e.created_at desc, e.id desc
+    `) as Episode[];
+    episodes = isNews ? latest : latest.filter(matchesGenre);
+  } catch {
+    unavailable = true;
   }
 
   const lead = isNews

@@ -13,6 +13,8 @@ export interface Show {
   style_guide: string;
   voice_id: string | null;
   hosts?: { name: string; voice: string }[] | null;
+  /** Genre slugs from lib/genres.ts the owner picked (at most 3). */
+  genres?: string[] | null;
   narration_mode: NarrationMode;
   cadence: Cadence;
   schedule_time: string;

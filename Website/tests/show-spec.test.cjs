@@ -133,3 +133,18 @@ test("show files can't point artwork at outside sites", async () => {
   assert.deepEqual(errs("https://www.needlesslyengineeredonlinenetwork.com/c.png"), []);
   assert.match(errs("https://cdn.example/c.png")[0], /Picture links are turned off/);
 });
+
+test("genres: picked from our list, at most three, round-trip and stored on the show", async () => {
+  const { spec: s } = spec.parseShowMd(EXAMPLE);
+  const picked = { ...s, genres: ["true-crime", "comedy"] };
+  assert.deepEqual(spec.validateShowSpec(picked), []);
+  assert.deepEqual(spec.parseShowMd(spec.toShowMd(picked)).spec.genres, ["true-crime", "comedy"]);
+  assert.deepEqual(spec.specToShowFields(picked).genres, ["true-crime", "comedy"]);
+  assert.match(spec.validateShowSpec({ ...s, genres: ["cooking"] }).join(), /cooking/);
+  assert.match(spec.validateShowSpec({ ...s, genres: ["news", "tech", "money", "history"] }).join(), /at most 3 genres/);
+  const { GENRES, genreIncludesShow } = await import("../lib/genres.ts");
+  assert.deepEqual(spec.GENRE_SLUGS, GENRES.map((g) => g.slug));
+  const comedy = GENRES.find((g) => g.slug === "comedy");
+  assert.equal(genreIncludesShow(comedy, { id: "x", title: "Booked and Cooked", genres: ["comedy"] }), true);
+  assert.equal(genreIncludesShow(comedy, { id: "x", title: "Booked and Cooked", genres: null }), false);
+});
