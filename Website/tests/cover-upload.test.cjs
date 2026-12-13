@@ -85,4 +85,11 @@ test("a generated picture is resized into a cover Apple accepts", async () => {
   assert.equal(imageInfo(toCoverJpeg(cover)).width, 1600);
   assert.equal(decodeImageDataUrl("https://evil.example/x.png"), null);
   assert.match(imagePrompt("a fox"), /no text/i);
+  const { artSquare } = await import("../lib/cover-generate.ts");
+  const framed = { width: 100, height: 100, data: new Uint8Array(100 * 100 * 4).fill(255) };
+  for (let y = 15; y < 85; y++) for (let x = 15; x < 85; x++) framed.data.fill(20, (y * 100 + x) * 4, (y * 100 + x) * 4 + 3);
+  assert.deepEqual(artSquare(framed), { x: 15, y: 15, side: 70 });
+  const tiny = { width: 100, height: 100, data: new Uint8Array(100 * 100 * 4).fill(255) };
+  tiny.data.fill(20, (50 * 100 + 50) * 4, (50 * 100 + 50) * 4 + 3);
+  assert.deepEqual(artSquare(tiny), { x: 0, y: 0, side: 100 });
 });

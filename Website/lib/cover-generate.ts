@@ -90,10 +90,34 @@ function toRgba(bytes: Uint8Array): { width: number; height: number; data: Uint8
   return { width: png.width, height: png.height, data };
 }
 
-export function resizeSquare(src: { width: number; height: number; data: Uint8Array }, size: number): Uint8Array {
-  const side = Math.min(src.width, src.height);
-  const ox = (src.width - side) / 2;
-  const oy = (src.height - side) / 2;
+type Rgba = { width: number; height: number; data: Uint8Array };
+type Square = { x: number; y: number; side: number };
+
+function blankLine(src: Rgba, fixed: number, horizontal: boolean): boolean {
+  const len = horizontal ? src.width : src.height;
+  let white = 0;
+  for (let i = 0; i < len; i++) {
+    const p = ((horizontal ? fixed : i) * src.width + (horizontal ? i : fixed)) * 4;
+    if (src.data[p] >= 230 && src.data[p + 1] >= 230 && src.data[p + 2] >= 230) white++;
+  }
+  return white >= len * 0.98;
+}
+
+export function artSquare(src: Rgba): Square {
+  const full = Math.min(src.width, src.height);
+  let top = 0, bottom = src.height - 1, left = 0, right = src.width - 1;
+  while (top < bottom && blankLine(src, top, true)) top++;
+  while (bottom > top && blankLine(src, bottom, true)) bottom--;
+  while (left < right && blankLine(src, left, false)) left++;
+  while (right > left && blankLine(src, right, false)) right--;
+  const side = Math.min(full, Math.max(right - left + 1, bottom - top + 1));
+  if (side < full * 0.5) return { x: (src.width - full) / 2, y: (src.height - full) / 2, side: full };
+  const clamp = (v: number, max: number) => Math.min(Math.max(0, v), max - side);
+  return { x: clamp((left + right + 1 - side) / 2, src.width), y: clamp((top + bottom + 1 - side) / 2, src.height), side };
+}
+
+export function resizeSquare(src: Rgba, size: number, crop: Square = artSquare(src)): Uint8Array {
+  const { side, x: ox, y: oy } = crop;
   const scale = side / size;
   const out = new Uint8Array(size * size * 4);
   for (let y = 0; y < size; y++) {
