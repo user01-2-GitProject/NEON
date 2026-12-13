@@ -63,6 +63,7 @@ export const LIMITS = {
   EMAIL_RATE_LIMIT: { limit: 3, periodSeconds: 60 },
   // Public /live "I'm watching" pings per IP.
   HEARTBEAT_RATE_LIMIT: { limit: 12, periodSeconds: 60 },
+  COVER_ART_RATE_LIMIT: { limit: 2, periodSeconds: 60 },
 } as const;
 
 export type LimitName = keyof typeof LIMITS;

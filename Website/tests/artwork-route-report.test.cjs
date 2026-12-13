@@ -22,14 +22,15 @@ const SHOW_ID = "11111111-1111-4111-8111-111111111111";
 const MISSING_TABLE =
   "Cover uploads aren't switched on yet (the database needs one small update).";
 
-function harness({ failStore = false } = {}) {
-  const calls = { sanitize: [], queries: [] };
+function harness({ failStore = false, limited = false } = {}) {
+  const calls = { sanitize: [], queries: [], generated: [], stored: [] };
   const sql = async (strings, ...values) => {
     const text = strings.join("?");
     calls.queries.push(text);
-    if (/from shows where id/.test(text)) return [{ id: SHOW_ID }];
+    if (/from shows where id/.test(text)) return [{ id: SHOW_ID, title: "Booked and Cooked", description: "Dumb crimes", style_guide: null, hosts: [{ name: "Dana" }] }];
     if (/insert into show_artwork/.test(text)) {
       if (failStore) throw new Error('relation "show_artwork" does not exist');
+      calls.stored.push(values[2]);
       return [];
     }
     if (/update shows set image_url/.test(text)) return [];
@@ -46,6 +47,16 @@ function harness({ failStore = false } = {}) {
         calls.sanitize.push({ err, context });
         return "Something went wrong on our end. Try again in a minute.";
       },
+    },
+    "@/lib/cover-generate": {
+      generateCover: async (show) => {
+        calls.generated.push(show.title);
+        return Buffer.from("generated-jpeg");
+      },
+    },
+    "@/lib/rate-limit": {
+      createLimiter: () => ({ hit: async () => ({ ok: !limited, retryAfterSeconds: 60 }) }),
+      tooManyResponseInit: (s) => ({ status: 429, headers: { "Retry-After": String(s) } }),
     },
     "@/lib/cover-upload": {
       checkCover: () => ({ contentType: "image/png" }),
@@ -85,4 +96,27 @@ test("a successful upload stores the cover and reports nothing", async () => {
   assert.deepEqual(await res.json(), { image_url: `/art/${SHOW_ID}?u=test` });
   assert.deepEqual(calls.sanitize, []);
   assert.ok(calls.queries.some((q) => /update shows set image_url/.test(q)));
+});
+
+const generate = () =>
+  new Request(`https://app.test/api/shows/${SHOW_ID}/artwork`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ generate: true }),
+  });
+
+test("Make a cover for me draws one from the show and stores it like an upload", async () => {
+  const { route, calls } = harness();
+  const res = await route(generate(), ctx);
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { image_url: `/art/${SHOW_ID}?u=test` });
+  assert.deepEqual(calls.generated, ["Booked and Cooked"]);
+  assert.equal(Buffer.from(calls.stored[0]).toString(), "generated-jpeg");
+});
+
+test("pressing it too often is refused before any paid call", async () => {
+  const { route, calls } = harness({ limited: true });
+  const res = await route(generate(), ctx);
+  assert.equal(res.status, 429);
+  assert.deepEqual(calls.generated, []);
 });

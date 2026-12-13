@@ -26,7 +26,8 @@
   "ratelimits": [
     { "name": "AUTH_RATE_LIMIT", "namespace_id": "2001", "simple": { "limit": 10, "period": 60 } },
     { "name": "EMAIL_RATE_LIMIT", "namespace_id": "2002", "simple": { "limit": 3, "period": 60 } },
-    { "name": "HEARTBEAT_RATE_LIMIT", "namespace_id": "2003", "simple": { "limit": 12, "period": 60 } }
+    { "name": "HEARTBEAT_RATE_LIMIT", "namespace_id": "2003", "simple": { "limit": 12, "period": 60 } },
+    { "name": "COVER_ART_RATE_LIMIT", "namespace_id": "2004", "simple": { "limit": 2, "period": 60 } }
   ],
   // Sign-in codes by email (Cloudflare Email Service). The domain must be
   // onboarded under Email Service in the dashboard before mail is delivered.
