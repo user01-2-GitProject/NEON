@@ -5,6 +5,10 @@ codebase, optimizations that surprisingly didn't work, rejected changes
 with a valuable lesson, codebase-specific patterns or anti-patterns,
 surprising edge cases. Not a log of routine work.
 
+## 2026-12-12 - viewForSession hides a DB round-trip behind an innocent name
+**Learning:** `viewForSession`/`viewingAsOwner` (`Website/lib/view-as-server.ts`) look like cheap session checks, but for an owner session they query `owner_approved` from the users table — a full `sql` round-trip. Pages that `await`ed the view check before their parallel read block (`/live`, `/settings`) silently re-serialized that round-trip ahead of reads it does not feed. The Dec 7 audit counted `await sql` in page bodies; this one is an `await` of a helper, so grep for `sql` never sees it.
+**Action:** When auditing a page's serialized reads, treat `viewForSession`/`viewingAsOwner` as a DB read and fold it into the page's `Promise.all`/`allSettled` batch. Same suspicion applies to any helper wrapping `sql` (profile, limits, settings getters) awaited ahead of independent reads.
+
 ## 2026-12-07 - A page without generateMetadata can hide the same waterfall in its body
 **Learning:** The 2026-12-05 entry claimed all four `generateMetadata` pages were audited — but `/live` has static metadata and still paid for three serialized D1 round-trips in its page body (`listSessions`, `getHomeRails`, channel-id lookup), each in its own try/catch. The metadata audit never looked at it. Same `Promise.allSettled` fix as the show page (allSettled, not all, so each read keeps its own fallback), 3 serialized walls → 1.
 **Action:** When auditing for sequential `await sql` calls, check every server-component page body, not just `generateMetadata` pages — a page with static metadata can hide the same waterfall. The home page has the same shape (rails, then `activeViewers`) and is next if a run wants another round-trip off the landing page.

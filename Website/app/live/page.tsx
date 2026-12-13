@@ -27,14 +27,17 @@ export const metadata: Metadata = {
 export default async function LivePage() {
   const session = await auth();
   const signedIn = Boolean(session?.user);
-  const isOwner = signedIn && (await viewingAsOwner(session));
 
   // `sql` is the D1 HTTP driver: every query is its own HTTPS round-trip,
-  // so the three reads below used to serialize three round-trips per load
-  // even though none of them depends on another. Fire them together and
-  // keep each one's own fallback (allSettled, not all: a failed sessions
-  // read must not drop the catch-up rail or the channel id).
-  const [sessionsResult, railsResult, channelResult] = await Promise.allSettled([
+  // so the reads below used to serialize per load even though none of them
+  // depends on another. The owner check belongs in the same batch:
+  // viewingAsOwner reads owner_approved from the users table, so awaiting
+  // it before this block serialized a fourth round-trip ahead of the other
+  // three on every signed-in owner load. Fire them together and keep each
+  // one's own fallback (allSettled, not all: a failed sessions read must
+  // not drop the catch-up rail or the channel id).
+  const [ownerResult, sessionsResult, railsResult, channelResult] = await Promise.allSettled([
+    signedIn ? viewingAsOwner(session) : Promise.resolve(false),
     listSessions(sql),
     getHomeRails(sql, null),
     (async () => {
@@ -42,6 +45,7 @@ export default async function LivePage() {
       return rows[0]?.id;
     })(),
   ]);
+  const isOwner = ownerResult.status === "fulfilled" ? ownerResult.value : false;
   const special: LiveSession[] = sessionsResult.status === "fulfilled" ? sessionsResult.value : [];
   const episodes: RailEpisode[] =
     railsResult.status === "fulfilled" ? railsResult.value.fresh_episodes.slice(0, 3) : [];
