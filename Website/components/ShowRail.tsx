@@ -1,8 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import OfficialBadge from "@/components/OfficialBadge";
-import { cadenceLabel } from "@/lib/cadence";
-import type { RailEpisode, RailShow } from "@/lib/home-rails";
 
 export type RailCard = {
   id: string;
@@ -12,33 +10,6 @@ export type RailCard = {
   image: string;
   official: boolean;
 };
-
-function shortDate(value: string | null): string {
-  if (!value || Number.isNaN(new Date(value).getTime())) return "Recently";
-  return new Date(value).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
-
-export function showCards(shows: RailShow[]): RailCard[] {
-  return shows.map((show) => ({
-    id: show.id,
-    href: `/shows/${show.id}`,
-    title: show.title,
-    meta: `${cadenceLabel(show.cadence, show.air_days)} · ${show.episode_count} episode${show.episode_count === 1 ? "" : "s"}`,
-    image: show.image_url,
-    official: show.is_official,
-  }));
-}
-
-export function episodeCards(episodes: RailEpisode[]): RailCard[] {
-  return episodes.map((episode) => ({
-    id: episode.id,
-    href: `/shows/${episode.show_id}`,
-    title: episode.title,
-    meta: `${episode.show_title} · ${shortDate(episode.published_at)}`,
-    image: episode.image_url,
-    official: episode.is_official,
-  }));
-}
 
 // A horizontal, scroll-snap shelf. Server-rendered: no client JS, so the
 // cards and their links work before hydration and on slow devices.
