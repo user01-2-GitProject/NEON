@@ -155,7 +155,7 @@ function numberedFlags(members: CouncilMemberResult[]): CouncilFlag[] {
   return members.flatMap((m) => m.notes.map((n) => ({ ...n, persona: m.persona })));
 }
 
-export function leadPrompts(title: string, flags: CouncilFlag[], script: string, briefing: string) {
+export function leadPrompts(title: string, flags: CouncilFlag[], script: string, briefing: string, strict = false) {
   const system = [
     "You are the Lead of a podcast fact-check crew. Two checkers flagged possible problems in a script.",
     "For every flag decide: uphold it (a real problem) or dismiss it (a false positive, with a short reason).",
@@ -165,6 +165,9 @@ export function leadPrompts(title: string, flags: CouncilFlag[], script: string,
     "When you dismiss a flag that says a claim is unsupported or missing context, give in \"source\" the exact link from the source material where the claim is stated. Leave it out if you can't point to one.",
     'Return ONLY JSON: {"decisions":[{"id":0,"uphold":true,"reason":"...","source":"https://..."}],"tags":["topic:<slug>","format:<slug>"]}',
     "Give one decision per flag id. Missing a flag counts as upholding it.",
+    ...(strict ? [] : [
+      "A claim stated in the source material, with a link you can name, is supported. Independent web evidence that is silent or 'unverified' about it is not a reason to uphold: same-day news often isn't indexed yet. Uphold only when evidence contradicts the claim, or when the claim appears in no source.",
+    ]),
   ].join("\n");
   const user = [
     `TITLE: ${title}`,
@@ -263,7 +266,7 @@ export async function runCrew(opts: CrewOptions): Promise<CouncilSubmission> {
   let tags: string[] = [];
 
   if (flags.length) {
-    const leadText = await ask(models.lead, leadPrompts(opts.title || "", flags, opts.script, briefing), 2000);
+    const leadText = await ask(models.lead, leadPrompts(opts.title || "", flags, opts.script, briefing, opts.strict), 2000);
     if (trace) trace.lead = { model: models.lead, raw: leadText };
     const lead = parseLeadDecisions(leadText, flags.length);
     tags = lead.tags;
