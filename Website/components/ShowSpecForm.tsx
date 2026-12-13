@@ -5,9 +5,11 @@ import { formatTrickyWords, parseTrickyWords } from "@/lib/pronounce";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CADENCES, CADENCE_LABELS, DAY_SHORT } from "@/lib/cadence";
+import { GENRES } from "@/lib/genres";
 import { TIMEZONE_OPTIONS, HOST_PRESETS, VOICE_CATALOG, type CatalogVoice } from "@/lib/voices";
 import {
   BODY_TEMPLATE,
+  MAX_SHOW_GENRES,
   emptyShowSpec,
   parseShowMd,
   toShowMd,
@@ -430,6 +432,26 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
         ) : (
           <p className="muted" style={{ marginTop: 4 }}>Manual means episodes are made only when you press Generate.</p>
         )}
+        </div>
+
+        <h3 style={{ marginTop: 20 }}>Genres</h3>
+        <span className="muted">Pick up to {MAX_SHOW_GENRES}. Your show appears on those genre pages.</span>
+        <div className="wizard-choices wizard-choices-row" role="group" aria-label="Genres" style={{ flexWrap: "wrap", marginTop: 4 }}>
+          {GENRES.map((genre) => {
+            const on = spec.genres.includes(genre.slug);
+            return (
+              <button
+                key={genre.slug}
+                type="button"
+                className={`wizard-choice${on ? " wizard-choice-selected" : ""}`}
+                aria-pressed={on}
+                disabled={!on && spec.genres.length >= MAX_SHOW_GENRES}
+                onClick={() => set("genres", on ? spec.genres.filter((g) => g !== genre.slug) : [...spec.genres, genre.slug])}
+              >
+                <span className="wizard-choice-title">{genre.heading ?? genre.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         <h3 style={{ marginTop: 20 }}>Tricky words</h3>

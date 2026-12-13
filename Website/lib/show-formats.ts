@@ -7,6 +7,8 @@
 
 export interface ShowFormat {
   id: string;
+  /** Genre slug (lib/genres.ts) a new show of this format starts in. */
+  genre?: string;
   label: string;
   // One-line description shown under the label on the picker.
   description: string;
@@ -16,12 +18,12 @@ export interface ShowFormat {
 }
 
 export const SHOW_FORMATS: ShowFormat[] = [
-  { id: "news", label: "News", description: "What happened today, read calmly.", defaultHostName: "Sterling", defaultVoice: "onyx" },
-  { id: "markets", label: "Markets", description: "A short rundown of what moved today.", defaultHostName: "Sterling", defaultVoice: "onyx" },
-  { id: "history", label: "History", description: "One story from the past, well told.", defaultHostName: "Arthur", defaultVoice: "fable" },
-  { id: "tech", label: "Tech", description: "Explain technology and what changed.", defaultHostName: "Sterling", defaultVoice: "onyx" },
+  { id: "news", genre: "news", label: "News", description: "What happened today, read calmly.", defaultHostName: "Sterling", defaultVoice: "onyx" },
+  { id: "markets", genre: "money", label: "Markets", description: "A short rundown of what moved today.", defaultHostName: "Sterling", defaultVoice: "onyx" },
+  { id: "history", genre: "history", label: "History", description: "One story from the past, well told.", defaultHostName: "Arthur", defaultVoice: "fable" },
+  { id: "tech", genre: "tech", label: "Tech", description: "Explain technology and what changed.", defaultHostName: "Sterling", defaultVoice: "onyx" },
   { id: "talk", label: "Banter / talk", description: "Two hosts riffing on the week.", defaultHostName: "Ellen", defaultVoice: "coral" },
-  { id: "truecrime", label: "True crime", description: "A case, laid out piece by piece.", defaultHostName: "Charles", defaultVoice: "onyx" },
+  { id: "truecrime", genre: "true-crime", label: "True crime", description: "A case, laid out piece by piece.", defaultHostName: "Charles", defaultVoice: "onyx" },
   { id: "madeup", label: "Made-up story", description: "A short fiction serial.", defaultHostName: "Nora", defaultVoice: "nova" },
   { id: "other", label: "Other", description: "Something else. We'll keep it simple.", defaultHostName: "Sterling", defaultVoice: "onyx" },
 ];

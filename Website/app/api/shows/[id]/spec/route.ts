@@ -137,6 +137,7 @@ export async function PUT(req: Request, { params }: Params) {
         style_guide = ${f.style_guide},
         voice_id = ${f.voice_id},
         hosts = ${JSON.stringify(f.hosts)},
+        genres = ${JSON.stringify(f.genres)},
         narration_mode = ${f.narration_mode},
         cadence = ${f.cadence},
         schedule_time = ${f.schedule_time},

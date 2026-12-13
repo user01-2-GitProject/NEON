@@ -36,6 +36,7 @@ export interface ShowSpec {
   hosts: SpecHost[];
   pronunciations: SpecPronunciation[];
   tags: string[];
+  genres: string[];
   /** Markdown body: Voice & style, Segments, Sources & guardrails. */
   body: string;
 }
@@ -75,6 +76,12 @@ export function normalizeCadence(value: string): string {
 export const NARRATION_MODES: SpecNarrationMode[] = ["auto", "external"];
 export const MATCH_MODES: SpecMatchMode[] = ["word", "substring"];
 
+export const GENRE_SLUGS = [
+  "news", "sports", "comedy", "tech", "entertainment", "true-crime", "global",
+  "home-and-garden", "history", "money", "parenting", "opinion",
+];
+export const MAX_SHOW_GENRES = 3;
+
 export const MAX_SPEC_BYTES = 64 * 1024;
 const MAX_LIST = 50;
 
@@ -96,6 +103,7 @@ export function emptyShowSpec(): ShowSpec {
     hosts: [],
     pronunciations: [],
     tags: [],
+    genres: [],
     body: "",
   };
 }
@@ -226,7 +234,7 @@ export function parseFrontmatter(src: string): { data: Record<string, Value>; er
 const KNOWN_KEYS = new Set([
   "title", "tagline", "category", "language", "explicit", "image_url", "video_url", "cadence",
   "schedule_time", "timezone", "target_minutes", "narration_mode", "hosts",
-  "pronunciations", "tags", "days",
+  "pronunciations", "tags", "genres", "days",
 ]);
 
 function str(v: Value | undefined): string {
@@ -300,6 +308,7 @@ export function parseShowMd(text: string): { spec: ShowSpec; errors: string[] } 
     });
   });
   spec.tags = list("tags").map(str).filter(Boolean);
+  spec.genres = list("genres").map(str).filter(Boolean);
 
   return { spec, errors: [...errors, ...validateShowSpec(spec)] };
 }
@@ -374,6 +383,9 @@ export function validateShowSpec(spec: ShowSpec): string[] {
     }
   });
   if (spec.tags.length > MAX_LIST) errors.push(`at most ${MAX_LIST} tags`);
+  if (spec.genres.length > MAX_SHOW_GENRES) errors.push(`pick at most ${MAX_SHOW_GENRES} genres`);
+  const unknown = spec.genres.find((g) => !GENRE_SLUGS.includes(g));
+  if (unknown) errors.push(`"${unknown}" isn't one of our genres`);
   return errors;
 }
 
@@ -406,6 +418,7 @@ export function toShowMd(spec: ShowSpec): string {
     lines.push(`  - { term: ${q(p.term)}, say_as: ${q(p.say_as)}, match: ${q(p.match)} }`);
   }
   lines.push(`tags: [${spec.tags.map(q).join(", ")}]`);
+  lines.push(`genres: [${spec.genres.map(q).join(", ")}]`);
   lines.push("---", "", spec.body.trim(), "");
   return lines.join("\n");
 }
@@ -439,6 +452,7 @@ export function specToShowFields(spec: ShowSpec) {
     target_minutes: spec.target_minutes,
     image_url: spec.image_url || null,
     video_url: spec.video_url || null,
+    genres: [...new Set(spec.genres)],
   };
 }
 
@@ -474,6 +488,7 @@ export function coerceShowSpec(input: unknown): ShowSpec {
     match: (s(obj(p).match, "word") || "word") as SpecMatchMode,
   }));
   spec.tags = arr(o.tags).filter((t): t is string => typeof t === "string").map((t) => t.trim()).filter(Boolean);
+  spec.genres = arr(o.genres).filter((t): t is string => typeof t === "string").map((t) => t.trim()).filter(Boolean);
   spec.body = typeof o.body === "string" ? o.body.trim() : "";
   return spec;
 }
@@ -512,6 +527,7 @@ export function showToSpec(
     image_url?: string | null;
     video_url?: string | null;
     air_days?: number[] | null;
+    genres?: string[] | null;
   },
   pronunciations: { term: string; say_as: string; match_mode: string }[],
 ): ShowSpec {
@@ -528,6 +544,7 @@ export function showToSpec(
   // edit; saving the setup keeps it (see the spec PUT route).
   spec.image_url = show.image_url && !show.image_url.startsWith("/art/") ? show.image_url : "";
   spec.video_url = show.video_url ?? "";
+  spec.genres = show.genres ?? [];
   let guide = (show.style_guide ?? "").trim();
   const storedHosts = typeof show.hosts === "string"
     ? (() => { try { return JSON.parse(show.hosts) as { name: string; voice: string }[]; } catch { return []; } })()

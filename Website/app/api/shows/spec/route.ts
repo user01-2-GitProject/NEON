@@ -80,10 +80,10 @@ export async function POST(req: Request) {
     [rows] = (await sql.transaction((tx) => [
       tx`
         insert into shows
-          (id, user_id, title, description, style_guide, voice_id, hosts, narration_mode, cadence,
+          (id, user_id, title, description, style_guide, voice_id, hosts, genres, narration_mode, cadence,
            schedule_time, timezone, target_minutes, image_url, air_days, next_run_at, fact_check_council)
         values
-          (${id}, ${userId}, ${f.title}, ${f.description}, ${f.style_guide}, ${f.voice_id}, ${JSON.stringify(f.hosts)},
+          (${id}, ${userId}, ${f.title}, ${f.description}, ${f.style_guide}, ${f.voice_id}, ${JSON.stringify(f.hosts)}, ${JSON.stringify(f.genres)},
            ${f.narration_mode}, ${f.cadence}, ${f.schedule_time}, ${f.timezone},
            ${f.target_minutes}, ${f.image_url}, ${f.air_days},
            ${firstRun}, ${factCheck})
