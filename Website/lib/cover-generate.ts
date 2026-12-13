@@ -23,7 +23,7 @@ const ART_DIRECTOR = [
 ].join("\n");
 
 const NETWORK_RULES =
-  "Square podcast cover art. One central subject filling the middle of the frame with clear margins, bold silhouette and strong contrast so it reads as a small thumbnail. " +
+  "Square podcast cover art, full-bleed: the artwork fills the whole canvas edge to edge, with no white border, mat, frame or poster-on-a-wall look. One central subject, bold silhouette and strong contrast so it reads as a small thumbnail. " +
   "Absolutely no text, letters, words, numbers, logos, watermarks, signage, captions or borders anywhere in the image. No real-person likeness.";
 
 export function coverBrief(show: CoverShow): string {
