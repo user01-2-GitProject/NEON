@@ -114,20 +114,20 @@ test("brandedTitle: no N.E.O.N. prefix; strips a stray dash-prefix from old show
   assert.equal(w.brandedTitle("NEON Daily"), "NEON Daily");
 });
 
-test("stepsByTab: 1 host hides host2; 2 hosts shows all three tabs", async () => {
+test("wizardChapters: chapters in book order, hosts last, Host 2 only for two hosts", async () => {
   const w = await import("../lib/wizard-steps.ts");
-  const one = w.stepsByTab({ ...w.EMPTY_WIZARD, host_count: 1, format: "news" });
-  assert.deepEqual(one.map((t) => t.tab.id), ["show", "host1"]);
-  const two = w.stepsByTab({ ...w.EMPTY_WIZARD, host_count: 2, format: "news" });
-  assert.deepEqual(two.map((t) => t.tab.id), ["show", "host1", "host2"]);
-  // host2 tab holds the two-host specifics plus anything_host2.
-  const host2 = two.find((t) => t.tab.id === "host2");
-  const ids = (host2?.steps || []).map((s) => s.id);
-  assert.ok(ids.includes("hosts_dynamic"));
-  assert.ok(ids.includes("hosts_disagree"));
-  assert.ok(ids.includes("hosts_segments"));
-  assert.ok(ids.includes("anything_host2"));
+  const one = w.wizardChapters({ ...w.EMPTY_WIZARD, host_count: 1, format: "news" });
+  assert.deepEqual(one.map((c) => c.chapter.id), ["basics", "audience", "content", "style", "episodes", "final", "hosts"]);
+  assert.ok(!one.at(-1).steps.some((s) => s.tab === "host2"));
+  assert.ok(one.find((c) => c.chapter.id === "content").steps.some((s) => s.id === "news_count"), "per-format questions land in Content");
+  const two = w.wizardChapters({ ...w.EMPTY_WIZARD, host_count: 2, format: "news" });
+  const hostIds = two.at(-1).steps.map((s) => s.id);
+  assert.ok(hostIds.indexOf("anything_host1") < hostIds.indexOf("host2_preset"), "Host 1 before Host 2");
+  for (const id of ["hosts_dynamic", "hosts_disagree", "hosts_segments", "anything_host2"]) assert.ok(hostIds.includes(id));
+  const all = two.flatMap((c) => c.steps.map((s) => s.id));
+  assert.equal(new Set(all).size, w.visibleSteps({ ...w.EMPTY_WIZARD, host_count: 2, format: "news" }).length, "every visible step appears once");
 });
+
 
 test("reviewLines: shows filled answers only, with short previews", async () => {
   const w = await import("../lib/wizard-steps.ts");
@@ -160,15 +160,14 @@ test("length step is back on the Show tab and minutesFromLengthAnswer still pars
   assert.ok((length.choices || []).includes("About 10 minutes"));
   assert.equal(w.minutesFromLengthAnswer("About 20 minutes"), 20);
   // It belongs to the Show tab (no explicit tab => defaults to show).
-  const tabs = w.stepsByTab({ ...w.EMPTY_WIZARD, host_count: 1, format: "news" });
-  const showIds = (tabs.find((t) => t.tab.id === "show")?.steps || []).map((s) => s.id);
-  assert.ok(showIds.includes("length"));
+  const chapters = w.wizardChapters({ ...w.EMPTY_WIZARD, host_count: 1, format: "news" });
+  assert.ok(chapters.find((c) => c.chapter.id === "episodes").steps.some((s) => s.id === "length"));
 });
 
 test("wizard progress counts only visible steps, in order, and full review answers", async () => {
   const w = await import("../lib/wizard-steps.ts");
   const draft = { ...w.EMPTY_WIZARD, host_count: 1, format: "news" };
-  const order = w.stepsByTab(draft).flatMap((t) => t.steps);
+  const order = w.wizardChapters(draft).flatMap((c) => c.steps);
   order.forEach((s, i) => assert.deepEqual(w.wizardProgress(draft, s.id), { current: i + 1, total: order.length }));
   assert.equal(w.wizardProgress(draft, "title").current, 1);
   // The last host question is the last step, not somewhere in the middle.

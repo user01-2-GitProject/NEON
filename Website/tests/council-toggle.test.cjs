@@ -18,7 +18,7 @@ test("episodes panel offers the council toggle", () => {
 test("news, money and current-events shows require the fact check crew", () => {
   const { councilRequired } = require("../lib/research.ts");
   assert.equal(councilRequired({ genres: ["news"] }), true);
-  assert.equal(councilRequired({ genres: ["comedy", "money"] }), true);
+  assert.equal(councilRequired({ genres: ["comedy", "news"] }), true);
   assert.equal(councilRequired({ style_guide: "## Format\nNews", genres: [] }), true);
   assert.equal(councilRequired({ style_guide: "## Format\nStory", genres: ["comedy"] }), false);
   assert.equal(councilRequired({ style_guide: null, genres: null }), false);

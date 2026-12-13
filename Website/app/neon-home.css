@@ -111,7 +111,7 @@
 .genre-chip {
   flex: 0 0 auto;
   padding: 7px 16px;
-  border-radius: 999px;
+  border-radius: 0;
   border: 1px solid rgba(249, 242, 226, 0.42);
   background: transparent;
   color: #F9F2E2;

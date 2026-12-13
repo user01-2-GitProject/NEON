@@ -8,7 +8,6 @@ import AudioPlayer from "@/components/AudioPlayer";
 import { sql } from "@/lib/db";
 import { formatDate } from "@/lib/format-date";
 import type { Show, Episode } from "@/lib/types";
-import ThemeToggle from "@/components/ThemeToggle";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -94,7 +93,6 @@ export default async function ListenPage({ params }: Params) {
         <Link href={`/feed/${token}`} className="btn secondary">
           RSS feed
         </Link>
-        <ThemeToggle />
       </header>
 
       <div className="container">

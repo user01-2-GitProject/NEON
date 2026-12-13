@@ -35,7 +35,7 @@ import {
   missingRequired,
   readMulti,
   reviewLines,
-  stepsByTab,
+  wizardChapters,
   wizardProgress,
   writeMulti,
   wizardHost,
@@ -74,14 +74,20 @@ export default function ShowWizard() {
     try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ draft, stepIdx })); } catch {}
   }, [draft, stepIdx, loaded]);
 
-  // Flatten the tab/step tree into one ordered list; each slot carries the
-  // tab it belongs to so the header can say "Show · 5 of 20".
-  const tabs = useMemo(() => stepsByTab(draft), [draft]);
-  const flat = useMemo(() => tabs.flatMap((t) => t.steps.map((s) => ({ step: s, tab: t.tab }))), [tabs]);
+  const chapters = useMemo(() => wizardChapters(draft), [draft]);
+  const flat = useMemo(() => chapters.flatMap((c, n) => c.steps.map((s) => ({ step: s, chapter: c.chapter, n }))), [chapters]);
   const clampedIdx = Math.min(stepIdx, Math.max(0, flat.length - 1));
   const slot = flat[clampedIdx];
   const step = slot?.step;
-  const tabInfo = slot?.tab;
+  const tabInfo = slot?.chapter;
+  const [chaptersOpen, setChaptersOpen] = useState(false);
+  function jumpToChapter(id: string) {
+    const i = flat.findIndex((f) => f.chapter.id === id);
+    if (i >= 0) setStepIdx(i);
+    setReviewing(false);
+    setConfirming(false);
+    setChaptersOpen(false);
+  }
 
   const progress = step ? wizardProgress(draft, step.id) : { current: 1, total: 1 };
 
@@ -117,7 +123,7 @@ export default function ShowWizard() {
         // "N.E.O.N. - " prefix is hardcoded so every show carries the brand
         // through to Apple and Spotify (jimmy + Matt, Nov 25).
         title: brandedTitle(draft.title),
-        tagline: "",
+        tagline: draft.answers.about?.trim() ?? "",
         category: draft.format,
         genres: [SHOW_FORMATS.find((f) => f.id === draft.format)?.genre].filter((g): g is string => Boolean(g)),
         hosts,
@@ -273,9 +279,30 @@ export default function ShowWizard() {
   return (
     <div className="wizard">
       <div className="wizard-tab-header">
-        <span className="wizard-tab-label">{tabInfo.label}</span>
+        <button
+          type="button"
+          className="wizard-tab-label wizard-chapter-button"
+          aria-expanded={chaptersOpen}
+          onClick={() => setChaptersOpen((o) => !o)}
+        >
+          Chapter {slot.n + 1} of {chapters.length}: {tabInfo.label} ▾
+        </button>
         <span className="wizard-tab-pos muted">Step {progress.current} of {progress.total}</span>
       </div>
+      {chaptersOpen ? (
+        <nav className="wizard-chapters" aria-label="Chapters">
+          {chapters.map((c, n) => (
+            <button
+              key={c.chapter.id}
+              type="button"
+              className={`wizard-choice${c.chapter.id === tabInfo.id ? " wizard-choice-selected" : ""}`}
+              onClick={() => jumpToChapter(c.chapter.id)}
+            >
+              {n + 1}. {c.chapter.label} <span className="muted">({c.steps.length})</span>
+            </button>
+          ))}
+        </nav>
+      ) : null}
       <WizardProgress current={progress.current} total={progress.total} />
       <div className="wizard-card">
         <StepView step={step} value={valueFor(step)} onChange={(v) => setAnswer(step.id, v)} firstRef={firstInput} />

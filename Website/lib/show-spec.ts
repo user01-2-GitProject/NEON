@@ -78,7 +78,7 @@ export const MATCH_MODES: SpecMatchMode[] = ["word", "substring"];
 
 export const GENRE_SLUGS = [
   "news", "sports", "comedy", "tech", "entertainment", "true-crime", "global",
-  "home-and-garden", "history", "money", "parenting", "opinion",
+  "history", "parenting",
 ];
 export const MAX_SHOW_GENRES = 3;
 

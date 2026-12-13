@@ -60,11 +60,19 @@ export interface WizardStep {
 // Release times offered in the wizard (HH:MM, the show's time zone).
 export const SCHEDULE_TIMES = ["06:00", "07:00", "08:00", "09:00", "12:00", "15:00", "17:00", "18:00", "20:00"];
 
-export const WIZARD_TABS: { id: "show" | "host1" | "host2"; label: string; when?: (d: WizardDraft) => boolean }[] = [
-  { id: "show", label: "Show" },
-  { id: "host1", label: "Host 1" },
-  { id: "host2", label: "Host 2", when: (d) => d.host_count === 2 },
+// The walk is split into chapters, like a book: the wizard shows which one
+// you're in and lets you jump to any of them. A show-tab step that isn't
+// listed (the per-format questions) lands in Content.
+export const WIZARD_CHAPTERS: { id: string; label: string; ids: string[] }[] = [
+  { id: "basics", label: "The basics", ids: ["title", "host_count", "format", "about"] },
+  { id: "audience", label: "Audience", ids: ["audience", "whos_going", "takeaway", "where", "when_period"] },
+  { id: "content", label: "Content", ids: ["topics", "numbers", "cite_sources"] },
+  { id: "style", label: "Sound & style", ids: ["tone", "serious", "pov", "explicit", "depth", "knowledge", "humor", "speech_speed"] },
+  { id: "episodes", label: "Episodes", ids: ["length", "second_person", "say_date", "cadence"] },
+  { id: "final", label: "Final touches", ids: ["important", "rules", "tricky_words", "anything_show"] },
+  { id: "hosts", label: "Hosts", ids: [] },
 ];
+
 export interface WizardDraft {
   title: string;
   host_count: 1 | 2;
@@ -401,24 +409,29 @@ export function visibleSteps(draft: WizardDraft): WizardStep[] {
   return WIZARD_STEPS.filter((s) => !s.when || s.when(draft));
 }
 
-// Groups visibleSteps by tab, in tab order. A hidden tab (e.g. host2 for a
-// one-host draft) is dropped entirely.
-export function stepsByTab(draft: WizardDraft): { tab: typeof WIZARD_TABS[number]; steps: WizardStep[] }[] {
-  const steps = visibleSteps(draft);
-  const out: { tab: typeof WIZARD_TABS[number]; steps: WizardStep[] }[] = [];
-  for (const tab of WIZARD_TABS) {
-    if (tab.when && !tab.when(draft)) continue;
-    const forTab = steps.filter((s) => (s.tab || "show") === tab.id);
-    if (forTab.length) out.push({ tab, steps: forTab });
-  }
-  return out;
+export type WizardChapter = (typeof WIZARD_CHAPTERS)[number];
+
+function chapterOf(step: WizardStep): string {
+  if (step.tab === "host1" || step.tab === "host2") return "hosts";
+  return WIZARD_CHAPTERS.find((c) => c.ids.includes(step.id))?.id ?? "content";
+}
+
+// Visible steps grouped by chapter, in chapter order; Host 1's questions come
+// before Host 2's, and Host 2 only shows for a two-host show.
+export function wizardChapters(draft: WizardDraft): { chapter: WizardChapter; steps: WizardStep[] }[] {
+  const steps = visibleSteps(draft).filter((s) => s.tab !== "host2" || draft.host_count === 2);
+  const hostRank = (s: WizardStep) => (s.tab === "host2" ? 1 : 0);
+  return WIZARD_CHAPTERS.map((chapter) => ({
+    chapter,
+    steps: steps.filter((s) => chapterOf(s) === chapter.id).sort((a, b) => hostRank(a) - hostRank(b)),
+  })).filter((c) => c.steps.length);
 }
 
 // Position in the walk the owner actually sees: visible steps in tab order,
 // so the counter never skips numbers or counts questions that won't be asked.
 // The total only moves when a branching answer (format, host count) changes.
 export function wizardProgress(draft: WizardDraft, stepId: string): { current: number; total: number } {
-  const order = stepsByTab(draft).flatMap((t) => t.steps);
+  const order = wizardChapters(draft).flatMap((c) => c.steps);
   const index = order.findIndex((step) => step.id === stepId);
   return { current: index >= 0 ? index + 1 : 1, total: Math.max(1, order.length) };
 }
@@ -426,8 +439,8 @@ export function wizardProgress(draft: WizardDraft, stepId: string): { current: n
 // Required questions still empty (e.g. a host name after "Skip ahead to
 // review"). Create can't succeed until these are answered.
 export function missingRequired(draft: WizardDraft): WizardStep[] {
-  return stepsByTab(draft)
-    .flatMap((t) => t.steps)
+  return wizardChapters(draft)
+    .flatMap((c) => c.steps)
     .filter((s) => s.required && !(s.id === "title" ? draft.title : draft.answers[s.id] ?? "").trim());
 }
 
