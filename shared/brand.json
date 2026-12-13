@@ -1,0 +1,44 @@
+{
+  "brand": {
+    "cream": "#F9F2E2",
+    "navy": "#183341",
+    "slate": "#3D5A7E",
+    "antiqueGold": "#A8895E",
+    "softGold": "#D9C79A",
+    "goldInk": "#7A5C2E"
+  },
+  "themes": {
+    "light": {
+      "bg": "#F9F2E2",
+      "card": "#FFFBF2",
+      "panel2": "#F1E7D1",
+      "text": "#183341",
+      "heading": "#183341",
+      "muted": "#55666E",
+      "accent": "#3D5A7E",
+      "onAccent": "#F9F2E2",
+      "border": "#DFD1B4",
+      "hairline": "#A8895E",
+      "softGold": "#D9C79A",
+      "goldInk": "#7A5C2E",
+      "danger": "#A3332B",
+      "live": "#E5484D"
+    },
+    "dark": {
+      "bg": "#183341",
+      "card": "#1E3D4D",
+      "panel2": "#25485A",
+      "text": "#F9F2E2",
+      "heading": "#F9F2E2",
+      "muted": "#B9C3C5",
+      "accent": "#D9C79A",
+      "onAccent": "#183341",
+      "border": "#36586A",
+      "hairline": "#A8895E",
+      "softGold": "#D9C79A",
+      "goldInk": "#D9C79A",
+      "danger": "#FF9A8F",
+      "live": "#E5484D"
+    }
+  }
+}

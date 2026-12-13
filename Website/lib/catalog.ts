@@ -1,38 +1,14 @@
 import { artworkPath } from "@/lib/cover";
+import type { BrowseShow, FeedEpisode } from "../../shared/api-types";
+
+export type { BrowseShow, FeedEpisode } from "../../shared/api-types";
 import { episodeArtwork } from "@/lib/episode-art";
 // JSON catalogue for the native app (Phase 3b). Same data as the /browse and
 // /subscriptions pages, plus stream URLs the app can play without a cookie.
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 
-export type BrowseShow = {
-  id: string;
-  title: string;
-  description: string | null;
-  rss_token: string;
-  published_count: number;
-  latest_at: string | null;
-  following: boolean;
-  image_url: string | null;
-  // NEON-official shows get the spinning-N badge beside their title.
-  is_official: boolean;
-};
 
-export type FeedEpisode = {
-  id: string;
-  title: string;
-  published_at: string | null;
-  show_id: string;
-  show_title: string;
-  rss_token: string;
-  audio_url: string | null;
-  // The show's artwork, for players' lock-screen art.
-  show_image_url: string | null;
-  // The episode's own picture, or null when it uses the show's artwork.
-  image_url: string | null;
-  // NEON-official show: the app puts the spinning-N badge beside the show name.
-  show_is_official: boolean;
-};
 
 // Audio stored behind our own stream route is public only with the show's
 // rss_token (?feed=), the same capability /feed and /listen use. Absolute

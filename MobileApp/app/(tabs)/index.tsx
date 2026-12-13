@@ -146,7 +146,7 @@ export default function Home() {
         {/* The brand file is shown as shipped: never redrawn or recolored (BRAND.md). */}
         <View style={[styles.brand, { backgroundColor: top.bg }]}>
           <Image
-            source={require("../../assets/brand/NEONspelledout.png")}
+            source={require("../../../shared/brand/NEONspelledout.png")}
             style={styles.wordmark}
             resizeMode="contain"
             accessibilityLabel="Needlessly Engineered Online Network"

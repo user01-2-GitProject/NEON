@@ -8,7 +8,7 @@ export function OfficialBadge({ size = 22 }: { size?: number }) {
   if (compact) {
     return (
       <Image
-        source={require("../assets/brand/neon-letter-n.png")}
+        source={require("../../shared/brand/neon-letter-n.png")}
         style={{ width: size, height: size, marginRight: 5 }}
         accessibilityLabel="NEON official show"
       />
@@ -16,7 +16,7 @@ export function OfficialBadge({ size = 22 }: { size?: number }) {
   }
   return (
     <Image
-      source={require("../assets/brand/neon-logo-orbit-360-clean.gif")}
+      source={require("../../shared/brand/neon-logo-orbit-360-clean.gif")}
       // The orbit art is a cream disc; the navy border is its edge on the cream
       // page (navy is the ink on cream), same treatment as the web badge.
       style={{ width: size, height: size, borderRadius: size / 2, marginRight: 8, borderWidth: 2, borderColor: "#183341" }}

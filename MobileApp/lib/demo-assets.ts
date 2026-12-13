@@ -27,5 +27,5 @@ function resolve(moduleId: number, set: (uri: string) => void) {
 
 export function loadDemoAssets(): void {
   resolve(require("../assets/demo/preview-chime.wav"), setDemoAudioUri);
-  resolve(require("../assets/brand/neon-letter-n.png"), setDemoArtUri);
+  resolve(require("../../shared/brand/neon-letter-n.png"), setDemoArtUri);
 }

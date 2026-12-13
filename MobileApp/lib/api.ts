@@ -1,63 +1,20 @@
 import { API_URL } from "./config";
+import type { BrowseShow, FeedEpisode, LiveBumper, LiveSession, Me, ShowSummary } from "../../shared/api-types";
+
+export type { BrowseShow, FeedEpisode, LiveBumper, LiveSession, Me, ShowSummary, ViewAs } from "../../shared/api-types";
 import { DemoHttpError, demoRequest, isDemoToken } from "./demo";
 import type { ShowSpec } from "./show-settings";
 
-export type BrowseShow = {
-  id: string;
-  title: string;
-  description: string | null;
-  rss_token: string;
-  published_count: number;
-  latest_at: string | null;
-  following: boolean;
-  image_url?: string | null;
-  // Optional: servers before the NEON-official badge don't send it.
-  is_official?: boolean;
-};
 
-export type ShowSummary = Pick<BrowseShow, "id" | "title" | "description" | "rss_token" | "image_url" | "is_official">;
 
-export type ViewAs = "admin" | "free" | "subscriber";
-export type Me = { id: string; email: string; role: string; realRole?: string; viewAs?: ViewAs; plan?: string };
 
-export type FeedEpisode = {
-  id: string;
-  title: string;
-  published_at: string | null;
-  show_id: string;
-  show_title: string;
-  rss_token: string;
-  audio_url: string | null;
-  // Show artwork (lock-screen art). Optional: older servers and episodes saved
-  // in the downloads index before this field existed don't carry it.
-  show_image_url?: string | null;
-  // Optional for the same reason: older servers and saved downloads lack it.
-  show_is_official?: boolean;
-  // The episode's own picture; null or missing means it uses the show's.
-  image_url?: string | null;
-};
 
 /** The picture to show for an episode: its own art, else its show's cover. */
 export function episodeArtUrl(ep: Pick<FeedEpisode, "image_url" | "show_image_url">): string | null {
   return ep.image_url || ep.show_image_url || null;
 }
 
-// Live API shapes mirror lib/live.ts on the server (snake_case on the wire).
-export type LiveSession = {
-  id: string;
-  show_id: string | null;
-  title: string;
-  status: "scheduled" | "live" | "ended";
-  max_participants: number;
-  started_at: string | null;
-  ended_at: string | null;
-  created_at: string;
-  /** The always-on NEON Live channel. Older servers don't send it. */
-  is_channel?: boolean;
-};
 
-/** A canned station ID or show promo, played while the next host line is voiced. */
-export type LiveBumper = { id: string; text: string; audio_url: string };
 
 /** The NEON Live channel summary (GET /api/live/channel; the app only needs these fields). */
 export type LiveChannel = {
