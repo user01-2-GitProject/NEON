@@ -3,6 +3,7 @@ import { sql } from "@/lib/db";
 import { resolveLlmConfig } from "@/lib/settings";
 import { speakTurn } from "@/lib/live-voice";
 import { enqueueJob } from "@/lib/jobs";
+import { captureServerException } from "@/sentry.server.config";
 import {
   activeViewers,
   CHANNEL_PASS_KEY,
@@ -122,6 +123,10 @@ export async function runChannel(opts: { wake: boolean; force?: boolean; ids?: C
     await voiceWaiting(ids.sessionId, deadline, deps);
   } catch (err) {
     console.error(`[live-channel] ${err instanceof Error ? err.message : String(err)}`);
+    // The queue job route answers { ok: true } either way and the heartbeat
+    // only logs, so this funnel is the only place a dead channel pass can
+    // reach Sentry. Stable context: no session/lease values in the tag.
+    captureServerException(err, "live channel pass");
   } finally {
     if (opts.lease) await releasePass(opts.lease);
   }

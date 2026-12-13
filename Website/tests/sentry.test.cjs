@@ -156,3 +156,18 @@ test("reaped stuck runs reach Sentry from the reaper and the dispatch route", ()
   assert.match(dispatch, /captureServerException\(new Error\("Generation attempt timed out"\), "stale scheduled run"\)/);
   assert.doesNotMatch(dispatch, /captureServerException\([^)]*\$\{/);
 });
+
+test("live channel pass failures reach Sentry from the runtime funnel, not the routes", () => {
+  const src = read("lib/live-channel-runtime.ts");
+  assert.match(src, /import \{ captureServerException \} from "@\/sentry\.server\.config"/);
+  // runChannel swallows every pass failure (wake, top-up, voicing) and the
+  // queue job route answers { ok: true } regardless, so the funnel's catch
+  // must report or a dead NEON Live channel is invisible in Sentry.
+  assert.match(src, /captureServerException\(err, "live channel pass"\)/);
+  // Stable context only: a per-session or per-lease value would explode
+  // Sentry tag cardinality.
+  assert.doesNotMatch(src, /captureServerException\([^)]*\$\{/);
+  const job = read("app/api/cron/job/route.ts");
+  assert.doesNotMatch(job, /captureServerException/, "job route: no direct capture");
+  assert.match(job, /runChannel\(/, "job route: hands off to the funnel");
+});
