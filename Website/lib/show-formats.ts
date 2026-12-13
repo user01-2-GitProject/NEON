@@ -19,7 +19,7 @@ export interface ShowFormat {
 
 export const SHOW_FORMATS: ShowFormat[] = [
   { id: "news", genre: "news", label: "News", description: "What happened today, read calmly.", defaultHostName: "Sterling", defaultVoice: "onyx" },
-  { id: "markets", genre: "money", label: "Markets", description: "A short rundown of what moved today.", defaultHostName: "Sterling", defaultVoice: "onyx" },
+  { id: "markets", genre: "news", label: "Markets", description: "A short rundown of what moved today.", defaultHostName: "Sterling", defaultVoice: "onyx" },
   { id: "history", genre: "history", label: "History", description: "One story from the past, well told.", defaultHostName: "Arthur", defaultVoice: "fable" },
   { id: "tech", genre: "tech", label: "Tech", description: "Explain technology and what changed.", defaultHostName: "Sterling", defaultVoice: "onyx" },
   { id: "talk", label: "Banter / talk", description: "Two hosts riffing on the week.", defaultHostName: "Ellen", defaultVoice: "coral" },

@@ -73,9 +73,9 @@ export function isCurrentShow(styleGuide: string | null | undefined): boolean {
   return /^(news|markets)$/i.test(format);
 }
 
-/** News, money and current-events shows always go through the fact-check crew; owners can't turn it off. */
+/** News and current-events shows always go through the fact-check crew; only the site owner can turn it off. */
 export function councilRequired(show: { style_guide?: string | null; genres?: string[] | null }): boolean {
-  return isCurrentShow(show.style_guide) || (show.genres ?? []).some((g) => g === "news" || g === "money");
+  return isCurrentShow(show.style_guide) || (show.genres ?? []).includes("news");
 }
 
 function lookbackFor(styleGuide: string): string {
