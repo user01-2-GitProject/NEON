@@ -11,6 +11,7 @@
 // row whose expiry passed without a notification.
 //
 // Nothing here runs until PLAY_SERVICE_ACCOUNT_JSON is set as a Worker secret.
+import { bytesToHex } from "@/lib/hex";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 type FetchFn = typeof fetch;
@@ -50,17 +51,14 @@ export function billingEnabled(env: Env = process.env): boolean {
   return env.PLAY_BILLING_ENABLED === "1" && playConfig(env) !== null;
 }
 
-function hex(buf: ArrayBuffer): string {
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
 /**
  * The account id the app passes to Play as obfuscatedAccountId. Play echoes it
  * back on the purchase, which is how we know a token was bought from this
  * NEON account. A hash, so Google never sees the user id itself (64 chars max).
  */
 export async function obfuscatedAccountId(userId: string): Promise<string> {
-  return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`neon-plus:${userId}`)));
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`neon-plus:${userId}`));
+  return bytesToHex(new Uint8Array(digest));
 }
 
 function b64url(input: ArrayBuffer | string): string {

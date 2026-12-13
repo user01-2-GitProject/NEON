@@ -3,6 +3,7 @@
 // tested without Workers.
 import { newApiToken, tokenHash } from "@/lib/api-tokens";
 import { roleForEmail } from "@/lib/auth";
+import { bytesToHex } from "@/lib/hex";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 
@@ -18,10 +19,6 @@ export function normalizeEmail(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const email = raw.trim().toLowerCase();
   return email.length <= 254 && EMAIL_RE.test(email) ? email : null;
-}
-
-function hex(bytes: Uint8Array): string {
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 function base64url(bytes: Uint8Array): string {
@@ -84,7 +81,7 @@ export async function createConnectCode(
   challenge: string,
   now: () => number = Date.now,
 ): Promise<string> {
-  const code = "nac_" + hex(crypto.getRandomValues(new Uint8Array(32)));
+  const code = "nac_" + bytesToHex(crypto.getRandomValues(new Uint8Array(32)));
   const expires = new Date(now() + CONNECT_CODE_TTL_MS).toISOString();
   await db`
     insert into app_connect_codes (code_hash, user_id, email, challenge, expires_at)
@@ -133,7 +130,7 @@ export function randomSixDigits(): string {
 async function emailCodeHash(email: string, code: string, secret: string): Promise<string> {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret || "neon-email-code"), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${email}:${code}`));
-  return hex(new Uint8Array(sig));
+  return bytesToHex(new Uint8Array(sig));
 }
 
 export type SendCodeEmail = (to: string, code: string) => Promise<void>;
