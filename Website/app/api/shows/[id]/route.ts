@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { councilRequired } from "@/lib/research";
 import { auth } from "@/auth";
 import { sql } from "@/lib/db";
 import { currentCaller } from "@/lib/current-user";
@@ -63,6 +64,9 @@ export async function PATCH(req: Request, { params }: Params) {
   // fact_check_council: owner opt-in that holds auto episodes as drafts until
   // the fact-check council passes them. Owner-gated by middleware like is_official.
   if (body.fact_check_council !== undefined) {
+    if (body.fact_check_council !== true && councilRequired(show)) {
+      return NextResponse.json({ error: "News and current-events shows always go through the fact check crew." }, { status: 400 });
+    }
     await sql`update shows set fact_check_council = ${body.fact_check_council === true} where id = ${id}`;
   }
   // Artwork is written only when the request sets it, so other edits keep

@@ -99,6 +99,7 @@ interface FactCheckView {
   notes?: FactCheckNoteView[];
   model?: string | null;
   checked_at?: string;
+  skipped?: "no-briefing" | "no-key" | "failed";
   agent_notes?: CouncilFlagView[];
   verdict?: "pass" | "fail" | null;
   council?: { verdict?: "pass" | "fail"; decided_at?: string } | null;
@@ -185,6 +186,16 @@ function FactCheckNotes({
             Automatic check
             {factCheck.checked_at ? ` on ${new Date(factCheck.checked_at).toLocaleString()}` : ""}
             {factCheck.model ? ` by ${factCheck.model}` : ""}
+          </p>
+        ) : null}
+        {factCheck?.skipped ? (
+          <p style={{ margin: "0 0 6px" }}>
+            <strong>Not checked:</strong>{" "}
+            {factCheck.skipped === "no-briefing"
+              ? "there were no sources to check the script against."
+              : factCheck.skipped === "no-key"
+                ? "add an OpenRouter key in Settings."
+                : "the checking models didn't answer."}
           </p>
         ) : null}
         {factCheck?.council?.decided_at ? (

@@ -15,7 +15,7 @@ import { runFactCheck } from "@/lib/fact-check";
 import { runCrewForEpisode } from "@/lib/council-runner";
 import { getStorage } from "@/lib/storage";
 import { selectBriefings, todayIn } from "@/lib/episode-spec";
-import { researchBrief, defaultResearchBrief, isCurrentShow, lookUp, researchBriefing, sourcesNote, SEARCH_COST_CENTS } from "@/lib/research";
+import { researchBrief, defaultResearchBrief, isCurrentShow, councilRequired, lookUp, researchBriefing, sourcesNote, SEARCH_COST_CENTS } from "@/lib/research";
 import type { Show, Briefing, Episode, NarrationMode, Pronunciation } from "@/lib/types";
 import { captureServerException } from "@/sentry.server.config";
 
@@ -132,6 +132,10 @@ export async function generateEpisode(
     const today = todayIn(show.timezone);
     const airDate = scheduledRun ? todayIn(show.timezone, new Date(scheduledRun.scheduledFor)) : today;
     const currentShow = isCurrentShow(show.style_guide);
+    if (!show.fact_check_council && councilRequired(show)) {
+      await sql`update shows set fact_check_council = true where id = ${showId}`;
+      show.fact_check_council = true;
+    }
 
     // Shows that ask for it get one web look-up first; what it found becomes
     // one more briefing (and the episode's sources). Shows about now (news,

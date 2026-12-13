@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { councilRequired } from "@/lib/research";
 import { auth } from "@/auth";
 import { sql } from "@/lib/db";
 import { currentCaller } from "@/lib/current-user";
@@ -138,6 +139,7 @@ export async function PUT(req: Request, { params }: Params) {
         voice_id = ${f.voice_id},
         hosts = ${JSON.stringify(f.hosts)},
         genres = ${JSON.stringify(f.genres)},
+        fact_check_council = fact_check_council or ${councilRequired(f)},
         narration_mode = ${f.narration_mode},
         cadence = ${f.cadence},
         schedule_time = ${f.schedule_time},

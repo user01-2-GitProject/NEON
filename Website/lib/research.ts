@@ -73,6 +73,11 @@ export function isCurrentShow(styleGuide: string | null | undefined): boolean {
   return /^(news|markets)$/i.test(format);
 }
 
+/** News, money and current-events shows always go through the fact-check crew; owners can't turn it off. */
+export function councilRequired(show: { style_guide?: string | null; genres?: string[] | null }): boolean {
+  return isCurrentShow(show.style_guide) || (show.genres ?? []).some((g) => g === "news" || g === "money");
+}
+
 function lookbackFor(styleGuide: string): string {
   const period = setupAnswer(styleGuide, "What time period?");
   if (/daily|today/i.test(period)) return "the last 24 hours";
