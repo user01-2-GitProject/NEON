@@ -66,11 +66,22 @@ export interface CouncilFlag extends FactCheckNote {
 }
 
 /** The Lead's review of one flag. A false positive needs a reason; if the
- * original flagger still disagrees, the flag is unresolved and fails the script. */
+ * original flagger still disagrees, the flag is unresolved (see disputeBlocks). */
 export interface CouncilDismissal {
   flag: CouncilFlag;
   reason: string;
   flagger_agrees: boolean;
+  /** Where the Lead found the claim: a link from the episode's sources. */
+  source?: string;
+}
+
+/** Lite (default): a disputed dismissal fails the script unless it's about
+ * support (not a wrong or outdated fact) and the Lead traced the claim to a
+ * source link. Strict: every disputed dismissal fails. */
+export function disputeBlocks(d: CouncilDismissal, strict = false): boolean {
+  if (d.flagger_agrees) return false;
+  if (strict) return true;
+  return !(d.source && (d.flag.kind === "unsupported" || d.flag.kind === "missing-context"));
 }
 
 export interface CouncilMemberResult {
@@ -364,11 +375,11 @@ export function buildCouncilPrompt(
   };
 }
 
-/** The unanimous rule: one upheld flag, or one false-positive dismissal the
- * original flagger still disputes, fails the script. Everyone clean = pass. */
-export function councilVerdict(s: Pick<CouncilSubmission, "upheld" | "dismissed">): "pass" | "fail" {
+/** One upheld flag fails the script, and so does a disputed dismissal unless
+ * the claim was traced to a source (disputeBlocks). Everyone clean = pass. */
+export function councilVerdict(s: Pick<CouncilSubmission, "upheld" | "dismissed">, strict = false): "pass" | "fail" {
   if (s.upheld.length > 0) return "fail";
-  if (s.dismissed.some((d) => d.flagger_agrees === false)) return "fail";
+  if (s.dismissed.some((d) => disputeBlocks(d, strict))) return "fail";
   return "pass";
 }
 
@@ -414,6 +425,7 @@ function normalizeFlag(value: unknown): CouncilFlag | null {
  * script that still has an unresolved flag. */
 export function validateCouncilSubmission(
   body: unknown,
+  strict = false,
 ): { ok: true; value: CouncilSubmission } | { ok: false; error: string } {
   const reject = (error: string) => ({ ok: false as const, error });
   if (!body || typeof body !== "object" || Array.isArray(body)) {
@@ -458,13 +470,14 @@ export function validateCouncilSubmission(
   const dismissed: CouncilDismissal[] = [];
   for (const raw of obj.dismissed) {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return reject("Each dismissal needs a flag and a reason.");
-    const d = raw as { flag?: unknown; reason?: unknown; flagger_agrees?: unknown };
+    const d = raw as { flag?: unknown; reason?: unknown; flagger_agrees?: unknown; source?: unknown };
     const flag = normalizeFlag(d.flag);
     const reason = cleanString(d.reason, MAX_REASON);
     if (!flag || !reason) return reject("Each dismissal needs a flag and a reason.");
     if (!personas.has(flag.persona)) return reject("A flag came from a member who did not report.");
     if (typeof d.flagger_agrees !== "boolean") return reject("Say whether the original flagger agrees.");
-    dismissed.push({ flag, reason, flagger_agrees: d.flagger_agrees });
+    const source = typeof d.source === "string" && /^https?:\/\//i.test(d.source.trim()) ? cleanString(d.source, MAX_URL) : "";
+    dismissed.push({ flag, reason, flagger_agrees: d.flagger_agrees, ...(source ? { source } : {}) });
   }
 
   const tags: string[] = [];
@@ -495,7 +508,7 @@ export function validateCouncilSubmission(
 
   const verdict = obj.verdict;
   if (verdict !== "pass" && verdict !== "fail") return reject("Verdict must be pass or fail.");
-  if (verdict !== councilVerdict({ upheld, dismissed })) {
+  if (verdict !== councilVerdict({ upheld, dismissed }, strict)) {
     return reject("verdict does not follow the unanimous rule");
   }
 
@@ -507,7 +520,7 @@ export function validateCouncilSubmission(
 function unresolvedFlags(s: CouncilSubmission): CouncilFlag[] {
   const seen = new Set<string>();
   const unresolved: CouncilFlag[] = [];
-  for (const flag of [...s.upheld, ...s.dismissed.filter((d) => !d.flagger_agrees).map((d) => d.flag)]) {
+  for (const flag of [...s.upheld, ...s.dismissed.filter((d) => disputeBlocks(d)).map((d) => d.flag)]) {
     const key = `${flag.persona}:${noteKey(flag)}`;
     if (seen.has(key)) continue;
     seen.add(key);

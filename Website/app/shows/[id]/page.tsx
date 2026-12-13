@@ -127,6 +127,7 @@ export default async function ShowPage({
   }));
 
   const councilEnabled = !!show.fact_check_council;
+  const councilStrict = !!show.fact_check_strict;
 
   const activeBriefings = briefings.filter((b) => b.is_active).length;
 
@@ -168,6 +169,7 @@ export default async function ShowPage({
             qaRuns={qaRuns}
             councilPrompts={councilPrompts}
             councilEnabled={councilEnabled}
+            councilStrict={councilStrict}
             showId={id}
             owner={owner}
             rssToken={show.rss_token}

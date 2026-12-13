@@ -73,6 +73,9 @@ export async function PATCH(req: Request, { params }: Params) {
     }
     await sql`update shows set fact_check_council = ${on}, fact_check_override = ${!on && councilRequired(show)} where id = ${id}`;
   }
+  if (body.fact_check_strict !== undefined) {
+    await sql`update shows set fact_check_strict = ${body.fact_check_strict === true} where id = ${id}`;
+  }
   // Artwork is written only when the request sets it, so other edits keep
   // working before migration 009 adds the column.
   if (body.image_url !== undefined) {

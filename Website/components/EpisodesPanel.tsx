@@ -80,6 +80,7 @@ interface CouncilDismissalView {
   flag: CouncilFlagView;
   reason: string;
   flagger_agrees?: boolean;
+  source?: string;
 }
 interface GradeView {
   score: string;
@@ -296,6 +297,11 @@ function FactCheckNotes({
                   </span>
                   <strong>{FACT_CHECK_LABELS[item.flag.kind] || "Note"}:</strong>{" "}
                   {item.flag.message} — <strong>Lead said:</strong> {item.reason}
+                  {item.source ? (
+                    <>
+                      {" "}· <a href={item.source} target="_blank" rel="noopener noreferrer">Source</a>
+                    </>
+                  ) : null}
                   {item.flagger_agrees === false ? (
                     <span className="muted"> · The flagger still disagrees</span>
                   ) : null}
@@ -368,23 +374,25 @@ function RunCrewButton({ episodeId, rerun }: { episodeId: string; rerun: boolean
 }
 
 // Owner opt-in: auto-mode episodes stay drafts until the fact-check council passes them.
-function CouncilToggle({ showId, initialEnabled }: { showId: string; initialEnabled: boolean }) {
+function CouncilToggle({ showId, initialEnabled, initialStrict }: { showId: string; initialEnabled: boolean; initialStrict: boolean }) {
   const router = useRouter();
   const [enabled, setEnabled] = useState(initialEnabled);
+  const [strict, setStrict] = useState(initialStrict);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function toggle(next: boolean) {
+  async function save(change: { fact_check_council?: boolean; fact_check_strict?: boolean }) {
     setBusy(true);
     setError("");
     try {
       const res = await fetch(`/api/shows/${showId}`, {
         method: "PATCH",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ fact_check_council: next }),
+        body: JSON.stringify(change),
       });
       if (!res.ok) throw new Error();
-      setEnabled(next);
+      if (change.fact_check_council !== undefined) setEnabled(change.fact_check_council);
+      if (change.fact_check_strict !== undefined) setStrict(change.fact_check_strict);
       router.refresh();
     } catch {
       setError("Couldn't save the fact-check council setting. Try again.");
@@ -400,10 +408,19 @@ function CouncilToggle({ showId, initialEnabled }: { showId: string; initialEnab
           type="checkbox"
           checked={enabled}
           disabled={busy}
-          onChange={(event) => toggle(event.target.checked)}
+          onChange={(event) => save({ fact_check_council: event.target.checked })}
         />{" "}
         Hold new episodes as drafts until the fact-check council passes them
       </label>
+      {enabled ? (
+        <label>
+          Crew mode{" "}
+          <select value={strict ? "strict" : "lite"} disabled={busy} onChange={(event) => save({ fact_check_strict: event.target.value === "strict" })}>
+            <option value="lite">Lite: fails on wrong facts or claims with no source</option>
+            <option value="strict">Strict: fails on any flag a checker won&rsquo;t drop</option>
+          </select>
+        </label>
+      ) : null}
       {error ? <span role="alert">{error}</span> : null}
     </p>
   );
@@ -671,6 +688,7 @@ export default function EpisodesPanel({
   qaRuns = [],
   councilPrompts = {},
   councilEnabled = false,
+  councilStrict = false,
   showId,
   owner,
   rssToken,
@@ -681,6 +699,7 @@ export default function EpisodesPanel({
   /** Council prompts built on the server; empty for runs with no briefing. */
   councilPrompts?: Record<string, { quickdraw: string; scholar: string }>;
   councilEnabled?: boolean;
+  councilStrict?: boolean;
   /** Needed for the owner's council opt-in toggle. */
   showId?: string;
   owner: boolean;
@@ -696,7 +715,7 @@ export default function EpisodesPanel({
           appear there automatically.
         </p>
       ) : null}
-      {owner && showId ? <CouncilToggle showId={showId} initialEnabled={councilEnabled} /> : null}
+      {owner && showId ? <CouncilToggle showId={showId} initialEnabled={councilEnabled} initialStrict={councilStrict} /> : null}
 
       {initialEpisodes.length === 0 ? (
         <p className="muted">No episodes yet. Generate one above.</p>
