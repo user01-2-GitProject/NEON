@@ -96,7 +96,7 @@ export async function PUT(req: Request, { params }: Params) {
   // The website editor and the app's show settings edit the same show. An
   // editor that loaded the setup sends its ETag back as If-Match; if the show
   // changed since (saved from the other device), refuse rather than undo it.
-  const ifMatch = req.headers.get("if-match");
+  const ifMatch = req.headers.get("if-match")?.replace(/^W\//, "") ?? null;
   if (ifMatch) {
     const current = (await sql`select * from shows where id = ${id}`) as Show[];
     if (!current[0]) return NextResponse.json({ error: "We couldn't find that show." }, { status: 404 });
