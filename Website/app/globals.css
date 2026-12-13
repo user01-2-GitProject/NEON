@@ -503,6 +503,8 @@ button.linklike {
 .wizard-choice-gray:hover { background: var(--tint); }
 .wizard-tab-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
 .wizard-tab-label { font-size: 14px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent); }
+.wizard-chapter-button { background: none; border: 0; padding: 0; cursor: pointer; font-family: inherit; text-align: left; }
+.wizard-chapters { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 12px; }
 .wizard-tab-pos { font-size: 12px; }
 .wizard-review { margin: 12px 0 0; padding: 0; }
 .wizard-review-row { padding: 10px 0; border-top: 1px solid var(--tint-2); }
