@@ -75,10 +75,12 @@ export interface CouncilDismissal {
   source?: string;
 }
 
-/** A disputed dismissal fails the script unless it's about support (not a
- * wrong or outdated fact) and the Lead traced the claim to a source link. */
-export function disputeBlocks(d: CouncilDismissal): boolean {
+/** Lite (default): a disputed dismissal fails the script unless it's about
+ * support (not a wrong or outdated fact) and the Lead traced the claim to a
+ * source link. Strict: every disputed dismissal fails. */
+export function disputeBlocks(d: CouncilDismissal, strict = false): boolean {
   if (d.flagger_agrees) return false;
+  if (strict) return true;
   return !(d.source && (d.flag.kind === "unsupported" || d.flag.kind === "missing-context"));
 }
 
@@ -375,9 +377,9 @@ export function buildCouncilPrompt(
 
 /** One upheld flag fails the script, and so does a disputed dismissal unless
  * the claim was traced to a source (disputeBlocks). Everyone clean = pass. */
-export function councilVerdict(s: Pick<CouncilSubmission, "upheld" | "dismissed">): "pass" | "fail" {
+export function councilVerdict(s: Pick<CouncilSubmission, "upheld" | "dismissed">, strict = false): "pass" | "fail" {
   if (s.upheld.length > 0) return "fail";
-  if (s.dismissed.some(disputeBlocks)) return "fail";
+  if (s.dismissed.some((d) => disputeBlocks(d, strict))) return "fail";
   return "pass";
 }
 
@@ -423,6 +425,7 @@ function normalizeFlag(value: unknown): CouncilFlag | null {
  * script that still has an unresolved flag. */
 export function validateCouncilSubmission(
   body: unknown,
+  strict = false,
 ): { ok: true; value: CouncilSubmission } | { ok: false; error: string } {
   const reject = (error: string) => ({ ok: false as const, error });
   if (!body || typeof body !== "object" || Array.isArray(body)) {
@@ -505,7 +508,7 @@ export function validateCouncilSubmission(
 
   const verdict = obj.verdict;
   if (verdict !== "pass" && verdict !== "fail") return reject("Verdict must be pass or fail.");
-  if (verdict !== councilVerdict({ upheld, dismissed })) {
+  if (verdict !== councilVerdict({ upheld, dismissed }, strict)) {
     return reject("verdict does not follow the unanimous rule");
   }
 
@@ -517,7 +520,7 @@ export function validateCouncilSubmission(
 function unresolvedFlags(s: CouncilSubmission): CouncilFlag[] {
   const seen = new Set<string>();
   const unresolved: CouncilFlag[] = [];
-  for (const flag of [...s.upheld, ...s.dismissed.filter(disputeBlocks).map((d) => d.flag)]) {
+  for (const flag of [...s.upheld, ...s.dismissed.filter((d) => disputeBlocks(d)).map((d) => d.flag)]) {
     const key = `${flag.persona}:${noteKey(flag)}`;
     if (seen.has(key)) continue;
     seen.add(key);

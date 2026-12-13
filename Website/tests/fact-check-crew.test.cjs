@@ -67,6 +67,11 @@ test("a disputed unsupported flag passes only when the Lead traces it to a link 
   assert.equal((await run('{"decisions":[{"id":0,"uphold":false,"reason":"Source says 82-14"}]}')).verdict, "fail", "no link");
   assert.equal((await run('{"decisions":[{"id":0,"uphold":false,"reason":"x","source":"https://made-up.example/"}]}')).verdict, "fail", "link not in the sources");
   assert.equal((await run(traced, wrong)).verdict, "fail", "a disputed wrong fact still fails");
+  const strict = await runCrew({
+    script: "s", briefing: "Senators voted 82-14 https://example.com/vote", apiKey: "k", models, strict: true,
+    fetchImpl: fakeFetch({ "q-model": (b) => (b.max_tokens === 100 ? '{"agrees":false}' : unsupported), "s-model": clean, "l-model": traced }),
+  });
+  assert.equal(strict.verdict, "fail", "strict mode fails any disputed flag");
 });
 
 test("every flag the Lead dismisses gets reviewed, however many there are", async () => {

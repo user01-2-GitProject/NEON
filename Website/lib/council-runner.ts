@@ -50,6 +50,8 @@ export interface CrewOptions {
   airDate?: AirDate;
   /** Filled with every step, for the test bench. */
   trace?: CrewTrace;
+  /** Strict mode: any flag the checker won't drop fails the episode. */
+  strict?: boolean;
 }
 
 export interface CrewTrace {
@@ -286,10 +288,10 @@ export async function runCrew(opts: CrewOptions): Promise<CouncilSubmission> {
   }
 
   members.push({ persona: "lead", model: models.lead, notes: [] });
-  const verdict = councilVerdict({ upheld, dismissed });
+  const verdict = councilVerdict({ upheld, dismissed }, opts.strict);
   const checked = validateCouncilSubmission({ members, upheld, dismissed, verdict, tags, added_sources: evidence?.sources.map(({ url }) => ({
     url, by: "scholar", accepted: false,
-  })) ?? [] });
+  })) ?? [] }, opts.strict);
   if (!checked.ok) throw new Error(`crew result rejected: ${checked.error}`);
   return checked.value;
 }
@@ -302,6 +304,7 @@ interface EpisodeForCrew {
   status: string;
   audio_url: string | null;
   fact_check_council: boolean;
+  fact_check_strict?: boolean;
   run_id: string;
   fact_check: unknown;
   briefing_snapshot: string | null;
@@ -324,7 +327,7 @@ export async function runCrewForEpisode(
 ): Promise<CrewOutcome> {
   const rows = (await sql`
     select e.id as episode_id, e.show_id, e.title, e.script, e.status, e.audio_url,
-           s.fact_check_council, s.timezone, e.scheduled_for, r.started_at,
+           s.fact_check_council, s.fact_check_strict, s.timezone, e.scheduled_for, r.started_at,
            r.id as run_id, r.fact_check, r.briefing_snapshot
     from episodes e
     join shows s on s.id = e.show_id
@@ -354,6 +357,7 @@ export async function runCrewForEpisode(
       apiKey,
       fetchImpl: deps.fetchImpl,
       independentLookup: deps.independentLookup ?? true,
+      strict: ep.fact_check_strict === true,
     });
     const merged = mergeCouncilResult(parseStoredFactCheck(ep.fact_check), submission, deps.now ?? new Date());
     await saveCouncilFactCheck(sql, ep.run_id, ep.show_id, merged);
