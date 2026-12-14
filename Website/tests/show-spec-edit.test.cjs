@@ -125,13 +125,15 @@ test("PUT updates the show, then swaps pronunciations in one batch", async () =>
   const db = savedDb();
   const res = await route(db).PUT(put({ markdown: EXAMPLE }), ctx);
   assert.equal(res.status, 200);
-  assert.equal(db.calls.length, 4);
+  assert.equal(db.calls.length, 5);
   assert.match(db.calls[0].text, /lower\(trim\(title\)\)/);
-  assert.match(db.calls[1].text, /update shows set/);
-  assert.ok(db.calls[1].values.includes("show-1"));
-  assert.match(db.calls[2].text, /delete from show_pronunciations where show_id = \?/);
-  assert.match(db.calls[3].text, /insert into show_pronunciations/);
-  assert.deepEqual(db.calls[3].values.at(-1), [
+  // The current slot, so a weekly show keeps its weekday (lib/cadence.ts restartSlot).
+  assert.match(db.calls[1].text, /select cadence, next_run_at, timezone from shows/);
+  assert.match(db.calls[2].text, /update shows set/);
+  assert.ok(db.calls[2].values.includes("show-1"));
+  assert.match(db.calls[3].text, /delete from show_pronunciations where show_id = \?/);
+  assert.match(db.calls[4].text, /insert into show_pronunciations/);
+  assert.deepEqual(db.calls[4].values.at(-1), [
     { term: "FOMC", say_as: "F O M C", match_mode: "word" },
     { term: "0DTE", say_as: "zero D T E", match_mode: "word" },
   ]);
