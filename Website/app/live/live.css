@@ -151,3 +151,11 @@
   display:block; width:fit-content; margin:12px auto; padding:11px 18px;
   border:1px solid #c49e63; color:#ffedc8; background:#112938; text-decoration:none;
 }
+
+/* The studio desk, shown as a still above the player. */
+.live-desk .live-desk-still {
+  width: min(100%, 960px);
+  margin: 0 auto;
+  padding: 0;
+  background: transparent;
+}

@@ -1,7 +1,7 @@
 "use client";
 
-// The show's cover, for owners: upload your own square picture (checked
-// against Apple's rules on the server), or go back to the free cover made
+// The show's cover, for owners: upload your own picture (fitted to Apple's
+// rules on the server), or go back to the free cover made
 // from the show's name.
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -50,8 +50,8 @@ export default function ShowArtworkForm({ showId, initialImageUrl }: { showId: s
   return (
     <div style={{ marginTop: 12 }}>
       <p className="muted">
-        {uploaded ? "This show uses the cover you uploaded." : "Your cover is made for you from the show's name."} Apple
-        wants a square JPG or PNG, 1400 to 3000 pixels wide.
+        {uploaded ? "This show uses the cover you uploaded." : "Your cover is made for you from the show's name."} Any
+        JPG or PNG works. We crop and size it to fit Apple's rules for you.
       </p>
       <input
         ref={input}

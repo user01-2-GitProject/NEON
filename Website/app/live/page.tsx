@@ -7,11 +7,12 @@ import { getHomeRails, type RailEpisode } from "@/lib/home-rails";
 import { listSessions, type LiveSession } from "@/lib/live";
 import { viewingAsOwner } from "@/lib/view-as-server";
 import { AgentHowTo } from "@/components/LiveSessions";
-import LiveChannelPlayer from "@/components/LiveChannelPlayer";
 
 import "../neon-home.css";
 import "./live.css";
 import StudioBroadcast from "./StudioBroadcast";
+import LiveDeskView from "./LiveDeskView";
+import { initial as defaultStudio, valid as validStudio, type Studio } from "@/lib/live-studio";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,7 +43,7 @@ export default async function LivePage({
   // three on every signed-in owner load. Fire them together and keep each
   // one's own fallback (allSettled, not all: a failed sessions read must
   // not drop the catch-up rail or the channel id).
-  const [ownerResult, sessionsResult, railsResult, channelResult] = await Promise.allSettled([
+  const [ownerResult, sessionsResult, railsResult, channelResult, studioResult] = await Promise.allSettled([
     signedIn ? viewingAsOwner(session) : Promise.resolve(false),
     listSessions(sql),
     getHomeRails(sql, null),
@@ -50,7 +51,14 @@ export default async function LivePage({
       const rows = (await sql`select id from live_sessions where is_channel limit 1`) as { id: string }[];
       return rows[0]?.id;
     })(),
+    // The desk saved in the studio editor, shown to everyone as a still.
+    (async () => {
+      const rows = (await sql`select document from live_studio where id = 1`) as { document: string }[];
+      const saved = rows[0] ? (JSON.parse(rows[0].document) as Studio) : null;
+      return saved && validStudio(saved) ? saved : defaultStudio;
+    })(),
   ]);
+  const studio: Studio = studioResult.status === "fulfilled" ? studioResult.value : defaultStudio;
   const isOwner = ownerResult.status === "fulfilled" ? ownerResult.value : false;
   const special: LiveSession[] = sessionsResult.status === "fulfilled" ? sessionsResult.value : [];
   const rails = railsResult.status === "fulfilled" ? railsResult.value : null;
@@ -90,7 +98,9 @@ export default async function LivePage({
           {(isOwner || process.env.NODE_ENV === "development") && <Link className="studio-entry" href={previewStudio ? "/live" : "/live?studio=1"}>{previewStudio ? "Close studio editor" : "Edit LIVE studio"}</Link>}
           {previewStudio && (isOwner || process.env.NODE_ENV === "development") ? (
             <StudioBroadcast signedIn={signedIn} isOwner={isOwner} title={episodes[0]?.title} art={episodes[0]?.image_url}/>
-          ) : <LiveChannelPlayer signedIn={signedIn} isOwner={isOwner} />}
+          ) : (
+            <LiveDeskView studio={studio} signedIn={signedIn} isOwner={isOwner} title={episodes[0]?.title} art={episodes[0]?.image_url} />
+          )}
         </section>
 
         {special.length > 0 ? (
