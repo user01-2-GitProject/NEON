@@ -47,6 +47,22 @@ test("pieces are read a few at a time, in order", async () => {
   assert.equal(most, 2);
 });
 
+test("no new pieces start once one has failed", async () => {
+  const { inBatches } = await import("../lib/tts.ts");
+  const started = [];
+  await assert.rejects(
+    inBatches([1, 2, 3, 4, 5, 6], 2, async (n) => {
+      started.push(n);
+      if (n === 1) throw new Error("piece 1 failed");
+      await new Promise((r) => setTimeout(r, 20));
+      return n;
+    }),
+    /piece 1 failed/,
+  );
+  await new Promise((r) => setTimeout(r, 60));
+  assert.deepEqual(started, [1, 2]);
+});
+
 test("a dropped voice stream is tried again before the episode fails", async () => {
   const { withRetries } = await import("../lib/tts.ts");
   let calls = 0;

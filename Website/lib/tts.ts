@@ -13,7 +13,7 @@ import { fishSpeech } from "@/lib/fish";
 import { joinMp3 } from "@/lib/mp3";
 import { pickOpenAiVoice, resolveFishKey, resolveTtsConfig, type TtsConfig, type TtsProvider } from "@/lib/settings";
 import { DEFAULT_EDGE_VOICE, planCovers, VOICE_PLAN_NAMES, voiceName, voicePlanNeeded, voiceSource } from "@/lib/voices";
-import { fetchWithTimeout } from "@/lib/request-timeout";
+import { fetchWithTimeout, withRequestTimeout } from "@/lib/request-timeout";
 import { cloneIdOf, isCloneVoice } from "@/lib/voice-clones";
 
 const MAX_CHARS_PER_CHUNK = 3500;
@@ -85,10 +85,17 @@ const VOICE_PIECES_AT_ONCE = 2;
 export async function inBatches<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
   const out: R[] = new Array(items.length);
   let next = 0;
+  // Once any piece fails the episode has failed, so start no more pieces.
+  let failed = false;
   const worker = async () => {
-    while (next < items.length) {
+    while (!failed && next < items.length) {
       const index = next++;
-      out[index] = await fn(items[index]);
+      try {
+        out[index] = await fn(items[index]);
+      } catch (err) {
+        failed = true;
+        throw err;
+      }
     }
   };
   await Promise.all(Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, worker));
@@ -245,31 +252,26 @@ export async function withRetries<T>(fn: () => Promise<T>, tries: number, waitMs
   throw lastErr;
 }
 
-function withTimeout<T>(promise: Promise<T>, ms: number, what: string): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`${what} timed out after ${Math.round(ms / 1000)} seconds`)), ms);
-  });
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
-}
-
 async function edgeTts(text: string, voice: string | null | undefined): Promise<Buffer> {
   // On Workers the Edge client's WebSocket library can't run; the audio
   // container does it (containers/audio, POST /edge-tts).
   const tools = await audioTools();
   if (tools) {
-    const audio = await withTimeout(
-      (async () => {
+    // The signal cancels a timed-out request, so a retry doesn't pile a new
+    // request onto the container on top of the old one.
+    const audio = await withRequestTimeout(
+      "Free voice failed (Microsoft Edge): the audio container",
+      async (signal) => {
         const res = await tools.fetch("http://audio/edge-tts", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ text: escapeXml(text), voice: voice || DEFAULT_EDGE_VOICE }),
+          signal,
         });
         if (!res.ok) throw new Error(`Free voice failed (Microsoft Edge): ${(await res.text()).slice(0, 200)}`);
         return Buffer.from(await res.arrayBuffer());
-      })(),
+      },
       EDGE_CONTAINER_TIMEOUT_MS,
-      "Free voice failed (Microsoft Edge): the audio container",
     );
     if (!audio.length) throw new Error("Free voice failed (Microsoft Edge): no audio came back");
     return audio;
