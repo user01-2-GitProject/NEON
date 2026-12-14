@@ -447,6 +447,11 @@ function CopyCouncilPromptButton({ label, prompt }: { label: string; prompt: str
   );
 }
 
+// When an episode made ahead comes out, in the viewer's own time.
+function fmtSlot(iso: string): string {
+  return new Date(iso).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
 function fmtDuration(seconds: number | null): string {
   if (!seconds) return "—";
   const m = Math.floor(seconds / 60);
@@ -637,7 +642,7 @@ function PublishButton({ episode }: { episode: Episode }) {
   return (
     <span>
       <button className={publish ? "btn" : "btn secondary"} disabled={busy} onClick={updateStatus}>
-        {busy ? "Updating…" : publish ? "Publish" : "Unpublish"}
+        {busy ? "Updating…" : publish ? (episode.status === "scheduled" ? "Publish now" : "Publish") : "Unpublish"}
       </button>
       {error ? <span className="error" role="alert" style={{ marginLeft: 8 }}>{error}</span> : null}
     </span>
@@ -731,8 +736,8 @@ export default function EpisodesPanel({
               <div>
                 {ep.is_official ? <OfficialBadge size={18} /> : null}
                 <strong className="episode-title-text">{ep.status === "published" ? <Link className="episode-title-text" href={`/episodes/${ep.id}`}>{ep.title}</Link> : ep.title}</strong>{" "}
-                <span className={`tag ${ep.status === "failed" ? "failed" : ep.status === "published" ? "active" : ""}`}>
-                  {ep.status}
+                <span className={`tag ${ep.status === "failed" ? "failed" : ep.status === "published" ? "active" : ep.status === "scheduled" ? "scheduled" : ""}`}>
+                  {ep.status === "scheduled" && ep.scheduled_for ? `ready · comes out ${fmtSlot(ep.scheduled_for)}` : ep.status}
                 </span>{" "}
                 {qa ? <QaNotes qa={qa} /> : null}
                 {showFactCheck ? (

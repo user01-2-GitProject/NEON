@@ -29,6 +29,8 @@ import {
   type GuidedAnswers,
 } from "@/lib/show-wizard";
 import { clashLabels, mergeSpecs } from "@/lib/spec-merge";
+import { needsFreshEpisodes } from "@/lib/show-kind";
+import { makeAheadLine } from "@/lib/make-ahead";
 
 const DRAFT_KEY = "neon:new-show-draft";
 const LENGTHS = [3, 5, 10, 15, 20, 30, 45, 60];
@@ -520,6 +522,14 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
         ) : (
           <p className="muted" style={{ marginTop: 4 }}>Manual means episodes are made only when you press Generate.</p>
         )}
+        {spec.cadence !== "manual" ? (() => {
+          const fresh = needsFreshEpisodes({ id: editShowId ?? undefined, title: spec.title, style_guide: body, genres: spec.genres });
+          return (
+            <p className="wizard-make-ahead" role="note">
+              <strong>{fresh ? "Made close to air." : "Made ahead of time."}</strong> {makeAheadLine(fresh)}
+            </p>
+          );
+        })() : null}
         </div>
 
         <h3 style={{ marginTop: 20 }}>Genres</h3>

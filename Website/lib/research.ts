@@ -11,6 +11,7 @@
 import { resolveLlmConfig } from "@/lib/settings";
 import { DEFAULT_OPENROUTER_MODEL } from "@/lib/claude";
 import { fetchWithTimeout } from "@/lib/request-timeout";
+import { isCurrentShow, setupAnswer, setupSection } from "@/lib/show-kind";
 
 export const RESEARCH_HEADING = /^##\s+Look (?:things )?up before each episode\s*$/im;
 export const MAX_SOURCES = 10;
@@ -43,35 +44,7 @@ export function researchBrief(styleGuide: string | null | undefined): string | n
   return body || null;
 }
 
-// One "## Heading" section of a show's setup, or "" when it isn't there.
-function setupSection(styleGuide: string, heading: string): string {
-  const re = new RegExp(`^##\\s+${heading}\\s*$`, "im");
-  const m = re.exec(styleGuide);
-  if (!m) return "";
-  const rest = styleGuide.slice(m.index + m[0].length);
-  const next = rest.search(/^##\s/m);
-  return (next === -1 ? rest : rest.slice(0, next)).trim();
-}
-
-// One wizard answer line ("- What time period? This week"), or "".
-function setupAnswer(styleGuide: string, question: string): string {
-  const escaped = question.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const m = new RegExp(`^\\s*-\\s*${escaped}\\s*(.*)$`, "im").exec(styleGuide);
-  return (m?.[1] || "").trim();
-}
-
-// A show about what's happening now (news, markets, "today", "this week"),
-// as opposed to history, fiction or timeless topics. Its episodes need facts
-// from now, so it is always looked up before writing and never written from
-// the model's memory.
-export function isCurrentShow(styleGuide: string | null | undefined): boolean {
-  const text = styleGuide || "";
-  const period = setupAnswer(text, "What time period?");
-  if (/history|timeless/i.test(period)) return false;
-  if (/daily|today|this week|this month/i.test(period)) return true;
-  const format = setupSection(text, "Format").split("\n")[0].trim();
-  return /^(news|markets)$/i.test(format);
-}
+export { isCurrentShow };
 
 /** News and current-events shows always go through the fact-check crew; only the site owner can turn it off. */
 export function councilRequired(show: { style_guide?: string | null; genres?: string[] | null }): boolean {

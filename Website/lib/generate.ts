@@ -90,7 +90,9 @@ export async function generateEpisode(
   `) as Pronunciation[];
 
   // At most one ready, due episode plan is used per run; other plans wait.
-  const selection = selectBriefings(briefings, todayIn(show.timezone));
+  // An episode made ahead of air picks the plans due on its air day.
+  const slotDay = scheduledRun ? todayIn(show.timezone, new Date(scheduledRun.scheduledFor)) : todayIn(show.timezone);
+  const selection = selectBriefings(briefings, slotDay);
   const planBriefingId = selection.plan?.briefingId;
 
   const briefingSnapshot = selection.docs
@@ -257,7 +259,7 @@ export async function generateEpisode(
     if (selection.plan?.title) result.title = selection.plan.title;
     else result.title = cleanEpisodeTitle(result.title, {
       showTitle: show.title,
-      dateLabel: shortDateLabel(new Date(), show.timezone),
+      dateLabel: shortDateLabel(scheduledRun ? new Date(scheduledRun.scheduledFor) : new Date(), show.timezone),
     });
     if (research) {
       inputTokens += research.inputTokens;
@@ -392,6 +394,9 @@ export async function generateEpisode(
     if (scheduledRun) {
       const episodeId = randomUUID();
       pendingAudioEpisodeId = episodeId;
+      // Made before its slot: it waits as 'scheduled' and lib/publish-due.ts
+      // puts it out exactly at the slot.
+      const slotStatus = autoStatus === "published" && Date.parse(scheduledRun.scheduledFor) > Date.now() ? "scheduled" : autoStatus;
       const storage = getStorage();
       const audioPath = storage.url(episodeId);
       await sql`
@@ -404,7 +409,7 @@ export async function generateEpisode(
       await storage.put(episodeId, tts.audio, tts.contentType);
       const results = await getSql().transaction((tx) => [
         tx`
-          update episodes set audio_url = ${audioPath}, status = ${autoStatus}, published_at = case when ${autoStatus} = 'published' then strftime('%Y-%m-%dT%H:%M:%fZ','now') end
+          update episodes set audio_url = ${audioPath}, status = ${slotStatus}, published_at = case when ${slotStatus} = 'published' then strftime('%Y-%m-%dT%H:%M:%fZ','now') end
           where id = ${episodeId} returning *
         `,
         tx`

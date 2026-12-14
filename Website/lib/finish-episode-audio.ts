@@ -27,7 +27,7 @@ export async function finishEpisodeAudio(
   `) as { episode_id: string; run_status: string; episode_status: string }[];
   const run = rows[0];
   if (!run) return "skipped";
-  if (run.run_status === "done" && run.episode_status === "published") return "done";
+  if (run.run_status === "done" && (run.episode_status === "published" || run.episode_status === "scheduled")) return "done";
 
   // The script step leaves the run "done"; audio work needs it "running".
   const claim = async () => {
