@@ -25,6 +25,9 @@ async function handle(req: Request) {
       const label = (typeof body.name === "string" && body.name.trim().slice(0, 80)) || parsed.voice;
       const voices = (await myVoices(caller.userId)).filter((v) => v.id !== id);
       await saveMyVoices(caller.userId, [...voices, { id, label }]);
+    } else if (typeof body?.renameVoice === "string" && typeof body.label === "string" && body.label.trim()) {
+      const label = body.label.trim().slice(0, 80);
+      await saveMyVoices(caller.userId, (await myVoices(caller.userId)).map((v) => (v.id === body.renameVoice ? { ...v, label } : v)));
     } else if (typeof body?.removeVoice === "string") {
       await saveMyVoices(caller.userId, (await myVoices(caller.userId)).filter((v) => v.id !== body.removeVoice));
     } else if (

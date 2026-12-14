@@ -9,7 +9,6 @@ import TokenAdmin from "@/components/TokenAdmin";
 import DeleteAccountPanel from "@/components/DeleteAccountPanel";
 import AppearanceSettings from "@/components/AppearanceSettings";
 import ProfileSettingsPanel from "@/components/ProfileSettingsPanel";
-import PersonalVoiceKeys from "@/components/PersonalVoiceKeys";
 import ViewAsSwitcher from "@/components/ViewAsSwitcher";
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
@@ -62,7 +61,10 @@ export default async function SettingsPage() {
         </div>
 
         <ProfileSettingsPanel />
-        <PersonalVoiceKeys />
+        <Link href="/voices" className="panel" style={{ display: "block", textDecoration: "none" }}>
+          <h2>Voices →</h2>
+          <p className="muted">Add your own voices from provider code, hear every voice, set each show’s narrator, and manage your keys.</p>
+        </Link>
         {view.realRole === "owner" ? <ViewAsSwitcher current={view.viewAs} /> : null}
 
         <AppearanceSettings />

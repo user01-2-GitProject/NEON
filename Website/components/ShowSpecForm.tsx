@@ -3,7 +3,7 @@
 import TrickyWordsFinder from "@/components/TrickyWordsFinder";
 import { formatTrickyWords, parseTrickyWords } from "@/lib/pronounce";
 import { useRouter } from "next/navigation";
-import { voiceSampleLine } from "@/lib/preview";
+import { useHearVoice } from "@/components/useHearVoice";
 import { useEffect, useRef, useState } from "react";
 import { CADENCES, CADENCE_LABELS, DAY_SHORT } from "@/lib/cadence";
 import { GENRES } from "@/lib/genres";
@@ -71,36 +71,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
   // Fish Audio's library is too big to ship in the page; it arrives from
   // /api/voices, and only when a Fish key can speak for this user.
   const [fishVoices, setFishVoices] = useState<CatalogVoice[]>([]);
-  const [sample, setSample] = useState<{ voice: string; state: "loading" | "playing" | "error"; message?: string } | null>(null);
-  const sampleAudio = useRef<HTMLAudioElement | null>(null);
-  const sampleClips = useRef(new Map<string, string>());
-  async function hearVoice(voice: string, label: string) {
-    sampleAudio.current?.pause();
-    if (sample?.voice === voice && sample.state === "playing") return setSample(null);
-    let url = sampleClips.current.get(voice);
-    try {
-      if (!url) {
-        setSample({ voice, state: "loading" });
-        const res = await fetch("/api/preview", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ voice, script: voiceSampleLine(label) }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || typeof data.audio_base64 !== "string") throw new Error(data.error || "That voice didn't play. Try again.");
-        const bytes = Uint8Array.from(atob(data.audio_base64), (c) => c.charCodeAt(0));
-        url = URL.createObjectURL(new Blob([bytes], { type: data.content_type || "audio/mpeg" }));
-        sampleClips.current.set(voice, url);
-      }
-      const audio = new Audio(url);
-      sampleAudio.current = audio;
-      audio.onended = () => setSample((cur) => (cur?.voice === voice ? null : cur));
-      setSample({ voice, state: "playing" });
-      await audio.play();
-    } catch (e) {
-      setSample({ voice, state: "error", message: e instanceof Error ? e.message : String(e) });
-    }
-  }
+  const { sample, hear: hearVoice } = useHearVoice();
   const [personal, setPersonal] = useState<Record<string, boolean>>({});
   const [mine, setMine] = useState<{ id: string; label: string }[]>([]);
   const [voicePlan, setVoicePlan] = useState<VoicePlan>("free");
@@ -683,10 +654,11 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                       );
                     })()}
                     {sample?.state === "error" && sample.voice === v ? <p className="muted" style={{ marginTop: 4 }}>{sample.message}</p> : null}
+                    <a href="/voices" className="muted" style={{ display: "block", marginTop: 4, fontSize: 12 }}>Manage voices: add your own, browse and listen →</a>
                     {!isKnown ? (
                       <input
                         style={{ marginTop: 6 }}
-                        placeholder="Your local or ElevenLabs voice name"
+                        placeholder="A voice id, e.g. assemblyai:my-voice or openai:voice_123"
                         value={v.trim()}
                         onChange={(e) => setHost(0, "voice", e.target.value)}
                       />
