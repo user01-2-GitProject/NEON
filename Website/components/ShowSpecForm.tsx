@@ -102,6 +102,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
     }
   }
   const [personal, setPersonal] = useState<Record<string, boolean>>({});
+  const [mine, setMine] = useState<{ id: string; label: string }[]>([]);
   const [voicePlan, setVoicePlan] = useState<VoicePlan>("free");
   useEffect(() => {
     let live = true;
@@ -110,6 +111,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
       .then((data) => {
         if (!live || !Array.isArray(data?.voices)) return;
         setPersonal(data.personal ?? {});
+        if (Array.isArray(data.mine)) setMine(data.mine);
         setFishVoices((data.voices as CatalogVoice[]).filter((v) => v.source === "fish"));
         if (data.plan === "lights" || data.plan === "glow") setVoicePlan(data.plan);
       })
@@ -605,7 +607,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
               <label htmlFor="spec-voice">Voice</label>
               {(() => {
                 const v = host(0).voice;
-                const isKnown = !v || VOICE_CATALOG.some((o) => o.id === v) || fishVoices.some((o) => o.id === v) || clones.some((o) => o.voice === v);
+                const isKnown = !v || VOICE_CATALOG.some((o) => o.id === v) || fishVoices.some((o) => o.id === v) || mine.some((o) => o.id === v) || clones.some((o) => o.voice === v);
                 const CUSTOM = "__custom__";
                 return (
                   <>
@@ -622,6 +624,13 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                         <optgroup label="Cloned voices (this show)">
                           {clones.map((o) => (
                             <option key={o.voice} value={o.voice}>{o.name} (cloned voice)</option>
+                          ))}
+                        </optgroup>
+                      ) : null}
+                      {mine.length ? (
+                        <optgroup label="Your voices">
+                          {mine.map((o) => (
+                            <option key={o.id} value={o.id}>{o.label}</option>
                           ))}
                         </optgroup>
                       ) : null}
@@ -658,7 +667,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                       <option value={CUSTOM}>Custom (type a voice name below)</option>
                     </select>
                     {(() => {
-                      const pick = VOICE_CATALOG.find((o) => o.id === v) ?? fishVoices.find((o) => o.id === v);
+                      const pick = VOICE_CATALOG.find((o) => o.id === v) ?? fishVoices.find((o) => o.id === v) ?? mine.find((o) => o.id === v);
                       if (!pick) return null;
                       return (
                         <button

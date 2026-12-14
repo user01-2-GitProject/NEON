@@ -1,7 +1,7 @@
 import { auth } from "@/auth";
 import { currentCaller } from "@/lib/current-user";
 import { sql } from "@/lib/db";
-import { isProvider, saveVoiceKey, voiceKeyStatus } from "@/lib/personal-voice-keys";
+import { isProvider, myVoices, parseVoiceCode, saveMyVoices, saveVoiceKey, voiceKeyStatus } from "@/lib/personal-voice-keys";
 
 async function handle(req: Request) {
   const caller = await currentCaller({ session: await auth(), authHeader: null, db: sql });
@@ -17,14 +17,25 @@ async function handle(req: Request) {
     if (!req.headers.get("content-type")?.startsWith("application/json"))
       return new Response(null, { status: 415 });
     const body = await req.json().catch(() => null);
-    if (
+    if (typeof body?.code === "string" && body.code.length <= 20000) {
+      const parsed = parseVoiceCode(body.code);
+      if ("error" in parsed) return Response.json({ error: parsed.error }, { status: 400 });
+      if (parsed.key) await saveVoiceKey(caller.userId, parsed.provider, parsed.key);
+      const id = `${parsed.provider}:${parsed.voice}`;
+      const label = (typeof body.name === "string" && body.name.trim().slice(0, 80)) || parsed.voice;
+      const voices = (await myVoices(caller.userId)).filter((v) => v.id !== id);
+      await saveMyVoices(caller.userId, [...voices, { id, label }]);
+    } else if (typeof body?.removeVoice === "string") {
+      await saveMyVoices(caller.userId, (await myVoices(caller.userId)).filter((v) => v.id !== body.removeVoice));
+    } else if (
       !isProvider(body?.provider) ||
       (body.key !== null && (typeof body.key !== "string" || !/^[!-~]{8,4096}$/.test(body.key)))
     )
       return new Response(null, { status: 400 });
     await saveVoiceKey(caller.userId, body.provider, body.key);
   }
-  return Response.json(await voiceKeyStatus(caller.userId), {
+  const [status, voices] = await Promise.all([voiceKeyStatus(caller.userId), myVoices(caller.userId)]);
+  return Response.json({ ...status, voices }, {
     headers: { "Cache-Control": "private, no-store" },
   });
 }

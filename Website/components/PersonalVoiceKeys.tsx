@@ -9,16 +9,21 @@ const providers = {
   fish: "Fish Audio",
 };
 type Provider = keyof typeof providers;
-type Status = { canSave: boolean; saved: Record<string, boolean> };
+type Status = { canSave: boolean; saved: Record<string, boolean>; voices: { id: string; label: string }[] };
 const endpoint = "/api/me/voice-keys";
 
 async function requestStatus(init?: RequestInit): Promise<Status> {
   const response = await fetch(endpoint, { cache: "no-store", redirect: "error", ...init });
+  if (response.status === 400) {
+    const data = await response.json().catch(() => null);
+    if (typeof data?.error === "string") throw new Error(data.error);
+  }
   if (!response.ok) throw new Error();
   const data = await response.json();
   if (
     typeof data?.canSave !== "boolean" ||
-    !Object.keys(providers).every((id) => typeof data.saved?.[id] === "boolean")
+    !Object.keys(providers).every((id) => typeof data.saved?.[id] === "boolean") ||
+    !Array.isArray(data.voices)
   ) {
     throw new Error();
   }
@@ -71,6 +76,28 @@ export default function PersonalVoiceKeys() {
     }
   }
 
+  async function send(body: object, done: string, form?: HTMLFormElement) {
+    if (busy) return;
+    setError("");
+    setMessage("");
+    setBusy(true);
+    try {
+      setStatus(
+        await requestStatus({
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        }),
+      );
+      form?.reset();
+      setMessage(done);
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : "Couldn’t update your voices. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="panel">
       <h2>Personal voice keys</h2>
@@ -87,6 +114,39 @@ export default function PersonalVoiceKeys() {
         {status ? message : !error && "Loading key status…"}
       </p>
       {status && !status.canSave && <p className="muted">Saving keys is currently unavailable.</p>}
+      {status && (
+        <form
+          style={{ marginTop: 16 }}
+          onSubmit={(event) => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            const code = (form.elements.namedItem("voice-code") as HTMLTextAreaElement).value;
+            const name = (form.elements.namedItem("voice-code-name") as HTMLInputElement).value;
+            void send({ code, name }, "Voice added. Pick it in a show’s Voice menu under Your voices.", form);
+          }}
+        >
+          <label htmlFor="voice-code">Add a voice from code</label>
+          <p className="muted" style={{ fontSize: 12 }}>
+            Paste the sample code your provider gives you (OpenAI, AssemblyAI, ElevenLabs or Fish Audio). NEON reads the
+            key and voice out of it and never runs it. The key is saved encrypted, like the keys below.
+          </p>
+          <input id="voice-code-name" placeholder="Voice name, e.g. Never Hurt a Fly narrator" disabled={busy} />
+          <textarea id="voice-code" required rows={6} spellCheck={false} disabled={busy || !status.canSave} style={{ marginTop: 8, width: "100%", fontFamily: "monospace" }} />
+          <button type="submit" style={{ marginTop: 8 }} disabled={busy || !status.canSave}>Add voice</button>
+          {status.voices.length > 0 && (
+            <ul style={{ marginTop: 12 }}>
+              {status.voices.map((v) => (
+                <li key={v.id}>
+                  {v.label} <span className="muted">({v.id})</span>{" "}
+                  <button type="button" className="secondary" disabled={busy} onClick={() => void send({ removeVoice: v.id }, "Voice removed.")}>
+                    Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </form>
+      )}
       {status &&
         (Object.keys(providers) as Provider[]).map((provider) => {
           const saved = status.saved[provider];

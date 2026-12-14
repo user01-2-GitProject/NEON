@@ -245,6 +245,7 @@ export function voiceSource(voiceId: string | null | undefined): VoiceSource | n
   if (/^fish:/i.test(v)) return "fish";
   if (/^assemblyai:/i.test(v)) return "assemblyai";
   if (/^elevenlabs:/i.test(v)) return "elevenlabs";
+  if (/^openai:/i.test(v)) return "openai";
   if (OPENAI_VOICE_OPTIONS.some((o) => o.id === v.toLowerCase())) return "openai";
   return null; // a local cloned-voice name, or something we don't know
 }
@@ -269,7 +270,7 @@ export function planCovers(plan: VoicePlan, needed: VoicePlan): boolean {
 
 /** The engine's own voice name: "edge:en-GB-RyanNeural" → "en-GB-RyanNeural". */
 export function voiceName(voiceId: string): string {
-  return voiceId.trim().replace(/^(edge|kokoro|fish|assemblyai|elevenlabs):/i, "");
+  return voiceId.trim().replace(/^(edge|kokoro|fish|assemblyai|elevenlabs|openai):/i, "");
 }
 
 /** Friendly label for any voice id, for review screens and show pages. */
