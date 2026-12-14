@@ -43,7 +43,7 @@ export default async function HomePage() {
   // NEON Live runs only while someone is listening; flag it when it is.
   let listening = 0;
   const [railsResult, viewersResult] = await Promise.allSettled([
-    getHomeRails(sql, email),
+    getHomeRails(sql, email, { shows: 48 }),
     activeViewers(sql),
   ]);
   if (railsResult.status === "fulfilled") {
@@ -64,6 +64,22 @@ export default async function HomePage() {
   // An odd number of tiles so there is a true middle one (5 normally, 3 if that's all there is).
   const freshFive = rails.fresh_episodes.slice(0, 5);
   const carouselEpisodes = freshFive.length % 2 === 0 ? freshFive.slice(0, Math.max(0, freshFive.length - 1)) : freshFive;
+  const episodeSlides = carouselEpisodes.map((ep) => ({
+    id: `episode-${ep.id}`,
+    href: `/episodes/${ep.id}`,
+    title: ep.title,
+    meta: `${ep.show_title}${ep.published_at ? `, ${shortDate(ep.published_at)}` : ""}`,
+    image_url: ep.image_url,
+  }));
+  const showSlides = rails.everything.map((show) => ({
+    id: `show-${show.id}`,
+    href: `/shows/${show.id}`,
+    title: show.title,
+    meta: `${show.episode_count} ${show.episode_count === 1 ? "episode" : "episodes"}`,
+    image_url: show.image_url,
+  }));
+  const carouselSlides = [...episodeSlides, ...showSlides];
+  const carouselStart = episodeSlides.length >= 3 ? Math.floor((episodeSlides.length - 1) / 2) : 0;
   const moreEpisodes = rails.fresh_episodes.slice(4, 12);
   const wordShow = rails.your_shows[0] ?? rails.official[0] ?? null;
 
@@ -113,10 +129,10 @@ export default async function HomePage() {
 
         {/* The newest episodes lead with their square cover art at its natural
             1:1 ratio. The focused cover in the carousel is slightly larger. */}
-        {carouselEpisodes.length > 0 ? (
+        {carouselSlides.length > 0 ? (
           <section className="blend-navy home-band home-band-tight home-newest-band" aria-label="Newest episodes">
             <div className="home-wrap">
-              <HomeSquareCarousel episodes={carouselEpisodes} />
+              <HomeSquareCarousel episodes={carouselSlides} startingIndex={carouselStart} />
             </div>
           </section>
         ) : null}
