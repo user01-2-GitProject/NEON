@@ -4,7 +4,7 @@ import { auth } from "@/auth";
 import { sql } from "@/lib/db";
 import { currentCaller } from "@/lib/current-user";
 import { callerCanManageShow } from "@/lib/show-access";
-import { firstSlot, isCadence } from "@/lib/cadence";
+import { isCadence, restartSlot } from "@/lib/cadence";
 import { scheduleError } from "@/lib/schedule";
 import { parseImageUrl } from "@/lib/show-image";
 import { getStorage } from "@/lib/storage";
@@ -89,7 +89,7 @@ export async function PATCH(req: Request, { params }: Params) {
     timezone !== show.timezone ||
     (!show.is_active && isActive);
 
-  const firstRun = firstSlot(cadence, scheduleTime, timezone, new Date(), show.air_days)?.toISOString() ?? null;
+  const firstRun = restartSlot(cadence, scheduleTime, timezone, new Date(), show.air_days, show)?.toISOString() ?? null;
   const rows = (await sql`
     update shows set
       title = ${title},
