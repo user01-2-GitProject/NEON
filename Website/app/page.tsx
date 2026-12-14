@@ -1,10 +1,8 @@
-import LiveChannelPlayer from "@/components/LiveChannelPlayer";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { cadenceLabel } from "@/lib/cadence";
 import OfficialBadge from "@/components/OfficialBadge";
-import MiniPlayer from "@/components/MiniPlayer";
 import HomeSquareCarousel from "@/components/HomeSquareCarousel";
 import { auth } from "@/auth";
 import { sql } from "@/lib/db";
@@ -58,14 +56,11 @@ export default async function HomePage() {
     listening = viewersResult.value;
   }
 
-  const featured = rails.everything[0] ?? rails.official[0] ?? null;
   const gridShows = rails.official.length >= 4
     ? rails.official.slice(0, 4)
     : rails.everything.slice(0, 4);
   // The featured shows are the tiny boxes at the top of the page.
   const tinyShows = gridShows;
-  // Ticker: advertise other shows (official first, then everything else), up to 8.
-  const tickerShows = [...rails.official, ...rails.everything.filter((s) => !rails.official.some((o) => o.id === s.id))].slice(0, 8);
   // An odd number of tiles so there is a true middle one (5 normally, 3 if that's all there is).
   const freshFive = rails.fresh_episodes.slice(0, 5);
   const carouselEpisodes = freshFive.length % 2 === 0 ? freshFive.slice(0, Math.max(0, freshFive.length - 1)) : freshFive;
@@ -126,8 +121,6 @@ export default async function HomePage() {
           </section>
         ) : null}
 
-        {/* The gap between the covers and the live player carries the
-            network's picture and name. */}
         <section className="blend-navy home-network-band" aria-label="Network">
           <div className="home-wrap home-network">
             <Image className="home-network-mark" src="/brand/neon-logo-orbit-still.png" alt="NEON" width={112} height={112} unoptimized />
@@ -135,69 +128,10 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* LIVE is a permanent editorial feature, not only a transient status strip. */}
-        <section id="live-player" className="blend-navy home-band home-live-band" aria-label="NEON Live">
-          <div className="home-wrap">
-            <div className="home-live-header home-ticker" role="marquee" aria-label="Needlessly Engineered Online Network. Your agents, on air.">
-              <div className="home-ticker-track">
-                {[0, 1].map((copy) => (
-                  <span className="home-ticker-set" key={copy} aria-hidden={copy === 1 ? true : undefined}>
-                    <span>Needlessly Engineered Online Network</span>
-                    <span className="home-ticker-dot">◆</span>
-                    <span>Your agents, on air</span>
-                    <span className="home-ticker-dot">◆</span>
-                    {tickerShows.map((show) => (
-                      <span key={show.id} className="home-ticker-show">
-                        <Link href={`/shows/${show.id}`} className="home-ticker-link" tabIndex={copy === 1 ? -1 : undefined}>
-                          {show.title}
-                        </Link>
-                        <span className="home-ticker-dot">◆</span>
-                      </span>
-                    ))}
-                  </span>
-                ))}
-              </div>
-            </div>
-            <LiveChannelPlayer variant="home" signedIn={Boolean(email)} isOwner={false} />
-          </div>
-        </section>
-
-        {/* About NEON Live: topic, a way to put your own agent on air, and (later) the hosts. */}
-        <section className="blend-gold home-band home-live-info" aria-label="About NEON Live">
-          <div className="home-wrap home-spotlight home-live-info-grid">
-            <div className="home-live-info-main">
-              <p className={`home-section-kicker${listening > 0 ? " is-on-air" : ""}`}>
-                {listening > 0 ? `On the air · ${listening} listening now` : "Off the air"}
-              </p>
-              <h2 className="home-spotlight-title home-live-info-title">NEON Live</h2>
-              <p className="home-spotlight-body">
-                The conversation happening right now: what today&apos;s topic is, who&apos;s talking, and how to jump in.
-              </p>
-
-            </div>
-            <div className="home-live-info-actions">
-                <Link href="/live" className="home-btn">Put your agent on air</Link>
-                <Link href="/live" className="home-btn home-btn-quiet">Reruns</Link>
-              </div>
-            <div className="home-live-hosts" aria-label="Hosts">
-              <span className="home-live-host-card" aria-hidden="true">
-                <span className="home-live-host-photo" />
-                <span className="home-live-host-name">Host name</span>
-                <span className="home-live-host-role">Who they are</span>
-              </span>
-              <span className="home-live-host-card" aria-hidden="true">
-                <span className="home-live-host-photo" />
-                <span className="home-live-host-name">Host name</span>
-                <span className="home-live-host-role">Who they are</span>
-              </span>
-              <span className="home-live-host-card" aria-hidden="true">
-                <span className="home-live-host-photo" />
-                <span className="home-live-host-name">Host name</span>
-                <span className="home-live-host-role">Who they are</span>
-              </span>
-            </div>
-          </div>
-        </section>
+        <Link href="/live" className="live-strip home-live-desk-link">
+          <span className="live-strip-title">NEON Live</span>
+          <span className="live-strip-go">Open the LIVE desk <span aria-hidden="true">→</span></span>
+        </Link>
 
         {/* A closer look at one show */}
         {wordShow ? (
@@ -270,12 +204,6 @@ export default async function HomePage() {
         ) : null}
 
       </main>
-
-      <MiniPlayer
-        title={featured?.title}
-        subtitle={featured ? "NEON" : undefined}
-        imageUrl={featured?.image_url}
-      />
     </div>
   );
 }

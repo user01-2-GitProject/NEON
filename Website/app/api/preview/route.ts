@@ -115,6 +115,7 @@ export async function POST(req: Request) {
   } catch (err) {
     sanitizeError(err, "preview voice");
     const raw = err instanceof Error ? err.message : String(err);
+    if (raw.startsWith("That voice comes with NEON Glow.")) return NextResponse.json({ error: raw, script }, { status: 403 });
     const error = /^No OpenAI voice key/.test(raw)
       ? "There's no voice key yet. An owner can add one under Settings → Voice, or pick a free voice."
       : /^No Fish Audio key/.test(raw)

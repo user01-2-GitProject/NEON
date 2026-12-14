@@ -78,7 +78,7 @@ export default async function GenrePage({ params }: Props) {
     : undefined;
 
   return (
-    <main className="genre-page">
+    <main className="genre-page" data-desk={genre.slug}>
       <header className="genre-hero">
         <div className="genre-hero-copy">
           <p className="genre-kicker">NEON · The {genre.heading ?? genre.label} desk</p>

@@ -24,6 +24,7 @@ import {
 import { clearDraft, loadDraft, saveDraft } from "../../lib/draft-store";
 import { displayFont } from "../../lib/fonts";
 import { useTheme } from "../../lib/theme-context";
+import { useVoiceSample } from "../../lib/useVoiceSample";
 
 function deviceTimeZone(): string {
   try {
@@ -41,6 +42,7 @@ export default function NewShow() {
 }
 
 function NewShowSession({ token }: { token: string }) {
+  const sample = useVoiceSample(token);
   const { colors: c } = useTheme();
   const router = useRouter();
   const [draft, setDraft] = useState<CreatorDraft>(EMPTY_DRAFT);
@@ -232,13 +234,13 @@ function NewShowSession({ token }: { token: string }) {
         return (
           <View style={styles.choices}>
             {HOSTS.map((h) => (
+              <View key={h.id} style={styles.hostRow}>
               <Pressable
-                key={h.id}
                 onPress={() => {
                   setHostTouched(true);
                   set({ host: h.id });
                 }}
-                style={chip(draft.host === h.id)}
+                style={[chip(draft.host === h.id), styles.grow]}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: draft.host === h.id }}
                 accessibilityLabel={`Host ${h.name}`}
@@ -246,7 +248,19 @@ function NewShowSession({ token }: { token: string }) {
                 <Text style={chipText(draft.host === h.id)}>{h.name}</Text>
                 <Text style={[styles.hint, { color: c.muted }]}>{h.blurb}</Text>
               </Pressable>
+              {sample.available ? (
+                <Pressable
+                  onPress={() => void sample.hear(h.voice, h.name)}
+                  style={chip(false)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Hear ${h.name}`}
+                >
+                  <Text style={chipText(false)}>{sample.loading === h.voice ? "Loading…" : sample.playing === h.voice ? "■ Stop" : "▶ Hear"}</Text>
+                </Pressable>
+              ) : null}
+              </View>
             ))}
+            {sample.error ? <Text style={[styles.hint, { color: c.muted }]}>{sample.error}</Text> : null}
             <Text style={[styles.label, { color: c.muted }]}>Name on air (optional)</Text>
             <TextInput
               value={draft.hostName}
@@ -436,6 +450,8 @@ const styles = StyleSheet.create({
   input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16 },
   multiline: { minHeight: 110, textAlignVertical: "top" },
   choices: { gap: 8 },
+  grow: { flex: 1 },
+  hostRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   chip: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
   row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   error: { fontSize: 14 },

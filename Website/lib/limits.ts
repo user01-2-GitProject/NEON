@@ -79,7 +79,7 @@ function isFlag(value: unknown): boolean {
   return value === true || value === 1 || value === "1";
 }
 
-/** Owners and NEON Glow members get every voice; NEON Lights gets the middle set. */
+/** Owners and NEON Glow members get every voice; other plans can bring personal provider keys. */
 export async function voicePlanOf(db: SqlFn, userId: string): Promise<"free" | "lights" | "glow"> {
   const rows = (await db`select role, owner_approved, is_subscriber, is_lights from users where id = ${userId} limit 1`) as {
     role: string; owner_approved: unknown; is_subscriber: unknown; is_lights: unknown;

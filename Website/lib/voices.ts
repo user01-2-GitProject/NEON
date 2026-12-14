@@ -253,11 +253,12 @@ export type VoicePlan = "free" | "lights" | "glow";
 
 export const VOICE_PLAN_NAMES: Record<VoicePlan, string> = { free: "Free", lights: "NEON Lights", glow: "NEON Glow" };
 
-/** The cheapest plan that can use this voice. Free, Kokoro, Fish and cloned voices need no plan. */
-export function voicePlanNeeded(voiceId: string | null | undefined): VoicePlan {
+/** The cheapest plan that can use this voice. A personal key covers only its own provider. */
+export function voicePlanNeeded(voiceId: string | null | undefined, personal: Partial<Record<VoiceSource, boolean>> = {}): VoicePlan {
   const source = voiceSource(voiceId);
-  if (source === "elevenlabs") return "glow";
-  if (source === "openai" || source === "assemblyai") return "lights";
+  if (source && personal[source]) return "free";
+  if (source === "fish") return "glow";
+  if (source === "openai" || source === "assemblyai" || source === "elevenlabs") return "glow";
   return "free";
 }
 

@@ -1,3 +1,4 @@
+import LiveProviderSettings from "@/components/LiveProviderSettings";
 import Link from "next/link";
 import { viewForSession } from "@/lib/view-as-server";
 import SettingsForm from "@/components/SettingsForm";
@@ -8,7 +9,7 @@ import TokenAdmin from "@/components/TokenAdmin";
 import DeleteAccountPanel from "@/components/DeleteAccountPanel";
 import AppearanceSettings from "@/components/AppearanceSettings";
 import ProfileSettingsPanel from "@/components/ProfileSettingsPanel";
-import FishKeyPanel from "@/components/FishKeyPanel";
+import PersonalVoiceKeys from "@/components/PersonalVoiceKeys";
 import ViewAsSwitcher from "@/components/ViewAsSwitcher";
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
@@ -61,14 +62,14 @@ export default async function SettingsPage() {
         </div>
 
         <ProfileSettingsPanel />
-        {/* Renders only in Fish bring-your-own-key mode; hidden otherwise. */}
-        <FishKeyPanel />
+        <PersonalVoiceKeys />
         {view.realRole === "owner" ? <ViewAsSwitcher current={view.viewAs} /> : null}
 
         <AppearanceSettings />
 
         <DevicesPanel />
         {!isOwner ? <DeleteAccountPanel /> : null}
+        {isOwner ? <LiveProviderSettings /> : null}
         {isOwner ? <SettingsForm /> : null}
         {isOwner ? (
           <p style={{ margin: "8px 0" }}>

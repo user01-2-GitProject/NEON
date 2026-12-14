@@ -89,6 +89,7 @@ export default auth(async (req) => {
   // devices/tokens, and account deletion.
   if (
     (pathname === "/api/assistant" && req.method === "POST") ||
+    (pathname === "/api/me/voice-keys" && req.method === "PUT") ||
     isSelfServicePath(pathname) ||
     isCreatorPath(pathname, req.method, req.headers.get("content-type"))
   ) {

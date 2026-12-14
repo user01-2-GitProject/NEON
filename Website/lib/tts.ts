@@ -7,12 +7,13 @@
 // when the app-wide setting is OpenAI. Anything else uses the app-wide
 // provider from Settings → Voice.
 
+import { personalVoiceKey } from "./personal-voice-keys";
 import { assemblyAiSpeech } from "@/lib/assemblyai";
 import { audioTools } from "@/lib/audio-tools";
 import { fishSpeech } from "@/lib/fish";
 import { joinMp3 } from "@/lib/mp3";
-import { pickOpenAiVoice, resolveFishKey, resolveTtsConfig, type TtsConfig, type TtsProvider } from "@/lib/settings";
-import { DEFAULT_EDGE_VOICE, planCovers, VOICE_PLAN_NAMES, voiceName, voicePlanNeeded, voiceSource } from "@/lib/voices";
+import { pickOpenAiVoice, resolveTtsConfig, type TtsConfig, type TtsProvider } from "@/lib/settings";
+import { DEFAULT_EDGE_VOICE, planCovers, voiceName, voiceSource } from "@/lib/voices";
 import { fetchWithTimeout, withRequestTimeout } from "@/lib/request-timeout";
 import { cloneIdOf, isCloneVoice } from "@/lib/voice-clones";
 
@@ -32,7 +33,7 @@ export interface TtsHost { name: string; voice: string }
 //
 // showId: which show is being read. A cloned voice ("clone:<id>") reads only
 // its own show.
-export interface TtsOptions { userId?: string | null; showId?: string | null }
+export interface TtsOptions { userId?: string | null; showId?: string | null; liveOpenAiKey?: string }
 
 
 export function speakerRuns(script: string, hosts: TtsHost[]): { text: string; voice: string | null }[] {
@@ -139,20 +140,27 @@ async function clonedTts(script: string, voiceId: string, opts: TtsOptions): Pro
 
 async function synthesizeText(script: string, voiceOverride?: string | null, opts: TtsOptions = {}): Promise<TtsResult> {
   if (isCloneVoice(voiceOverride)) return clonedTts(script, voiceOverride!, opts);
-  const needed = voicePlanNeeded(voiceOverride);
-  if (needed !== "free" && opts.userId) {
+  const config = await resolveTtsConfig();
+  const source = voiceSource(voiceOverride);
+  let provider = opts.liveOpenAiKey ? "openai" : providerFor(voiceOverride, config.provider);
+  const paid = provider !== "edge" && provider !== "local";
+  const own = paid && opts.userId && source ? await personalVoiceKey(opts.userId, source) : null;
+  // Never spend a creator's personal credits for an unspecified voice.
+  if (paid && opts.userId && !own) {
     const [{ sql }, { voicePlanOf }] = await Promise.all([import("@/lib/db"), import("@/lib/limits")]);
-    if (!planCovers(await voicePlanOf(sql, opts.userId), needed)) {
-      throw new Error(`That voice comes with ${VOICE_PLAN_NAMES[needed]}. Pick a voice your plan includes.`);
+    if (!planCovers(await voicePlanOf(sql, opts.userId), "glow")) {
+      if (voiceOverride?.trim()) throw new Error("That voice comes with NEON Glow. Add your own key in Settings or pick a free voice.");
+      provider = "edge";
     }
   }
-  const config = await resolveTtsConfig();
-  const provider = providerFor(voiceOverride, config.provider);
+  if (own && provider === "openai") config.openAiApiKey = own;
+  if (own && provider === "assemblyai") config.assemblyAiApiKey = own;
+  if (own && provider === "elevenlabs") config.elevenLabsApiKey = own;
+  if(opts.liveOpenAiKey) config.openAiApiKey = opts.liveOpenAiKey;
   const voice = voiceOverride ? voiceName(voiceOverride) : voiceOverride;
   const chunks = chunkText(script, provider === "edge" ? EDGE_MAX_CHARS : MAX_CHARS_PER_CHUNK);
   const buffers: Buffer[] = [];
-  // Resolved once for the whole script, not per chunk.
-  const fishKey = provider === "fish" ? (await resolveFishKey(opts.userId)).apiKey : null;
+  const fishKey = own ?? (config.fishByokRequired ? null : config.fishApiKey);
 
   for (const chunk of chunks) {
     if (provider === "edge") {
@@ -179,6 +187,7 @@ async function synthesizeText(script: string, voiceOverride?: string | null, opt
 /** Which engine reads this show: the voice id's own source wins over the app setting. */
 export function providerFor(voiceId: string | null | undefined, appProvider: TtsProvider): TtsProvider {
   const source = voiceSource(voiceId);
+  if (source === "openai") return "openai";
   if (source === "edge") return "edge";
   if (source === "kokoro") return "local";
   if (source === "fish") return "fish";
@@ -203,7 +212,7 @@ async function assemblyTts(text: string, voiceId: string | null | undefined, con
 }
 
 // Fish Audio voices: any voice in Fish's public library, referenced by its
-// Fish model id (the part after "fish:"). The key comes from resolveFishKey
+// Fish model id (the part after "fish:"). The key comes from the caller
 // (lib/settings.ts): the acting user's own key when they have one; the site
 // key covers everyone unless bring-your-own-key mode is on.
 async function fishTts(text: string, referenceId: string | null | undefined, config: TtsConfig, apiKey: string | null): Promise<Buffer> {

@@ -20,7 +20,7 @@ test("header genres open their own pages for guests", async ({ page }) => {
   const destinations = [
     ["All", "/", null],
     ["News", "/news", "News"],
-    ["LIVE", "/#live-player", null],
+    ["LIVE", "/live", null],
     ["Sports", "/sports", "Sports"],
     ["Comedy", "/comedy", "Comedy"],
     ["Tech", "/tech", "Tech"],
@@ -42,13 +42,11 @@ test("header genres open their own pages for guests", async ({ page }) => {
     const link = nav.getByRole("link", { name: label, exact: true });
     await expect(link).toHaveAttribute("href", path);
     await link.click();
-    // LIVE jumps to the big live player on the home page rather than a page of its own.
-    const landing = path.split("#")[0];
-    await expect.poll(() => new URL(page.url()).pathname).toBe(landing);
+    await expect.poll(() => new URL(page.url()).pathname).toBe(path);
     if (heading) {
       await expect(page.getByRole("heading", { name: heading, level: 1 })).toBeVisible();
     }
-    if (landing === path) await expect(link).toHaveAttribute("aria-current", "page");
+    await expect(link).toHaveAttribute("aria-current", "page");
   }
 });
 
@@ -58,4 +56,12 @@ test("old genre URLs redirect permanently to their canonical pages", async ({ re
     expect(response.status()).toBe(308);
     expect(response.headers().location).toBe(canonical);
   }
+});
+
+test("home links to the dedicated LIVE player", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".mini-player, .live-stage, .home-live-player, audio")).toHaveCount(0);
+  await page.locator(".home-live-desk-link").click();
+  await expect(page).toHaveURL(/\/live$/);
+  await expect(page.locator(".live-stage")).toBeVisible();
 });

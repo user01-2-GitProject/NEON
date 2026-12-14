@@ -3,7 +3,8 @@ import { auth } from "@/auth";
 import { currentCaller } from "@/lib/current-user";
 import { sql } from "@/lib/db";
 import { callerCanManageShow } from "@/lib/show-access";
-import { checkCover, uploadedCoverPath } from "@/lib/cover-upload";
+import { uploadedCoverPath } from "@/lib/cover-upload";
+import { fitCover } from "@/lib/cover-fit";
 import { sanitizeError } from "@/lib/errors";
 import { generateCover } from "@/lib/cover-generate";
 import { createLimiter, tooManyResponseInit } from "@/lib/rate-limit";
@@ -26,7 +27,7 @@ async function mayManage(req: Request, id: string): Promise<NextResponse | null>
 }
 
 // Upload a cover picture (form field "file"). Owners, and members for their
-// own shows (the app's show settings). The picture is checked against Apple's rules
+// own shows (the app's show settings). The picture is fitted to Apple's rules
 // before it's stored, then served from /art/[id].
 export async function POST(req: Request, { params }: Params) {
   const { id } = await params;
@@ -62,8 +63,10 @@ export async function POST(req: Request, { params }: Params) {
     }
     bytes = Buffer.from(await file.arrayBuffer());
   }
-  const checked = checkCover(bytes);
+  // Any JPG or PNG is fitted to Apple's square and size rules here.
+  const checked = fitCover(bytes);
   if ("error" in checked) return NextResponse.json({ error: checked.error }, { status: 400 });
+  bytes = checked.bytes;
 
   try {
     await sql`

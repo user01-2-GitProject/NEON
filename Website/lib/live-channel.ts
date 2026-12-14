@@ -363,17 +363,19 @@ export async function ensureChannel(db: SqlFn): Promise<ChannelIds> {
 export async function recordViewer(db: SqlFn, viewerId: string, sessionId: string): Promise<{ wasIdle: boolean; viewers: number }> {
   const before = (await db`
     select
-      (select count(*) from live_channel_viewers
-        where viewer_id <> ${viewerId} and last_seen_at > strftime('%Y-%m-%dT%H:%M:%fZ','now', '-' || ${VIEWER_TTL_SECONDS} || ' seconds')) as others,
+      count(*) as active,
+      count(*) filter (where viewer_id <> ${viewerId}) as others,
       (select count(*) from live_turns
         where session_id = ${sessionId} and not dropped and air_at > strftime('%Y-%m-%dT%H:%M:%fZ','now','-15 seconds')) as queued
-  `) as { others: number; queued: number }[];
+    from live_channel_viewers
+    where last_seen_at > strftime('%Y-%m-%dT%H:%M:%fZ','now', '-' || ${VIEWER_TTL_SECONDS} || ' seconds')
+  `) as { active: number; others: number; queued: number }[];
   await db`
     insert into live_channel_viewers (viewer_id, last_seen_at) values (${viewerId}, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
     on conflict (viewer_id) do update set last_seen_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
   `;
-  const { others, queued } = before[0];
-  return { wasIdle: others === 0 && queued === 0, viewers: others + 1 };
+  const { active, others, queued } = before[0];
+  return { wasIdle: active === 0 && queued === 0, viewers: others + 1 };
 }
 
 export async function activeViewers(db: SqlFn): Promise<number> {
@@ -775,7 +777,7 @@ export async function feed(db: SqlFn, ids: ChannelIds, after: number, owner: boo
       select t.id, t.seq, p.display_name as speaker, t.text, t.segment, t.audio_status, t.audio_url, t.air_at
       from live_turns t join live_participants p on p.id = t.participant_id
       where t.session_id = ${ids.sessionId} and t.kind = 'speech' and not t.dropped
-        and (t.air_at is null or t.air_at <= strftime('%Y-%m-%dT%H:%M:%fZ','now')) and t.seq > ${after}
+        and (t.air_at is null or t.air_at <= strftime('%Y-%m-%dT%H:%M:%fZ','now')) and t.seq >= ${after}
       order by t.seq desc limit 30
     ` as Promise<AiredRow[]>,
     db`
@@ -806,10 +808,12 @@ export async function feed(db: SqlFn, ids: ChannelIds, after: number, owner: boo
     audio_url: r.audio_status === "ready" ? (r.audio_url || turnUrl(r.id)) : null,
     air_at: r.air_at ? new Date(r.air_at).toISOString() : null,
   });
-  const turns = aired.reverse().map(toTurn);
+  // Include the cursor line for mode detection, but never send it twice.
+  const lastAired = aired.length ? toTurn(aired[0]) : null;
+  const turns = aired.reverse().filter((row) => Number(row.seq) > after).map(toTurn);
   const mode = channelMode({
     enabled: state.enabled,
-    lastAired: turns.at(-1) ?? null,
+    lastAired,
     nextQueued: queued[0] ? { segment: queued[0].segment } : null,
     nowMs: Date.now(),
   });

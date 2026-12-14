@@ -70,9 +70,11 @@ async function drawImage(prompt: string): Promise<Uint8Array> {
   return bytes;
 }
 
-function toRgba(bytes: Uint8Array): { width: number; height: number; data: Uint8Array } {
+// Big decodes are capped so a huge photo fails with a plain message instead of
+// running the worker out of memory.
+export function toRgba(bytes: Uint8Array): { width: number; height: number; data: Uint8Array } {
   if (bytes[0] === 0xff && bytes[1] === 0xd8) {
-    const img = decodeJpeg(bytes, { useTArray: true, formatAsRGBA: true });
+    const img = decodeJpeg(bytes, { useTArray: true, formatAsRGBA: true, maxResolutionInMP: 30, maxMemoryUsageInMB: 160 });
     return { width: img.width, height: img.height, data: img.data };
   }
   const png = decodePng(bytes);
@@ -90,8 +92,8 @@ function toRgba(bytes: Uint8Array): { width: number; height: number; data: Uint8
   return { width: png.width, height: png.height, data };
 }
 
-type Rgba = { width: number; height: number; data: Uint8Array };
-type Square = { x: number; y: number; side: number };
+export type Rgba = { width: number; height: number; data: Uint8Array };
+export type Square = { x: number; y: number; side: number };
 
 function blankLine(src: Rgba, fixed: number, horizontal: boolean): boolean {
   const len = horizontal ? src.width : src.height;

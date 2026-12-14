@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { currentCaller } from "@/lib/current-user";
-import { checkCover } from "@/lib/cover-upload";
+import { fitCover } from "@/lib/cover-fit";
 import { sql } from "@/lib/db";
 import { episodeArtPath, isEpisodeId } from "@/lib/episode-art";
 import { sanitizeError } from "@/lib/errors";
@@ -27,8 +27,8 @@ async function manageableEpisode(req: Request, id: string) {
   return { episode: rows[0] };
 }
 
-// Upload a picture for one episode (form field "file"). Same rules as a show
-// cover (square JPG or PNG, 1400 to 3000 px, Apple's rules), stored in R2.
+// Upload a picture for one episode (form field "file"). Fitted to the same rules
+// as a show cover (square JPG or PNG, 1400 to 3000 px, Apple's rules), stored in R2.
 export async function POST(req: Request, { params }: Params) {
   const { id } = await params;
   const found = await manageableEpisode(req, id);
@@ -39,9 +39,10 @@ export async function POST(req: Request, { params }: Params) {
   if (!file || typeof file === "string") {
     return NextResponse.json({ error: "Pick a picture to upload." }, { status: 400 });
   }
-  const bytes = Buffer.from(await file.arrayBuffer());
-  const checked = checkCover(bytes);
+  // Any JPG or PNG is fitted to Apple's square and size rules here.
+  const checked = fitCover(Buffer.from(await file.arrayBuffer()));
   if ("error" in checked) return NextResponse.json({ error: checked.error }, { status: 400 });
+  const bytes = checked.bytes;
 
   try {
     await getStorage().putEpisodeArt(found.episode.id, bytes, checked.contentType);

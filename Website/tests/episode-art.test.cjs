@@ -87,7 +87,7 @@ function uploadHarness({ caller = { userId: "u1", role: "member", ownerApproved:
     "next/server": { NextResponse: { json: (data, init) => Response.json(data, init) } },
     "@/auth": { auth: async () => null },
     "@/lib/current-user": { currentCaller: async () => caller },
-    "@/lib/cover-upload": require("../lib/cover-upload.ts"),
+    "@/lib/cover-fit": require("../lib/cover-fit.ts"),
     "@/lib/db": { sql },
     "@/lib/episode-art": require("../lib/episode-art.ts"),
     "@/lib/errors": { sanitizeError: (err, ctx) => calls.sanitize.push(ctx) },
@@ -114,11 +114,21 @@ test("uploading good art stores it in R2 and points the episode at it", async ()
   assert.deepEqual(calls.updates, [[body.image_url, EP]]);
 });
 
-test("bad pictures are refused before anything is stored", async () => {
+test("a picture that isn't square is fitted to Apple's rules, not refused", async () => {
+  const { encode } = await import("fast-png");
   const { route, calls } = uploadHarness();
-  const res = await route.POST(upload(png(1400, 1000)), ctx());
+  const wide = Buffer.from(encode({ width: 1200, height: 800, data: new Uint8Array(1200 * 800 * 3).fill(90), channels: 3 }));
+  const res = await route.POST(upload(wide), ctx());
+  assert.equal(res.status, 200);
+  assert.equal(calls.stored.length, 1);
+  assert.equal(calls.stored[0].type, "image/jpeg");
+});
+
+test("files that aren't pictures are refused before anything is stored", async () => {
+  const { route, calls } = uploadHarness();
+  const res = await route.POST(upload(Buffer.from("hello, not a picture")), ctx());
   assert.equal(res.status, 400);
-  assert.match((await res.json()).error, /square/);
+  assert.match((await res.json()).error, /JPG or PNG/);
   assert.equal(calls.stored.length, 0);
   assert.equal(calls.updates.length, 0);
 });

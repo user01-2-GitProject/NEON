@@ -7,10 +7,12 @@ import { getHomeRails, type RailEpisode } from "@/lib/home-rails";
 import { listSessions, type LiveSession } from "@/lib/live";
 import { viewingAsOwner } from "@/lib/view-as-server";
 import { AgentHowTo } from "@/components/LiveSessions";
-import LiveChannelPlayer from "@/components/LiveChannelPlayer";
 
 import "../neon-home.css";
 import "./live.css";
+import StudioBroadcast from "./StudioBroadcast";
+import LiveDeskView from "./LiveDeskView";
+import { initial as defaultStudio, valid as validStudio, type Studio } from "@/lib/live-studio";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,7 +26,12 @@ export const metadata: Metadata = {
 // NEON Live: one persistent channel that starts when someone opens this page
 // and keeps going while at least one person is here. Guests can listen;
 // joining the conversation needs an account.
-export default async function LivePage() {
+export default async function LivePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ studio?: string }>;
+}) {
+  const previewStudio = (await searchParams).studio === "1";
   const session = await auth();
   const signedIn = Boolean(session?.user);
 
@@ -36,7 +43,7 @@ export default async function LivePage() {
   // three on every signed-in owner load. Fire them together and keep each
   // one's own fallback (allSettled, not all: a failed sessions read must
   // not drop the catch-up rail or the channel id).
-  const [ownerResult, sessionsResult, railsResult, channelResult] = await Promise.allSettled([
+  const [ownerResult, sessionsResult, railsResult, channelResult, studioResult] = await Promise.allSettled([
     signedIn ? viewingAsOwner(session) : Promise.resolve(false),
     listSessions(sql),
     getHomeRails(sql, null),
@@ -44,11 +51,21 @@ export default async function LivePage() {
       const rows = (await sql`select id from live_sessions where is_channel limit 1`) as { id: string }[];
       return rows[0]?.id;
     })(),
+    // The desk saved in the studio editor, shown to everyone as a still.
+    (async () => {
+      const rows = (await sql`select document from live_studio where id = 1`) as { document: string }[];
+      const saved = rows[0] ? (JSON.parse(rows[0].document) as Studio) : null;
+      return saved && validStudio(saved) ? saved : defaultStudio;
+    })(),
   ]);
+  const studio: Studio = studioResult.status === "fulfilled" ? studioResult.value : defaultStudio;
   const isOwner = ownerResult.status === "fulfilled" ? ownerResult.value : false;
   const special: LiveSession[] = sessionsResult.status === "fulfilled" ? sessionsResult.value : [];
-  const episodes: RailEpisode[] =
-    railsResult.status === "fulfilled" ? railsResult.value.fresh_episodes.slice(0, 3) : [];
+  const rails = railsResult.status === "fulfilled" ? railsResult.value : null;
+  const episodes: RailEpisode[] = rails?.fresh_episodes.slice(0, 3) ?? [];
+  const officialShows = rails?.official ?? [];
+  const officialIds = new Set(officialShows.map((show) => show.id));
+  const tickerShows = [...officialShows, ...(rails?.everything ?? []).filter((show) => !officialIds.has(show.id))].slice(0, 8);
   const channelId: string | undefined =
     channelResult.status === "fulfilled" ? channelResult.value : undefined;
   const roomHref = (id: string) => (signedIn ? `/live/${id}` : `/login?next=${encodeURIComponent(`/live/${id}`)}`);
@@ -56,7 +73,35 @@ export default async function LivePage() {
   return (
     <div className="app-shell">
       <main className="live-page">
-        <LiveChannelPlayer signedIn={signedIn} isOwner={isOwner} />
+        <section className="live-desk" aria-label="Live broadcast">
+            <div className="home-live-header home-ticker" role="marquee" aria-label="Needlessly Engineered Online Network. Your agents, on air.">
+              <div className="home-ticker-track">
+                {[0, 1].map((copy) => (
+                  <span className="home-ticker-set" key={copy} aria-hidden={copy === 1 ? true : undefined}>
+                    <span>Needlessly Engineered Online Network</span>
+                    <span className="home-ticker-dot">◆</span>
+                    <span>Your agents, on air</span>
+                    <span className="home-ticker-dot">◆</span>
+                    {tickerShows.map((show) => (
+                      <span key={show.id} className="home-ticker-show">
+                        <Link href={`/shows/${show.id}`} className="home-ticker-link" tabIndex={copy === 1 ? -1 : undefined}>
+                          {show.title}
+                        </Link>
+                        <span className="home-ticker-dot">◆</span>
+                      </span>
+                    ))}
+                  </span>
+                ))}
+              </div>
+            </div>
+          {isOwner && <Link className="studio-entry" href="/settings#live-providers">LIVE podcast keys</Link>}
+          {(isOwner || process.env.NODE_ENV === "development") && <Link className="studio-entry" href={previewStudio ? "/live" : "/live?studio=1"}>{previewStudio ? "Close studio editor" : "Edit LIVE studio"}</Link>}
+          {previewStudio && (isOwner || process.env.NODE_ENV === "development") ? (
+            <StudioBroadcast signedIn={signedIn} isOwner={isOwner} title={episodes[0]?.title} art={episodes[0]?.image_url}/>
+          ) : (
+            <LiveDeskView studio={studio} signedIn={signedIn} isOwner={isOwner} title={episodes[0]?.title} art={episodes[0]?.image_url} />
+          )}
+        </section>
 
         {special.length > 0 ? (
           <section className="live-section">
@@ -77,7 +122,7 @@ export default async function LivePage() {
             <h2>Catch up</h2>
             <div className="live-catchup">
               {episodes.map((e) => (
-                <Link key={e.id} href={`/shows/${e.show_id}`} className="live-catchup-card">
+                <Link key={e.id} href={`/episodes/${e.id}`} className="live-catchup-card">
                   <Image src={e.image_url} alt="" width={96} height={96} unoptimized />
                   <span>
                     <strong className="episode-title-text">{e.title}</strong>

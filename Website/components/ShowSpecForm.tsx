@@ -3,6 +3,7 @@
 import TrickyWordsFinder from "@/components/TrickyWordsFinder";
 import { formatTrickyWords, parseTrickyWords } from "@/lib/pronounce";
 import { useRouter } from "next/navigation";
+import { voiceSampleLine } from "@/lib/preview";
 import { useEffect, useRef, useState } from "react";
 import { CADENCES, CADENCE_LABELS, DAY_SHORT } from "@/lib/cadence";
 import { GENRES } from "@/lib/genres";
@@ -27,6 +28,7 @@ import {
   type BriefLayout,
   type GuidedAnswers,
 } from "@/lib/show-wizard";
+import { clashLabels, mergeSpecs } from "@/lib/spec-merge";
 
 const DRAFT_KEY = "neon:new-show-draft";
 const LENGTHS = [3, 5, 10, 15, 20, 30, 45, 60];
@@ -67,6 +69,37 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
   // Fish Audio's library is too big to ship in the page; it arrives from
   // /api/voices, and only when a Fish key can speak for this user.
   const [fishVoices, setFishVoices] = useState<CatalogVoice[]>([]);
+  const [sample, setSample] = useState<{ voice: string; state: "loading" | "playing" | "error"; message?: string } | null>(null);
+  const sampleAudio = useRef<HTMLAudioElement | null>(null);
+  const sampleClips = useRef(new Map<string, string>());
+  async function hearVoice(voice: string, label: string) {
+    sampleAudio.current?.pause();
+    if (sample?.voice === voice && sample.state === "playing") return setSample(null);
+    let url = sampleClips.current.get(voice);
+    try {
+      if (!url) {
+        setSample({ voice, state: "loading" });
+        const res = await fetch("/api/preview", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ voice, script: voiceSampleLine(label) }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || typeof data.audio_base64 !== "string") throw new Error(data.error || "That voice didn't play. Try again.");
+        const bytes = Uint8Array.from(atob(data.audio_base64), (c) => c.charCodeAt(0));
+        url = URL.createObjectURL(new Blob([bytes], { type: data.content_type || "audio/mpeg" }));
+        sampleClips.current.set(voice, url);
+      }
+      const audio = new Audio(url);
+      sampleAudio.current = audio;
+      audio.onended = () => setSample((cur) => (cur?.voice === voice ? null : cur));
+      setSample({ voice, state: "playing" });
+      await audio.play();
+    } catch (e) {
+      setSample({ voice, state: "error", message: e instanceof Error ? e.message : String(e) });
+    }
+  }
+  const [personal, setPersonal] = useState<Record<string, boolean>>({});
   const [voicePlan, setVoicePlan] = useState<VoicePlan>("free");
   useEffect(() => {
     let live = true;
@@ -74,6 +107,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (!live || !Array.isArray(data?.voices)) return;
+        setPersonal(data.personal ?? {});
         setFishVoices((data.voices as CatalogVoice[]).filter((v) => v.source === "fish"));
         if (data.plan === "lights" || data.plan === "glow") setVoicePlan(data.plan);
       })
@@ -90,6 +124,13 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
   // The setup's fingerprint when it was loaded; sent back on save so a change
   // made meanwhile in the app (or another tab) isn't silently overwritten.
   const etag = useRef<string | null>(null);
+  // The setup as loaded (and as this form tidies it), so a save that meets a
+  // newer copy can keep both people's changes; see lib/spec-merge.ts.
+  const baseRaw = useRef<ShowSpec | null>(null);
+  const baseForm = useRef<ShowSpec | null>(null);
+  const captureBase = useRef(false);
+  // Both this form and a save made elsewhere changed the same thing.
+  const [clash, setClash] = useState<{ labels: string[]; mine: ShowSpec; theirs: ShowSpec; fields: (keyof ShowSpec)[] } | null>(null);
   // Editing: this show's own cloned voices, offered in the voice picker.
   const [clones, setClones] = useState<{ voice: string; name: string }[]>([]);
   useEffect(() => {
@@ -109,7 +150,11 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
           etag.current = r.headers.get("etag");
           return r.json();
         })
-        .then((data: { spec: ShowSpec }) => fill(data.spec))
+        .then((data: { spec: ShowSpec }) => {
+          fill(data.spec);
+          baseRaw.current = data.spec;
+          captureBase.current = true;
+        })
         .catch((err) => setErrors([err instanceof Error ? err.message : String(err)]));
       return;
     }
@@ -176,6 +221,14 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
 
   const body = rawBody ?? (layout ? joinBrief(layout, answers) : composeBody(answers));
 
+  // Once a loaded setup has filled the boxes, remember it as the form would
+  // send it, so untouched fields never count as changed.
+  useEffect(() => {
+    if (!captureBase.current) return;
+    captureBase.current = false;
+    baseForm.current = currentSpec();
+  });
+
   // "word = how to say it" per line (lib/pronounce parseTrickyWords).
   function currentSpec(): ShowSpec {
     const pronunciations = parseTrickyWords(pronText);
@@ -233,17 +286,40 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
     setErrors(errs.map(friendly));
     setNotice(null);
     if (errs.length) return;
+    await save(s);
+  }
+
+  async function send(s: ShowSpec) {
+    const res = await fetch(editShowId ? `/api/shows/${editShowId}/spec` : "/api/shows/spec", {
+      method: editShowId ? "PUT" : "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(editShowId && etag.current ? { "If-Match": etag.current } : {}),
+      },
+      body: JSON.stringify({ spec: s }),
+    });
+    return { res, data: await res.json().catch(() => ({})) };
+  }
+
+  async function save(s: ShowSpec) {
     setBusy(true);
+    setClash(null);
     try {
-      const res = await fetch(editShowId ? `/api/shows/${editShowId}/spec` : "/api/shows/spec", {
-        method: editShowId ? "PUT" : "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(editShowId && etag.current ? { "If-Match": etag.current } : {}),
-        },
-        body: JSON.stringify({ spec: s }),
-      });
-      const data = await res.json().catch(() => ({}));
+      let { res, data } = await send(s);
+      // Saved elsewhere since this page loaded. Keep both sets of changes when
+      // they touch different things, and ask only when they really clash.
+      if (res.status === 412 && data.conflict && data.spec && baseRaw.current) {
+        const theirs = data.spec as ShowSpec;
+        const { merged, clashes } = mergeSpecs(baseRaw.current, s, theirs, baseForm.current ?? baseRaw.current);
+        etag.current = typeof data.etag === "string" ? data.etag : res.headers.get("etag");
+        baseRaw.current = theirs;
+        baseForm.current = theirs;
+        if (clashes.length) {
+          setClash({ labels: clashLabels(clashes), mine: merged, theirs, fields: clashes });
+          return;
+        }
+        ({ res, data } = await send(merged));
+      }
       if (!res.ok) throw new Error((data.errors || [data.error || (editShowId ? "Couldn't save the changes" : "Couldn't create the show")]).join("\n"));
       if (!editShowId) localStorage.removeItem(DRAFT_KEY);
       setDirty(false);
@@ -254,6 +330,16 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
     } finally {
       setBusy(false);
     }
+  }
+
+  // The other save wins the fields that clash; everything else typed here stays.
+  function takeTheirs() {
+    if (!clash) return;
+    const next = { ...clash.mine } as Record<keyof ShowSpec, unknown>;
+    for (const f of clash.fields) next[f] = clash.theirs[f];
+    fill(next as unknown as ShowSpec);
+    setNotice(`Now showing the other version of ${clash.labels.join(" and ")}. Your other changes are still here. Press Save changes when you're ready.`);
+    setClash(null);
   }
 
   const lengths = LENGTHS.includes(spec.target_minutes) ? LENGTHS : [...LENGTHS, spec.target_minutes].sort((a, b) => a - b);
@@ -535,12 +621,12 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                         ))}
                       </optgroup>
                       {([["openai", "OpenAI voices"], ["assemblyai", "AssemblyAI voices"], ["elevenlabs", "ElevenLabs voices"]] as const).map(([source, name]) => {
-                        const needed = source === "elevenlabs" ? "glow" : "lights";
-                        const locked = !planCovers(voicePlan, needed);
+                        const needed = "glow";
+                        const locked = !personal[source] && !planCovers(voicePlan, needed);
                         return (
-                          <optgroup key={source} label={`${name} (${VOICE_PLAN_NAMES[needed]}${locked ? ", locked" : ""})`}>
+                          <optgroup key={source} label={`${name} (${personal[source] ? "your key" : VOICE_PLAN_NAMES[needed]}${locked ? ", locked" : ""})`}>
                             {VOICE_CATALOG.filter((o) => o.source === source).map((o) => (
-                              <option key={o.id} value={o.id} disabled={locked && o.id !== v}>
+                              <option key={o.id} value={o.id} disabled={locked}>
                                 {locked ? `🔒 ${o.label}` : o.label}
                               </option>
                             ))}
@@ -553,7 +639,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                         ))}
                       </optgroup>
                       {fishVoices.length ? (
-                        <optgroup label="Fish Audio voices (paid, needs a Fish key)">
+                        <optgroup label="Fish Audio voices (paid)">
                           {fishVoices.map((o) => (
                             <option key={o.id} value={o.id}>{o.label}</option>
                           ))}
@@ -561,6 +647,23 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                       ) : null}
                       <option value={CUSTOM}>Custom (type a voice name below)</option>
                     </select>
+                    {(() => {
+                      const pick = VOICE_CATALOG.find((o) => o.id === v) ?? fishVoices.find((o) => o.id === v);
+                      if (!pick) return null;
+                      return (
+                        <button
+                          type="button"
+                          className="secondary"
+                          style={{ marginTop: 6 }}
+                          disabled={sample?.state === "loading"}
+                          aria-label={`Hear ${pick.label}`}
+                          onClick={() => void hearVoice(pick.id, pick.label)}
+                        >
+                          {sample?.voice === v && sample.state === "loading" ? "Loading…" : sample?.voice === v && sample.state === "playing" ? "■ Stop" : "▶ Hear this voice"}
+                        </button>
+                      );
+                    })()}
+                    {sample?.state === "error" && sample.voice === v ? <p className="muted" style={{ marginTop: 4 }}>{sample.message}</p> : null}
                     {!isKnown ? (
                       <input
                         style={{ marginTop: 6 }}
@@ -573,7 +676,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                 );
               })()}
               <p className="muted" style={{ marginTop: 4, fontSize: 12 }}>
-                Free voices cost nothing. Locked voices open with NEON Lights or NEON Glow. Custom is for your own cloned voice.
+                NEON Glow includes paid voices. You can also use your own provider keys on any plan.
                 Want ElevenLabs for your own projects?{" "}
                 <a href={ELEVENLABS_SIGNUP_URL} target="_blank" rel="noreferrer sponsored">Try ElevenLabs</a> (affiliate link).
               </p>
@@ -691,6 +794,21 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
               </button>
             ) : null}
           </p>
+        ) : null}
+        {clash ? (
+          <div className="notice-safe" role="alert" style={{ marginTop: 14 }}>
+            <strong>This show was saved from somewhere else after you opened it.</strong> It might have been
+            another tab, the mobile app or one of your agents. You both changed {clash.labels.join(" and ")}. Your
+            other changes are kept either way.
+            <div style={{ marginTop: 10 }}>
+              <button type="button" disabled={busy} onClick={() => void save(clash.mine)}>
+                Keep my version
+              </button>
+              <button type="button" className="secondary" style={{ marginLeft: 8 }} disabled={busy} onClick={takeTheirs}>
+                Use the other version
+              </button>
+            </div>
+          </div>
         ) : null}
         <div style={{ marginTop: 14 }}>
           <button type="submit" disabled={busy || !spec.title.trim()}>
