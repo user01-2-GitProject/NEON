@@ -17,7 +17,7 @@
 //    later. While the hosts are held, players fill the gap with "commercials":
 //    station IDs and show promos voiced once and stored as bumper masters
 //    (segment 'bumper', dropped, negative seq, so they never show as lines).
-import { GENRES } from "@/lib/genres";
+import { GENRES, genreIncludesShow } from "@/lib/genres";
 import { artworkPath } from "@/lib/cover";
 export { FILL_GAP_SECONDS, MAX_FILLERS_IN_A_ROW, shouldFill } from "@/lib/live-fill";
 
@@ -120,7 +120,11 @@ export function scheduleAirTimes(startMs: number, lines: { text: string }[]): Da
   });
 }
 
+/** What the channel airs when its picked genre has no episodes yet. */
+export const ALL_SHOWS = "all";
+
 export function genreLabel(slug: string): string {
+  if (slug === ALL_SHOWS) return "All shows";
   return GENRES.find((g) => g.slug === slug)?.label ?? "News";
 }
 
@@ -435,16 +439,49 @@ export async function promoShows(db: SqlFn, genre: string): Promise<PromoShow[]>
   return rows;
 }
 
-export async function headlines(db: SqlFn, genre: string): Promise<string[]> {
-  const titles = GENRES.find((g) => g.slug === genre)?.shows ?? [];
+type ShowRow = { id: string; title: string; genres: string | string[] | null };
+
+function rowGenres(value: ShowRow["genres"]): string[] {
+  if (Array.isArray(value)) return value;
+  try {
+    const parsed = JSON.parse(value ?? "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function inGenre(genre: string, row: ShowRow): boolean {
+  const g = GENRES.find((x) => x.slug === genre);
+  return Boolean(g && genreIncludesShow(g, { id: row.id, title: row.title, genres: rowGenres(row.genres) }));
+}
+
+/**
+ * The genre the channel actually airs: the owner's pick when it has published
+ * episodes, otherwise all shows. The label must match what the hosts talk
+ * about: a "News" channel with no news episodes would be talking about other
+ * shows under a News banner.
+ */
+export async function airingGenre(db: SqlFn, genre: string): Promise<string> {
+  if (genre === ALL_SHOWS) return ALL_SHOWS;
   const rows = (await db`
-    select e.title, s.title as show_title
+    select s.id, s.title, s.genres from shows s
+    where s.is_active and exists (select 1 from episodes e where e.show_id = s.id and e.status = 'published')
+  `) as ShowRow[];
+  return rows.some((r) => inGenre(genre, r)) ? genre : ALL_SHOWS;
+}
+
+/** Newest episode titles to talk about: only the genre's own shows, unless the channel airs all shows. */
+export async function headlines(db: SqlFn, genre: string): Promise<string[]> {
+  const rows = (await db`
+    select e.title, s.id, s.title as show_title, s.genres
     from episodes e join shows s on s.id = e.show_id
     where e.status = 'published' and s.is_active
-    order by (s.title in (select value from json_each(${titles}))) desc, e.published_at desc nulls last
-    limit 8
-  `) as { title: string; show_title: string }[];
-  return rows.map((r) => `${r.title} (${r.show_title})`);
+    order by e.published_at desc nulls last
+    limit 200
+  `) as { title: string; id: string; show_title: string; genres: ShowRow["genres"] }[];
+  const picked = genre === ALL_SHOWS ? rows : rows.filter((r) => inGenre(genre, { id: r.id, title: r.show_title, genres: r.genres }));
+  return picked.slice(0, 8).map((r) => `${r.title} (${r.show_title})`);
 }
 
 /** Start the channel for its first viewer: queue the lead-in. Returns turn ids to voice. */
@@ -458,9 +495,10 @@ export async function wake(db: SqlFn, ids: ChannelIds, state: ChannelState): Pro
   if (claimed.length === 0) return [];
   // Lines already voiced as bumper masters reuse that audio, so a cold start
   // has something to play straight away; the rest are voiced as usual.
-  const [shows, masters] = await Promise.all([promoShows(db, state.genre), bumperMasters(db, ids.sessionId)]);
+  const genre = await airingGenre(db, state.genre);
+  const [shows, masters] = await Promise.all([promoShows(db, genre), bumperMasters(db, ids.sessionId)]);
   const ready = new Map(masters.filter((m) => m.audio_status === "ready" && m.audio_url).map((m) => [m.text, m.audio_url as string]));
-  const script = leadInScript(state.genre, shows).map((line) => (ready.has(line.text) ? { ...line, audio_url: ready.get(line.text) } : line));
+  const script = leadInScript(genre, shows).map((line) => (ready.has(line.text) ? { ...line, audio_url: ready.get(line.text) } : line));
   return queueLines(db, ids, script, Date.now() + 1500);
 }
 
@@ -480,7 +518,8 @@ export async function bumperMasters(db: SqlFn, sessionId: string): Promise<Maste
  * below seq 0 and are dropped, so feeds, cursors and the host's memory never
  * see them. Returns the ids still waiting for audio.
  */
-export async function ensureBumpers(db: SqlFn, ids: ChannelIds, genre: string): Promise<string[]> {
+export async function ensureBumpers(db: SqlFn, ids: ChannelIds, pickedGenre: string): Promise<string[]> {
+  const genre = await airingGenre(db, pickedGenre);
   const [existing, shows] = await Promise.all([bumperMasters(db, ids.sessionId), promoShows(db, genre)]);
   const have = new Set(existing.map((m) => m.text));
   const unready = existing.filter((m) => m.audio_status !== "ready").map((m) => m.id);
@@ -649,9 +688,10 @@ export async function topUp(db: SqlFn, ids: ChannelIds, chat: ChatFn | null, opt
     const recent = ordered.filter((r) => !r.is_guest || ordered.indexOf(r) <= lastHostIdx).map((r) => ({ speaker: r.display_name, text: r.text }));
 
     const comments = await pendingComments(db, ids.sessionId);
+    const genre = await airingGenre(db, lock[0].genre);
     const result = await writeCheckedSegment(chat, {
-      genre: lock[0].genre,
-      headlines: await headlines(db, lock[0].genre),
+      genre,
+      headlines: await headlines(db, genre),
       recent,
       joiners,
       opening: recent.length === 0,
@@ -820,7 +860,7 @@ export async function feed(db: SqlFn, ids: ChannelIds, after: number, owner: boo
   return {
     session_id: ids.sessionId,
     genre: state.genre,
-    genre_label: genreLabel(state.genre),
+    genre_label: genreLabel(await airingGenre(db, state.genre)),
     mode,
     viewers,
     turns,

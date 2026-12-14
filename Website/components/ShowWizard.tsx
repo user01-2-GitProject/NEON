@@ -28,6 +28,7 @@ import {
   EMPTY_WIZARD,
   brandedTitle,
   cadenceFromAnswer,
+  cleanScheduleTime,
   composeWizardBody,
   formatIdFromLabel,
   grayedChoices,
@@ -37,6 +38,7 @@ import {
   reviewLines,
   wizardChapters,
   wizardProgress,
+  weekdayFromAnswer,
   writeMulti,
   wizardHost,
   type WizardDraft,
@@ -109,7 +111,11 @@ export default function ShowWizard() {
   }
 
   const atLastStep = clampedIdx === flat.length - 1;
-  const canNext = step?.required ? valueFor(step).trim().length > 0 : true;
+  const canNext = !step
+    ? true
+    : step.type === "time" && valueFor(step).trim()
+      ? Boolean(cleanScheduleTime(valueFor(step)))
+      : step.required ? valueFor(step).trim().length > 0 : true;
 
   async function finish() {
     setBusy(true);
@@ -119,7 +125,12 @@ export default function ShowWizard() {
       // Hosts must have a name (lib/show-spec.ts validateShowSpec). wizardHost
       // uses the selected preset only for voice/persona; names are always user-entered.
       const hosts = draft.host_count === 2 ? [wizardHost(draft, 1), wizardHost(draft, 2)] : [wizardHost(draft, 1)];
-      const cadence = cadenceFromAnswer(draft.answers.cadence);
+      // A weekly show airs on the day picked here, so it's stored as "on
+      // these days" with that one day (a plain weekly cadence would air on
+      // whatever weekday the show happened to be made).
+      const picked = cadenceFromAnswer(draft.answers.cadence);
+      const weekday = picked === "weekly" ? weekdayFromAnswer(draft.answers.air_day) : null;
+      const cadence = weekday ? "days" : picked;
       const body = composeWizardBody(draft);
       const spec = {
         // "N.E.O.N. - " prefix is hardcoded so every show carries the brand
@@ -130,7 +141,8 @@ export default function ShowWizard() {
         genres: [SHOW_FORMATS.find((f) => f.id === draft.format)?.genre].filter((g): g is string => Boolean(g)),
         hosts,
         cadence,
-        schedule_time: draft.answers.schedule_time?.trim() || "08:00",
+        ...(weekday ? { days: [weekday] } : {}),
+        schedule_time: cleanScheduleTime(draft.answers.schedule_time) || "08:00",
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York",
         target_minutes: minutesFromLengthAnswer(draft.answers.length, 10),
         language: "en",
@@ -562,6 +574,38 @@ function StepView({ step, value, onChange, firstRef }: {
           </button>
           <p className="muted" style={{ fontSize: 12, margin: "4px 0 0" }}>All of these voices are free.</p>
         </div>
+      ) : step.type === "time" ? (
+        // Quick picks, plus a box for any exact minute (5:01 airs at 5:01).
+        <>
+          <div className="wizard-choices wizard-choices-row" style={{ flexWrap: "wrap" }}>
+            {(step.choices || []).map((c, i) => (
+              <button
+                key={c}
+                ref={i === 0 ? ((el) => { firstRef.current = el; }) : undefined}
+                type="button"
+                className={`wizard-choice${cleanScheduleTime(value) === c ? " wizard-choice-selected" : ""}`}
+                aria-pressed={cleanScheduleTime(value) === c}
+                onClick={() => onChange(c)}
+              >
+                <span className="wizard-choice-title">{c}</span>
+              </button>
+            ))}
+          </div>
+          <label className="muted" style={{ display: "block", marginTop: 16 }}>
+            Or set an exact time
+            <input
+              className="wizard-input"
+              type="time"
+              step={60}
+              value={cleanScheduleTime(value)}
+              onChange={(e) => onChange(e.target.value)}
+              style={{ display: "block", marginTop: 6, maxWidth: 200 }}
+            />
+          </label>
+          {value && !cleanScheduleTime(value) ? (
+            <p className="error" role="alert">Use a time like 05:01 or 17:30.</p>
+          ) : null}
+        </>
       ) : step.type === "scale" ? (
         <div className="wizard-scale">
           <div className="wizard-scale-labels">
