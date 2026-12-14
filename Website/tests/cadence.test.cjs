@@ -85,3 +85,20 @@ test("show.md round-trips picked days", async () => {
   assert.deepEqual(back.days, [2, 6]);
   assert.ok(s.validateShowSpec({ ...spec, days: [] }).some((e) => /at least one day/.test(e)));
 });
+
+test("restartSlot: a weekly show keeps its weekday when its time changes", async () => {
+  const { restartSlot } = await import("../lib/cadence.ts");
+  // Monday 2026-12-14, 18:00 New York. The show was airing Mondays at 17:00.
+  const now = new Date("2026-12-14T23:00:00Z");
+  const previous = { cadence: "weekly", next_run_at: "2026-12-21T22:00:00.000Z", timezone: "America/New_York" };
+  // Moved to 05:01: next Monday, not tomorrow (Tuesday).
+  assert.equal(restartSlot("weekly", "05:01", "America/New_York", now, null, previous).toISOString(), "2026-12-21T10:01:00.000Z");
+  // A show that wasn't weekly before starts fresh, like firstSlot.
+  assert.equal(
+    restartSlot("weekly", "05:01", "America/New_York", now, null, { ...previous, cadence: "daily" }).toISOString(),
+    "2026-12-15T10:01:00.000Z",
+  );
+  // Other cadences are unchanged.
+  assert.equal(restartSlot("daily", "05:01", "America/New_York", now, null, previous).toISOString(), "2026-12-15T10:01:00.000Z");
+  assert.equal(restartSlot("manual", "05:01", "America/New_York", now, null, previous), null);
+});
