@@ -26,7 +26,8 @@ export type WizardType =
   | "scale"
   | "yesno"
   | "multi"
-  | "host";
+  | "host"
+  | "time";
 
 export interface WizardStep {
   id: string;
@@ -57,7 +58,11 @@ export interface WizardStep {
 }
 
 // The three tabs the wizard walks through, in order.
-// Release times offered in the wizard (HH:MM, the show's time zone).
+// Day choices for a weekly show, Monday first (ISO 1-7 by position).
+export const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+// Quick-pick release times offered in the wizard (HH:MM, the show's time
+// zone). Any other minute, like 05:01, can be typed in the time box.
 export const SCHEDULE_TIMES = ["06:00", "07:00", "08:00", "09:00", "12:00", "15:00", "17:00", "18:00", "20:00"];
 
 // The walk is split into chapters, like a book: the wizard shows which one
@@ -68,7 +73,7 @@ export const WIZARD_CHAPTERS: { id: string; label: string; ids: string[] }[] = [
   { id: "audience", label: "Audience", ids: ["audience", "whos_going", "takeaway", "where", "where_detail", "when_period"] },
   { id: "content", label: "Content", ids: ["topics", "numbers", "cite_sources"] },
   { id: "style", label: "Sound & style", ids: ["tone", "serious", "pov", "explicit", "graphic", "depth", "knowledge", "humor", "speech_speed"] },
-  { id: "episodes", label: "Episodes", ids: ["length", "second_person", "say_date", "cadence", "schedule_time"] },
+  { id: "episodes", label: "Episodes", ids: ["length", "second_person", "say_date", "cadence", "air_day", "schedule_time"] },
   { id: "final", label: "Final touches", ids: ["important", "rules", "tricky_words", "anything_show"] },
   { id: "hosts", label: "Hosts", ids: [] },
 ];
@@ -299,14 +304,24 @@ export const WIZARD_STEPS: WizardStep[] = [
     id: "cadence",
     type: "choice",
     question: "How often should new episodes come out?",
-    help: "NEON makes them on their own. Pick Manually to only make one when you tap Generate. You can change it later.",
-    choices: ["Manually", "Every day", "Weekdays only", "Once a week", "Twice a week", "Twice a day"],
+    help: "NEON makes them on its own. Pick Manually to only make one when you tap Generate. You can change it later.",
+    choices: ["Manually", "Every day", "Weekdays only", "Once a week", "Twice a week (Mon & Thu)", "Twice a day"],
+    // Asked every time: a skipped answer used to quietly mean Manually.
+    required: true,
+  },
+  {
+    id: "air_day",
+    type: "choice",
+    question: "Which day of the week?",
+    choices: WEEKDAYS,
+    required: true,
+    when: (d) => cadenceFromAnswer(d.answers.cadence) === "weekly",
   },
   {
     id: "schedule_time",
-    type: "choice",
+    type: "time",
     question: "What time should they come out?",
-    help: "Your time zone, 24-hour clock.",
+    help: "Your time zone, 24-hour clock. Tap a time or type any minute, like 05:01.",
     choices: SCHEDULE_TIMES,
     when: (d) => cadenceFromAnswer(d.answers.cadence) !== "manual",
   },
@@ -561,11 +576,28 @@ const CADENCE_MAP: Record<string, string> = {
   "Every day": "daily",
   "Weekdays only": "weekdays",
   "Twice a week": "twice_weekly",
+  "Twice a week (Mon & Thu)": "twice_weekly",
   "Once a week": "weekly",
   "Manually": "manual",
 };
 export function cadenceFromAnswer(ans: string | undefined): string {
   return (ans && CADENCE_MAP[ans]) || "manual";
+}
+
+// A picked weekday ("Tuesday") as an ISO weekday (2), or null.
+export function weekdayFromAnswer(ans: string | undefined): number | null {
+  const i = WEEKDAYS.indexOf((ans ?? "").trim());
+  return i >= 0 ? i + 1 : null;
+}
+
+// "5:01", "05:01" or "17:30" as HH:MM, or "" if it isn't a real time.
+export function cleanScheduleTime(ans: string | undefined): string {
+  const m = /^\s*(\d{1,2}):(\d{2})\s*$/.exec(ans ?? "");
+  if (!m) return "";
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  if (h > 23 || min > 59) return "";
+  return `${String(h).padStart(2, "0")}:${m[2]}`;
 }
 
 // The format id for a picked format label ("News" → "news").

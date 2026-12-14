@@ -259,3 +259,19 @@ test("a quiet channel wakes once per audience, including after expiry", async ()
   assert.equal(await ch.activeViewers(sql), 0);
   assert.deepEqual(await beat("listener1"), { wasIdle: true, viewers: 1 });
 });
+
+test("the channel airs the picked genre only when it has episodes, and says so", async () => {
+  await sql`insert into shows (id, title, genres, is_active) values ('desk', 'The Prompt Desk', '[]', 1)`;
+  await sql`insert into episodes (id, show_id, title, status, published_at) values ('e1', 'desk', 'Prompt tips', 'published', '2026-12-14T10:00:00Z')`;
+  // No news episodes yet: the channel is labelled for what it actually airs.
+  assert.equal(await ch.airingGenre(sql, "news"), ch.ALL_SHOWS);
+  assert.deepEqual(await ch.headlines(sql, "news"), []);
+  assert.deepEqual(await ch.headlines(sql, ch.ALL_SHOWS), ["Prompt tips (The Prompt Desk)"]);
+  assert.equal((await ch.feed(sql, ids, 0, false)).genre_label, "All shows");
+
+  await sql`insert into shows (id, title, genres, is_active) values ('cafe', 'Political Coffee Break', '["news"]', 1)`;
+  await sql`insert into episodes (id, show_id, title, status, published_at) values ('e2', 'cafe', 'Budget vote', 'published', '2026-12-14T09:00:00Z')`;
+  assert.equal(await ch.airingGenre(sql, "news"), "news");
+  assert.deepEqual(await ch.headlines(sql, "news"), ["Budget vote (Political Coffee Break)"]);
+  assert.equal((await ch.feed(sql, ids, 0, false)).genre_label, "News");
+});

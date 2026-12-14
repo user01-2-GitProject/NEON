@@ -27,9 +27,9 @@ test("visibleSteps: format branches hide questions for other formats", async () 
   assert.ok(w.visibleSteps(two).map((s) => s.id).includes("hosts_dynamic"));
   assert.ok(!baseIds.includes("hosts_dynamic"));
 
-  // "title" is required; everything else is optional.
+  // Required: the title, host names, how often, and a weekly show's day.
   const req = w.WIZARD_STEPS.filter((s) => s.required).map((s) => s.id);
-  assert.deepEqual(req, ["title", "host2_name", "host1_name"]);
+  assert.deepEqual(req, ["title", "cadence", "air_day", "host2_name", "host1_name"]);
 
   // No duplicate step ids.
   assert.equal(new Set(allIds).size, allIds.length);
@@ -189,7 +189,7 @@ test("who's going lands in the brief under its own heading", async () => {
 
 test("missingRequired flags an empty host name so Create can't fail on it", async () => {
   const w = await import("../lib/wizard-steps.ts");
-  const draft = { ...w.EMPTY_WIZARD, title: "T", host_count: 2, answers: { ...w.EMPTY_WIZARD.answers, host1_name: "Maya" } };
+  const draft = { ...w.EMPTY_WIZARD, title: "T", host_count: 2, answers: { ...w.EMPTY_WIZARD.answers, host1_name: "Maya", cadence: "Every day" } };
   assert.deepEqual(w.missingRequired(draft).map((s) => s.id), ["host2_name"]);
   assert.deepEqual(w.missingRequired({ ...draft, host_count: 1 }).map((s) => s.id), []);
 });
@@ -217,4 +217,32 @@ test("the release-time question follows How often? in Episodes, so it is never s
   assert.ok(order.indexOf("schedule_time") > order.indexOf("cadence"), "time comes after cadence in the walk");
   const place = w.wizardChapters({ ...draft, answers: { ...draft.answers, where: "A state, city or ZIP" } });
   assert.ok(place.find((c) => c.chapter.id === "audience").steps.some((s) => s.id === "where_detail"), "place detail stays in Audience");
+});
+
+test("How often? must be answered, and a weekly show asks which day", async () => {
+  const w = await import("../lib/wizard-steps.ts");
+  const draft = { ...w.EMPTY_WIZARD, title: "T", host_count: 1, answers: { ...w.EMPTY_WIZARD.answers, host1_name: "Maya" } };
+  assert.deepEqual(w.missingRequired(draft).map((s) => s.id), ["cadence"]);
+  const weekly = { ...draft, answers: { ...draft.answers, cadence: "Once a week" } };
+  assert.deepEqual(w.missingRequired(weekly).map((s) => s.id), ["air_day"]);
+  const ids = w.visibleSteps(weekly).map((s) => s.id);
+  assert.ok(ids.indexOf("air_day") > ids.indexOf("cadence") && ids.indexOf("air_day") < ids.indexOf("schedule_time"));
+  assert.ok(!w.visibleSteps({ ...draft, answers: { cadence: "Every day" } }).some((s) => s.id === "air_day"));
+  assert.equal(w.weekdayFromAnswer("Monday"), 1);
+  assert.equal(w.weekdayFromAnswer("Sunday"), 7);
+  assert.equal(w.weekdayFromAnswer(""), null);
+  // The relabelled choice and old saved drafts both still mean twice a week.
+  assert.equal(w.cadenceFromAnswer("Twice a week (Mon & Thu)"), "twice_weekly");
+  assert.equal(w.cadenceFromAnswer("Twice a week"), "twice_weekly");
+});
+
+test("the release time takes any minute, like 5:01", async () => {
+  const w = await import("../lib/wizard-steps.ts");
+  assert.equal(w.cleanScheduleTime("5:01"), "05:01");
+  assert.equal(w.cleanScheduleTime("05:01"), "05:01");
+  assert.equal(w.cleanScheduleTime("17:30"), "17:30");
+  assert.equal(w.cleanScheduleTime("24:00"), "");
+  assert.equal(w.cleanScheduleTime("5:61"), "");
+  assert.equal(w.cleanScheduleTime("5pm"), "");
+  assert.equal(w.WIZARD_STEPS.find((s) => s.id === "schedule_time").type, "time");
 });
