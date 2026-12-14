@@ -4,7 +4,7 @@ import { currentCaller } from "@/lib/current-user";
 import { sql } from "@/lib/db";
 import { listFishVoices } from "@/lib/fish";
 import { voicePlanOf } from "@/lib/limits";
-import { personalVoiceKey, voiceKeyStatus } from "@/lib/personal-voice-keys";
+import { myVoices, personalVoiceKey, voiceKeyStatus } from "@/lib/personal-voice-keys";
 import { resolveTtsConfig } from "@/lib/settings";
 import { HOST_PRESETS, VOICE_CATALOG, planCovers, voicePlanNeeded, type CatalogVoice } from "@/lib/voices";
 
@@ -54,6 +54,7 @@ export async function GET(req: Request) {
       voices,
       plan,
       personal,
+      mine: caller ? await myVoices(caller.userId) : [],
       hosts: HOST_PRESETS,
       available,
       default_provider: cfg.provider,

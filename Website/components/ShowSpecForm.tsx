@@ -3,7 +3,7 @@
 import TrickyWordsFinder from "@/components/TrickyWordsFinder";
 import { formatTrickyWords, parseTrickyWords } from "@/lib/pronounce";
 import { useRouter } from "next/navigation";
-import { voiceSampleLine } from "@/lib/preview";
+import { useHearVoice } from "@/components/useHearVoice";
 import { useEffect, useRef, useState } from "react";
 import { CADENCES, CADENCE_LABELS, DAY_SHORT } from "@/lib/cadence";
 import { GENRES } from "@/lib/genres";
@@ -71,37 +71,9 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
   // Fish Audio's library is too big to ship in the page; it arrives from
   // /api/voices, and only when a Fish key can speak for this user.
   const [fishVoices, setFishVoices] = useState<CatalogVoice[]>([]);
-  const [sample, setSample] = useState<{ voice: string; state: "loading" | "playing" | "error"; message?: string } | null>(null);
-  const sampleAudio = useRef<HTMLAudioElement | null>(null);
-  const sampleClips = useRef(new Map<string, string>());
-  async function hearVoice(voice: string, label: string) {
-    sampleAudio.current?.pause();
-    if (sample?.voice === voice && sample.state === "playing") return setSample(null);
-    let url = sampleClips.current.get(voice);
-    try {
-      if (!url) {
-        setSample({ voice, state: "loading" });
-        const res = await fetch("/api/preview", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ voice, script: voiceSampleLine(label) }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || typeof data.audio_base64 !== "string") throw new Error(data.error || "That voice didn't play. Try again.");
-        const bytes = Uint8Array.from(atob(data.audio_base64), (c) => c.charCodeAt(0));
-        url = URL.createObjectURL(new Blob([bytes], { type: data.content_type || "audio/mpeg" }));
-        sampleClips.current.set(voice, url);
-      }
-      const audio = new Audio(url);
-      sampleAudio.current = audio;
-      audio.onended = () => setSample((cur) => (cur?.voice === voice ? null : cur));
-      setSample({ voice, state: "playing" });
-      await audio.play();
-    } catch (e) {
-      setSample({ voice, state: "error", message: e instanceof Error ? e.message : String(e) });
-    }
-  }
+  const { sample, hear: hearVoice } = useHearVoice();
   const [personal, setPersonal] = useState<Record<string, boolean>>({});
+  const [mine, setMine] = useState<{ id: string; label: string }[]>([]);
   const [voicePlan, setVoicePlan] = useState<VoicePlan>("free");
   useEffect(() => {
     let live = true;
@@ -110,6 +82,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
       .then((data) => {
         if (!live || !Array.isArray(data?.voices)) return;
         setPersonal(data.personal ?? {});
+        if (Array.isArray(data.mine)) setMine(data.mine);
         setFishVoices((data.voices as CatalogVoice[]).filter((v) => v.source === "fish"));
         if (data.plan === "lights" || data.plan === "glow") setVoicePlan(data.plan);
       })
@@ -605,7 +578,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
               <label htmlFor="spec-voice">Voice</label>
               {(() => {
                 const v = host(0).voice;
-                const isKnown = !v || VOICE_CATALOG.some((o) => o.id === v) || fishVoices.some((o) => o.id === v) || clones.some((o) => o.voice === v);
+                const isKnown = !v || VOICE_CATALOG.some((o) => o.id === v) || fishVoices.some((o) => o.id === v) || mine.some((o) => o.id === v) || clones.some((o) => o.voice === v);
                 const CUSTOM = "__custom__";
                 return (
                   <>
@@ -622,6 +595,13 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                         <optgroup label="Cloned voices (this show)">
                           {clones.map((o) => (
                             <option key={o.voice} value={o.voice}>{o.name} (cloned voice)</option>
+                          ))}
+                        </optgroup>
+                      ) : null}
+                      {mine.length ? (
+                        <optgroup label="Your voices">
+                          {mine.map((o) => (
+                            <option key={o.id} value={o.id}>{o.label}</option>
                           ))}
                         </optgroup>
                       ) : null}
@@ -658,7 +638,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                       <option value={CUSTOM}>Custom (type a voice name below)</option>
                     </select>
                     {(() => {
-                      const pick = VOICE_CATALOG.find((o) => o.id === v) ?? fishVoices.find((o) => o.id === v);
+                      const pick = VOICE_CATALOG.find((o) => o.id === v) ?? fishVoices.find((o) => o.id === v) ?? mine.find((o) => o.id === v);
                       if (!pick) return null;
                       return (
                         <button
@@ -674,10 +654,11 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                       );
                     })()}
                     {sample?.state === "error" && sample.voice === v ? <p className="muted" style={{ marginTop: 4 }}>{sample.message}</p> : null}
+                    <a href="/voices" className="muted" style={{ display: "block", marginTop: 4, fontSize: 12 }}>Manage voices: add your own, browse and listen →</a>
                     {!isKnown ? (
                       <input
                         style={{ marginTop: 6 }}
-                        placeholder="Your local or ElevenLabs voice name"
+                        placeholder="A voice id, e.g. assemblyai:my-voice or openai:voice_123"
                         value={v.trim()}
                         onChange={(e) => setHost(0, "voice", e.target.value)}
                       />

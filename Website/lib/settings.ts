@@ -175,7 +175,8 @@ export async function resolveFishKey(userId?: string | null): Promise<FishKeyRes
 }
 
 /** The voice OpenAI should use: the show's voice if it's an OpenAI voice, else the default. */
-export function pickOpenAiVoice(showVoice: string | null | undefined, fallback: string): string {
+export function pickOpenAiVoice(showVoice: string | null | undefined, fallback: string): string | { id: string } {
+  if (/^voice_/.test((showVoice || "").trim())) return { id: showVoice!.trim() };
   const v = (showVoice || "").trim().toLowerCase();
   return (OPENAI_VOICES as readonly string[]).includes(v) ? v : fallback;
 }
