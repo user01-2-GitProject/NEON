@@ -77,7 +77,8 @@ test("the home page renders the four shelves in the intended order", () => {
   // The carousel now lives in the sticky site header on every page.
   assert.match(readFileSync("components/SiteHeader.tsx", "utf8"), /GenreCarousel/);
   assert.match(readFileSync("app/layout.tsx", "utf8"), /<BottomNav \/>/);
-  assert.match(page, /MiniPlayer/);
+  assert.doesNotMatch(page, /MiniPlayer|LiveChannelPlayer|<audio/);
+  assert.match(page, /href="\/live"/);
 });
 
 test("/api/browse can return the whole home payload in one request", () => {

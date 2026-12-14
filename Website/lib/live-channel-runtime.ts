@@ -1,3 +1,4 @@
+import {liveAgentKey} from "@/lib/live-providers";
 // Server wiring for the NEON Live channel: model access and voicing.
 import { sql } from "@/lib/db";
 import { resolveLlmConfig } from "@/lib/settings";
@@ -23,6 +24,8 @@ import {
 const VOICE_BUDGET_MS = 120_000;
 
 export async function channelChat(): Promise<ChatFn | null> {
+  const liveKey = await liveAgentKey();
+  if (liveKey) return openRouterChat(liveKey);
   const config = await resolveLlmConfig();
   if (config.openRouterApiKey) return openRouterChat(config.openRouterApiKey);
   // Local testing without a model key: canned hosts. Never in production.

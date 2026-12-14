@@ -1,0 +1,64 @@
+.panel {
+  background: #102736;
+  color: #f9f2e2;
+  border: 1px solid #b69760;
+  padding: clamp(14px, 3vw, 24px);
+  scroll-margin-top: 180px;
+  margin: 18px 0;
+}
+.panel h2 {
+  font-family: var(--font-display);
+  color: #efd299;
+  margin: 0;
+}
+.panel p {
+  font-size: 14px;
+  color: #e5dac4;
+  margin: 8px 0;
+  line-height: 1.4;
+}
+.panel fieldset {
+  margin: 0;
+  border: 0;
+  min-width: 0;
+  padding: 0;
+}
+.panel fieldset div {
+  border-top: 1px solid #9d8758;
+  padding: 14px 0;
+}
+.panel label,
+.panel small {
+  display: block;
+  color: inherit;
+  font-weight: 700;
+}
+.panel small {
+  color: #e3bf79;
+  margin-top: 4px;
+}
+.panel input[type="password"],
+.panel select,
+.panel button {
+  box-sizing: border-box;
+  padding: 10px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  font-size: 16px;
+  color: #112638;
+  background: #fff7e8;
+  border: 1px solid #b69760;
+}
+.panel button {
+  background: #d9b56b;
+  font-weight: 700;
+  cursor: pointer;
+}
+.panel .remove {
+  font-weight: 400;
+  font-size: 14px;
+}
+.panel :disabled {
+  opacity: 0.65;
+}

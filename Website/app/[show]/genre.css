@@ -57,3 +57,49 @@
 }
 .genre-card:active { transform: scale(0.985); }
 @media (prefers-reduced-motion: reduce) { .genre-card { transition: none; } }
+
+/* Each desk gets its own crop and accent within the same newspaper layout. */
+.genre-page {
+  --desk-art: url("/brand/editorial-fillers/satellite-campus.webp");
+  --desk-position: center 50%;
+  --desk-accent: #D9C79A;
+  --desk-field: #183341;
+  --desk-columns: 3;
+  background: var(--desk-field);
+}
+.genre-page[data-desk="news"] { --desk-position: left 50%; --desk-accent: #E8D4A2; --desk-columns: 2; }
+.genre-page[data-desk="global"] { --desk-position: right 42%; --desk-accent: #ADCFD3; }
+.genre-page[data-desk="sports"] { --desk-art: url("/brand/editorial-fillers/satellite-ground.webp"); --desk-position: center 72%; --desk-accent: #E4C387; --desk-field: #1B394A; }
+.genre-page[data-desk="tech"] { --desk-art: url("/brand/editorial-fillers/satellite-floor.webp"); --desk-position: right 30%; --desk-accent: #A9C9DB; --desk-field: #142F41; }
+.genre-page[data-desk="money"] { --desk-art: url("/brand/editorial-fillers/satellite-floor.webp"); --desk-position: left 64%; --desk-accent: #E7CA8A; --desk-field: #173B40; --desk-columns: 2; }
+.genre-page[data-desk="true-crime"] { --desk-art: url("/brand/editorial-fillers/deco-monument-tall.webp"); --desk-position: right 62%; --desk-accent: #E1AE9B; --desk-field: #292E3B; --desk-columns: 2; }
+.genre-page[data-desk="history"] { --desk-art: url("/brand/editorial-fillers/deco-monument-tall.webp"); --desk-position: left 28%; --desk-accent: #DACAA8; --desk-field: #233547; }
+.genre-page[data-desk="comedy"] { --desk-art: url("/brand/editorial-fillers/satellite-crop.webp"); --desk-position: left 36%; --desk-accent: #E6BCA4; --desk-field: #30374A; }
+.genre-page[data-desk="entertainment"] { --desk-art: url("/brand/editorial-fillers/satellite-crop.webp"); --desk-position: right 60%; --desk-accent: #DAC0DC; --desk-field: #2D344B; }
+.genre-page[data-desk="home-and-garden"] { --desk-art: url("/brand/editorial-fillers/satellite-ground.webp"); --desk-position: left 82%; --desk-accent: #C8D5AD; --desk-field: #253F3D; }
+.genre-page[data-desk="parenting"] { --desk-art: url("/brand/editorial-fillers/satellite-ground.webp"); --desk-position: right 28%; --desk-accent: #E8C8A5; --desk-field: #2C404A; --desk-columns: 2; }
+.genre-page[data-desk="opinion"] { --desk-position: center 72%; --desk-accent: #C9C7E0; --desk-field: #293449; --desk-columns: 2; }
+
+.genre-hero {
+  position: relative;
+  isolation: isolate;
+  min-height: clamp(13rem, 25vw, 24rem);
+  align-content: end;
+}
+.genre-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, var(--desk-field), transparent),
+    linear-gradient(0deg, var(--desk-field), transparent 75%),
+    var(--desk-art) var(--desk-position) / cover no-repeat;
+  opacity: .42;
+  pointer-events: none;
+}
+.genre-hero .genre-kicker { color: var(--desk-accent); }
+.genre-content { border-top: 3px double var(--hairline); }
+@media (min-width: 1100px) {
+  .genre-episodes { grid-template-columns: repeat(var(--desk-columns), minmax(0, 1fr)); }
+  .genre-card-featured { grid-column: 1 / -1; }
+}
