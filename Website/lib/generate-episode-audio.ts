@@ -81,8 +81,12 @@ export async function generateEpisodeAudio(episodeId: string, runId: string): Pr
       ? ((await sql`
           update episodes set audio_url = ${storage.url(episodeId)}, byte_size = ${audio.length},
             audio_content_type = ${contentType},
-            status = case when review.hold then episodes.status else 'published' end,
-            published_at = case when review.hold then episodes.published_at else strftime('%Y-%m-%dT%H:%M:%fZ','now') end
+            status = case when review.hold then episodes.status
+              when episodes.scheduled_for > strftime('%Y-%m-%dT%H:%M:%fZ','now') then 'scheduled'
+              else 'published' end,
+            published_at = case when review.hold then episodes.published_at
+              when episodes.scheduled_for > strftime('%Y-%m-%dT%H:%M:%fZ','now') then null
+              else strftime('%Y-%m-%dT%H:%M:%fZ','now') end
           from (
             select (coalesce(r.error, '') like 'Held as a draft:%'
               or (s.fact_check_council and coalesce(r.fact_check->'council'->>'verdict', '') <> 'pass')) as hold

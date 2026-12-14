@@ -104,13 +104,20 @@ export async function PUT(req: Request, { params }: Params) {
     const currentProns = (await sql`
       select * from show_pronunciations where show_id = ${id} order by created_at asc, term asc
     `) as Pronunciation[];
-    if ((await specEtag(showToSpec(current[0], currentProns))) !== ifMatch) {
+    const currentSpec = showToSpec(current[0], currentProns);
+    const currentEtag = await specEtag(currentSpec);
+    if (currentEtag !== ifMatch) {
+      // There is no lock: this only means the show was saved after the editor
+      // loaded it. The saved setup and its new ETag go back so the editor can
+      // keep both changes, or let the person choose where they clash.
       return NextResponse.json(
         {
-          error: "This show was changed somewhere else (the app or another tab) since you opened it. Reload to see the latest, then make your change again.",
+          error: "This show was saved somewhere else (the mobile app, another tab or another browser) after you opened it. Reload to see the latest, then make your change again.",
           conflict: true,
+          spec: currentSpec,
+          etag: currentEtag,
         },
-        { status: 412 },
+        { status: 412, headers: { ETag: currentEtag } },
       );
     }
   }

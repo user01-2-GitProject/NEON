@@ -2,7 +2,8 @@ export type { Cadence } from "./cadence";
 import type { Cadence } from "./cadence";
 import type { ScriptQa } from "./script-qa";
 export type NarrationMode = "auto" | "external";
-export type EpisodeStatus = "draft" | "published" | "failed";
+// "scheduled": made ahead, finished, waiting for its slot (lib/publish-due.ts).
+export type EpisodeStatus = "draft" | "scheduled" | "published" | "failed";
 export type RunStatus = "queued" | "running" | "done" | "failed";
 
 export interface Show {

@@ -329,6 +329,25 @@ button:disabled {
   color: var(--danger);
   border-color: var(--danger);
 }
+/* Made ahead, waiting for its slot (lib/publish-due.ts). */
+.tag.scheduled {
+  color: var(--accent-2);
+  border-color: var(--accent-2);
+  background: var(--accent-soft);
+  margin-left: 8px;
+}
+/* The wizard's "when it's made" note under the release-time question. */
+.wizard-make-ahead {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
+  background: var(--accent-soft);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.wizard-make-ahead strong { color: var(--accent); }
 /* B1: yellow QA pill on an episode card. Click to read the notes. */
 .tag.qa {
   color: var(--warn);

@@ -208,7 +208,11 @@ test("GET sends an ETag; PUT with a stale If-Match is refused and writes nothing
     ctx,
   );
   assert.equal(res.status, 412);
-  assert.equal((await res.json()).conflict, true);
+  const conflict = await res.json();
+  assert.equal(conflict.conflict, true);
+  // The saved setup and its fingerprint come back so the editor can merge.
+  assert.equal(conflict.spec.title, "Renamed in the app");
+  assert.match(conflict.etag, /^"[0-9a-f]{24}"$/);
   assert.ok(!stale.calls.some((c) => /update shows/.test(c.text)));
 });
 

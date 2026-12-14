@@ -43,6 +43,8 @@ import {
   type WizardStep,
 } from "@/lib/wizard-steps";
 import { SHOW_FORMATS } from "@/lib/show-formats";
+import { needsFreshEpisodes } from "@/lib/show-kind";
+import { makeAheadLine } from "@/lib/make-ahead";
 
 const DRAFT_KEY = "neon.wizard.draft.v2";
 
@@ -202,6 +204,7 @@ export default function ShowWizard() {
           ) : (
             <p className="muted">You skipped every question — we'll use sensible defaults.</p>
           )}
+          {cadenceFromAnswer(draft.answers.cadence) !== "manual" ? <MakeAheadNote draft={draft} /> : null}
           <hr style={{ margin: "16px 0", borderColor: "var(--tint-2)" }} />
           <ShowPreview
             draft={draft}
@@ -306,6 +309,7 @@ export default function ShowWizard() {
       <WizardProgress current={progress.current} total={progress.total} />
       <div className="wizard-card">
         <StepView step={step} value={valueFor(step)} onChange={(v) => setAnswer(step.id, v)} firstRef={firstInput} />
+        {step.id === "schedule_time" ? <MakeAheadNote draft={draft} /> : null}
         {step.id === "title" || step.id === "format" ? (
           // A finished show to copy the feel of. The draft saves as you type,
           // so leaving for /listen doesn't lose their answers.
@@ -400,6 +404,22 @@ export default function ShowWizard() {
         , or <Link href="/">cancel</Link>.
       </p>
     </div>
+  );
+}
+
+// Says when this show's episodes get made, by the same rule the scheduler
+// uses (lib/make-ahead.ts): news, sports and current events close to air,
+// everything else ahead of time.
+function MakeAheadNote({ draft }: { draft: WizardDraft }) {
+  const fresh = needsFreshEpisodes({
+    title: brandedTitle(draft.title),
+    style_guide: composeWizardBody(draft),
+    genres: [SHOW_FORMATS.find((f) => f.id === draft.format)?.genre].filter((g): g is string => Boolean(g)),
+  });
+  return (
+    <p className="wizard-make-ahead" role="note">
+      <strong>{fresh ? "Made close to air." : "Made ahead of time."}</strong> {makeAheadLine(fresh)}
+    </p>
   );
 }
 
