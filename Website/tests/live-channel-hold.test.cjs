@@ -235,3 +235,27 @@ test("turning the channel off invalidates a pending pass and blocks new bumpers"
   assert.deepEqual(await ch.ensureBumpers(sql, ids, "news"), []);
   assert.equal(await ch.channelNeedsWork(sql, ids.sessionId), false);
 });
+
+test("an incremental poll keeps the current host on air without replaying the line", async () => {
+  const id = await line("Still speaking.", -3000, "ready");
+  const first = await ch.feed(sql, ids, 0, false);
+  assert.equal(first.mode, "live");
+  const cursor = first.turns.at(-1).seq;
+  const next = await ch.feed(sql, ids, cursor, false);
+  assert.deepEqual(next.turns, []);
+  assert.equal(next.mode, "live");
+  await sql`update live_turns set air_at = ${iso(-65000)} where id = ${id}`;
+  assert.equal((await ch.feed(sql, ids, cursor, false)).mode, "episodes");
+});
+
+test("a quiet channel wakes once per audience, including after expiry", async () => {
+  const beat = (id) => ch.recordViewer(sql, id, ids.sessionId);
+  assert.deepEqual(await beat("listener1"), { wasIdle: true, viewers: 1 });
+  assert.deepEqual(await beat("listener1"), { wasIdle: false, viewers: 1 });
+  assert.deepEqual(await beat("listener2"), { wasIdle: false, viewers: 2 });
+  await sql`update live_channel_viewers set last_seen_at = ${iso(-61000)} where viewer_id = 'listener1'`;
+  assert.equal(await ch.activeViewers(sql), 1);
+  await sql`update live_channel_viewers set last_seen_at = ${iso(-61000)}`;
+  assert.equal(await ch.activeViewers(sql), 0);
+  assert.deepEqual(await beat("listener1"), { wasIdle: true, viewers: 1 });
+});

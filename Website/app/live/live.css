@@ -140,3 +140,14 @@
 @media (max-width: 820px) {
   .live-stage { aspect-ratio: auto; max-height: none; }
 }
+
+.live-desk .live-stage {
+  background:
+    linear-gradient(90deg, rgba(24, 51, 65, .94), rgba(24, 51, 65, .82) 50%, rgba(24, 51, 65, .91)),
+    var(--navy) url("/brand/neon-banner-ground.webp") center 44% / cover no-repeat;
+}
+
+.live-desk .studio-entry {
+  display:block; width:fit-content; margin:12px auto; padding:11px 18px;
+  border:1px solid #c49e63; color:#ffedc8; background:#112938; text-decoration:none;
+}

@@ -1,3 +1,4 @@
+import LiveProviderSettings from "@/components/LiveProviderSettings";
 import Link from "next/link";
 import { viewForSession } from "@/lib/view-as-server";
 import SettingsForm from "@/components/SettingsForm";
@@ -69,6 +70,7 @@ export default async function SettingsPage() {
 
         <DevicesPanel />
         {!isOwner ? <DeleteAccountPanel /> : null}
+        {isOwner ? <LiveProviderSettings /> : null}
         {isOwner ? <SettingsForm /> : null}
         {isOwner ? (
           <p style={{ margin: "8px 0" }}>

@@ -1863,3 +1863,20 @@
   /* On wide screens the peeking covers fade out instead of ending on a hard cut. */
   .home-square-carousel { -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
 }
+
+.home-live-desk-link {
+  padding-inline: max(16px, calc((100% - 1116px) / 2));
+  min-height: 48px;
+  border-block: 1px solid var(--hairline);
+}
+.home-live-desk-link:focus-visible { outline: 2px solid var(--cream); outline-offset: -4px; }
+
+@media (max-width: 719px) {
+  .home-newest-band.home-band-tight { padding-top: 0; }
+  .home-square-carousel {
+    grid-auto-columns: min(57cqw, 280px);
+    padding: 12px calc((100% - min(57cqw, 280px)) / 2) 6px;
+  }
+  .home-square-body { padding-top: 9px; }
+  .home-square-slider-wrap { height: 44px; margin-top: 0; }
+}

@@ -32,7 +32,7 @@ export interface TtsHost { name: string; voice: string }
 //
 // showId: which show is being read. A cloned voice ("clone:<id>") reads only
 // its own show.
-export interface TtsOptions { userId?: string | null; showId?: string | null }
+export interface TtsOptions { userId?: string | null; showId?: string | null; liveOpenAiKey?: string }
 
 
 export function speakerRuns(script: string, hosts: TtsHost[]): { text: string; voice: string | null }[] {
@@ -100,7 +100,8 @@ async function synthesizeText(script: string, voiceOverride?: string | null, opt
     }
   }
   const config = await resolveTtsConfig();
-  const provider = providerFor(voiceOverride, config.provider);
+  const provider = opts.liveOpenAiKey ? "openai" : providerFor(voiceOverride, config.provider);
+  if(opts.liveOpenAiKey) config.openAiApiKey = opts.liveOpenAiKey;
   const voice = voiceOverride ? voiceName(voiceOverride) : voiceOverride;
   const chunks = chunkText(script, provider === "edge" ? EDGE_MAX_CHARS : MAX_CHARS_PER_CHUNK);
   const buffers: Buffer[] = [];

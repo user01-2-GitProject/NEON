@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import type { Bumper, ChannelFeed, FeedEpisode, FeedTurn } from "@/lib/live-channel";
 import { shouldFill } from "@/lib/live-fill";
 import { GENRES } from "@/lib/genres";
@@ -39,12 +39,14 @@ function viewerId(): string {
   }
 }
 
-export default function LiveChannelPlayer({ signedIn, isOwner, variant = "page" }: { signedIn: boolean; isOwner: boolean; variant?: "page" | "home" }) {
+export default function LiveChannelPlayer({ signedIn, isOwner, variant = "page", onSignal, transport }: { transport?: React.Ref<{toggle:()=>void}>; onSignal?: (signal: import("@/app/live/StudioStage").Signal) => void; signedIn: boolean; isOwner: boolean; variant?: "page" | "home" }) {
   const [data, setData] = useState<ChannelFeed | null>(null);
   const [turns, setTurns] = useState<FeedTurn[]>([]);
   const [tunedIn, setTunedIn] = useState(false);
   const [playing, setPlaying] = useState<Playing>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [playbackError, setPlaybackError] = useState<string | null>(null);
+  const [pollError, setError] = useState<string | null>(null);
+  const error = playbackError ?? pollError;
   const [asking, setAsking] = useState<number | null>(null); // seconds left to answer
   const [away, setAway] = useState(false); // stopped for lack of an answer
   const [elsewhere, setElsewhere] = useState(false); // another tab took over
@@ -119,7 +121,7 @@ export default function LiveChannelPlayer({ signedIn, isOwner, variant = "page" 
   useEffect(() => {
     const limit = stillListeningMs();
     const timer = setInterval(() => {
-      if (awayRef.current) return;
+      if (awayRef.current || !tunedInRef.current) return;
       setAsking((left) => {
         if (left === null) return Date.now() - lastActivity.current >= limit ? ANSWER_SECONDS : null;
         if (left > 1) return left - 1;
@@ -166,11 +168,30 @@ export default function LiveChannelPlayer({ signedIn, isOwner, variant = "page" 
     if (wasTunedIn.current) tuneIn();
   }
 
+  // Media errors can fire both an error event and a rejected play promise.
+  // Stop the queue until the listener retries, even if the feed keeps polling.
+  const playbackFailed = useCallback(() => {
+    if (!tunedInRef.current) return;
+    tunedInRef.current = false;
+    audioRef.current?.pause();
+    setTunedIn(false);
+    setPlaying(null);
+    setAsking(null);
+    setPlaybackError("Audio unavailable. Tune in again to retry.");
+  }, []);
+
   // Pick what to play next whenever the player is free.
   useEffect(() => {
     if (!tunedIn || playing) return;
     const audio = audioRef.current;
     if (!audio) return;
+    const start = (src: string) => {
+      audio.src = src;
+      const requested = audio.src;
+      void audio.play().catch((err) => {
+        if (audio.src === requested && err?.name !== "AbortError") playbackFailed();
+      });
+    };
     let backlog = turns.filter((t) => t.seq > playedSeq.current && t.audio_status !== "failed");
     if (backlog.length > MAX_BACKLOG) {
       // Fell behind (tab asleep): jump to the newest few lines.
@@ -191,8 +212,7 @@ export default function LiveChannelPlayer({ signedIn, isOwner, variant = "page" 
       bumperIdx.current += 1;
       fillersInARow.current += 1;
       setPlaying({ kind: "bumper", bumper });
-      audio.src = bumper.audio_url;
-      void audio.play().catch(() => setPlaying(null));
+      start(bumper.audio_url);
       return true;
     };
     if (nextTurn) {
@@ -202,8 +222,7 @@ export default function LiveChannelPlayer({ signedIn, isOwner, variant = "page" 
       }
       fillersInARow.current = 0;
       setPlaying({ kind: "turn", turn: nextTurn });
-      audio.src = nextTurn.audio_url;
-      void audio.play().catch(() => setPlaying(null));
+      start(nextTurn.audio_url);
       return;
     }
     const hostsAway = data && (data.mode === "episodes" || data.mode === "off") && data.next_air_in === null;
@@ -211,12 +230,11 @@ export default function LiveChannelPlayer({ signedIn, isOwner, variant = "page" 
       const episode = data.episodes[episodeIdx.current % data.episodes.length];
       episodeIdx.current += 1;
       setPlaying({ kind: "episode", episode });
-      audio.src = episode.audio_url;
-      void audio.play().catch(() => setPlaying(null));
+      start(episode.audio_url);
       return;
     }
     fill();
-  }, [tunedIn, playing, turns, data]);
+  }, [tunedIn, playing, turns, data, playbackFailed]);
 
   // A host line arriving cuts an episode short: live beats replay.
   useEffect(() => {
@@ -232,6 +250,7 @@ export default function LiveChannelPlayer({ signedIn, isOwner, variant = "page" 
   }
 
   function tuneIn() {
+    setPlaybackError(null);
     lastActivity.current = Date.now();
     // Start from what's airing now, not the whole history.
     const recent = turns.filter((t) => t.air_at && Date.now() - new Date(t.air_at).getTime() < 20_000);
@@ -244,6 +263,8 @@ export default function LiveChannelPlayer({ signedIn, isOwner, variant = "page" 
   }
 
   function tuneOut() {
+    setAsking(null);
+    tunedInRef.current = false;
     audioRef.current?.pause();
     setTunedIn(false);
     setPlaying(null);
@@ -260,6 +281,17 @@ export default function LiveChannelPlayer({ signedIn, isOwner, variant = "page" 
   const showLeadIn = mode === "warming" || (playing?.kind === "turn" && playing.turn.segment === "leadin");
   const badge = { live: "ON AIR", warming: "WARMING UP", episodes: "NEON REPLAY", off: "OFF AIR" }[mode];
   const art = data?.episodes.map((e) => e.image_url).filter(Boolean) as string[] | undefined;
+
+  useImperativeHandle(transport,()=>({toggle:tunedIn?tuneOut:tuneIn}));
+
+  // The optional studio follows the same audio element as the listener.
+  const [audible, setAudible] = useState(false);
+  const speaker = playing?.kind === "turn" ? playing.turn.speaker : undefined;
+  const episode = playing?.kind === "episode" ? playing.episode : undefined;
+  useEffect(() => {
+    onSignal?.({badge, tuned:tunedIn, error, active: audible && tunedIn && !!playing, speaker,
+      title:episode?.title, art:episode?.image_url ?? undefined});
+  }, [onSignal, badge, error, audible, tunedIn, playing, speaker, episode]);
 
   // Home page: the big clean player. Just the play button; no lettering. Same playback as /live.
   if (variant === "home") {
@@ -287,7 +319,7 @@ export default function LiveChannelPlayer({ signedIn, isOwner, variant = "page" 
             <button type="button" className="live-stage-cta" onClick={comeBack} autoFocus>I&apos;m back</button>
           </div>
         ) : null}
-        <audio ref={audioRef} onEnded={finished} onError={finished} preload="auto" />
+        <audio ref={audioRef} onPlaying={() => setAudible(true)} onPause={() => setAudible(false)} onWaiting={() => setAudible(false)} onLoadStart={() => setAudible(false)} onEnded={finished} onError={playbackFailed} preload="auto" />
       </div>
     );
   }
@@ -304,7 +336,7 @@ export default function LiveChannelPlayer({ signedIn, isOwner, variant = "page" 
           {showLeadIn ? (
             <>
               <div className="live-leadin-art" aria-hidden="true">
-                {(art ?? []).slice(0, 3).map((src) => <img key={src} src={src} alt="" />)}
+                {Array.from(new Set(art ?? [])).slice(0, 3).map((src) => <img key={src} src={src} alt="" />)}
               </div>
               <h1 className="live-stage-title">NEON Live</h1>
               <p className="live-stage-sub">
@@ -370,7 +402,7 @@ export default function LiveChannelPlayer({ signedIn, isOwner, variant = "page" 
             <button type="button" className="live-stage-cta" onClick={comeBack} autoFocus>I&apos;m back</button>
           </div>
         ) : null}
-        <audio ref={audioRef} onEnded={finished} onError={finished} preload="auto" />
+        <audio ref={audioRef} onPlaying={() => setAudible(true)} onPause={() => setAudible(false)} onWaiting={() => setAudible(false)} onLoadStart={() => setAudible(false)} onEnded={finished} onError={playbackFailed} preload="auto" />
       </section>
 
       {data ? (

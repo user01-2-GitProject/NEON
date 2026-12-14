@@ -9,7 +9,7 @@ const [news, ...otherGenres] = GENRES;
 const links = [
   { label: "All", href: "/", style: " genre-chip-all" },
   { label: news.label, href: `/${news.slug}`, style: "" },
-  { label: "LIVE", href: "/#live-player", style: " genre-chip-live" },
+  { label: "LIVE", href: "/live", style: " genre-chip-live" },
   ...otherGenres.map(({ label, slug }) => ({ label, href: `/${slug}`, style: "" })),
 ];
 
@@ -37,23 +37,13 @@ export default function GenreCarousel() {
     <nav className="genre-carousel" aria-label="Podcast genres">
       <div className="genre-track">
         {links.map(({ label, href, style }) => {
-          const isLive = href === "/#live-player";
-          const active = isLive ? pathname?.startsWith("/live") === true : pathname === href;
+          const isLive = href === "/live";
+          const active = isLive ? (pathname === "/live" || pathname?.startsWith("/live/") === true) : pathname === href;
           return (
             <Link
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
-              onClick={(e) => {
-                // On the home page the big LIVE player is right there: bring it into view, don't leave the page.
-                if (isLive && pathname === "/") {
-                  const player = document.getElementById("live-player");
-                  if (player) {
-                    e.preventDefault();
-                    player.scrollIntoView({ behavior: "smooth", block: "center" });
-                  }
-                }
-              }}
               className={`genre-chip${active ? " genre-chip-active" : ""}${style}${isLive ? (live ? " genre-chip-on-air" : " genre-chip-off-air") : ""}`}
             >
               {label}
