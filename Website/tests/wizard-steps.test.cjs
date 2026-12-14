@@ -207,3 +207,14 @@ test("the wizard asks for a schedule, and the time only when it isn't manual", a
   assert.doesNotMatch(body, /Every day|07:00/);
   for (const t of w.SCHEDULE_TIMES) assert.match(t, /^([01]\d|2[0-3]):[0-5]\d$/);
 });
+
+test("the release-time question follows How often? in Episodes, so it is never skipped", async () => {
+  const w = await import("../lib/wizard-steps.ts");
+  const draft = { ...w.EMPTY_WIZARD, host_count: 1, format: "news", answers: { ...w.EMPTY_WIZARD.answers, cadence: "Every day" } };
+  const episodes = w.wizardChapters(draft).find((c) => c.chapter.id === "episodes").steps.map((s) => s.id);
+  assert.equal(episodes.indexOf("schedule_time"), episodes.indexOf("cadence") + 1);
+  const order = w.wizardChapters(draft).flatMap((c) => c.steps.map((s) => s.id));
+  assert.ok(order.indexOf("schedule_time") > order.indexOf("cadence"), "time comes after cadence in the walk");
+  const place = w.wizardChapters({ ...draft, answers: { ...draft.answers, where: "A state, city or ZIP" } });
+  assert.ok(place.find((c) => c.chapter.id === "audience").steps.some((s) => s.id === "where_detail"), "place detail stays in Audience");
+});

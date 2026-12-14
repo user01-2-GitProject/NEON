@@ -146,10 +146,18 @@ export default function ShowWizard() {
       const data = await readJson<{ show: { id: string } }>(res, "create-show");
       try { localStorage.removeItem(DRAFT_KEY); } catch {}
       // Honor "Make the first full episode now?" from the review screen.
+      // The show already exists here, so a failed start must not keep the
+      // owner on Review: a second Create would make a duplicate show. Go to
+      // the show page either way; its Generate button can try again.
       let runId: string | undefined;
       if (draft.answers.preview === "yes") {
-        const response = await fetch(`/api/shows/${data.show.id}/generate`, { method: "POST" });
-        ({ runId } = await readJson<{ runId: string }>(response, "wizard-start-generation"));
+        setGenerationProgress("Starting the first episode…");
+        try {
+          const response = await fetch(`/api/shows/${data.show.id}/generate`, { method: "POST" });
+          ({ runId } = await readJson<{ runId: string }>(response, "wizard-start-generation"));
+        } catch {
+          runId = undefined;
+        }
       }
       router.push(`/shows/${data.show.id}${runId ? `?runId=${encodeURIComponent(runId)}` : ""}`);
     } catch (e) {
