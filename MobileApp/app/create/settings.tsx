@@ -17,6 +17,7 @@ import {
   type ShowSpec,
 } from "../../lib/show-settings";
 import { useTheme } from "../../lib/theme-context";
+import { useVoiceSample } from "../../lib/useVoiceSample";
 
 const OFFERED = ["manual", "daily", "weekdays", "weekly"];
 
@@ -26,6 +27,7 @@ const OFFERED = ["manual", "daily", "weekdays", "weekly"];
 export default function ShowSettingsScreen() {
   const { colors: c } = useTheme();
   const { token } = useAuth();
+  const sample = useVoiceSample(token);
   const router = useRouter();
   const { showId, coverUrl } = useLocalSearchParams<{ showId: string; coverUrl?: string }>();
   const [spec, setSpec] = useState<ShowSpec | null>(null);
@@ -200,6 +202,17 @@ export default function ShowSettingsScreen() {
               ))}
             </View>
             <Text style={[styles.hint, { color: c.muted }]}>{clone ? `${clone.name}'s own voice, cloned with their agreement.` : HOSTS.find((p) => p.voice === h.voice)?.blurb ?? "A voice set up on the website."}</Text>
+            {sample.available && HOSTS.some((p) => p.voice === h.voice) ? (
+              <Pressable
+                onPress={() => void sample.hear(h.voice, h.name || voiceLabel(h.voice, clones))}
+                style={chip(false)}
+                accessibilityRole="button"
+                accessibilityLabel={`Hear host ${i + 1} voice`}
+              >
+                <Text style={chipText(false)}>{sample.loading === h.voice ? "Loading…" : sample.playing === h.voice ? "■ Stop" : "▶ Hear this voice"}</Text>
+              </Pressable>
+            ) : null}
+            {sample.error ? <Text style={[styles.hint, { color: c.muted }]}>{sample.error}</Text> : null}
           </View>
         );
       })}

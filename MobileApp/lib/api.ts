@@ -206,6 +206,12 @@ export const creatorApi = {
     isDemoToken(token)
       ? Promise.resolve(null)
       : apiRequest<{ image_url: null }>(token, `/api/episodes/${encodeURIComponent(episodeId)}/artwork`, { method: "DELETE" }).then(() => null),
+  /** A short spoken sample of a voice. Saves nothing. */
+  previewVoice: (token: string, voice: string, name: string) =>
+    apiRequest<{ audio_base64: string; content_type?: string }>(token, "/api/preview", {
+      method: "POST",
+      body: JSON.stringify({ voice, script: `Hi, I'm ${name}. This is how I'd sound reading your show on NEON.` }),
+    }),
   /** The show's own cloned voices (set up on the website), for the host voice picker. */
   voices: (token: string, showId: string) =>
     apiRequest<{ voices: CloneVoice[] }>(token, `/api/shows/${encodeURIComponent(showId)}/voices`).then((r) => r.voices ?? []),

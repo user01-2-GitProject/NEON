@@ -3,6 +3,7 @@
 import TrickyWordsFinder from "@/components/TrickyWordsFinder";
 import { formatTrickyWords, parseTrickyWords } from "@/lib/pronounce";
 import { useRouter } from "next/navigation";
+import { voiceSampleLine } from "@/lib/preview";
 import { useEffect, useRef, useState } from "react";
 import { CADENCES, CADENCE_LABELS, DAY_SHORT } from "@/lib/cadence";
 import { GENRES } from "@/lib/genres";
@@ -67,6 +68,36 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
   // Fish Audio's library is too big to ship in the page; it arrives from
   // /api/voices, and only when a Fish key can speak for this user.
   const [fishVoices, setFishVoices] = useState<CatalogVoice[]>([]);
+  const [sample, setSample] = useState<{ voice: string; state: "loading" | "playing" | "error"; message?: string } | null>(null);
+  const sampleAudio = useRef<HTMLAudioElement | null>(null);
+  const sampleClips = useRef(new Map<string, string>());
+  async function hearVoice(voice: string, label: string) {
+    sampleAudio.current?.pause();
+    if (sample?.voice === voice && sample.state === "playing") return setSample(null);
+    let url = sampleClips.current.get(voice);
+    try {
+      if (!url) {
+        setSample({ voice, state: "loading" });
+        const res = await fetch("/api/preview", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ voice, script: voiceSampleLine(label) }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || typeof data.audio_base64 !== "string") throw new Error(data.error || "That voice didn't play. Try again.");
+        const bytes = Uint8Array.from(atob(data.audio_base64), (c) => c.charCodeAt(0));
+        url = URL.createObjectURL(new Blob([bytes], { type: data.content_type || "audio/mpeg" }));
+        sampleClips.current.set(voice, url);
+      }
+      const audio = new Audio(url);
+      sampleAudio.current = audio;
+      audio.onended = () => setSample((cur) => (cur?.voice === voice ? null : cur));
+      setSample({ voice, state: "playing" });
+      await audio.play();
+    } catch (e) {
+      setSample({ voice, state: "error", message: e instanceof Error ? e.message : String(e) });
+    }
+  }
   const [personal, setPersonal] = useState<Record<string, boolean>>({});
   const [voicePlan, setVoicePlan] = useState<VoicePlan>("free");
   useEffect(() => {
@@ -563,6 +594,23 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                       ) : null}
                       <option value={CUSTOM}>Custom (type a voice name below)</option>
                     </select>
+                    {(() => {
+                      const pick = VOICE_CATALOG.find((o) => o.id === v) ?? fishVoices.find((o) => o.id === v);
+                      if (!pick) return null;
+                      return (
+                        <button
+                          type="button"
+                          className="secondary"
+                          style={{ marginTop: 6 }}
+                          disabled={sample?.state === "loading"}
+                          aria-label={`Hear ${pick.label}`}
+                          onClick={() => void hearVoice(pick.id, pick.label)}
+                        >
+                          {sample?.voice === v && sample.state === "loading" ? "Loading…" : sample?.voice === v && sample.state === "playing" ? "■ Stop" : "▶ Hear this voice"}
+                        </button>
+                      );
+                    })()}
+                    {sample?.state === "error" && sample.voice === v ? <p className="muted" style={{ marginTop: 4 }}>{sample.message}</p> : null}
                     {!isKnown ? (
                       <input
                         style={{ marginTop: 6 }}
