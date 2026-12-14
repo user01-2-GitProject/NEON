@@ -209,7 +209,8 @@ test("publishIfReady fires only for an opted-in draft with audio on a pass", asy
     assert.equal(db.calls.length, shouldPublish ? 1 : 0, JSON.stringify(change));
     if (shouldPublish) {
       assert.match(db.calls[0].text, /update episodes/);
-      assert.match(db.calls[0].text, /status = 'published'/);
+      // Published now, or held as 'scheduled' until its slot if made ahead.
+      assert.match(db.calls[0].text, /then 'scheduled' else 'published' end/);
       assert.deepEqual(db.calls[0].values, [episode.episode_id, episode.show_id, episode.episode_id, null, null]);
     }
   }

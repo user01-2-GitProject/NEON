@@ -40,7 +40,7 @@ export async function startCloneRender(episodeId: string, runId: string, db: Sql
     update runs set status = 'running',
       error = case when error like 'Held as a draft:%' then error end, heartbeat_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), finished_at = null
     where id = ${runId} and episode_id = ${episodeId} and status in ('done', 'failed')
-      and exists (select 1 from episodes where id = ${episodeId} and status <> 'published')
+      and exists (select 1 from episodes where id = ${episodeId} and status not in ('published', 'scheduled'))
     returning id
   `) as { id: string }[];
   if (!claimed[0]) return false;

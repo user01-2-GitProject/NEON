@@ -58,8 +58,12 @@ export async function POST(req: Request, { params }: Params) {
     update episodes set
       audio_url = ${storage.url(id)}, byte_size = ${tts.audio.length},
       audio_content_type = ${tts.contentType},
-      status = case when ${ep.hold_for_council} then status else 'published' end,
-      published_at = case when ${ep.hold_for_council} then published_at else strftime('%Y-%m-%dT%H:%M:%fZ','now') end
+      status = case when ${ep.hold_for_council} or status = 'published' then status
+        when scheduled_for > strftime('%Y-%m-%dT%H:%M:%fZ','now') then 'scheduled'
+        else 'published' end,
+      published_at = case when ${ep.hold_for_council} then published_at
+        when status <> 'published' and scheduled_for > strftime('%Y-%m-%dT%H:%M:%fZ','now') then null
+        else strftime('%Y-%m-%dT%H:%M:%fZ','now') end
     where id = ${id} and (${redo} or audio_url is null)
     returning *
   `) as unknown[];

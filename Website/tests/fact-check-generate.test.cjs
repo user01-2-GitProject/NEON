@@ -23,7 +23,9 @@ test("every script_qa write also writes fact_check", () => {
 test("auto publish is conditional on fact_check_council", () => {
   // Council shows, and shows about now held for stale facts, stay drafts.
   assert.match(gen, /autoStatus = show\.fact_check_council \|\| holdReason \? "draft" : "published"/);
-  const stmts = gen.match(/status = \$\{autoStatus\}, published_at = case when \$\{autoStatus\} = 'published' then strftime\('%Y-%m-%dT%H:%M:%fZ','now'\) end/g) || [];
+  // A scheduled episode finished before its slot waits as 'scheduled' instead.
+  assert.match(gen, /slotStatus = autoStatus === "published" && Date\.parse\(scheduledRun\.scheduledFor\) > Date\.now\(\) \? "scheduled" : autoStatus/);
+  const stmts = gen.match(/status = \$\{(autoStatus|slotStatus)\}, published_at = case when \$\{\1\} = 'published' then strftime\('%Y-%m-%dT%H:%M:%fZ','now'\) end/g) || [];
   assert.equal(stmts.length, 2);
   assert.doesNotMatch(gen, /status = 'published', published_at = strftime\('%Y-%m-%dT%H:%M:%fZ','now'\)/);
 });
@@ -46,6 +48,7 @@ test("narrate route does not publish council-held episodes", () => {
   const route = read("app/api/episodes/[id]/narrate/route.ts");
   assert.match(route, /s\.fact_check_council/);
   assert.match(route, /fact_check->'council'->>'verdict'/);
-  assert.match(route, /status = case when \$\{ep\.hold_for_council\} then status else 'published' end/);
+  assert.match(route, /status = case when \$\{ep\.hold_for_council\} or status = 'published' then status/);
+  assert.match(route, /when scheduled_for > strftime\('%Y-%m-%dT%H:%M:%fZ','now'\) then 'scheduled'\s+else 'published' end/);
   assert.doesNotMatch(route, /status = 'published', published_at = strftime\('%Y-%m-%dT%H:%M:%fZ','now'\)/);
 });

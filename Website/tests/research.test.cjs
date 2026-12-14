@@ -21,6 +21,7 @@ const research = load("lib/research.ts", {
   "@/lib/settings": { resolveLlmConfig: async () => llm },
   "@/lib/claude": { DEFAULT_OPENROUTER_MODEL: "default/model" },
   "@/lib/request-timeout": { fetchWithTimeout: (url, init, _label, fetchImpl) => fetchImpl(url, init) },
+  "@/lib/show-kind": require("../lib/show-kind.ts"),
 });
 
 const GUIDE = `## Voice & style

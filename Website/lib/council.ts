@@ -169,7 +169,8 @@ export async function publishIfReady(sql: SqlFn, input: PublishInput): Promise<b
   }
   const rows = (await sql`
     update episodes
-    set status = 'published', published_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+    set status = case when scheduled_for > strftime('%Y-%m-%dT%H:%M:%fZ','now') then 'scheduled' else 'published' end,
+      published_at = case when scheduled_for > strftime('%Y-%m-%dT%H:%M:%fZ','now') then null else strftime('%Y-%m-%dT%H:%M:%fZ','now') end
     where id = ${input.episodeId} and show_id = ${input.showId}
       and status = 'draft' and audio_url is not null
       and exists (
