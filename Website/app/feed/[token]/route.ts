@@ -1,6 +1,7 @@
 import { sql } from "@/lib/db";
 import { artworkPath } from "@/lib/cover";
 import { episodeArtwork } from "@/lib/episode-art";
+import { findGenre, genreIncludesShow } from "@/lib/genres";
 import type { Show } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -72,7 +73,8 @@ export async function GET(req: Request, { params }: Params) {
   const ownerEmail = settings.rss_owner_email || process.env.OWNER_EMAILS?.split(",")[0]?.trim() || "";
   const ownerName = settings.rss_owner_name || show.title;
   const author = settings.rss_author || show.title;
-  const category = VALID_CATEGORIES.has(settings.rss_category) ? settings.rss_category : "Technology";
+  const sports = findGenre("sports");
+  const category = sports && genreIncludesShow(sports, show) ? "Sports" : VALID_CATEGORIES.has(settings.rss_category) ? settings.rss_category : "Technology";
   const explicit = settings.rss_explicit === "true" ? "true" : "false";
 
   const fwdHost = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
