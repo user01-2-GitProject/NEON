@@ -32,6 +32,10 @@ export async function GET(req: Request) {
   await sweepLapsedPlus(sql).catch(() => {});
 
   // A worker can die mid-run. Release abandoned claims after a safe buffer.
+  // "Abandoned" means no sign of life for 15 minutes, not 10 minutes since
+  // the run started: a cloned-voice episode records one piece per queue
+  // message (up to 15 minutes each) and marks heartbeat_at after every piece,
+  // so a long recording that's still going must not be failed and restarted.
   const stale = (await sql`
     update runs set
       status = 'failed',
@@ -43,7 +47,7 @@ export async function GET(req: Request) {
       end
     where status = 'running'
       and scheduled_for is not null
-      and started_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-10 minutes')
+      and coalesce(heartbeat_at, started_at) < strftime('%Y-%m-%dT%H:%M:%fZ','now','-15 minutes')
     returning show_id, scheduled_for, attempt_count
   `) as { show_id: string; scheduled_for: string; attempt_count: number }[];
   for (const run of stale) {
@@ -51,7 +55,7 @@ export async function GET(req: Request) {
     // no throw for the settled loop below to catch, so report the timeout
     // here or the failure is invisible in Sentry. The show and slot
     // identify the run in the log line and the runs row.
-    console.error(`[dispatch] scheduled run for show ${run.show_id} at ${run.scheduled_for} timed out after 10 minutes`);
+    console.error(`[dispatch] scheduled run for show ${run.show_id} at ${run.scheduled_for} timed out (no progress for 15 minutes)`);
     captureServerException(new Error("Generation attempt timed out"), "stale scheduled run");
     if (run.attempt_count >= MAX_SCHEDULED_ATTEMPTS) await advanceShowSlot(sql, run.show_id, run.scheduled_for);
   }
