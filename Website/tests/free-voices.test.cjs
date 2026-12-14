@@ -48,7 +48,7 @@ test("a free voice stays free whatever the app-wide provider is", async () => {
   assert.equal(providerFor("assemblyai:aai-kyla", "openai"), "assemblyai");
   assert.equal(providerFor("elevenlabs:JBFqnCBsd6RMkjVDRZzb", "edge"), "elevenlabs");
   assert.equal(providerFor("onyx", "openai"), "openai");
-  assert.equal(providerFor("onyx", "edge"), "edge");
+  assert.equal(providerFor("onyx", "edge"), "openai");
   assert.equal(providerFor(null, "edge"), "edge");
   assert.equal(providerFor("my-cloned-jimmy", "local"), "local");
 });
@@ -89,11 +89,14 @@ test("wizard host: one-tap pick, custom name, preview voice, and format fallback
   assert.equal(wizardHost({ ...base, host_count: 2 }, 2).name, "");
 });
 
-test("voice plans: free gets free voices, Lights adds OpenAI and AssemblyAI, Glow adds ElevenLabs", () => {
+test("voice plans: paid voices require Glow except personal provider keys", () => {
   const { voicePlanNeeded, planCovers } = require("../lib/voices.ts");
   assert.equal(voicePlanNeeded("edge:en-US-AndrewNeural"), "free");
-  assert.equal(voicePlanNeeded("onyx"), "lights");
-  assert.equal(voicePlanNeeded("assemblyai:aai-kyla"), "lights");
+  assert.equal(voicePlanNeeded("onyx"), "glow");
+  assert.equal(voicePlanNeeded("assemblyai:aai-kyla"), "glow");
+  assert.equal(voicePlanNeeded("fish:sample"), "glow");
+  assert.equal(voicePlanNeeded("fish:sample", { fish: true }), "free");
+  assert.equal(voicePlanNeeded("onyx", { fish: true }), "glow");
   assert.equal(voicePlanNeeded("elevenlabs:JBFqnCBsd6RMkjVDRZzb"), "glow");
   assert.equal(planCovers("free", "lights"), false);
   assert.equal(planCovers("lights", "lights"), true);

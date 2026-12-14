@@ -4,8 +4,9 @@ import { currentCaller } from "@/lib/current-user";
 import { sql } from "@/lib/db";
 import { listFishVoices } from "@/lib/fish";
 import { voicePlanOf } from "@/lib/limits";
-import { resolveFishKey, resolveTtsConfig } from "@/lib/settings";
-import { HOST_PRESETS, VOICE_CATALOG, type CatalogVoice } from "@/lib/voices";
+import { personalVoiceKey, voiceKeyStatus } from "@/lib/personal-voice-keys";
+import { resolveTtsConfig } from "@/lib/settings";
+import { HOST_PRESETS, VOICE_CATALOG, planCovers, voicePlanNeeded, type CatalogVoice } from "@/lib/voices";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,18 +25,25 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const cfg = await resolveTtsConfig();
   const caller = await currentCaller({ session: await auth(), authHeader: req.headers.get("authorization"), db: sql });
-  const fishKey = await resolveFishKey(caller?.userId ?? null);
+  const personal = caller ? (await voiceKeyStatus(caller.userId)).saved : {};
   const plan = caller ? await voicePlanOf(sql, caller.userId) : "free";
+  const fishKey = personal.fish && caller
+    ? await personalVoiceKey(caller.userId, "fish").catch(() => null)
+    : plan === "glow" && !cfg.fishByokRequired ? cfg.fishApiKey : null;
   const available = {
     edge: true,
-    openai: Boolean(cfg.openAiApiKey),
+    openai: Boolean(personal.openai || (plan === "glow" && cfg.openAiApiKey)),
+    assemblyai: Boolean(personal.assemblyai || (plan === "glow" && cfg.assemblyAiApiKey)),
+    elevenlabs: Boolean(personal.elevenlabs || (plan === "glow" && cfg.elevenLabsApiKey)),
     kokoro: Boolean(process.env.LOCAL_TTS_URL),
-    fish: Boolean(fishKey.apiKey),
+    fish: Boolean(fishKey),
   };
-  let voices: CatalogVoice[] = VOICE_CATALOG.filter((v) => available.kokoro || v.source !== "kokoro");
-  if (fishKey.apiKey) {
+  let voices: CatalogVoice[] = VOICE_CATALOG.filter((v) =>
+    (available.kokoro || v.source !== "kokoro") && planCovers(plan, voicePlanNeeded(v.id, personal))
+  );
+  if (fishKey) {
     try {
-      voices = [...voices, ...(await listFishVoices(fishKey.apiKey))];
+      voices = [...voices, ...(await listFishVoices(fishKey))];
     } catch {
       // Fish unreachable: the picker just doesn't offer Fish voices.
       available.fish = false;
@@ -45,13 +53,14 @@ export async function GET(req: Request) {
     {
       voices,
       plan,
+      personal,
       hosts: HOST_PRESETS,
       available,
       default_provider: cfg.provider,
       fish: {
-        byok_required: fishKey.byokRequired,
-        key_set: Boolean(fishKey.apiKey),
-        own_key: fishKey.ownKey,
+        byok_required: plan !== "glow" || cfg.fishByokRequired,
+        key_set: Boolean(fishKey),
+        own_key: Boolean(personal.fish),
       },
     },
     { headers: { "Cache-Control": "no-store" } },

@@ -67,6 +67,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
   // Fish Audio's library is too big to ship in the page; it arrives from
   // /api/voices, and only when a Fish key can speak for this user.
   const [fishVoices, setFishVoices] = useState<CatalogVoice[]>([]);
+  const [personal, setPersonal] = useState<Record<string, boolean>>({});
   const [voicePlan, setVoicePlan] = useState<VoicePlan>("free");
   useEffect(() => {
     let live = true;
@@ -74,6 +75,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (!live || !Array.isArray(data?.voices)) return;
+        setPersonal(data.personal ?? {});
         setFishVoices((data.voices as CatalogVoice[]).filter((v) => v.source === "fish"));
         if (data.plan === "lights" || data.plan === "glow") setVoicePlan(data.plan);
       })
@@ -535,12 +537,12 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                         ))}
                       </optgroup>
                       {([["openai", "OpenAI voices"], ["assemblyai", "AssemblyAI voices"], ["elevenlabs", "ElevenLabs voices"]] as const).map(([source, name]) => {
-                        const needed = source === "elevenlabs" ? "glow" : "lights";
-                        const locked = !planCovers(voicePlan, needed);
+                        const needed = "glow";
+                        const locked = !personal[source] && !planCovers(voicePlan, needed);
                         return (
-                          <optgroup key={source} label={`${name} (${VOICE_PLAN_NAMES[needed]}${locked ? ", locked" : ""})`}>
+                          <optgroup key={source} label={`${name} (${personal[source] ? "your key" : VOICE_PLAN_NAMES[needed]}${locked ? ", locked" : ""})`}>
                             {VOICE_CATALOG.filter((o) => o.source === source).map((o) => (
-                              <option key={o.id} value={o.id} disabled={locked && o.id !== v}>
+                              <option key={o.id} value={o.id} disabled={locked}>
                                 {locked ? `🔒 ${o.label}` : o.label}
                               </option>
                             ))}
@@ -553,7 +555,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                         ))}
                       </optgroup>
                       {fishVoices.length ? (
-                        <optgroup label="Fish Audio voices (paid, needs a Fish key)">
+                        <optgroup label="Fish Audio voices (paid)">
                           {fishVoices.map((o) => (
                             <option key={o.id} value={o.id}>{o.label}</option>
                           ))}
@@ -573,7 +575,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                 );
               })()}
               <p className="muted" style={{ marginTop: 4, fontSize: 12 }}>
-                Free voices cost nothing. Locked voices open with NEON Lights or NEON Glow. Custom is for your own cloned voice.
+                NEON Glow includes paid voices. You can also use your own provider keys on any plan.
                 Want ElevenLabs for your own projects?{" "}
                 <a href={ELEVENLABS_SIGNUP_URL} target="_blank" rel="noreferrer sponsored">Try ElevenLabs</a> (affiliate link).
               </p>
