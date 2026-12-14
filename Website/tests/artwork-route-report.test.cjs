@@ -59,8 +59,10 @@ function harness({ failStore = false, limited = false } = {}) {
       tooManyResponseInit: (s) => ({ status: 429, headers: { "Retry-After": String(s) } }),
     },
     "@/lib/cover-upload": {
-      checkCover: () => ({ contentType: "image/png" }),
       uploadedCoverPath: (id) => `/art/${id}?u=test`,
+    },
+    "@/lib/cover-fit": {
+      fitCover: (bytes) => ({ bytes, contentType: "image/png", fitted: false }),
     },
   };
   return { route: load("app/api/shows/[id]/artwork/route.ts", modules).POST, calls };

@@ -52,8 +52,8 @@ export default function EpisodeArtworkForm({
       <div style={{ flex: 1, minWidth: 220 }}>
         <h3 style={{ marginTop: 0 }}>Episode art</h3>
         <p className="muted">
-          {current ? "This episode has its own picture." : "This episode uses the show's cover."} Use a square JPG or
-          PNG, 1400 to 3000 pixels wide.
+          {current ? "This episode has its own picture." : "This episode uses the show's cover."} Any JPG or PNG
+          works. We crop and size it to fit Apple's rules for you.
         </p>
         <input
           ref={input}
