@@ -65,10 +65,10 @@ export const SCHEDULE_TIMES = ["06:00", "07:00", "08:00", "09:00", "12:00", "15:
 // listed (the per-format questions) lands in Content.
 export const WIZARD_CHAPTERS: { id: string; label: string; ids: string[] }[] = [
   { id: "basics", label: "The basics", ids: ["title", "host_count", "format", "about"] },
-  { id: "audience", label: "Audience", ids: ["audience", "whos_going", "takeaway", "where", "when_period"] },
+  { id: "audience", label: "Audience", ids: ["audience", "whos_going", "takeaway", "where", "where_detail", "when_period"] },
   { id: "content", label: "Content", ids: ["topics", "numbers", "cite_sources"] },
-  { id: "style", label: "Sound & style", ids: ["tone", "serious", "pov", "explicit", "depth", "knowledge", "humor", "speech_speed"] },
-  { id: "episodes", label: "Episodes", ids: ["length", "second_person", "say_date", "cadence"] },
+  { id: "style", label: "Sound & style", ids: ["tone", "serious", "pov", "explicit", "graphic", "depth", "knowledge", "humor", "speech_speed"] },
+  { id: "episodes", label: "Episodes", ids: ["length", "second_person", "say_date", "cadence", "schedule_time"] },
   { id: "final", label: "Final touches", ids: ["important", "rules", "tricky_words", "anything_show"] },
   { id: "hosts", label: "Hosts", ids: [] },
 ];
