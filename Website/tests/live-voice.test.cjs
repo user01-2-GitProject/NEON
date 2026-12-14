@@ -17,7 +17,7 @@ test("speakTurn applies show pronunciation, stores mp3, and marks audio ready", 
   const db = async (strings, ...values) => {
     const text = strings.join("?");
     calls.push({ text, values });
-    if (/select t\.session_id/.test(text)) return [{ session_id: "s1", show_id: "show1", text: "N.E.O.N.", audio_status: "pending", participant_voice: "edge:en-US-AvaNeural", show_voice: "alloy" }];
+    if (/select t\.session_id/.test(text)) return [{ session_id: "s1", show_id: "show1", voice_user_id: "creator", text: "N.E.O.N.", audio_status: "pending", participant_voice: "edge:en-US-AvaNeural", show_voice: "alloy" }];
     if (/from show_pronunciations/.test(text)) return [{ term: "N.E.O.N.", pronunciation: "Neon" }];
     return [];
   };
@@ -39,7 +39,7 @@ test("speakTurn applies show pronunciation, stores mp3, and marks audio ready", 
     defaultVoice: async () => "alloy",
   });
   assert.equal(ok, true);
-  assert.deepEqual(spoken, [["Neon", "edge:en-US-AvaNeural", null, { showId: "show1" }]]);
+  assert.deepEqual(spoken, [["Neon", "edge:en-US-AvaNeural", null, { userId: "creator", showId: "show1" }]]);
   assert.equal(saved[0][0], "t1");
   assert.equal(saved[0][1].toString(), "mp3");
   assert.match(calls.at(-1).text, /audio_status = 'ready'/);

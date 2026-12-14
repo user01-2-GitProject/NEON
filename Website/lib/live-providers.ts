@@ -1,41 +1,14 @@
 import { sql } from "@/lib/db";
 import { resolveTtsConfig, SETTING_KEYS } from "@/lib/settings";
+import { available, seal as encrypt, open } from "./provider-secrets";
 
 export const services = ["tts", "ssp", "agent"] as const;
 type Service = (typeof services)[number];
 const prefix = "live_provider_";
-const encoder = new TextEncoder();
+export { available };
+export const seal = (service: Service, secret: string) => encrypt(prefix + service, secret);
 type Rows = Record<string, string>;
 
-export function available() {
-  return (process.env.LIVE_KEY_SECRET?.length ?? 0) >= 32;
-}
-async function key() {
-  if (!available()) throw Error("LIVE key storage unavailable");
-  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(process.env.LIVE_KEY_SECRET!));
-  return crypto.subtle.importKey("raw", digest, "AES-GCM", false, ["encrypt", "decrypt"]);
-}
-const encode = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
-const decode = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
-export async function seal(service: Service, secret: string) {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const encrypted = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv, additionalData: encoder.encode(prefix + service) },
-    await key(),
-    encoder.encode(secret),
-  );
-  return encode(iv) + "." + encode(new Uint8Array(encrypted));
-}
-async function open(service: Service, value: string) {
-  const [nonce, data] = value.split(".");
-  return new TextDecoder().decode(
-    await crypto.subtle.decrypt(
-      { name: "AES-GCM", iv: decode(nonce), additionalData: encoder.encode(prefix + service) },
-      await key(),
-      decode(data),
-    ),
-  );
-}
 async function rows(): Promise<Rows> {
   const result = await sql`select key,value from app_settings where key in
   ('live_provider_agent','live_provider_ssp','live_provider_tts','live_provider_voice')`;
@@ -49,7 +22,7 @@ const fallback = (s: Service) =>
   })[s];
 async function resolve(service: Service, settings: Rows) {
   const value = settings[prefix + service];
-  return value ? open(service, value) : fallback(service);
+  return value ? open(prefix + service, value) : fallback(service);
 }
 export async function liveAgentKey() {
   return resolve("agent", await rows());

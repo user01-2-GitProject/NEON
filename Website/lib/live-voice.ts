@@ -30,10 +30,12 @@ const defaults: SpeakDeps = {
 };
 
 export async function speakTurn(turnId: string, deps: SpeakDeps = defaults): Promise<boolean> {
-  let row: { session_id: string; show_id: string | null; text: string; audio_status: string; is_channel?: boolean; display_name?: string; participant_voice: string | null; show_voice: string | null } | undefined;
+  let row: { session_id: string; show_id: string | null; text: string; audio_status: string; voice_user_id?: string | null; is_channel?: boolean; display_name?: string; participant_voice: string | null; show_voice: string | null } | undefined;
   try {
     const rows = (await deps.db`
-      select t.session_id, s.show_id, s.is_channel, case when p.role = 'host' and p.kind = 'agent' and p.user_id is null and p.via = 'browser' then p.display_name end as display_name, t.text, t.audio_status, p.voice as participant_voice, sh.voice_id as show_voice
+      select t.session_id, s.show_id, s.is_channel,
+        case when s.is_channel then p.user_id else coalesce(sh.user_id, s.created_by, p.user_id) end as voice_user_id,
+        case when p.role = 'host' and p.kind = 'agent' and p.user_id is null and p.via = 'browser' then p.display_name end as display_name, t.text, t.audio_status, p.voice as participant_voice, sh.voice_id as show_voice
       from live_turns t
       join live_participants p on p.id = t.participant_id
       join live_sessions s on s.id = t.session_id
@@ -47,11 +49,11 @@ export async function speakTurn(turnId: string, deps: SpeakDeps = defaults): Pro
     const live = row.is_channel && row.display_name
       ? await (await import("@/lib/live-providers")).liveVoice(row.display_name)
       : null;
-    const voice = live?.voice || row.participant_voice || row.show_voice || await deps.defaultVoice();
+    const voice = live?.voice || row.participant_voice || row.show_voice || (row.voice_user_id ? `edge:${DEFAULT_EDGE_VOICE}` : await deps.defaultVoice());
     const rules = row.show_id
       ? await deps.db`select * from show_pronunciations where show_id = ${row.show_id} order by created_at asc` as Pronunciation[]
       : [];
-    const audio = await withRequestTimeout("Live voice synthesis", () => deps.speak(applyPronunciations(row!.text, rules), voice, null, { showId: row!.show_id, ...(live?.apiKey ? {liveOpenAiKey:live.apiKey} : {}) }));
+    const audio = await withRequestTimeout("Live voice synthesis", () => deps.speak(applyPronunciations(row!.text, rules), voice, null, { userId: row!.voice_user_id, showId: row!.show_id, ...(live?.apiKey ? {liveOpenAiKey:live.apiKey} : {}) }));
     await withRequestTimeout("Live voice storage", () => deps.storage.putLiveTurn(turnId, audio.audio, audio.contentType));
     await deps.db`
       update live_turns set audio_status = 'ready', audio_url = ${`/api/live/turns/${turnId}/audio`},

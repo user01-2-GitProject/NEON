@@ -11,6 +11,9 @@ export async function deleteAccount(db: Sql, userId: string, email: string): Pro
   await db.transaction((tx) => [
     tx`delete from subscriptions where subscriber_email = ${email}`,
     tx`delete from email_login_codes where email = ${email}`,
+    tx`delete from app_settings where key in (
+      ${"fish_api_key:" + userId}, ${"voice_openai:" + userId},
+      ${"voice_assemblyai:" + userId}, ${"voice_elevenlabs:" + userId})`,
     tx`delete from users where id = ${userId}`,
   ]);
 }

@@ -9,7 +9,7 @@
 // heard is kept in memory so replaying it costs nothing.
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { OPENAI_VOICE_OPTIONS } from "@/lib/voices";
+import { VOICE_CATALOG } from "@/lib/voices";
 import type { WizardDraft } from "@/lib/wizard-steps";
 
 type VoiceChoice = { id: string; label: string };
@@ -20,7 +20,7 @@ export default function ShowPreview({ draft, hostName, voice, onVoiceChange }: {
   voice: string;
   onVoiceChange: (voice: string) => void;
 }) {
-  const [voices, setVoices] = useState<VoiceChoice[]>(OPENAI_VOICE_OPTIONS);
+  const [voices, setVoices] = useState<VoiceChoice[]>(() => VOICE_CATALOG.filter(v => v.source === "edge"));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
@@ -30,7 +30,7 @@ export default function ShowPreview({ draft, hostName, voice, onVoiceChange }: {
   const player = useRef<HTMLAudioElement | null>(null);
 
   // Use the app's full voice list (free voices included) when the server has
-  // one; otherwise the built-in OpenAI list.
+  // one; otherwise the free Edge list.
   useEffect(() => {
     let alive = true;
     fetch("/api/voices")
