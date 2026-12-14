@@ -6,7 +6,7 @@ const GLOBAL_NEWS_ID = "02a8551c-577e-4921-81c3-4eccd7ea485b";
 const USA_NEWS_ID = "dd30f3dd-fd66-4186-9c21-699dc94179f4";
 export const GENRES: Genre[] = [
   { slug: "news", label: "News", showIds: [USA_NEWS_ID, GLOBAL_NEWS_ID], shows: ["5W News USA", "5W USA News", "5W News — USA Edition", "5W News Global", "5W Global News", "5W News — Global Edition", "5:01 Diamond Hands", "The Going Rate"] },
-  { slug: "sports", label: "Sports", shows: ["District Daily Dose", "You Play to Win the Game"] },
+  { slug: "sports", label: "Sports", shows: ["District Daily Dose", "You Play to Win the Game", "Sports Card Trends"] },
   { slug: "comedy", label: "Comedy", shows: [] },
   { slug: "tech", label: "SciTech", heading: "Science, Tech & Space", shows: [] },
   { slug: "entertainment", label: "Media", shows: [] },
