@@ -92,11 +92,11 @@ test("wizard host: one-tap pick, custom name, preview voice, and format fallback
 test("voice plans: paid voices need Lights or Glow except personal provider keys", () => {
   const { voicePlanNeeded, planCovers } = require("../lib/voices.ts");
   assert.equal(voicePlanNeeded("edge:en-US-AndrewNeural"), "free");
-  assert.equal(voicePlanNeeded("echo"), "glow");
-  assert.equal(voicePlanNeeded("assemblyai:aai-darla"), "glow");
+  assert.equal(voicePlanNeeded("alloy"), "glow");
+  assert.equal(voicePlanNeeded("assemblyai:aai-irwin"), "glow");
   assert.equal(voicePlanNeeded("fish:sample"), "glow");
   assert.equal(voicePlanNeeded("fish:sample", { fish: true }), "free");
-  assert.equal(voicePlanNeeded("echo", { fish: true }), "glow");
+  assert.equal(voicePlanNeeded("alloy", { fish: true }), "glow");
   assert.equal(voicePlanNeeded("elevenlabs:JBFqnCBsd6RMkjVDRZzb"), "glow");
   assert.equal(planCovers("free", "lights"), false);
   assert.equal(planCovers("lights", "lights"), true);
