@@ -4,6 +4,7 @@
 // through tagged-template parameters — no string-built SQL.
 
 import { buildCouncilPrompt, type FactCheck } from "@/lib/fact-check";
+import { correctionsFromFactCheck } from "@/lib/corrections";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 
@@ -170,7 +171,8 @@ export async function publishIfReady(sql: SqlFn, input: PublishInput): Promise<b
   const rows = (await sql`
     update episodes
     set status = case when scheduled_for > strftime('%Y-%m-%dT%H:%M:%fZ','now') then 'scheduled' else 'published' end,
-      published_at = case when scheduled_for > strftime('%Y-%m-%dT%H:%M:%fZ','now') then null else strftime('%Y-%m-%dT%H:%M:%fZ','now') end
+      published_at = case when scheduled_for > strftime('%Y-%m-%dT%H:%M:%fZ','now') then null else strftime('%Y-%m-%dT%H:%M:%fZ','now') end,
+      corrections = null
     where id = ${input.episodeId} and show_id = ${input.showId}
       and status = 'draft' and audio_url is not null
       and exists (
@@ -181,6 +183,45 @@ export async function publishIfReady(sql: SqlFn, input: PublishInput): Promise<b
           and (${input.runId ?? null} is null or r.id = ${input.runId ?? null})
           and coalesce(r.error, '') not like 'Held as a draft:%'
           and r.fact_check->'council'->>'verdict' = 'pass'
+      )
+    returning id
+  `) as { id: string }[];
+  return rows.length > 0;
+}
+
+export interface FlaggedInput {
+  episodeId: string;
+  showId: string;
+  optedIn: boolean;
+  runId: string;
+  merged: FactCheck;
+}
+
+/** A council fail no longer holds the episode. It goes out on its slot like a
+ * pass (status 'scheduled' until then, so lib/publish-due.ts releases it on
+ * the minute) with the upheld flags stored as listener-facing corrections.
+ * Same guards as publishIfReady: an opted-in show, a draft with audio, the
+ * latest run is this one, it says fail, and it wasn't held for a missing-facts
+ * or wrong-date reason. Returns whether the episode was released. */
+export async function publishWithCorrections(sql: SqlFn, input: FlaggedInput): Promise<boolean> {
+  if (input.optedIn !== true || input.merged.verdict !== "fail") return false;
+  const corrections = correctionsFromFactCheck(input.merged);
+  if (!corrections.length) return false;
+  const rows = (await sql`
+    update episodes
+    set status = case when scheduled_for > strftime('%Y-%m-%dT%H:%M:%fZ','now') then 'scheduled' else 'published' end,
+      published_at = case when scheduled_for > strftime('%Y-%m-%dT%H:%M:%fZ','now') then null else strftime('%Y-%m-%dT%H:%M:%fZ','now') end,
+      corrections = ${JSON.stringify(corrections)}
+    where id = ${input.episodeId} and show_id = ${input.showId}
+      and status = 'draft' and audio_url is not null
+      and exists (
+        select 1 from runs r
+        where r.id = (
+          select id from runs where episode_id = ${input.episodeId} order by started_at desc, id desc limit 1
+        )
+          and r.id = ${input.runId}
+          and coalesce(r.error, '') not like 'Held as a draft:%'
+          and r.fact_check->'council'->>'verdict' = 'fail'
       )
     returning id
   `) as { id: string }[];

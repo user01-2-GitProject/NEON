@@ -3,6 +3,7 @@ import { absoluteUrl, episodeArtUrl, type FeedEpisode } from "../lib/api";
 import { displayFont } from "../lib/fonts";
 import { usePlayer } from "../lib/player";
 import { useTheme } from "../lib/theme-context";
+import { CorrectionFlag } from "./CorrectionFlag";
 import { ShowName } from "./OfficialBadge";
 
 // The branded "now playing" card: cream card on navy (or navy-on-cream in the
@@ -52,6 +53,7 @@ export function PlayerCard({ episode }: { episode: FeedEpisode }) {
           <Text style={[styles.skipText, { color: c.text }]}>15⟳</Text>
         </Pressable>
       </View>
+      <CorrectionFlag corrections={episode.corrections} />
     </View>
   );
 }

@@ -7,6 +7,8 @@ import { publicAudioPath } from "@/lib/catalog";
 import { artworkPath } from "@/lib/cover";
 import { episodeArtwork } from "@/lib/episode-art";
 import { sql } from "@/lib/db";
+import { parseCorrections } from "@/lib/corrections";
+import { CorrectionFlag } from "@/components/CorrectionFlag";
 
 export const dynamic = "force-dynamic";
 
@@ -22,12 +24,13 @@ type PublicEpisode = {
   published_at: string | null;
   image_url: string | null;
   show_image_url: string | null;
+  corrections: string | null;
 };
 
 const getEpisode = cache(async (id: string) => {
   if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) notFound();
   const [episode] = (await sql`
-    select e.title, e.show_id, e.show_notes, e.script, e.audio_url, e.published_at, e.image_url,
+    select e.title, e.show_id, e.show_notes, e.script, e.audio_url, e.published_at, e.image_url, e.corrections,
            s.title as show_title, s.rss_token, s.image_url as show_image_url
     from episodes e join shows s on s.id = e.show_id
     where e.id = ${id} and e.status = 'published' and s.is_active
@@ -79,6 +82,7 @@ export default async function EpisodePage({ params }: Props) {
         <h1 className="episode-title-text">{episode.title}</h1>
         {date && <p><time dateTime={date.toISOString()}>{date.toLocaleDateString("en-US", { dateStyle: "long", timeZone: "America/Detroit" })}</time></p>}
         {audio && <audio controls preload="none" src={audio} aria-label={`Play ${episode.title}`} style={{ maxWidth: "100%" }} />}
+        <CorrectionFlag corrections={parseCorrections(episode.corrections)} />
         {episode.show_notes?.trim() && (
           <section>
             <h2>Show notes</h2>

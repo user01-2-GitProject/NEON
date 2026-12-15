@@ -74,6 +74,8 @@ export interface Episode {
   scheduled_for: string | null;
   published_at: string | null;
   created_at: string;
+  /** Fact-check flags shown with the episode (JSON text; lib/corrections.ts). */
+  corrections?: string | null;
 }
 
 export interface Run {

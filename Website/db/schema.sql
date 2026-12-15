@@ -225,3 +225,4 @@ create index if not exists idx_live_turns_participant on live_turns(participant_
 -- Fact-check (see migrations/020_fact_check.sql)
 alter table shows add column if not exists fact_check_council boolean not null default false; -- hold episodes as drafts until the council passes them
 alter table runs add column if not exists fact_check jsonb; -- layer 1 notes (+ council result)
+alter table episodes add column if not exists corrections jsonb; -- fact-check flags shown to listeners (lib/corrections.ts)
