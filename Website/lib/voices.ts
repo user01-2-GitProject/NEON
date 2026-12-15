@@ -135,15 +135,25 @@ const elevenlabs = (voiceId: string, label: string, gender: "man" | "woman", acc
   accent,
 });
 
+// ElevenLabs "Infinity" voices. Their old Default voices (Sarah, George…)
+// stop working on Dec 31, 2026; these are ElevenLabs' suggested replacements
+// (elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices).
 export const ELEVENLABS_VOICES: CatalogVoice[] = [
-  elevenlabs("EXAVITQu4vr4xnSDxMaL", "Sarah - American woman, soft news", "woman", "American"),
-  elevenlabs("Xb7hH8MSUJpSbSDYk0k2", "Alice - British woman, confident news", "woman", "British"),
-  elevenlabs("pNInz6obpgDQGcFmaJgB", "Adam - American man, deep narration", "man", "American"),
-  elevenlabs("nPczCjzI2devNBz1zQrb", "Brian - American man, deep narration", "man", "American"),
-  elevenlabs("iP95p4xoKVk53GoZ742B", "Chris - American man, casual", "man", "American"),
-  elevenlabs("JBFqnCBsd6RMkjVDRZzb", "George - British man, warm narration", "man", "British"),
-  elevenlabs("IKne3meq5aSn9XLyUdCD", "Charlie - Australian man, casual", "man", "Australian"),
-  elevenlabs("N2lVS1w4EtoT3dr4eOWO", "Callum - American man, gravelly", "man", "American"),
+  elevenlabs("gOupLcAkjEnguROwi4oS", "Darian - American man, warm storyteller", "man", "American"),
+  elevenlabs("6WwXjDDEMyNmFG95zycZ", "Eldrin - British man, crisp baritone", "man", "British"),
+  elevenlabs("8dEUmyPMdDdK91vboYih", "Sawyer - American man, late-night storyteller", "man", "American"),
+  elevenlabs("AaOhDHYJ1XLZk74lXhdE", "Caleb - American man, trusted guide", "man", "American"),
+  elevenlabs("fnYMz3F5gMEDGMWcH1ex", "Finley - British man, articulate anchor", "man", "British"),
+  elevenlabs("jSuBIjxMKhqIfb0wCK1F", "Baxter - Australian man, dry and calm", "man", "Australian"),
+  elevenlabs("FrS6cKLB1wg4WYgPa9GW", "Wyatt - American man, seasoned mentor", "man", "American"),
+  elevenlabs("ktkP7Nsj67dw2zcplQYt", "Lawrence - American man, bright and informative", "man", "American"),
+  elevenlabs("OZ0L6eISlOejga3XjDFt", "Talia - American woman, warm and soft", "woman", "American"),
+  elevenlabs("WQP7cQUF5aAS6Axh5yaa", "Elara - American woman, crisp narrator", "woman", "American"),
+  elevenlabs("BFd5oBc2DDna33pSi4Gf", "Alicia - British woman, polished anchor", "woman", "British"),
+  elevenlabs("22N9cF8z0o7y23njdyaY", "Florence - British woman, atmospheric storyteller", "woman", "British"),
+  elevenlabs("g7LVvkPWALzPxOQbF6OE", "Jade - American woman, upbeat and natural", "woman", "American"),
+  elevenlabs("QtY3JBOUKEB5xzrRfOKc", "Maisie - American woman, friendly and casual", "woman", "American"),
+  elevenlabs("dvbL7qkNGZY1IqPGZAjM", "Elowen - American woman, upbeat narrator", "woman", "American"),
 ];
 
 export const ASSEMBLYAI_VOICES: CatalogVoice[] = [
@@ -260,15 +270,17 @@ export const VOICE_PLAN_NAMES: Record<VoicePlan, string> = { free: "Free", light
 // LIGHTS_VOICES_SETTING (see lightsVoicesFrom). Every other paid voice needs
 // NEON Glow; free voices need no plan.
 export const LIGHTS_VOICES_SETTING = "lights_voices";
+// jimmy's rule (Dec 15): 3 men and 3 women from each paid provider, none
+// already used by a NEON show.
 export const DEFAULT_LIGHTS_VOICES: readonly string[] = [
-  "onyx",
-  "fable",
-  "assemblyai:aai-montgomery",
-  "assemblyai:aai-peter",
-  "nova",
-  "coral",
-  "assemblyai:aai-kyla",
-  "assemblyai:aai-selena",
+  // OpenAI
+  "onyx", "echo", "fable", "nova", "coral", "shimmer",
+  // AssemblyAI (Montgomery and Hipolito are already on shows)
+  "assemblyai:aai-peter", "assemblyai:aai-gregorio", "assemblyai:aai-brayden",
+  "assemblyai:aai-kyla", "assemblyai:aai-selena", "assemblyai:aai-darla",
+  // ElevenLabs
+  "elevenlabs:gOupLcAkjEnguROwi4oS", "elevenlabs:6WwXjDDEMyNmFG95zycZ", "elevenlabs:8dEUmyPMdDdK91vboYih",
+  "elevenlabs:OZ0L6eISlOejga3XjDFt", "elevenlabs:BFd5oBc2DDna33pSi4Gf", "elevenlabs:22N9cF8z0o7y23njdyaY",
 ];
 
 /** Reads the owner's saved Lights list; falls back to the default when unset or unreadable. */
