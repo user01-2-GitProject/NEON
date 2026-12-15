@@ -60,6 +60,12 @@ export default async function SettingsPage() {
           </div>
         </div>
 
+        {isOwner ? (
+          <Link href="/admin" className="panel" style={{ display: "block", textDecoration: "none" }}>
+            <h2>Admin →</h2>
+            <p className="muted">The network schedule, every show&apos;s Apple and Spotify links, genres, badges and plays.</p>
+          </Link>
+        ) : null}
         <ProfileSettingsPanel />
         <Link href="/voices" className="panel" style={{ display: "block", textDecoration: "none" }}>
           <h2>Voices →</h2>

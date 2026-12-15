@@ -8,6 +8,7 @@ import { isCadence, restartSlot } from "@/lib/cadence";
 import { scheduleError } from "@/lib/schedule";
 import { parseImageUrl } from "@/lib/show-image";
 import { parseListenLink } from "@/lib/listen-links";
+import { parseGenreTags } from "@/lib/admin-schedule";
 import { getStorage } from "@/lib/storage";
 import type { Show } from "@/lib/types";
 
@@ -94,6 +95,20 @@ export async function PATCH(req: Request, { params }: Params) {
     const link = parseListenLink("spotify", body.spotify_url);
     if ("error" in link) return NextResponse.json({ error: link.error }, { status: 400 });
     await sql`update shows set spotify_url = ${link.value} where id = ${id}`;
+  }
+  // Genre tags (admin page), validated against the genre bar's slugs.
+  if (body.genres !== undefined) {
+    const picked = parseGenreTags(body.genres);
+    if ("error" in picked) return NextResponse.json({ error: picked.error }, { status: 400 });
+    await sql`update shows set genres = ${JSON.stringify(picked.value)} where id = ${id}`;
+  }
+  // "Made in Muse" marker for the admin schedule (migration 0013).
+  if (body.made_with_muse !== undefined) {
+    try {
+      await sql`update shows set made_with_muse = ${body.made_with_muse === true} where id = ${id}`;
+    } catch {
+      return NextResponse.json({ error: "The Muse marker needs the site's database update (0013) first." }, { status: 409 });
+    }
   }
   const resetSchedule =
     cadence !== show.cadence ||

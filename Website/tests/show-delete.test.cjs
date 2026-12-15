@@ -28,6 +28,7 @@ function showRoute(sql, storage) {
     "@/lib/schedule": { scheduleError: () => null },
     "@/lib/show-image": { parseImageUrl: () => null },
     "@/lib/listen-links": { parseListenLink: () => ({ value: null }) },
+    "@/lib/admin-schedule": { parseGenreTags: (v) => ({ value: v }) },
     "@/lib/storage": { getStorage: () => storage },
   });
 }
