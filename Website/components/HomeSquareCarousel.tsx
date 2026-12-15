@@ -3,20 +3,18 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
-import { shortDate } from "@/lib/format-date";
 
-export type HomeSquareEpisode = {
+export type HomeSquareItem = {
   id: string;
+  href: string;
   title: string;
-  show_title: string;
-  published_at: string | null;
+  meta: string;
   image_url: string;
 };
 
-export default function HomeSquareCarousel({ episodes }: { episodes: HomeSquareEpisode[] }) {
+export default function HomeSquareCarousel({ episodes, startingIndex }: { episodes: HomeSquareItem[]; startingIndex: number }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<number | null>(null);
-  const startingIndex = episodes.length >= 3 ? Math.floor((episodes.length - 1) / 2) : 0;
   const [focusedIndex, setFocusedIndex] = useState(startingIndex);
   const [slider, setSlider] = useState(0);
 
@@ -100,11 +98,11 @@ export default function HomeSquareCarousel({ episodes }: { episodes: HomeSquareE
       ref={trackRef}
       className="home-square-carousel"
       onScroll={queueFocusedIndexUpdate}
-      aria-label="Newest episode covers"
+      aria-label="Newest episodes and all shows"
     >
       {episodes.map((episode, index) => (
         <Link
-          href={`/episodes/${episode.id}`}
+          href={episode.href}
           key={episode.id}
           className={`home-square-card${index === focusedIndex ? " is-focused" : index < focusedIndex ? " is-before" : " is-after"}`}
           aria-current={index === focusedIndex ? "true" : undefined}
@@ -121,10 +119,7 @@ export default function HomeSquareCarousel({ episodes }: { episodes: HomeSquareE
           </span>
           <span className="home-square-body">
             <span className="home-square-title episode-title-text">{episode.title}</span>
-            <span className="home-square-meta show-title-text">
-              {episode.show_title}
-              {episode.published_at ? `, ${shortDate(episode.published_at)}` : ""}
-            </span>
+            <span className="home-square-meta show-title-text">{episode.meta}</span>
           </span>
         </Link>
       ))}

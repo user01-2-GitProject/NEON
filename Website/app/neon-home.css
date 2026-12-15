@@ -1868,6 +1868,12 @@
 @media (min-width: 900px) {
   /* On wide screens the peeking covers fade out instead of ending on a hard cut. */
   .home-square-carousel { -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
+  .home-newest-band .home-wrap { max-width: 1180px; }
+  .home-square-carousel {
+    grid-auto-columns: min(46cqw, 560px);
+    gap: 24px;
+    padding-inline: calc((100% - min(46cqw, 560px)) / 2);
+  }
 }
 
 .home-live-desk-link {
