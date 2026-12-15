@@ -7,10 +7,16 @@
 import type { EpisodeCorrection } from "../../shared/api-types";
 import type { FactCheck } from "@/lib/fact-check";
 
-import { correctionLabel } from "../../shared/api-types";
-
 export type { EpisodeCorrection } from "../../shared/api-types";
-export { correctionLabel };
+
+// Kept in step with correctionLabel in shared/api-types.ts (the mobile app's
+// copy). The website build can only import types from outside Website/.
+export function correctionLabel(kind: EpisodeCorrection["kind"]): string {
+  if (kind === "wrong") return "Correction";
+  if (kind === "outdated") return "Out of date";
+  if (kind === "unsupported") return "Not confirmed";
+  return "Missing context";
+}
 
 const KINDS = ["wrong", "outdated", "unsupported", "missing-context"] as const;
 /** Worst first, so a listener sees real errors before missing context. */
