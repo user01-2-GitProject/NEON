@@ -7,7 +7,7 @@ import { GENRES } from "@/lib/genres";
 
 const [news, ...otherGenres] = GENRES;
 const links = [
-  { label: "All", href: "/", style: " genre-chip-all" },
+  { label: "All", href: "/browse", style: " genre-chip-all" },
   { label: news.label, href: `/${news.slug}`, style: "" },
   { label: "LIVE", href: "/live", style: " genre-chip-live" },
   ...otherGenres.map(({ label, slug }) => ({ label, href: `/${slug}`, style: "" })),
