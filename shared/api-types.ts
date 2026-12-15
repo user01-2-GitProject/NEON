@@ -26,7 +26,25 @@ export type FeedEpisode = {
   show_image_url?: string | null;
   show_is_official?: boolean;
   image_url?: string | null;
+  /** Fact-check flags shown with the episode (null/absent when none). */
+  corrections?: EpisodeCorrection[] | null;
 };
+
+/** One fact-check flag shown to listeners beside an episode. `said` is the
+ * line from the episode; `note` is what the fact checker found. */
+export type EpisodeCorrection = {
+  kind: "wrong" | "outdated" | "unsupported" | "missing-context";
+  said?: string;
+  note: string;
+};
+
+/** The heading for a flag, in plain words. */
+export function correctionLabel(kind: EpisodeCorrection["kind"]): string {
+  if (kind === "wrong") return "Correction";
+  if (kind === "outdated") return "Out of date";
+  if (kind === "unsupported") return "Not confirmed";
+  return "Missing context";
+}
 
 export type LiveSession = {
   id: string;

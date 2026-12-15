@@ -22,7 +22,7 @@ import {
   type FactCheck,
 } from "@/lib/fact-check";
 import { airDateIn, checkDates, type AirDate } from "@/lib/date-check";
-import { parseStoredFactCheck, publishIfReady, saveCouncilFactCheck } from "@/lib/council";
+import { parseStoredFactCheck, publishIfReady, publishWithCorrections, saveCouncilFactCheck } from "@/lib/council";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 
@@ -374,6 +374,12 @@ export async function runCrewForEpisode(
       optedIn: ep.fact_check_council === true,
       verdict: submission.verdict,
       runId: ep.run_id,
+    }) || await publishWithCorrections(sql, {
+      episodeId: ep.episode_id,
+      showId: ep.show_id,
+      optedIn: ep.fact_check_council === true,
+      runId: ep.run_id,
+      merged,
     });
     return { ok: true, fact_check: merged, published };
   } catch (err) {

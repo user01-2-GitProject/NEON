@@ -2,6 +2,7 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import { useCallback } from "react";
 import { FlatList, Image, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { DownloadButton } from "../../components";
+import { CorrectionFlag } from "../../components/CorrectionFlag";
 import { OfficialBadge } from "../../components/OfficialBadge";
 import { PlayerCard } from "../../components/Player";
 import { absoluteUrl, showByToken, type FeedEpisode } from "../../lib/api";
@@ -68,6 +69,7 @@ export default function ShowScreen() {
             <Pressable onPress={() => play(item)} disabled={!item.audio_url} style={{ flex: 1 }}>
               <Text style={[styles.title, { color: c.text }]}>{item.title}</Text>
               {item.published_at ? <Text style={[styles.sub, { color: c.muted }]}>{new Date(item.published_at).toLocaleDateString()}</Text> : null}
+              <CorrectionFlag compact corrections={item.corrections} />
             </Pressable>
             <DownloadButton episode={item} />
           </View>

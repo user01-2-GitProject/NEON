@@ -1,4 +1,6 @@
 "use client";
+import { CorrectionFlag } from "@/components/CorrectionFlag";
+import { parseCorrections } from "@/lib/corrections";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -739,6 +741,7 @@ export default function EpisodesPanel({
                 <span className={`tag ${ep.status === "failed" ? "failed" : ep.status === "published" ? "active" : ep.status === "scheduled" ? "scheduled" : ""}`}>
                   {ep.status === "scheduled" && ep.scheduled_for ? `ready · comes out ${fmtSlot(ep.scheduled_for)}` : ep.status}
                 </span>{" "}
+                <CorrectionFlag compact corrections={parseCorrections(ep.corrections)} href={ep.status === "published" ? `/episodes/${ep.id}` : undefined} />{" "}
                 {qa ? <QaNotes qa={qa} /> : null}
                 {showFactCheck ? (
                   <FactCheckNotes factCheck={factCheck} councilEnabled={councilEnabled} episodeId={ep.id} />

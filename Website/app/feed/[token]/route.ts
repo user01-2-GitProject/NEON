@@ -2,6 +2,7 @@ import { sql } from "@/lib/db";
 import { artworkPath } from "@/lib/cover";
 import { episodeArtwork } from "@/lib/episode-art";
 import { findGenre, genreIncludesShow } from "@/lib/genres";
+import { correctionsText, parseCorrections } from "@/lib/corrections";
 import type { Show } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -9,6 +10,7 @@ export const dynamic = "force-dynamic";
 
 type Params = { params: Promise<{ token: string }> };
 type FeedEpisode = {
+  corrections: string | null;
   id: string;
   title: string;
   show_notes: string;
@@ -57,7 +59,7 @@ export async function GET(req: Request, { params }: Params) {
   // serialized DB wait saved at ~60 ms per round-trip.
   const [episodes, settingRows] = (await Promise.all([
     sql`
-      select e.id, e.title, e.show_notes, e.audio_url, e.byte_size, e.image_url,
+      select e.id, e.title, e.show_notes, e.corrections, e.audio_url, e.byte_size, e.image_url,
              e.audio_content_type as content_type, e.duration_seconds, e.published_at
       from episodes e
       where e.show_id = ${show.id} and e.status = 'published'
@@ -93,7 +95,7 @@ export async function GET(req: Request, { params }: Params) {
     }
     return `<item>
       <title>${xml(episode.title)}</title>
-      <description>${xml(episode.show_notes)}</description>
+      <description>${xml([correctionsText(parseCorrections(episode.corrections)), episode.show_notes].filter(Boolean).join("\n\n"))}</description>
       <pubDate>${new Date(episode.published_at).toUTCString()}</pubDate>
       <guid isPermaLink="false">${xml(episode.id)}</guid>
       <enclosure url="${xml(audio.href)}" length="${episode.byte_size}" type="audio/mpeg" />
