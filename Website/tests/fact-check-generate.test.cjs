@@ -44,8 +44,8 @@ test("fact-check sees exactly the stored briefing_snapshot", () => {
   assert.match(gen, /update runs set briefing_snapshot = \$\{storedSnapshot\}/);
 });
 
-test("narrate route does not publish council-held episodes", () => {
-  const route = read("app/api/episodes/[id]/narrate/route.ts");
+test("narrate (Make audio) does not publish council-held episodes", () => {
+  const route = read("lib/narrate-episode.ts");
   assert.match(route, /s\.fact_check_council/);
   assert.match(route, /fact_check->'council'->>'verdict'/);
   assert.match(route, /status = case when \$\{ep\.hold_for_council\} or status = 'published' then status/);
