@@ -14,18 +14,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages: MetadataRoute.Sitemap = PUBLIC_PAGES.map((path) => ({ url: `${base}${path}` }));
 
   try {
-    const shows = (await sql`
+    const [shows, episodes] = await Promise.all([
+      sql`
       select s.id, s.title, max(e.published_at) as latest_at
       from shows s join episodes e on e.show_id = s.id
       where s.is_active and e.status = 'published'
       group by s.id
-    `) as { id: string; title: string; latest_at: string | null }[];
-
-    const episodes = (await sql`
+    ` as Promise<{ id: string; title: string; latest_at: string | null }[]>,
+      sql`
       select e.id, e.published_at
       from episodes e join shows s on s.id = e.show_id
       where e.status = 'published' and s.is_active
-    `) as { id: string; published_at: string | null }[];
+    ` as Promise<{ id: string; published_at: string | null }[]>,
+    ]);
 
     for (const genre of GENRES) {
       if (shows.some((show) => genre.slug === "news" || genreIncludesShow(genre, show))) {
