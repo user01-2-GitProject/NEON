@@ -47,6 +47,7 @@ function patchRoute(sql, caller = null) {
     "@/lib/schedule": require("../lib/schedule.ts"),
     "@/lib/cadence": require("../lib/cadence.ts"),
     "@/lib/show-image": require("../lib/show-image.ts"),
+    "@/lib/listen-links": require("../lib/listen-links.ts"),
     "@/lib/storage": { getStorage: () => ({ delete: async () => {} }) },
   }).PATCH;
 }

@@ -17,6 +17,8 @@ test("nightly D1 backup runs at 04:00 UTC from the Worker into the backups bucke
 const NOT_BACKED_UP = new Set([
   "episode_audio", "episode_audio_chunks", "live_turn_audio", "show_artwork", "user_avatars",
   "email_login_codes", "app_connect_codes", "live_channel_viewers",
+  // Play counts are analytics that grow with every listen, not data anyone needs restored.
+  "episode_plays",
 ]);
 
 test("every other table in db/d1 is in the nightly backup", () => {

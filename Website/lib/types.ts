@@ -16,6 +16,9 @@ export interface Show {
   hosts?: { name: string; voice: string }[] | null;
   /** Genre slugs from lib/genres.ts the owner picked (at most 3). */
   genres?: string[] | null;
+  /** "Listen on" links (migration 0012); null until the owner pastes them. */
+  apple_podcasts_url?: string | null;
+  spotify_url?: string | null;
   narration_mode: NarrationMode;
   cadence: Cadence;
   schedule_time: string;

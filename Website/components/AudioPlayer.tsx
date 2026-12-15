@@ -77,7 +77,7 @@ export default function AudioPlayer({ src, title }: AudioPlayerProps) {
       <audio
         ref={audioRef}
         src={src}
-        preload="metadata"
+        preload="none"
         onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
         onLoadedMetadata={(event) => {
           const value = event.currentTarget.duration;

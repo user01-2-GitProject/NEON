@@ -505,7 +505,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
         })() : null}
         </div>
 
-        <h3 style={{ marginTop: 20 }}>Genres</h3>
+        <h3 id="genres" style={{ marginTop: 20, scrollMarginTop: 16 }}>Genres</h3>
         <span className="muted">Pick up to {MAX_SHOW_GENRES}. Your show appears on those genre pages.</span>
         <div className="wizard-choices wizard-choices-row" role="group" aria-label="Genres" style={{ flexWrap: "wrap", marginTop: 4 }}>
           {GENRES.map((genre) => {

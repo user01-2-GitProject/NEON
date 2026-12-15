@@ -1886,3 +1886,52 @@
   .home-square-body { padding-top: 9px; }
   .home-square-slider-wrap { height: 44px; margin-top: 0; }
 }
+
+/* Desktop (jimmy, 2026-12-15): the lead carousel spans the page and shows a
+   row of covers, not just the focused square. Every active show has a tile,
+   so the band opens wide and the neighbours stay readable instead of fading
+   to slivers. Phones keep the one-cover-and-peeks layout above. */
+@media (min-width: 900px) {
+  .home-newest-band .home-wrap { max-width: 1240px; padding-inline: 16px; }
+  .home-square-carousel {
+    grid-auto-columns: clamp(190px, 19cqw, 250px);
+    gap: 22px;
+    padding: 28px calc((100% - clamp(190px, 19cqw, 250px)) / 2) 18px;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  }
+  .home-square-card,
+  .home-square-card.is-before,
+  .home-square-card.is-after { opacity: 0.82; transform: scale(0.92); }
+  .home-square-card.is-focused { opacity: 1; transform: scale(1.1); }
+  .home-square-title { font-size: 17px; }
+  .home-square-card.is-focused .home-square-title { font-size: 19px; }
+  .home-square-slider-wrap { max-width: 900px; margin-inline: auto; }
+}
+.home-square-stage { position: relative; }
+.home-square-arrow { display: none; }
+@media (min-width: 900px) {
+  .home-square-arrow {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    top: calc(28px + clamp(190px, 19cqw, 250px) / 2);
+    z-index: 3;
+    width: 48px;
+    height: 48px;
+    margin-top: -24px;
+    border: 1px solid #A8895E;
+    border-radius: 50%;
+    background: rgba(8, 27, 37, 0.82);
+    color: #F9F2E2;
+    font-size: 30px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 160ms ease, opacity 160ms ease;
+  }
+  .home-square-arrow:hover { background: #A8895E; color: #081B25; }
+  .home-square-arrow:focus-visible { outline: 2px solid #F9F2E2; outline-offset: 3px; }
+  .home-square-arrow:disabled { opacity: 0.25; cursor: default; }
+  .home-square-arrow-prev { left: 4px; }
+  .home-square-arrow-next { right: 4px; }
+}
