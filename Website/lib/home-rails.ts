@@ -32,12 +32,49 @@ export type RailEpisode = {
   published_at: string | null;
 };
 
+/** One tile per active show for the home carousel: its newest episode, or the show itself before its first one. */
+export type ShowTile = {
+  show_id: string;
+  show_title: string;
+  episode_id: string | null;
+  episode_title: string | null;
+  published_at: string | null;
+  image_url: string;
+  genres: string[];
+};
+
 export type HomeRails = {
   your_shows: RailShow[];
   official: RailShow[];
   fresh_episodes: RailEpisode[];
   everything: RailShow[];
+  /** Only when asked for (the website home page's lead carousel). */
+  show_tiles?: ShowTile[];
 };
+
+type TileRow = {
+  show_id: string;
+  show_title: string;
+  show_image_url: string | null;
+  genres: string[] | string | null;
+  episode_id: string | null;
+  episode_title: string | null;
+  episode_image_url: string | null;
+  published_at: string | null;
+};
+
+function tileGenres(value: TileRow["genres"]): string[] {
+  if (Array.isArray(value)) return value.filter((g): g is string => typeof g === "string");
+  if (typeof value === "string") {
+    try {
+      const parsed: unknown = JSON.parse(value);
+      return Array.isArray(parsed) ? parsed.filter((g): g is string => typeof g === "string") : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
 
 type ShowRow = Omit<RailShow, "image_url" | "is_official" | "episode_count"> & {
   image_url?: string | null;
@@ -58,11 +95,13 @@ function asShow(row: ShowRow): RailShow {
 export async function getHomeRails(db: SqlFn, email: string | null, limits: {
   shows?: number;
   episodes?: number;
+  /** Add one tile per active show (the home page's lead carousel). */
+  tiles?: boolean;
 } = {}): Promise<HomeRails> {
   const showCap = Math.max(1, Math.min(48, Math.floor(limits.shows ?? 24) || 24));
   const episodeCap = Math.max(1, Math.min(48, Math.floor(limits.episodes ?? 12) || 12));
 
-  const [yourShows, official, fresh, everything] = await Promise.all([
+  const [yourShows, official, fresh, everything, tiles] = await Promise.all([
     email
       ? (async () => {
           const rows = (await db`
@@ -144,7 +183,38 @@ export async function getHomeRails(db: SqlFn, email: string | null, limits: {
       `) as ShowRow[];
       return rows.map(asShow);
     })(),
+    !limits.tiles ? Promise.resolve(undefined) : (async () => {
+      // Every active show, newest episode first; shows still waiting on their
+      // first episode go last so the carousel leads with something to play.
+      const rows = (await db`
+        select s.id as show_id, s.title as show_title, s.image_url as show_image_url, s.genres,
+          e.id as episode_id, e.title as episode_title, e.image_url as episode_image_url, e.published_at
+        from shows s
+        left join episodes e on e.id = (
+          select id from episodes
+          where show_id = s.id and status = 'published'
+          order by published_at desc, created_at desc, id desc
+          limit 1
+        )
+        where s.is_active
+        order by e.id is null, e.published_at desc, s.title asc
+        limit 48
+      `) as TileRow[];
+      return rows.map((row): ShowTile => ({
+        show_id: row.show_id,
+        show_title: row.show_title,
+        episode_id: row.episode_id,
+        episode_title: row.episode_title,
+        published_at: row.published_at,
+        genres: tileGenres(row.genres),
+        image_url:
+          (row.episode_id ? episodeArtwork({ id: row.episode_id, image_url: row.episode_image_url }) : null) ??
+          artworkPath({ id: row.show_id, title: row.show_title, image_url: row.show_image_url ?? null }),
+      }));
+    })(),
   ]);
 
-  return { your_shows: yourShows, official, fresh_episodes: fresh, everything };
+  const rails: HomeRails = { your_shows: yourShows, official, fresh_episodes: fresh, everything };
+  if (tiles) rails.show_tiles = tiles;
+  return rails;
 }

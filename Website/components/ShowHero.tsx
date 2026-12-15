@@ -3,11 +3,14 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { cadenceLabel } from "@/lib/cadence";
 import { artworkPath } from "@/lib/cover";
+import { genresForShow } from "@/lib/genres";
+import { playsLabel, type PlayStats } from "@/lib/plays";
 import type { Show } from "@/lib/types";
 import DeleteShowButton from "@/components/DeleteShowButton";
 import OfficialBadge from "@/components/OfficialBadge";
 import OfficialToggle from "@/components/OfficialToggle";
 import ShowArtworkForm from "@/components/ShowArtworkForm";
+import ListenLinksForm from "@/components/ListenLinksForm";
 
 // "18:00" → "6:00 PM"
 export function friendlyTime(hhmm: string): string {
@@ -23,11 +26,14 @@ export default function ShowHero({
   show,
   owner,
   justSaved,
+  plays,
   children,
 }: {
   show: Show;
   owner: boolean;
   justSaved: boolean;
+  /** Plays counted by NEON across every app (lib/plays.ts). */
+  plays?: PlayStats;
   children?: ReactNode;
 }) {
   const meta = [
@@ -36,6 +42,8 @@ export default function ShowHero({
     `~${show.target_minutes} min`,
     `timezone ${show.timezone}`,
   ].filter(Boolean);
+
+  const genres = genresForShow(show);
 
   return (
     <section className="show-detail" aria-labelledby="show-detail-title">
@@ -53,8 +61,10 @@ export default function ShowHero({
           <div className="show-detail-actions">
             <Link href={`/shows/${show.id}/edit`} className="btn primary">✏️ Edit show</Link>
             <Link href={`/shows/${show.id}/edit#schedule`} className="btn secondary">🗓️ Edit schedule</Link>
+            <Link href={`/shows/${show.id}/edit#genres`} className="btn secondary">🏷️ Edit genres</Link>
             <OfficialToggle showId={show.id} initialOfficial={!!show.is_official} />
             <ShowArtworkForm showId={show.id} initialImageUrl={show.image_url ?? null} />
+            <ListenLinksForm showId={show.id} initialApple={show.apple_podcasts_url ?? null} initialSpotify={show.spotify_url ?? null} />
             <DeleteShowButton showId={show.id} showTitle={show.title} />
           </div>
         ) : null}
@@ -66,8 +76,20 @@ export default function ShowHero({
           {show.is_official ? <OfficialBadge size={40} /> : null}
           {show.title}
         </h1>
+        {genres.length > 0 ? (
+          <ul className="genre-tags" aria-label="Genres">
+            {genres.map((genre) => (
+              <li key={genre.slug}><Link className="genre-tag" href={`/${genre.slug}`}>{genre.heading ?? genre.label}</Link></li>
+            ))}
+          </ul>
+        ) : owner ? (
+          <p className="muted"><Link href={`/shows/${show.id}/edit#genres`}>Add genres</Link> so listeners find this show on the genre pages.</p>
+        ) : null}
         <p className="show-detail-description">{show.description || "No description."}</p>
-        <p className="muted show-detail-meta">{meta.join(" · ")}</p>
+        <p className="muted show-detail-meta">{[...meta, plays && plays.total > 0 ? playsLabel(plays.total) : null].filter(Boolean).join(" · ")}</p>
+        {owner && plays && plays.total > 0 ? (
+          <p className="muted play-sources">Where people listen: {plays.bySource.map((row) => `${row.label} ${row.plays.toLocaleString("en-US")}`).join(" · ")}</p>
+        ) : null}
         {owner && justSaved ? (
           <div className="notice-safe" role="status">
             <strong>Saved.</strong> Your episodes are all still here. New episodes will use your changes.

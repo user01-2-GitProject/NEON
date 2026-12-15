@@ -27,6 +27,7 @@ function showRoute(sql, storage) {
     "@/lib/cadence": require("../lib/cadence.ts"),
     "@/lib/schedule": { scheduleError: () => null },
     "@/lib/show-image": { parseImageUrl: () => null },
+    "@/lib/listen-links": { parseListenLink: () => ({ value: null }) },
     "@/lib/storage": { getStorage: () => storage },
   });
 }

@@ -4,6 +4,7 @@ import SiteHeader from "@/components/SiteHeader";
 import BottomNav from "@/components/BottomNav";
 import SiteFooter from "@/components/SiteFooter";
 import "./neon-home.css";
+import "./genre-tags.css";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { themeInitScript } from "@/lib/theme";
 

@@ -25,3 +25,18 @@ export function genreIncludesShow(genre: Genre, show: { id: string; title: strin
     || Boolean(genre.showIds?.includes(show.id))
     || genre.shows.some((title) => normaliseTitle(title) === normaliseTitle(show.title));
 }
+
+/** Every genre a show belongs to, in the order of the genre bar: the owner's tags, plus the desks' built-in lists. */
+export function genresForShow(show: { id: string; title: string; genres?: string[] | string | null }): Genre[] {
+  let tags: string[] | null = null;
+  if (Array.isArray(show.genres)) tags = show.genres;
+  else if (typeof show.genres === "string") {
+    try {
+      const parsed: unknown = JSON.parse(show.genres);
+      if (Array.isArray(parsed)) tags = parsed.filter((g): g is string => typeof g === "string");
+    } catch {
+      tags = null;
+    }
+  }
+  return GENRES.filter((genre) => genreIncludesShow(genre, { id: show.id, title: show.title, genres: tags }));
+}

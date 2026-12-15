@@ -1,0 +1,29 @@
+/* Genre tags on show pages and the browse list: small gold-ruled chips that
+   link to the genre's page. */
+.genre-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 12px; padding: 0; list-style: none; }
+.genre-tag {
+  display: inline-block;
+  padding: 3px 10px;
+  border: 1px solid #A8895E;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--warn);
+  text-decoration: none;
+}
+a.genre-tag:hover { background: #A8895E; color: #081B25; }
+.genre-tag-active { background: #A8895E; color: #081B25; }
+.browse-genre-head {
+  margin: 22px 0 4px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #A8895E;
+  font-family: var(--font-display);
+  font-size: 20px;
+}
+.listen-links-form summary { list-style: none; cursor: pointer; display: inline-block; }
+.listen-links-form summary::-webkit-details-marker { display: none; }
+.listen-links-form form { display: grid; gap: 6px; margin-top: 6px; }
+.listen-links-form input { width: 100%; }
+.play-sources { font-size: 13px; }

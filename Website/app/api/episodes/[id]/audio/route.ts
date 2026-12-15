@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { auth } from "@/auth";
 import { currentCaller } from "@/lib/current-user";
 import { requireCaller } from "@/lib/require-caller";
@@ -8,6 +8,7 @@ import { sanitizeError } from "@/lib/errors";
 import { generateEpisodeAudio } from "@/lib/generate-episode-audio";
 import { audioLeaseActive } from "@/lib/audio-lease";
 import { checkAudioUpload, safeAudioContentType } from "@/lib/mp3";
+import { recordPlay, startsPlayback } from "@/lib/plays";
 
 export const runtime = "nodejs";
 
@@ -44,6 +45,17 @@ export async function GET(req: Request, { params }: Params) {
 
   const stored = await getStorage().get(id);
   if (!stored) return new Response("Not found", { status: 404 });
+
+  // Public fetches (the feed token is set: website player, Apple, Spotify and
+  // every other app) count as a play when they start from the first byte.
+  // The write runs after the response so the audio never waits on it.
+  if (feedToken && req.method === "GET" && startsPlayback(req.headers.get("range"))) {
+    try {
+      after(() => recordPlay(sql, req, id));
+    } catch {
+      void recordPlay(sql, req, id); // outside a request scope (tests): write it now
+    }
+  }
   const audio = stored.bytes;
   const download = new URL(req.url).searchParams.get("download");
   const safeTitle = row.title.replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase() || "episode";

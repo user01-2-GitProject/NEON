@@ -15,6 +15,7 @@ import ShareButton from "@/components/ShareButton";
 import ShowSpecPanel from "@/components/ShowSpecPanel";
 import VoiceClonesPanel from "@/components/VoiceClonesPanel";
 import { auth } from "@/auth";
+import { showPlayStats } from "@/lib/plays";
 
 import "./show-detail.css";
 import { showMetadata } from "./show-metadata";
@@ -68,7 +69,7 @@ export default async function ShowPage({
   // so fire them together in one Promise.all instead of paying one
   // round-trip per query. The show lookup stays first so a missing show
   // still 404s without running the five reads behind it.
-  const [briefings, pronunciations, episodes, runs, qaRunRows] = await Promise.all([
+  const [briefings, pronunciations, episodes, runs, qaRunRows, plays] = await Promise.all([
     (async () =>
       (await sql`
         select * from show_briefings where show_id = ${id} and ${owner} order by uploaded_at desc
@@ -96,6 +97,7 @@ export default async function ShowPage({
           and (script_qa is not null or fact_check is not null or briefing_snapshot is not null)
         order by started_at desc
       `) as FactCheckRunView[])(),
+    showPlayStats(sql, id),
   ]);
 
   // Build the council prompts here, on the server, so the client only sees
@@ -143,7 +145,7 @@ export default async function ShowPage({
       </header>
 
       <div className="container">
-        <ShowHero show={show} owner={owner} justSaved={justSaved}>
+        <ShowHero show={show} owner={owner} justSaved={justSaved} plays={plays}>
           <ShareButton rssToken={show.rss_token} title={show.title} />
           {guest ? null : <BriefingsPanel showId={id} initialBriefings={briefings} owner={owner} />}
 

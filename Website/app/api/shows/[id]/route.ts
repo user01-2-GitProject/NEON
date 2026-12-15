@@ -7,6 +7,7 @@ import { callerCanManageShow } from "@/lib/show-access";
 import { isCadence, restartSlot } from "@/lib/cadence";
 import { scheduleError } from "@/lib/schedule";
 import { parseImageUrl } from "@/lib/show-image";
+import { parseListenLink } from "@/lib/listen-links";
 import { getStorage } from "@/lib/storage";
 import type { Show } from "@/lib/types";
 
@@ -82,6 +83,17 @@ export async function PATCH(req: Request, { params }: Params) {
     const image = parseImageUrl(body.image_url);
     if ("error" in image) return NextResponse.json({ error: image.error }, { status: 400 });
     await sql`update shows set image_url = ${image.value} where id = ${id}`;
+  }
+  // "Listen on Apple / Spotify" links (migration 0012), written only when set.
+  if (body.apple_podcasts_url !== undefined) {
+    const link = parseListenLink("apple", body.apple_podcasts_url);
+    if ("error" in link) return NextResponse.json({ error: link.error }, { status: 400 });
+    await sql`update shows set apple_podcasts_url = ${link.value} where id = ${id}`;
+  }
+  if (body.spotify_url !== undefined) {
+    const link = parseListenLink("spotify", body.spotify_url);
+    if ("error" in link) return NextResponse.json({ error: link.error }, { status: 400 });
+    await sql`update shows set spotify_url = ${link.value} where id = ${id}`;
   }
   const resetSchedule =
     cadence !== show.cadence ||
