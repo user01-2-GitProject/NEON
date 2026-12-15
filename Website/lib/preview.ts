@@ -33,7 +33,10 @@ export function previewPrompt(opts: {
   ].join("\n");
   const user = [
     `SHOW TITLE: ${opts.showTitle}`,
-    `HOST NAME: ${opts.hostName}`,
+    // An unnamed narrator (wizard "A narrator, no name") must not say a name.
+    !opts.hostName.trim() || /^narrator$/i.test(opts.hostName.trim())
+      ? "HOST NAME: none. The host is an unnamed narrator; never say a host name."
+      : `HOST NAME: ${opts.hostName}`,
     "",
     "SHOW BRIEF:",
     opts.brief.trim().slice(0, MAX_PREVIEW_CONTEXT_CHARS) || "(The owner skipped the questions. Keep it a warm, general welcome.)",

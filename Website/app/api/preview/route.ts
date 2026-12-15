@@ -15,7 +15,7 @@ import {
 } from "@/lib/preview";
 import { synthesize } from "@/lib/tts";
 import { isCloneVoice } from "@/lib/voice-clones";
-import { EMPTY_WIZARD, brandedTitle, composeWizardBody, type WizardDraft } from "@/lib/wizard-steps";
+import { BRIEF_EDIT_KEY, EMPTY_WIZARD, brandedTitle, wizardBrief, type WizardDraft } from "@/lib/wizard-steps";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -83,14 +83,15 @@ export async function POST(req: Request) {
           ? Object.fromEntries(
               Object.entries(raw.answers as Record<string, unknown>)
                 .filter(([, v]) => typeof v === "string")
-                .map(([k, v]) => [k.slice(0, 60), (v as string).slice(0, 5000)]),
+                // The edited show plan can be longer than one answer.
+                .map(([k, v]) => [k.slice(0, 60), (v as string).slice(0, k === BRIEF_EDIT_KEY ? 20000 : 5000)]),
             )
           : {},
       };
       const { system, user } = previewPrompt({
         showTitle: brandedTitle(draft.title || "Your new show"),
         hostName,
-        brief: composeWizardBody(draft),
+        brief: wizardBrief(draft),
       });
       const out = await completeText({ system, user, maxTokens: PREVIEW_MAX_TOKENS });
       script = cleanPreviewScript(out.text);
