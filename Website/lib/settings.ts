@@ -187,3 +187,10 @@ export function maskSecret(value: string | null | undefined): string | null {
   if (value.length <= 8) return "••••";
   return `${value.slice(0, 4)}…${value.slice(-4)}`;
 }
+
+/** The paid voices NEON Lights includes: the owner's saved list, or the default in lib/voices.ts. */
+export async function resolveLightsVoices(): Promise<readonly string[]> {
+  const { LIGHTS_VOICES_SETTING, lightsVoicesFrom } = await import("@/lib/voices");
+  const s = await getSettings();
+  return lightsVoicesFrom(s[LIGHTS_VOICES_SETTING]);
+}

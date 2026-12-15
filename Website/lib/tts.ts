@@ -13,7 +13,7 @@ import { audioTools } from "@/lib/audio-tools";
 import { fishSpeech } from "@/lib/fish";
 import { joinMp3 } from "@/lib/mp3";
 import { pickOpenAiVoice, resolveTtsConfig, type TtsConfig, type TtsProvider } from "@/lib/settings";
-import { DEFAULT_EDGE_VOICE, planCovers, voiceName, voiceSource } from "@/lib/voices";
+import { DEFAULT_EDGE_VOICE, planCovers, voiceAllowedForShow, voiceName, voicePlanNeeded, voiceSource } from "@/lib/voices";
 import { fetchWithTimeout, withRequestTimeout } from "@/lib/request-timeout";
 import { cloneIdOf, isCloneVoice } from "@/lib/voice-clones";
 
@@ -140,6 +140,10 @@ async function clonedTts(script: string, voiceId: string, opts: TtsOptions): Pro
 
 async function synthesizeText(script: string, voiceOverride?: string | null, opts: TtsOptions = {}): Promise<TtsResult> {
   if (isCloneVoice(voiceOverride)) return clonedTts(script, voiceOverride!, opts);
+  // A voice kept for one show (RESERVED_VOICES) never reads anything else.
+  if (!voiceAllowedForShow(voiceOverride, opts.showId)) {
+    throw new Error("That voice belongs to another NEON show. Pick a different voice for this show.");
+  }
   const config = await resolveTtsConfig();
   const source = voiceSource(voiceOverride);
   let provider = opts.liveOpenAiKey ? "openai" : providerFor(voiceOverride, config.provider);
@@ -147,9 +151,23 @@ async function synthesizeText(script: string, voiceOverride?: string | null, opt
   const own = paid && opts.userId && source ? await personalVoiceKey(opts.userId, source) : null;
   // Never spend a creator's personal credits for an unspecified voice.
   if (paid && opts.userId && !own) {
-    const [{ sql }, { voicePlanOf }] = await Promise.all([import("@/lib/db"), import("@/lib/limits")]);
-    if (!planCovers(await voicePlanOf(sql, opts.userId), "glow")) {
-      if (voiceOverride?.trim()) throw new Error("That voice comes with NEON Glow. Add your own key in Settings or pick a free voice.");
+    const [{ sql }, { voicePlanOf }, { resolveLightsVoices }] = await Promise.all([
+      import("@/lib/db"),
+      import("@/lib/limits"),
+      import("@/lib/settings"),
+    ]);
+    const plan = await voicePlanOf(sql, opts.userId);
+    if (voiceOverride?.trim()) {
+      // An id we can't place (routed to the site's default paid engine) counts as Glow.
+      const needed = source ? voicePlanNeeded(voiceOverride, {}, await resolveLightsVoices()) : "glow";
+      if (!planCovers(plan, needed)) {
+        throw new Error(
+          needed === "lights"
+            ? "That voice comes with NEON Lights. Add your own key in Settings or pick a free voice."
+            : "That voice comes with NEON Glow. Add your own key in Settings or pick a free voice.",
+        );
+      }
+    } else if (!planCovers(plan, "glow")) {
       provider = "edge";
     }
   }

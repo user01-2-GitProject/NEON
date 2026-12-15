@@ -254,14 +254,92 @@ export type VoicePlan = "free" | "lights" | "glow";
 
 export const VOICE_PLAN_NAMES: Record<VoicePlan, string> = { free: "Free", lights: "NEON Lights", glow: "NEON Glow" };
 
-/** The cheapest plan that can use this voice. A personal key covers only its own provider. */
-export function voicePlanNeeded(voiceId: string | null | undefined, personal: Partial<Record<VoiceSource, boolean>> = {}): VoicePlan {
+// NEON Lights ($1) voices: a hand-picked set of paid voices, half men and half
+// women. This is only the starting list; an owner can replace it without a
+// deploy by saving a JSON array of voice ids in app_settings under
+// LIGHTS_VOICES_SETTING (see lightsVoicesFrom). Every other paid voice needs
+// NEON Glow; free voices need no plan.
+export const LIGHTS_VOICES_SETTING = "lights_voices";
+export const DEFAULT_LIGHTS_VOICES: readonly string[] = [
+  "onyx",
+  "fable",
+  "assemblyai:aai-montgomery",
+  "assemblyai:aai-peter",
+  "nova",
+  "coral",
+  "assemblyai:aai-kyla",
+  "assemblyai:aai-selena",
+];
+
+/** Reads the owner's saved Lights list; falls back to the default when unset or unreadable. */
+export function lightsVoicesFrom(value: string | null | undefined): readonly string[] {
+  if (!value) return DEFAULT_LIGHTS_VOICES;
+  try {
+    const list = JSON.parse(value);
+    if (Array.isArray(list) && list.every((v) => typeof v === "string")) return list.map((v) => v.trim()).filter(Boolean);
+  } catch {
+    // fall through
+  }
+  return DEFAULT_LIGHTS_VOICES;
+}
+
+// One canonical form per voice, so "openai:onyx" and "onyx" match, and so do
+// "edge:en-GB-RyanNeural" and "en-GB-RyanNeural".
+function voiceKey(voiceId: string): string {
+  const source = voiceSource(voiceId);
+  return `${source ?? "other"}:${voiceName(voiceId).toLowerCase()}`;
+}
+
+/** True when both ids name the same voice. */
+export function sameVoice(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (!a?.trim() || !b?.trim()) return false;
+  return voiceKey(a) === voiceKey(b);
+}
+
+// Voices that belong to one show only. Nobody else can pick them, and the
+// voice engine refuses to read them for any other show. Keyed by voice id,
+// valued by the show ids allowed to use it.
+export const RESERVED_VOICES: Readonly<Record<string, readonly string[]>> = {
+  // jimmy's "You Play To Win the Game".
+  "assemblyai:aai-hipolito": ["e53d2f70-7613-4b0c-bbf9-c119381c6d4b"],
+};
+
+/** The show ids a reserved voice is kept for, or null when anyone may use it. */
+export function reservedFor(voiceId: string | null | undefined): readonly string[] | null {
+  if (!voiceId?.trim()) return null;
+  const hit = Object.keys(RESERVED_VOICES).find((id) => sameVoice(id, voiceId));
+  return hit ? RESERVED_VOICES[hit] : null;
+}
+
+/** May this show use this voice? Always yes, unless the voice is reserved for other shows. */
+export function voiceAllowedForShow(voiceId: string | null | undefined, showId: string | null | undefined): boolean {
+  const shows = reservedFor(voiceId);
+  return !shows || Boolean(showId && shows.includes(showId));
+}
+
+/**
+ * The cheapest plan that can use this voice. A personal key covers only its
+ * own provider. Paid voices on the Lights list need NEON Lights; the rest
+ * need NEON Glow.
+ */
+export function voicePlanNeeded(
+  voiceId: string | null | undefined,
+  personal: Partial<Record<VoiceSource, boolean>> = {},
+  lightsVoices: readonly string[] = DEFAULT_LIGHTS_VOICES,
+): VoicePlan {
   const source = voiceSource(voiceId);
   if (source && personal[source]) return "free";
-  if (source === "fish") return "glow";
-  if (source === "openai" || source === "assemblyai" || source === "elevenlabs") return "glow";
+  if (source === "fish" || source === "openai" || source === "assemblyai" || source === "elevenlabs") {
+    return lightsVoices.some((id) => sameVoice(id, voiceId)) ? "lights" : "glow";
+  }
   return "free";
 }
+
+/** Men first, then women, for pickers that group voices by type. */
+export const VOICE_GENDERS: { id: "man" | "woman"; label: string }[] = [
+  { id: "man", label: "Men" },
+  { id: "woman", label: "Women" },
+];
 
 export function planCovers(plan: VoicePlan, needed: VoicePlan): boolean {
   const rank: Record<VoicePlan, number> = { free: 0, lights: 1, glow: 2 };
