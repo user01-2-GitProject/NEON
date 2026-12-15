@@ -18,7 +18,7 @@ for (const { path, heading, text } of publicPages) {
 
 test("header genres open their own pages for guests", async ({ page }) => {
   const destinations = [
-    ["All", "/", null],
+    ["All", "/browse", null],
     ["News", "/news", "News"],
     ["LIVE", "/live", null],
     ["Sports", "/sports", "Sports"],
