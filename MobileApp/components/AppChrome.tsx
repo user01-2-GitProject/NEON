@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MiniPlayer } from "../components";
 import { useTheme } from "../lib/theme-context";
 import { useAuth } from "../lib/auth";
+import { useUserProfile } from "../lib/user-profile";
 import { themes } from "../lib/theme";
 import { NavIcon, type NavIconName } from "./NavIcon";
 
@@ -76,8 +77,10 @@ export function Footer() {
 // The profile circle. Opens the Profile page (where Settings lives).
 export function ProfileCircle({ size = 36 }: { size?: number }) {
   const { colors: c } = useTheme();
+  const { user, avatarUri } = useUserProfile();
   const router = useRouter();
   const path = usePathname();
+  const initial = (user?.display_name ?? user?.email ?? "N").charAt(0).toUpperCase();
   return (
     <Pressable
       onPress={() => {
@@ -88,7 +91,11 @@ export function ProfileCircle({ size = 36 }: { size?: number }) {
       accessibilityRole="button"
       accessibilityLabel="Profile"
     >
-      <Text style={styles.profileText}>N</Text>
+      {avatarUri ? (
+        <Image source={{ uri: avatarUri }} style={{ width: size, height: size, borderRadius: size / 2 }} />
+      ) : (
+        <Text style={styles.profileText}>{initial}</Text>
+      )}
     </Pressable>
   );
 }
@@ -130,7 +137,7 @@ const styles = StyleSheet.create({
   label: { fontSize: 10, fontWeight: "700" },
   live: { width: 52, height: 52, borderRadius: 26, borderWidth: 3, alignItems: "center", justifyContent: "center" },
   liveText: { color: "#FFFFFF", fontSize: 11, fontWeight: "800", letterSpacing: 0.8 },
-  profile: { alignItems: "center", justifyContent: "center" },
+  profile: { alignItems: "center", justifyContent: "center", overflow: "hidden" },
   profileText: { color: themes.light.bg, fontWeight: "800" },
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 12, paddingBottom: 6 },
   brand: { flexDirection: "row", alignItems: "center" },

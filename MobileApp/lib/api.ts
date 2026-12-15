@@ -18,7 +18,17 @@ export type BrowseShow = {
 export type ShowSummary = Pick<BrowseShow, "id" | "title" | "description" | "rss_token" | "image_url" | "is_official">;
 
 export type ViewAs = "admin" | "free" | "subscriber";
-export type Me = { id: string; email: string; role: string; realRole?: string; viewAs?: ViewAs; plan?: string };
+export type Me = {
+  id: string;
+  email: string;
+  role: string;
+  display_name?: string | null;
+  username?: string | null;
+  avatar_url?: string | null;
+  realRole?: string;
+  viewAs?: ViewAs;
+  plan?: string;
+};
 
 export type FeedEpisode = {
   id: string;
@@ -103,6 +113,29 @@ export async function apiRequest<T>(token: string, path: string, init: RequestIn
     throw new Error(body?.error ?? `Request failed (${res.status})`);
   }
   return (await res.json()) as T;
+}
+
+/**
+ * Fetches a picture that needs the bearer token (avatars are private) and
+ * returns it as a data URI, which React Native's Image can display. Null when
+ * the request fails or there is no picture.
+ */
+export async function fetchAuthImage(token: string, path: string): Promise<string | null> {
+  try {
+    const res = await fetch(`${API_URL}${path}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result as string);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
 }
 
 export function absoluteUrl(pathOrUrl: string): string {

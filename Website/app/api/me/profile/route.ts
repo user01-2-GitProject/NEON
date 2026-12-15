@@ -33,10 +33,20 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: usernameParsed.error }, { status: 400 });
   }
 
-  const saved = await saveUserProfile(sql, caller.userId, {
-    display_name: displayNameParsed,
-    username: usernameParsed,
-  });
-  if ("error" in saved) return NextResponse.json({ error: saved.error }, { status: saved.status });
-  return NextResponse.json({ profile: saved });
+  try {
+    const saved = await saveUserProfile(sql, caller.userId, {
+      display_name: displayNameParsed,
+      username: usernameParsed,
+    });
+    if ("error" in saved) return NextResponse.json({ error: saved.error }, { status: saved.status });
+    return NextResponse.json({ profile: saved });
+  } catch (err) {
+    // Without this the route 500s with a non-JSON body and the panel can only
+    // say "Failed to save profile". Keep a readable message in the response.
+    console.error("PATCH /api/me/profile failed:", err);
+    return NextResponse.json(
+      { error: "Could not save your profile right now. Please try again." },
+      { status: 500 },
+    );
+  }
 }

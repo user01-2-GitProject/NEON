@@ -66,13 +66,46 @@ export async function getUserProfile(db: SqlFn, userId: string): Promise<UserPro
       username: row.username,
       avatar_url: avatarPath(row.avatar_updated_at),
     };
-  } catch {
-    // Before migration 023, profile columns do not exist.
+  } catch (err) {
+    // Before migration 023, profile columns do not exist. Anything else is a
+    // real failure; hiding it would show a blank profile and invite the user
+    // to overwrite their saved name.
+    if (!isMissingSchemaError(err)) throw err;
     const rows = (await db`select id, email from users where id = ${userId} limit 1`) as { id: string; email: string }[];
     const row = rows[0];
     if (!row) return null;
     return { id: row.id, email: row.email, display_name: null, username: null, avatar_url: null };
   }
+}
+
+/** Both Postgres codes and SQLite/D1 errors can reach these handlers. */
+function dbErrorParts(err: unknown): { code: string; errcode: number | null; message: string } {
+  const e = (typeof err === "object" && err ? err : {}) as {
+    code?: unknown;
+    errcode?: unknown;
+    sqlite_errorcode?: unknown;
+    message?: unknown;
+    cause?: unknown;
+  };
+  const cause = (typeof e.cause === "object" && e.cause ? e.cause : {}) as { message?: unknown };
+  const errcode = [e.errcode, e.sqlite_errorcode].find((n): n is number => typeof n === "number") ?? null;
+  return {
+    code: typeof e.code === "string" ? e.code : "",
+    errcode,
+    message: [e.message, cause.message].filter((m): m is string => typeof m === "string").join(" "),
+  };
+}
+
+/** True when the profile columns/table haven't been migrated yet. */
+export function isMissingSchemaError(err: unknown): boolean {
+  const { code, message } = dbErrorParts(err);
+  return code === "42703" || code === "42P01" || /no such column|no such table/i.test(message);
+}
+
+/** True when a unique index rejected the write (Postgres 23505, SQLite 2067). */
+export function isUniqueViolation(err: unknown): boolean {
+  const { code, errcode, message } = dbErrorParts(err);
+  return code === "23505" || errcode === 2067 || /unique constraint failed|duplicate key value/i.test(message);
 }
 
 export async function saveUserProfile(
@@ -97,9 +130,8 @@ export async function saveUserProfile(
       avatar_url: avatarPath(row.avatar_updated_at),
     };
   } catch (err) {
-    const code = typeof err === "object" && err && "code" in err ? String((err as { code?: unknown }).code) : "";
-    if (code === "23505") return { error: "That username is already taken.", status: 409 };
-    if (code === "42703" || code === "42P01") {
+    if (isUniqueViolation(err)) return { error: "That username is already taken.", status: 409 };
+    if (isMissingSchemaError(err)) {
       return { error: "Profile fields aren't available yet (database migration needed).", status: 503 };
     }
     throw err;

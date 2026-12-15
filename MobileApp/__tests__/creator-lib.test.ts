@@ -1,5 +1,5 @@
 import { buildSpec, cleanTitle, confirmText, draftHasContent, driveRun, EMPTY_DRAFT, HOSTS, outOfEpisodes, parseSavedDraft, STEPS, stepError, withKind } from "../lib/creator";
-import { squareCrop } from "../lib/episode-art";
+import { ART_PX, base64Bytes, squareCrop } from "../lib/episode-art";
 
 const draft = { ...EMPTY_DRAFT, title: "  N.E.O.N. - Sunday   Markets ", about: "What moved the market this week. Without jargon.", audience: "Casual investors" };
 
@@ -108,4 +108,11 @@ test("saved drafts read back safely", () => {
 test("episode art is centre-cropped to a square", () => {
   expect(squareCrop(4000, 3000)).toEqual({ originX: 500, originY: 0, width: 3000, height: 3000 });
   expect(squareCrop(1080, 1920)).toEqual({ originX: 0, originY: 420, width: 1080, height: 1080 });
+});
+
+test("cover art is Apple's preferred 3000 px and file size is read from base64", () => {
+  expect(ART_PX).toBe(3000);
+  expect(base64Bytes("TWFu")).toBe(3);
+  expect(base64Bytes("TWE=")).toBe(2);
+  expect(base64Bytes("TQ==")).toBe(1);
 });

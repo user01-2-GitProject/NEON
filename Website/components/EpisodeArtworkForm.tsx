@@ -5,6 +5,7 @@
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import CoverCropper from "@/components/CoverCropper";
 
 export default function EpisodeArtworkForm({
   episodeId,
@@ -20,6 +21,7 @@ export default function EpisodeArtworkForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [picked, setPicked] = useState<File | null>(null);
   const [current, setCurrent] = useState<string | null>(imageUrl);
 
   async function send(method: "POST" | "DELETE", file?: File) {
@@ -52,18 +54,19 @@ export default function EpisodeArtworkForm({
       <div style={{ flex: 1, minWidth: 220 }}>
         <h3 style={{ marginTop: 0 }}>Episode art</h3>
         <p className="muted">
-          {current ? "This episode has its own picture." : "This episode uses the show's cover."} Use a square JPG or
-          PNG, 1400 to 3000 pixels wide.
+          {current ? "This episode has its own picture." : "This episode uses the show's cover."} Pick any picture
+          and fit it in the box. We size it for Apple.
         </p>
         <input
           ref={input}
           type="file"
-          accept="image/png,image/jpeg"
+          accept="image/*"
           style={{ display: "none" }}
           aria-label="Episode art file"
           onChange={(e) => {
             const f = e.target.files?.[0];
-            if (f) void send("POST", f);
+            if (f) setPicked(f);
+            e.target.value = "";
           }}
         />
         <button type="button" className="btn" disabled={busy} onClick={() => input.current?.click()}>
@@ -73,6 +76,16 @@ export default function EpisodeArtworkForm({
           <button type="button" className="btn secondary" disabled={busy} onClick={() => void send("DELETE")}>
             Use the show&apos;s cover
           </button>
+        ) : null}
+        {picked ? (
+          <CoverCropper
+            file={picked}
+            onCancel={() => setPicked(null)}
+            onDone={(jpeg) => {
+              setPicked(null);
+              void send("POST", jpeg);
+            }}
+          />
         ) : null}
         {error ? <p className="error">{error}</p> : null}
         {done ? <p className="muted">{done}</p> : null}

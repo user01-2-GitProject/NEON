@@ -8,6 +8,7 @@ import { AuthProvider, useAuth } from "../lib/auth";
 import { AppHeader, Footer } from "../components/AppChrome";
 import { DownloadsProvider } from "../lib/downloads";
 import { PlayerProvider } from "../lib/player";
+import { UserProfileProvider } from "../lib/user-profile";
 import { ViewAsProvider } from "../lib/view-as";
 import { registerPushToken } from "../lib/push";
 import { loadDemoAssets } from "../lib/demo-assets";
@@ -90,11 +91,13 @@ export default function RootLayout() {
         <AuthProvider>
           <ViewAsProvider>
           <PushRegistration />
-          <DownloadsProvider>
-            <PlayerProvider>
-              <AuthGate />
-            </PlayerProvider>
-          </DownloadsProvider>
+          <UserProfileProvider>
+            <DownloadsProvider>
+              <PlayerProvider>
+                <AuthGate />
+              </PlayerProvider>
+            </DownloadsProvider>
+          </UserProfileProvider>
           </ViewAsProvider>
         </AuthProvider>
       </ThemeProvider>
