@@ -18,7 +18,10 @@ export type Job =
   | { kind: "live-channel"; wake: boolean; force: boolean; lease?: string }
   // Finish an episode's audio on the server. `episodeId` is set for episodes
   // read in cloned voices (lib/clone-render.ts), which record one piece per job.
-  | { kind: "audio"; runId: string; episodeId?: string };
+  | { kind: "audio"; runId: string; episodeId?: string }
+  // "Make audio" / "Redo audio" on an episode that already has a script
+  // (lib/narrate-episode.ts), so it finishes even if the page is closed.
+  | { kind: "narrate"; episodeId: string; redo: boolean };
 
 type QueueLike = { send(body: unknown): Promise<void> };
 
