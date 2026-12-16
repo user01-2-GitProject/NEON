@@ -71,7 +71,8 @@ test("wizard host: one-tap pick, custom name, preview voice, and format fallback
   const { wizardHost, composeWizardBody, EMPTY_WIZARD } = await import("../lib/wizard-steps.ts");
   const base = { ...EMPTY_WIZARD, title: "T", format: "news", answers: {} };
   // A preset supplies voice/persona; the name is always user-entered.
-  assert.equal(wizardHost(base, 1).name, "");
+  // A one-host show with no name typed is an unnamed narrator (Dec 15).
+  assert.equal(wizardHost(base, 1).name, "Narrator");
   // One tap.
   const ellen = { ...base, answers: { host1_preset: "ellen", host1_name: "Avery" } };
   assert.equal(wizardHost(ellen, 1).name, "Avery");
@@ -82,7 +83,7 @@ test("wizard host: one-tap pick, custom name, preview voice, and format fallback
   assert.doesNotMatch(composeWizardBody(own), /## Host 1\n\n/);
   // The preview screen's voice pick wins.
   const picked = { ...base, answers: { host1_preset: "sterling", host1_voice: "onyx" } };
-  assert.deepEqual(wizardHost(picked, 1), { name: "", voice: "onyx" });
+  assert.deepEqual(wizardHost(picked, 1), { name: "Narrator", voice: "onyx" });
   // Second host.
   const two = { ...base, host_count: 2, answers: { host2_preset: "maeve", host2_name: "Sam" } };
   assert.equal(wizardHost(two, 2).name, "Sam");
