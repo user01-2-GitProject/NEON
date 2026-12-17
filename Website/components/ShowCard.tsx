@@ -231,18 +231,6 @@ export default function ShowCard() {
           onChange={(e) => set({ title: e.target.value })}
           aria-invalid={tried && !draft.title.trim()}
         />
-        <ul className="genre-tags" aria-label="Genre (pick one)">
-          {CARD_GENRES.map((g) => {
-            const on = draft.genres.includes(g.id);
-            return (
-              <li key={g.id}>
-                <button type="button" className={`genre-tag show-card-genre${on ? " genre-tag-active" : ""}`} aria-pressed={on} onClick={() => toggleGenre(g.id)}>
-                  {g.label}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
         <label htmlFor="sc-about" className="show-card-sr">About the show</label>
         <textarea
           id="sc-about"
@@ -262,6 +250,21 @@ export default function ShowCard() {
           <section className="show-card-group">
             <h3 className="show-card-group-label">The show</h3>
             <div className="show-card-fields">
+              <div className="show-card-field">
+                <label id="sc-genre-label">Genre <span className="muted">(pick one)</span></label>
+                <ul className="genre-tags show-card-genres" aria-labelledby="sc-genre-label">
+                  {CARD_GENRES.map((g) => {
+                    const on = draft.genres.includes(g.id);
+                    return (
+                      <li key={g.id}>
+                        <button type="button" className={`genre-tag show-card-genre${on ? " genre-tag-active" : ""}`} aria-pressed={on} onClick={() => toggleGenre(g.id)}>
+                          {g.label}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
               {showBoxes.map((b) => (
                 <TextBox key={b.id} id={b.id} label={b.label} rows={b.rows} example={b.example} value={draft.text[b.id] ?? ""} onChange={setText} />
               ))}

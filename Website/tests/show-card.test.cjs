@@ -15,7 +15,7 @@ test("show card: spec passes the server validator and keeps the plan headings", 
     title: "District Daily Dose",
     genres: ["sports", "news", "bogus"],
     hosts: [{ name: "Sonny", voice: "sterling" }, { name: "Coach", voice: "jack" }],
-    text: { about: "DC sports.", host1: "Old school.", host2: "Loud.", together: "Banter.", rules: "Never bet." },
+    text: { location: "DC", time_period: "Today", about: "DC sports.", host1: "Old school.", host2: "Loud.", together: "Banter.", rules: "Never bet." },
   };
   const s = c.showCardSpec(d, "America/Detroit");
   assert.deepEqual(spec.validateShowSpec(spec.coerceShowSpec(s)), []);
@@ -24,6 +24,7 @@ test("show card: spec passes the server validator and keeps the plan headings", 
   assert.equal(s.category, "news");
   assert.equal(s.hosts.length, 2);
   assert.match(s.body, /^Hosts: Sonny, Coach/);
+  assert.ok(s.body.includes("## Setting\n- Location: DC\n- Time: Today"));
   for (const h of ["## About the show", "## Host 1", "## Host 2", "## Hosts", "## Hard rules"]) assert.ok(s.body.includes(h), h);
 });
 

@@ -17,6 +17,9 @@ export interface CardBox {
   heading: string;
   example: string;
   rows: number;
+  /** Boxes that share a heading go in one section; each answer then gets
+   * this lead-in ("Location: …"). */
+  lead?: string;
 }
 
 /** A row group on the card ("The show", "The hosts", …). */
@@ -36,7 +39,8 @@ export const CARD_GROUPS: CardGroup[] = [
       { id: "format", label: "Format", heading: "Format", rows: 2, example: "News. Scores first, then the news, then the banter." },
       { id: "audience", label: "Who it's for", heading: "Who it's for", rows: 2, example: "Washington DC sports fans, and anyone in DC, Northern Virginia or Southern Maryland who wants the morning's scores in one short listen." },
       { id: "listeners_get", label: "What listeners get", heading: "What listeners get", rows: 1, example: "Stay informed." },
-      { id: "setting", label: "Setting", heading: "Setting", rows: 1, example: "Washington DC. Today's news." },
+      { id: "location", label: "Location", heading: "Setting", lead: "Location", rows: 1, example: "Washington DC, Northern Virginia and Southern Maryland." },
+      { id: "time_period", label: "Time period", heading: "Setting", lead: "Time", rows: 1, example: "Today: last night's games and this morning's news." },
       { id: "topics", label: "Topics", heading: "Topics", rows: 1, example: "Sports, weather." },
     ],
   },
@@ -189,11 +193,17 @@ export function showCardBody(d: ShowCardDraft): string {
   if (named.length) parts.push(`Hosts: ${named.map((h) => h.name.trim()).join(", ")}`);
   else parts.push("## Narrator\nThe host has no name. Never give them a name, and never have them introduce themselves by name.");
   const twoHosts = named.length === 2;
+  // Sections in box order; boxes sharing a heading land in one section.
+  const sections = new Map<string, string[]>();
   for (const box of CARD_BOXES) {
     if (!twoHosts && (box.id === "host2" || box.id === "together")) continue;
     const v = (d.text[box.id] ?? "").trim();
-    if (v) parts.push(`## ${box.heading}\n${v}`);
+    if (!v) continue;
+    const lines = sections.get(box.heading) ?? [];
+    lines.push(box.lead ? `- ${box.lead}: ${v}` : v);
+    sections.set(box.heading, lines);
   }
+  for (const [heading, lines] of sections) parts.push(`## ${heading}\n${lines.join("\n")}`);
   return parts.join("\n\n");
 }
 
