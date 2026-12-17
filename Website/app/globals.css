@@ -758,3 +758,5 @@ textarea.show-card-about { background: transparent; border: 1px dashed var(--bor
 .genre-tags.show-card-genres { flex-wrap: nowrap; overflow-x: auto; gap: 4px; padding-bottom: 2px; scrollbar-width: thin; }
 .show-card-genres .genre-tag { padding: 3px 6px; font-size: 11px; letter-spacing: 0; text-transform: none; white-space: nowrap; flex: none; }
 @media (min-width: 641px) { .show-card-group { grid-template-columns: 120px 1fr; } }
+.show-card-art-label { margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--warn); }
+.show-detail-actions + .show-card-art-label { margin-top: 18px; }

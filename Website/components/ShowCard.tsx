@@ -43,6 +43,27 @@ export default function ShowCard() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [coverError, setCoverError] = useState<string | null>(null);
+  // The episode cover: the picture every new episode starts with. Held in
+  // memory like the show cover. (Not saved anywhere yet: see PR notes.)
+  const [episodeFile, setEpisodeFile] = useState<File | null>(null);
+  const [episodePreview, setEpisodePreview] = useState<string | null>(null);
+  const [episodeDragging, setEpisodeDragging] = useState(false);
+  const episodeRef = useRef<HTMLInputElement>(null);
+  function pickEpisodeCover(f: File | undefined) {
+    if (!f) return;
+    if (!/^image\/(png|jpeg)$/.test(f.type)) {
+      setCoverError("That isn't a JPG or PNG picture. Try another one.");
+      return;
+    }
+    setCoverError(null);
+    setEpisodeFile(f);
+  }
+  useEffect(() => {
+    if (!episodeFile) { setEpisodePreview(null); return; }
+    const url = URL.createObjectURL(episodeFile);
+    setEpisodePreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [episodeFile]);
   function pickCover(f: File | undefined) {
     if (!f) return;
     if (!/^image\/(png|jpeg)$/.test(f.type)) {
@@ -171,6 +192,7 @@ export default function ShowCard() {
       )}
       {/* Left column: the cover, like the show page. */}
       <div className="show-detail-aside">
+        <p className="show-card-art-label">Show cover</p>
         {/* The box itself is the upload: click it to pick a picture, or drop one on it. */}
         <div
           className={`show-detail-art show-card-art-drop${dragging ? " show-card-art-dragging" : ""}${coverPreview ? "" : " show-card-art-blank"}`}
@@ -218,6 +240,46 @@ export default function ShowCard() {
             Any JPG or PNG works; we size it to fit Apple&apos;s rules.
           </p>
         </div>
+        <p className="show-card-art-label">Episode cover</p>
+        <div
+          className={`show-detail-art show-card-art-drop${episodeDragging ? " show-card-art-dragging" : ""}${episodePreview ? "" : " show-card-art-blank"}`}
+          role="button"
+          tabIndex={0}
+          aria-label="Episode cover. Click to pick a picture, or drop one here."
+          onClick={() => episodeRef.current?.click()}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); episodeRef.current?.click(); } }}
+          onDragOver={(e) => { e.preventDefault(); setEpisodeDragging(true); }}
+          onDragLeave={() => setEpisodeDragging(false)}
+          onDrop={(e) => { e.preventDefault(); setEpisodeDragging(false); pickEpisodeCover(e.dataTransfer.files?.[0]); }}
+        >
+          {episodePreview ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={episodePreview} alt="Your episode cover" />
+          ) : (
+            <>
+              <span>Episode cover</span>
+              <small>
+                Episodes use the show cover until you add one.
+                <br />
+                Click or drop a picture here.
+              </small>
+            </>
+          )}
+        </div>
+        <input
+          ref={episodeRef}
+          type="file"
+          accept="image/png,image/jpeg"
+          style={{ display: "none" }}
+          onChange={(e) => { pickEpisodeCover(e.target.files?.[0]); e.target.value = ""; }}
+        />
+        {episodeFile && (
+          <div className="show-card-cover-buttons">
+            <button type="button" className="secondary" onClick={() => setEpisodeFile(null)}>
+              Remove the episode cover
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Right column: a blank show page to fill in. */}
