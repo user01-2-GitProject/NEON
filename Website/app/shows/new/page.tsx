@@ -1,14 +1,19 @@
 import Link from "next/link";
 import { viewingAsOwner } from "@/lib/view-as-server";
 import ShowWizard from "@/components/ShowWizard";
+import ShowCard from "@/components/ShowCard";
+// The card is a blank show page, so it borrows the show page layout.
+import "../[id]/show-detail.css";
 import { auth } from "@/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// The one-question-per-page new-show wizard. Owners only; members can browse
-// and follow, but only owners make shows.
-export default async function NewShowPage() {
+// New show. The simple one-page show card is the default (jimmy, Dec 17);
+// the one-question-per-page wizard is optional, at /shows/new?guided=1.
+// Owners only; members can browse and follow, but only owners make shows.
+export default async function NewShowPage({ searchParams }: { searchParams: Promise<{ guided?: string }> }) {
+  const guided = (await searchParams)?.guided === "1";
   const session = await auth();
   const owner = await viewingAsOwner(session);
   if (!owner) {
@@ -49,7 +54,18 @@ export default async function NewShowPage() {
         </h1>
         <Link href="/" className="btn secondary">Cancel</Link>
       </header>
-      <ShowWizard />
+      {guided ? (
+        <>
+          <p className="muted" style={{ textAlign: "center", margin: "8px 16px 0" }}>
+            <Link href="/shows/new">Rather fill in one card instead?</Link>
+          </p>
+          <ShowWizard />
+        </>
+      ) : (
+        <div className="container">
+          <ShowCard />
+        </div>
+      )}
     </>
   );
 }
