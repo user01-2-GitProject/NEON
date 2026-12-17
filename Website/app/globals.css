@@ -752,13 +752,13 @@ textarea.show-card-about { background: transparent; border: 1px dashed var(--bor
 .show-card-popup-body { position: relative; padding: 56px 24px 24px; background: linear-gradient(to bottom, transparent, var(--panel) 48px); }
 /* One row: the question, then small Yes and No buttons (jimmy). The
    question shrinks with the popup so the row never wraps. */
-.show-card-popup-body { display: flex; align-items: center; gap: 12px; container-type: inline-size; }
-.show-card-popup h2 { flex: 1 1 auto; min-width: 0; margin: 0; white-space: nowrap; font-size: clamp(12px, 3.6cqi, 22px); }
-.show-card-popup-buttons { display: flex; flex: 0 0 auto; gap: 6px; }
+.show-card-popup-body { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 40px 20px 20px; container-type: inline-size; }
+.show-card-popup h2 { flex: 0 1 auto; min-width: 0; margin: 0; white-space: nowrap; font-size: clamp(12px, 3.6cqi, 22px); }
+.show-card-popup-buttons { display: flex; flex: 0 0 auto; gap: 4px; }
 .show-card-popup-buttons > * { white-space: nowrap; text-align: center; min-width: 52px; padding: 8px 12px; }
 @media (max-width: 640px) {
   .show-card-popup { min-height: 400px; }
-  .show-card-popup-body { padding-left: 16px; padding-right: 16px; gap: 8px; }
+  .show-card-popup-body { padding-left: 14px; padding-right: 14px; gap: 8px; }
   .show-card-popup-buttons > * { min-width: 44px; padding: 6px 10px; font-size: 13px; }
 }
 .show-card-art-drop { cursor: pointer; overflow: hidden; position: relative; }
