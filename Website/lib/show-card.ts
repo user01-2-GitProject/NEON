@@ -1,0 +1,228 @@
+// The simple new-show card (jimmy, Dec 17): one page, organized boxes, no
+// one-question-per-page walk. The guided wizard is still there for people
+// who want it (/shows/new?guided=1).
+//
+// Every box is one section of the show plan the writer reads before each
+// episode, with the same "## Heading" the wizard writes, so a show made from
+// the card reads exactly like one made from the wizard. Only the name is
+// required; empty boxes are left out of the plan.
+
+import { GENRES } from "@/lib/genres";
+import { HOST_PRESETS } from "@/lib/voices";
+
+/** One free-text box on the card. `heading` is the plan section it writes. */
+export interface CardBox {
+  id: string;
+  label: string;
+  heading: string;
+  example: string;
+  rows: number;
+}
+
+/** A row group on the card ("The show", "The hosts", …). */
+export interface CardGroup {
+  id: string;
+  label: string;
+  boxes: CardBox[];
+}
+
+// Ghosted examples come from District Daily Dose, jimmy's DC sports show.
+export const CARD_GROUPS: CardGroup[] = [
+  {
+    id: "show",
+    label: "The show",
+    boxes: [
+      { id: "about", label: "About", heading: "About the show", rows: 2, example: "A daily Washington DC sports show: the scores, the news and the banter, every morning." },
+      { id: "format", label: "Format", heading: "Format", rows: 2, example: "News. Scores first, then the news, then the banter." },
+      { id: "audience", label: "Who it's for", heading: "Who it's for", rows: 2, example: "Washington DC sports fans, and anyone in DC, Northern Virginia or Southern Maryland who wants the morning's scores in one short listen." },
+      { id: "listeners_get", label: "What listeners get", heading: "What listeners get", rows: 1, example: "Stay informed." },
+      { id: "setting", label: "Setting", heading: "Setting", rows: 1, example: "Washington DC. Today's news." },
+      { id: "topics", label: "Topics", heading: "Topics", rows: 1, example: "Sports, weather." },
+    ],
+  },
+  {
+    id: "hosts",
+    label: "The hosts",
+    boxes: [
+      { id: "host1", label: "Host 1", heading: "Host 1", rows: 2, example: "Sonny is the old-school voice. He reads the opening plug, the scores and the betting lines." },
+      { id: "host2", label: "Host 2", heading: "Host 2", rows: 2, example: "Coach is a larger-than-life, hard-nosed football coach. He reads the news and the closing plug." },
+      { id: "together", label: "How they work together", heading: "Hosts", rows: 2, example: "Banter. They disagree sometimes and rib each other while backing up their takes." },
+    ],
+  },
+  {
+    id: "sound",
+    label: "The sound",
+    boxes: [
+      { id: "style", label: "Voice & style", heading: "Voice & style", rows: 3, example: "Light and airy, playful, a lot of humor. Family friendly. Quick overview, normal speed. Both sides." },
+      { id: "facts", label: "Facts & sources", heading: "Facts & sources", rows: 2, example: "Use all the numbers and stats. Always say where facts come from." },
+      { id: "shape", label: "Episode shape", heading: "Episode shape", rows: 2, example: "7 stories. Talk to the listener as 'you'. Say today's date at the start." },
+    ],
+  },
+  {
+    id: "rules",
+    label: "The rules",
+    boxes: [
+      { id: "important", label: "What matters most", heading: "What matters most", rows: 3, example: "Washington first, every time. NFL, then NBA, then NHL, then MLB, in the scores and in the news." },
+      { id: "rules", label: "Hard rules", heading: "Hard rules", rows: 3, example: "Never tell people they should bet. Never say the rules out loud on the air." },
+      { id: "anything", label: "Anything else", heading: "Anything else about the show", rows: 3, example: "Ideal length is 15 minutes; it's OK to go over on a really big news day." },
+    ],
+  },
+];
+
+export const CARD_BOXES: CardBox[] = CARD_GROUPS.flatMap((g) => g.boxes);
+
+export interface CardHost {
+  name: string;
+  voice: string; // a HOST_PRESETS id
+}
+
+/** free = the cover made from the name; upload = their own picture, sent
+ * right after Create; make = "Make a cover for me", run right after Create. */
+export type CardCover = "free" | "upload" | "make";
+
+export interface ShowCardDraft {
+  title: string;
+  genres: string[]; // GENRES slugs
+  cover: CardCover;
+  hosts: [CardHost, CardHost];
+  how_often: string; // a CARD_CADENCES id
+  time: string; // HH:MM
+  minutes: string;
+  /** Free-text boxes, keyed by CardBox.id. */
+  text: Record<string, string>;
+}
+
+export const EMPTY_SHOW_CARD: ShowCardDraft = {
+  title: "",
+  genres: [],
+  cover: "free",
+  hosts: [
+    { name: "", voice: "sterling" },
+    { name: "", voice: "ellen" },
+  ],
+  how_often: "daily",
+  time: "08:00",
+  minutes: "10",
+  text: {},
+};
+
+export const CARD_NAME_EXAMPLES = { title: "District Daily Dose", host1: "Sonny", host2: "Coach (leave blank for one host)" };
+
+export const CARD_CADENCES: { id: string; label: string }[] = [
+  { id: "daily", label: "Every day" },
+  { id: "weekdays", label: "Weekdays" },
+  { id: "twice_weekly", label: "Twice a week" },
+  { id: "weekly", label: "Once a week" },
+  { id: "manual", label: "Only when I press Make" },
+];
+
+export const CARD_LENGTHS = ["5", "10", "15", "20", "30"];
+
+// The genre bar's genres, as the card's dropdown.
+export const CARD_GENRES = GENRES.map((g) => ({ id: g.slug, label: g.label }));
+
+// Genre → the category the writer and fact-check read. Genres with no
+// special recipe are "other".
+const GENRE_CATEGORY: Record<string, string> = {
+  news: "news",
+  global: "news",
+  history: "history",
+  tech: "tech",
+  "true-crime": "truecrime",
+};
+
+export const NARRATOR = "Narrator";
+
+function voiceFor(presetId: string): string {
+  return (HOST_PRESETS.find((p) => p.id === presetId) ?? HOST_PRESETS[0]).voice;
+}
+
+/** Old drafts from localStorage may be missing fields; fill them in. */
+export function cleanShowCard(raw: unknown): ShowCardDraft {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Partial<ShowCardDraft>;
+  const str = (v: unknown, fallback: string) => (typeof v === "string" ? v : fallback);
+  const host = (v: unknown, i: 0 | 1): CardHost => {
+    const h = (v && typeof v === "object" ? v : {}) as Partial<CardHost>;
+    return { name: str(h.name, ""), voice: str(h.voice, EMPTY_SHOW_CARD.hosts[i].voice) };
+  };
+  const hosts = Array.isArray(r.hosts) ? r.hosts : [];
+  const text: Record<string, string> = {};
+  if (r.text && typeof r.text === "object") {
+    for (const b of CARD_BOXES) {
+      const v = (r.text as Record<string, unknown>)[b.id];
+      if (typeof v === "string") text[b.id] = v;
+    }
+  }
+  return {
+    title: str(r.title, ""),
+    genres: Array.isArray(r.genres) ? r.genres.filter((g): g is string => CARD_GENRES.some((x) => x.id === g)) : [],
+    // A picked file can't survive a reload, so a saved "upload" goes back to free.
+    cover: r.cover === "make" ? "make" : "free",
+    hosts: [host(hosts[0], 0), host(hosts[1], 1)],
+    how_often: str(r.how_often, EMPTY_SHOW_CARD.how_often),
+    time: str(r.time, EMPTY_SHOW_CARD.time),
+    minutes: str(r.minutes, EMPTY_SHOW_CARD.minutes),
+    text,
+  };
+}
+
+// What's still missing before Create. Only the show's name is required.
+export function showCardProblems(d: ShowCardDraft): string[] {
+  const out: string[] = [];
+  const title = d.title.trim();
+  if (!title) out.push("Give your show a name.");
+  if (title.length > 200) out.push("The show's name is too long. Keep it under 200 letters.");
+  const [a, b] = d.hosts.map((h) => h.name.trim().toLowerCase());
+  if (a && b && a === b) out.push("The two hosts need different names.");
+  if (!a && b) out.push("Host 2 has a name but Host 1 doesn't. Give Host 1 a name too.");
+  return out;
+}
+
+function namedHosts(d: ShowCardDraft): CardHost[] {
+  return d.hosts.filter((h) => h.name.trim());
+}
+
+// The show plan the writer reads before every episode.
+export function showCardBody(d: ShowCardDraft): string {
+  const parts: string[] = [];
+  const named = namedHosts(d);
+  if (named.length) parts.push(`Hosts: ${named.map((h) => h.name.trim()).join(", ")}`);
+  else parts.push("## Narrator\nThe host has no name. Never give them a name, and never have them introduce themselves by name.");
+  const twoHosts = named.length === 2;
+  for (const box of CARD_BOXES) {
+    if (!twoHosts && (box.id === "host2" || box.id === "together")) continue;
+    const v = (d.text[box.id] ?? "").trim();
+    if (v) parts.push(`## ${box.heading}\n${v}`);
+  }
+  return parts.join("\n\n");
+}
+
+// The card as the spec /api/shows/spec takes.
+export function showCardSpec(d: ShowCardDraft, timezone: string) {
+  const named = namedHosts(d);
+  const hosts = named.length
+    ? named.map((h) => ({ name: h.name.trim(), voice: voiceFor(h.voice) }))
+    : [{ name: NARRATOR, voice: voiceFor(d.hosts[0].voice) }];
+  const cadence = CARD_CADENCES.some((c) => c.id === d.how_often) ? d.how_often : "manual";
+  const minutes = Number(d.minutes);
+  const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(d.time) ? d.time : "08:00";
+  const genres = CARD_GENRES.filter((g) => d.genres.includes(g.id)).map((g) => g.id);
+  const category = genres.map((g) => GENRE_CATEGORY[g]).find(Boolean) ?? "other";
+  return {
+    title: d.title.trim(),
+    tagline: (d.text.about ?? "").trim(),
+    category,
+    genres,
+    hosts,
+    cadence,
+    schedule_time: time,
+    timezone: timezone || "America/New_York",
+    target_minutes: Number.isInteger(minutes) && minutes >= 1 && minutes <= 120 ? minutes : 10,
+    language: "en",
+    explicit: false,
+    narration_mode: "auto",
+    image_url: "",
+    body: showCardBody(d),
+    pronunciations: [],
+  };
+}

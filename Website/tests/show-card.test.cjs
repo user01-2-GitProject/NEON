@@ -1,0 +1,48 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+
+test("show card: only the name is required", async () => {
+  const c = await import("../lib/show-card.ts");
+  assert.deepEqual(c.showCardProblems(c.EMPTY_SHOW_CARD), ["Give your show a name."]);
+  assert.deepEqual(c.showCardProblems({ ...c.EMPTY_SHOW_CARD, title: "X" }), []);
+});
+
+test("show card: spec passes the server validator and keeps the plan headings", async () => {
+  const c = await import("../lib/show-card.ts");
+  const spec = await import("../lib/show-spec.ts");
+  const d = {
+    ...c.EMPTY_SHOW_CARD,
+    title: "District Daily Dose",
+    genres: ["sports", "news", "bogus"],
+    hosts: [{ name: "Sonny", voice: "sterling" }, { name: "Coach", voice: "jack" }],
+    text: { about: "DC sports.", host1: "Old school.", host2: "Loud.", together: "Banter.", rules: "Never bet." },
+  };
+  const s = c.showCardSpec(d, "America/Detroit");
+  assert.deepEqual(spec.validateShowSpec(spec.coerceShowSpec(s)), []);
+  assert.equal(s.tagline, "DC sports.");
+  assert.deepEqual(s.genres, ["news", "sports"]);
+  assert.equal(s.category, "news");
+  assert.equal(s.hosts.length, 2);
+  assert.match(s.body, /^Hosts: Sonny, Coach/);
+  for (const h of ["## About the show", "## Host 1", "## Host 2", "## Hosts", "## Hard rules"]) assert.ok(s.body.includes(h), h);
+});
+
+test("show card: no host name makes a narrator and drops two-host boxes", async () => {
+  const c = await import("../lib/show-card.ts");
+  const s = c.showCardSpec({ ...c.EMPTY_SHOW_CARD, title: "Solo", text: { host2: "x", together: "y" } }, "");
+  assert.deepEqual(s.hosts.map((h) => h.name), ["Narrator"]);
+  assert.match(s.body, /## Narrator/);
+  assert.ok(!s.body.includes("## Host 2"));
+  assert.equal(s.timezone, "America/New_York");
+});
+
+test("show card: old or broken saved drafts are cleaned", async () => {
+  const c = await import("../lib/show-card.ts");
+  const d = c.cleanShowCard({ title: "A", cover: "upload", genres: ["sports", "nope"], text: { about: "b", junk: "z" }, hosts: [{ name: 3 }] });
+  assert.equal(d.cover, "free");
+  assert.deepEqual(d.genres, ["sports"]);
+  assert.equal(d.title, "A");
+  assert.deepEqual(d.text, { about: "b" });
+  assert.equal(d.hosts[0].name, "");
+  assert.equal(d.hosts[1].voice, "ellen");
+});
