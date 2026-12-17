@@ -204,8 +204,8 @@ export default function ShowCard() {
             <div className="show-card-popup-body">
             <h2 id="sc-popup-title">Want us to walk you through it?</h2>
             <div className="show-card-popup-buttons">
-              <Link href="/shows/new?guided=1" className="btn secondary">Yes, walk me through it</Link>
-              <button type="button" autoFocus onClick={() => setAskGuided(false)}>No thanks, I&apos;ll fill it in</button>
+              <Link href="/shows/new?guided=1" className="btn secondary" aria-label="Yes, walk me through it">Yes</Link>
+              <button type="button" autoFocus aria-label="No thanks, I'll fill it in myself" onClick={() => setAskGuided(false)}>No</button>
             </div>
             </div>
           </div>
