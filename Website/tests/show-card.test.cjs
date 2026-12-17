@@ -37,6 +37,15 @@ test("show card: no host name makes a narrator and drops two-host boxes", async 
   assert.equal(s.timezone, "America/New_York");
 });
 
+test("show card: show type pills write a Show type section", async () => {
+  const c = await import("../lib/show-card.ts");
+  const doc = c.showCardBody({ ...c.EMPTY_SHOW_CARD, title: "A", show_type: "documentary" });
+  assert.match(doc, /## Show type\nDocumentary style/);
+  const other = c.showCardBody({ ...c.EMPTY_SHOW_CARD, title: "A", show_type: "other", show_type_other: "Call-in advice" });
+  assert.match(other, /## Show type\nCall-in advice/);
+  assert.ok(!c.showCardBody({ ...c.EMPTY_SHOW_CARD, title: "A", show_type: "other" }).includes("Show type"));
+});
+
 test("show card: old or broken saved drafts are cleaned", async () => {
   const c = await import("../lib/show-card.ts");
   const d = c.cleanShowCard({ title: "A", cover: "upload", genres: ["sports", "nope"], text: { about: "b", junk: "z" }, hosts: [{ name: 3 }] });

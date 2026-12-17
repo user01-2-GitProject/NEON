@@ -752,3 +752,9 @@ textarea.show-card-about { background: transparent; border: 1px dashed var(--bor
 .show-card-art-drop:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .show-card-art-dragging { outline: 3px dashed var(--accent); outline-offset: -6px; }
 .show-card-genres { margin: 4px 0 0; }
+.show-card-genres + input { margin-top: 8px; }
+/* Pills stay on one line (jimmy): smaller pills, and a sideways scroll on
+   narrow screens instead of wrapping. */
+.genre-tags.show-card-genres { flex-wrap: nowrap; overflow-x: auto; gap: 4px; padding-bottom: 2px; scrollbar-width: thin; }
+.show-card-genres .genre-tag { padding: 3px 6px; font-size: 11px; letter-spacing: 0; text-transform: none; white-space: nowrap; flex: none; }
+@media (min-width: 641px) { .show-card-group { grid-template-columns: 120px 1fr; } }

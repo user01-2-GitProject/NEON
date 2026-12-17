@@ -17,6 +17,8 @@ import {
   CARD_LENGTHS,
   CARD_NAME_EXAMPLES,
   EMPTY_SHOW_CARD,
+  SHOW_TYPES,
+  SHOW_TYPE_OTHER,
   cleanShowCard,
   showCardProblems,
   showCardSpec,
@@ -264,6 +266,31 @@ export default function ShowCard() {
                     );
                   })}
                 </ul>
+              </div>
+              <div className="show-card-field">
+                <label id="sc-type-label">Type of show <span className="muted">(pick one)</span></label>
+                <ul className="genre-tags show-card-genres" aria-labelledby="sc-type-label">
+                  {[...SHOW_TYPES.map((t) => ({ id: t.id, label: t.label })), { id: SHOW_TYPE_OTHER, label: "Something else" }].map((t) => {
+                    const on = draft.show_type === t.id;
+                    return (
+                      <li key={t.id}>
+                        <button type="button" className={`genre-tag show-card-genre${on ? " genre-tag-active" : ""}`} aria-pressed={on} onClick={() => set({ show_type: on ? "" : t.id })}>
+                          {t.label}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {draft.show_type === SHOW_TYPE_OTHER && (
+                  <input
+                    aria-label="What type of show?"
+                    value={draft.show_type_other}
+                    placeholder="e.g. A call-in advice show"
+                    maxLength={300}
+                    autoFocus
+                    onChange={(e) => set({ show_type_other: e.target.value })}
+                  />
+                )}
               </div>
               {showBoxes.map((b) => (
                 <TextBox key={b.id} id={b.id} label={b.label} rows={b.rows} example={b.example} value={draft.text[b.id] ?? ""} onChange={setText} />

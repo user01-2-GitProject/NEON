@@ -38,7 +38,6 @@ export const CARD_GROUPS: CardGroup[] = [
       { id: "about", label: "About", heading: "About the show", rows: 2, example: "A daily Washington DC sports show: the scores, the news and the banter, every morning." },
       { id: "format", label: "Format", heading: "Format", rows: 2, example: "News. Scores first, then the news, then the banter." },
       { id: "audience", label: "Who it's for", heading: "Who it's for", rows: 2, example: "Washington DC sports fans, and anyone in DC, Northern Virginia or Southern Maryland who wants the morning's scores in one short listen." },
-      { id: "listeners_get", label: "What listeners get", heading: "What listeners get", rows: 1, example: "Stay informed." },
       { id: "location", label: "Location", heading: "Setting", lead: "Location", rows: 1, example: "Washington DC, Northern Virginia and Southern Maryland." },
       { id: "time_period", label: "Time period", heading: "Setting", lead: "Time", rows: 1, example: "Today: last night's games and this morning's news." },
       { id: "topics", label: "Topics", heading: "Topics", rows: 1, example: "Sports, weather." },
@@ -73,6 +72,18 @@ export const CARD_GROUPS: CardGroup[] = [
   },
 ];
 
+// The show-type pills (pick one). "Something else" opens a text box.
+export const SHOW_TYPES: { id: string; label: string; plan: string }[] = [
+  { id: "documentary", label: "Documentary", plan: "Documentary style: informative, researched, told like a well-made documentary." },
+  { id: "talk", label: "Talk show", plan: "Talk show: hosts talking and bantering, opinions and back-and-forth." },
+  { id: "news", label: "News report", plan: "News report: straight news, read clearly, the facts first." },
+  { id: "lecture", label: "Lecture", plan: "Lecture: teaches the listener one subject step by step, like a good class." },
+  { id: "story", label: "Storytelling", plan: "Storytelling: one story told from start to finish, with suspense and detail." },
+  { id: "interview", label: "Interview", plan: "Interview: one host asks, the other answers as the guest or expert." },
+  { id: "debate", label: "Debate", plan: "Debate: hosts take opposite sides and argue it out fairly." },
+];
+export const SHOW_TYPE_OTHER = "other";
+
 export const CARD_BOXES: CardBox[] = CARD_GROUPS.flatMap((g) => g.boxes);
 
 export interface CardHost {
@@ -92,6 +103,10 @@ export interface ShowCardDraft {
   how_often: string; // a CARD_CADENCES id
   time: string; // HH:MM
   minutes: string;
+  /** A SHOW_TYPES id, SHOW_TYPE_OTHER, or "". */
+  show_type: string;
+  /** What they typed when show_type is SHOW_TYPE_OTHER. */
+  show_type_other: string;
   /** Free-text boxes, keyed by CardBox.id. */
   text: Record<string, string>;
 }
@@ -107,6 +122,8 @@ export const EMPTY_SHOW_CARD: ShowCardDraft = {
   how_often: "daily",
   time: "08:00",
   minutes: "10",
+  show_type: "",
+  show_type_other: "",
   text: {},
 };
 
@@ -166,6 +183,8 @@ export function cleanShowCard(raw: unknown): ShowCardDraft {
     how_often: str(r.how_often, EMPTY_SHOW_CARD.how_often),
     time: str(r.time, EMPTY_SHOW_CARD.time),
     minutes: str(r.minutes, EMPTY_SHOW_CARD.minutes),
+    show_type: r.show_type === SHOW_TYPE_OTHER || SHOW_TYPES.some((t) => t.id === r.show_type) ? (r.show_type as string) : "",
+    show_type_other: str(r.show_type_other, ""),
     text,
   };
 }
@@ -186,6 +205,11 @@ function namedHosts(d: ShowCardDraft): CardHost[] {
   return d.hosts.filter((h) => h.name.trim());
 }
 
+function showTypePlan(d: ShowCardDraft): string {
+  if (d.show_type === SHOW_TYPE_OTHER) return d.show_type_other.trim();
+  return SHOW_TYPES.find((t) => t.id === d.show_type)?.plan ?? "";
+}
+
 // The show plan the writer reads before every episode.
 export function showCardBody(d: ShowCardDraft): string {
   const parts: string[] = [];
@@ -193,6 +217,8 @@ export function showCardBody(d: ShowCardDraft): string {
   if (named.length) parts.push(`Hosts: ${named.map((h) => h.name.trim()).join(", ")}`);
   else parts.push("## Narrator\nThe host has no name. Never give them a name, and never have them introduce themselves by name.");
   const twoHosts = named.length === 2;
+  const type = showTypePlan(d);
+  if (type) parts.push(`## Show type\n${type}`);
   // Sections in box order; boxes sharing a heading land in one section.
   const sections = new Map<string, string[]>();
   for (const box of CARD_BOXES) {
