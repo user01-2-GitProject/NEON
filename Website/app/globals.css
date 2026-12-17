@@ -760,3 +760,7 @@ textarea.show-card-about { background: transparent; border: 1px dashed var(--bor
 @media (min-width: 641px) { .show-card-group { grid-template-columns: 120px 1fr; } }
 .show-card-art-label { margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--warn); }
 .show-detail-actions + .show-card-art-label { margin-top: 18px; }
+.show-card-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.show-card-day { padding: 12px 0; background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; font-weight: 700; }
+.show-card-day-on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.show-card-when-step select { max-width: 260px; }

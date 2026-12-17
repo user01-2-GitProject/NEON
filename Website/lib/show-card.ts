@@ -100,8 +100,9 @@ export interface ShowCardDraft {
   genres: string[]; // at most one GENRES slug (jimmy: one genre per show)
   cover: CardCover;
   hosts: [CardHost, CardHost];
-  how_often: string; // a CARD_CADENCES id
-  time: string; // HH:MM
+  /** ISO weekdays picked (1 = Mon … 7 = Sun). None = only when they press Make. */
+  days: number[];
+  time: string; // HH:MM, or "" until they pick one
   minutes: string;
   /** A SHOW_TYPES id, SHOW_TYPE_OTHER, or "". */
   show_type: string;
@@ -119,8 +120,8 @@ export const EMPTY_SHOW_CARD: ShowCardDraft = {
     { name: "", voice: "sterling" },
     { name: "", voice: "ellen" },
   ],
-  how_often: "daily",
-  time: "08:00",
+  days: [],
+  time: "",
   minutes: "10",
   show_type: "",
   show_type_other: "",
@@ -129,13 +130,23 @@ export const EMPTY_SHOW_CARD: ShowCardDraft = {
 
 export const CARD_NAME_EXAMPLES = { title: "District Daily Dose", host1: "Sonny", host2: "Coach (leave blank for one host)" };
 
-export const CARD_CADENCES: { id: string; label: string }[] = [
-  { id: "daily", label: "Every day" },
-  { id: "weekdays", label: "Weekdays" },
-  { id: "twice_weekly", label: "Twice a week" },
-  { id: "weekly", label: "Once a week" },
-  { id: "manual", label: "Only when I press Make" },
+// The "When" row: seven day boxes, Monday first.
+export const CARD_DAYS: { iso: number; short: string; long: string }[] = [
+  { iso: 1, short: "Mon", long: "Monday" },
+  { iso: 2, short: "Tue", long: "Tuesday" },
+  { iso: 3, short: "Wed", long: "Wednesday" },
+  { iso: 4, short: "Thu", long: "Thursday" },
+  { iso: 5, short: "Fri", long: "Friday" },
+  { iso: 6, short: "Sat", long: "Saturday" },
+  { iso: 7, short: "Sun", long: "Sunday" },
 ];
+
+// The time pull-down: every half hour, as "HH:MM" with a friendly label.
+export const CARD_TIMES: { value: string; label: string }[] = Array.from({ length: 48 }, (_, i) => {
+  const h = Math.floor(i / 2);
+  const m = i % 2 ? "30" : "00";
+  return { value: `${String(h).padStart(2, "0")}:${m}`, label: `${h % 12 || 12}:${m} ${h < 12 ? "AM" : "PM"}` };
+});
 
 export const CARD_LENGTHS = ["5", "10", "15", "20", "30"];
 
@@ -180,7 +191,7 @@ export function cleanShowCard(raw: unknown): ShowCardDraft {
     // A picked file can't survive a reload, so a saved "upload" goes back to free.
     cover: "free",
     hosts: [host(hosts[0], 0), host(hosts[1], 1)],
-    how_often: str(r.how_often, EMPTY_SHOW_CARD.how_often),
+    days: Array.isArray(r.days) ? [...new Set(r.days.filter((n): n is number => Number.isInteger(n) && n >= 1 && n <= 7))].sort() : [],
     time: str(r.time, EMPTY_SHOW_CARD.time),
     minutes: str(r.minutes, EMPTY_SHOW_CARD.minutes),
     show_type: r.show_type === SHOW_TYPE_OTHER || SHOW_TYPES.some((t) => t.id === r.show_type) ? (r.show_type as string) : "",
@@ -239,9 +250,13 @@ export function showCardSpec(d: ShowCardDraft, timezone: string) {
   const hosts = named.length
     ? named.map((h) => ({ name: h.name.trim(), voice: voiceFor(h.voice) }))
     : [{ name: NARRATOR, voice: voiceFor(d.hosts[0].voice) }];
-  const cadence = CARD_CADENCES.some((c) => c.id === d.how_often) ? d.how_often : "manual";
+  // Picked days air on those days at the picked time; no days (or no time
+  // yet) means the show only makes episodes when they press Make.
+  const days = [...new Set(d.days.filter((n) => n >= 1 && n <= 7))].sort();
+  const timeOk = /^([01]\d|2[0-3]):[0-5]\d$/.test(d.time);
+  const cadence = days.length && timeOk ? (days.length === 7 ? "daily" : "days") : "manual";
   const minutes = Number(d.minutes);
-  const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(d.time) ? d.time : "08:00";
+  const time = timeOk ? d.time : "08:00";
   const genres = CARD_GENRES.filter((g) => d.genres.includes(g.id)).map((g) => g.id).slice(0, 1);
   const category = genres.map((g) => GENRE_CATEGORY[g]).find(Boolean) ?? "other";
   return {
@@ -251,6 +266,7 @@ export function showCardSpec(d: ShowCardDraft, timezone: string) {
     genres,
     hosts,
     cadence,
+    ...(cadence === "days" ? { days } : {}),
     schedule_time: time,
     timezone: timezone || "America/New_York",
     target_minutes: Number.isInteger(minutes) && minutes >= 1 && minutes <= 120 ? minutes : 10,

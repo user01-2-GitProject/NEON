@@ -46,6 +46,20 @@ test("show card: show type pills write a Show type section", async () => {
   assert.ok(!c.showCardBody({ ...c.EMPTY_SHOW_CARD, title: "A", show_type: "other" }).includes("Show type"));
 });
 
+test("show card: day boxes set the schedule", async () => {
+  const c = await import("../lib/show-card.ts");
+  const spec = await import("../lib/show-spec.ts");
+  const base = { ...c.EMPTY_SHOW_CARD, title: "A" };
+  assert.equal(c.showCardSpec(base, "").cadence, "manual");
+  assert.equal(c.showCardSpec({ ...base, days: [1, 3] }, "").cadence, "manual"); // no time yet
+  const s = c.showCardSpec({ ...base, days: [3, 1], time: "06:30" }, "America/Detroit");
+  assert.equal(s.cadence, "days");
+  assert.deepEqual(s.days, [1, 3]);
+  assert.equal(s.schedule_time, "06:30");
+  assert.deepEqual(spec.validateShowSpec(spec.coerceShowSpec(s)), []);
+  assert.equal(c.showCardSpec({ ...base, days: [1, 2, 3, 4, 5, 6, 7], time: "08:00" }, "").cadence, "daily");
+});
+
 test("show card: old or broken saved drafts are cleaned", async () => {
   const c = await import("../lib/show-card.ts");
   const d = c.cleanShowCard({ title: "A", cover: "upload", genres: ["sports", "nope"], text: { about: "b", junk: "z" }, hosts: [{ name: 3 }] });

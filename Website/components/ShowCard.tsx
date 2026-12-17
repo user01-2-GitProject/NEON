@@ -11,7 +11,8 @@ import { useEffect, useRef, useState } from "react";
 import { HOST_PRESETS } from "@/lib/voices";
 import { readJson } from "@/components/generation-client";
 import {
-  CARD_CADENCES,
+  CARD_DAYS,
+  CARD_TIMES,
   CARD_GENRES,
   CARD_GROUPS,
   CARD_LENGTHS,
@@ -410,20 +411,39 @@ export default function ShowCard() {
           <section className="show-card-group">
             <h3 className="show-card-group-label">When</h3>
             <div className="show-card-fields">
-              <div className="show-card-pair show-card-triple">
-                <div className="show-card-field">
-                  <label htmlFor="sc-often">How often</label>
-                  <select id="sc-often" value={draft.how_often} onChange={(e) => set({ how_often: e.target.value })}>
-                    {CARD_CADENCES.map((c) => (
-                      <option key={c.id} value={c.id}>{c.label}</option>
+              <div className="show-card-field">
+                <label id="sc-days-label">Which days</label>
+                <div className="show-card-days" role="group" aria-labelledby="sc-days-label">
+                  {CARD_DAYS.map((day) => {
+                    const on = draft.days.includes(day.iso);
+                    return (
+                      <button
+                        key={day.iso}
+                        type="button"
+                        className={`show-card-day${on ? " show-card-day-on" : ""}`}
+                        aria-pressed={on}
+                        aria-label={day.long}
+                        onClick={() => set({ days: on ? draft.days.filter((d) => d !== day.iso) : [...draft.days, day.iso].sort() })}
+                      >
+                        {day.short}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              {draft.days.length > 0 && (
+                <div className="show-card-field show-card-when-step">
+                  <label htmlFor="sc-time">What time</label>
+                  <select id="sc-time" value={draft.time} onChange={(e) => set({ time: e.target.value })}>
+                    <option value="">Pick a time</option>
+                    {CARD_TIMES.map((t) => (
+                      <option key={t.value} value={t.value}>{t.label}</option>
                     ))}
                   </select>
                 </div>
-                <div className="show-card-field">
-                  <label htmlFor="sc-time">What time</label>
-                  <input id="sc-time" type="time" value={draft.time} onChange={(e) => set({ time: e.target.value })} />
-                </div>
-                <div className="show-card-field">
+              )}
+              {draft.days.length > 0 && draft.time && (
+                <div className="show-card-field show-card-when-step">
                   <label htmlFor="sc-length">How long</label>
                   <select id="sc-length" value={draft.minutes} onChange={(e) => set({ minutes: e.target.value })}>
                     {CARD_LENGTHS.map((m) => (
@@ -431,10 +451,10 @@ export default function ShowCard() {
                     ))}
                   </select>
                 </div>
-              </div>
-              {draft.how_often === "weekly" || draft.how_often === "twice_weekly" ? (
-                <p className="muted show-card-note">You can pick the exact days afterward from Edit schedule.</p>
-              ) : null}
+              )}
+              {draft.days.length === 0 && (
+                <p className="muted show-card-note">No days picked: episodes are made only when you press Make.</p>
+              )}
             </div>
           </section>
         </div>
