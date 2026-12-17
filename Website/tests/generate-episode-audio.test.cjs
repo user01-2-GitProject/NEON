@@ -28,6 +28,7 @@ test("audio runs one bounded TTS chunk per request, heartbeats, and publishes wh
   let ttsCalls = 0;
   const modules = {
     "@/lib/db": { sql },
+    "@/lib/neon-plug": require("./helpers/neon-plug.cjs"),
     "@/lib/tts": { chunkText: (text, size) => Array.from({ length: Math.ceil(text.length / size) }, (_, i) => text.slice(i * size, (i + 1) * size)), synthesize: async (_text, voice) => { assert.equal(voice, "voice-1"); ttsCalls++; return { audio: Buffer.from(`mp3-${ttsCalls}`), contentType: "audio/mpeg", provider: "openai" }; } },
     "@/lib/storage": { getStorage: () => ({ put: async (...args) => stored.push(args), url: () => "/api/episodes/episode-1/audio", delete: async () => {} }) },
     "@/lib/mp3": { joinMp3: (parts) => Buffer.concat(parts) },

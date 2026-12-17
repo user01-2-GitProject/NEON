@@ -1,3 +1,4 @@
+import { withPlugAudio } from "@/lib/neon-plug";
 import { sql } from "@/lib/db";
 import { sanitizeError } from "@/lib/errors";
 import { friendlyVoiceError } from "@/lib/generate";
@@ -105,6 +106,8 @@ export async function narrateEpisode(id: string, redo: boolean): Promise<{ ok: t
       return { ok: false, error };
     }
 
+    // The NEON plug (plug-1 / plug-2 audio folders) opens and closes every episode.
+    tts = { ...tts, audio: await withPlugAudio(tts.audio, tts.contentType) };
     const storage = getStorage();
     await storage.put(id, tts.audio, tts.contentType);
     await sql`

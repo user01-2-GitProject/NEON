@@ -51,6 +51,7 @@ function harness({ failVoice = false, claimTaken = false, episode = EPISODE } = 
   };
   const lib = load("lib/narrate-episode.ts", {
     "@/lib/db": { sql },
+    "@/lib/neon-plug": require("./helpers/neon-plug.cjs"),
     "@/lib/errors": {
       sanitizeError: (err, context) => {
         calls.sanitize.push({ err, context });

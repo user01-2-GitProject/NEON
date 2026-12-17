@@ -2,7 +2,6 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const ts = require("typescript");
-const { withNeonPlug } = require("./helpers/neon-plug.cjs");
 
 function load(path, modules) {
   const compiled = ts.transpileModule(readFileSync(path, "utf8"), {
@@ -69,8 +68,7 @@ test("a voice failure on a pressed run keeps the script as a draft", async () =>
   });
   const out = await generateEpisode("show-1");
   assert.equal(out.episode.id, "ep-1");
-  // The saved script carries the NEON plug around the writer's words.
-  assert.equal(out.episode.script, withNeonPlug("Hello listeners.", { title: "Diamond Hands" }));
+  assert.equal(out.episode.script, "Hello listeners.");
   assert.match(out.voiceError, /script is saved/);
   assert.match(out.voiceError, /Settings → Voice/);
   const run = db.calls.find((c) => /update runs set/.test(c.text) && /status = 'failed'/.test(c.text));
@@ -127,7 +125,7 @@ test("a script that repeats itself gets one rewrite before audio", async () => {
   const out = await generateEpisode("show-1");
   assert.equal(calls.length, 2);
   assert.match(calls[1].fixNotes, /repeats itself/);
-  assert.equal(out.episode.script, withNeonPlug("A clean script with no problems at all. Thanks for listening.", { title: "Diamond Hands" }));
+  assert.equal(out.episode.script, "A clean script with no problems at all. Thanks for listening.");
 });
 
 test("a clean script is written once", async () => {

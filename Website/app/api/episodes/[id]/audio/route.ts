@@ -1,3 +1,4 @@
+import { withPlugAudio } from "@/lib/neon-plug";
 import { NextResponse, after } from "next/server";
 import { auth } from "@/auth";
 import { currentCaller } from "@/lib/current-user";
@@ -212,6 +213,9 @@ export async function POST(req: Request, { params }: Params) {
   const checked = checkAudioUpload(bytes);
   if ("error" in checked) return NextResponse.json({ error: checked.error }, { status: 400 });
   const contentType = checked.contentType;
+  // The NEON plug (plug-1 / plug-2 audio folders) opens and closes every
+  // episode, uploaded (Muse) ones too. Only mp3 uploads can be joined.
+  bytes = await withPlugAudio(bytes, contentType);
 
   const storage = getStorage();
   await storage.put(id, bytes, contentType);

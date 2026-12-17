@@ -27,6 +27,7 @@ function route() {
   }, mp3);
   new Function("require", "exports", compiled)((name) => {
     if (name === "@/lib/db") return { sql };
+    if (name === "@/lib/neon-plug") return require("./helpers/neon-plug.cjs");
     if (name === "@/lib/storage") return { getStorage: () => storage };
     if (name === "@/lib/errors") return { sanitizeError: String };
     if (name === "@/lib/mp3") return mp3;

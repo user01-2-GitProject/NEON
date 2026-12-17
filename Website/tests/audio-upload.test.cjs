@@ -108,6 +108,7 @@ function audioRoute({ putCalls, storedType = "audio/mpeg" } = {}) {
       requireCaller: async () => ({ userId: "owner-1", role: "owner", ownerApproved: true }),
     },
     "@/lib/db": { sql },
+    "@/lib/neon-plug": require("./helpers/neon-plug.cjs"),
     "@/lib/storage": {
       getStorage: () => ({
         put: async (key, bytes, contentType) => putCalls.push({ key, bytes, contentType }),

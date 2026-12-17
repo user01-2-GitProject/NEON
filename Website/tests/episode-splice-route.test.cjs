@@ -53,6 +53,8 @@ function harness({ episode = EPISODE, failVoice = false, failSplice = false } = 
       },
     },
     "@/lib/db": { sql },
+    "@/lib/neon-plug": require("./helpers/neon-plug.cjs"),
+    "@/lib/mp3": require("./helpers/neon-plug.cjs").mp3,
     "@/lib/audio-splice": {
       ...helpers,
       probeMp3Duration: async () => 60,

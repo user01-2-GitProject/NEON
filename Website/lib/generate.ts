@@ -11,7 +11,7 @@ import { synthesize, estimateDurationSeconds } from "@/lib/tts";
 import { applyPronunciations, isNeverSay } from "@/lib/pronounce";
 import { checkScript, needsRewrite, rewriteNotes } from "@/lib/script-check";
 import { runScriptQa, type ScriptQa } from "@/lib/script-qa";
-import { withNeonPlug } from "@/lib/neon-plug";
+import { withPlugAudio } from "@/lib/neon-plug";
 import { runFactCheck } from "@/lib/fact-check";
 import { runCrewForEpisode } from "@/lib/council-runner";
 import { getStorage } from "@/lib/storage";
@@ -226,10 +226,6 @@ export async function generateEpisode(
         issues = secondIssues;
       }
     }
-    // The NEON plug opens and closes every episode, whatever the show or the
-    // writer did. Added here, before QA, the fact-check, TTS and every save.
-    result = { ...result, script: withNeonPlug(result.script, show) };
-
     // A show about now is held as a draft when it had no fresh facts or still
     // gives the wrong date, so a stale episode never publishes by itself.
     const holdReason = currentShow && !freshFacts
@@ -394,6 +390,8 @@ export async function generateEpisode(
       `;
       return finish({ episode: draftRows[0], runId, voiceError: friendlyVoiceError(voiceErr), scriptQa });
     }
+    // The NEON plug (plug-1 / plug-2 audio folders) opens and closes every episode.
+    tts = { ...tts, audio: await withPlugAudio(tts.audio, tts.contentType) };
     const byteSize = tts.audio.length;
 
     if (scheduledRun) {
