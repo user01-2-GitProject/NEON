@@ -750,7 +750,8 @@ textarea.show-card-about { background: transparent; border: 1px dashed var(--bor
    readable however tall the band gets (two lines of title on a phone). */
 .show-card-popup-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .show-card-popup-body { position: relative; padding: 56px 24px 24px; background: linear-gradient(to bottom, transparent, var(--panel) 48px); }
-.show-card-popup h2 { margin: 0; }
+/* The question stays on one line at every width (jimmy). */
+.show-card-popup h2 { margin: 0; white-space: nowrap; font-size: clamp(16px, 5.2vw, 28px); }
 /* Both buttons always on one line (jimmy). */
 .show-card-popup-buttons { display: flex; flex-wrap: nowrap; gap: 8px; margin-top: 12px; }
 .show-card-popup-buttons > * { flex: 1 1 0; min-width: 0; white-space: nowrap; text-align: center; }
