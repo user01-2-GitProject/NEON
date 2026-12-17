@@ -16,6 +16,8 @@
   --text-soft: rgba(24, 51, 65, 0.68);
   --feature-glow: #EDE0C2;
   --shadow: rgba(24, 51, 65, 0.22);
+  --popup-ink: #FFFFFF;
+  --popup-edge: #183341;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -29,6 +31,8 @@
   --text-soft: rgba(249, 242, 226, 0.66);
   --feature-glow: #10283A;
   --shadow: rgba(0, 0, 0, 0.45);
+  --popup-ink: #FFFFFF;
+  --popup-edge: #183341;
 }
 :root {
   /* Didone display face for titles (E2/E3/E6 use it). System Didot/Bodoni
@@ -744,9 +748,36 @@ textarea.show-card-about { background: transparent; border: 1px dashed var(--bor
 .show-card.panel { padding: 0; overflow: hidden; }
 .show-card-link { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; font-weight: 400; font-size: inherit; }
 .show-card-popup-backdrop { position: fixed; inset: 0; z-index: 1000; background: var(--shadow); display: flex; align-items: center; justify-content: center; padding: 16px; }
-.show-card-popup { max-width: 440px; width: 100%; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
-.show-card-popup h2 { margin: 0 0 8px; }
-.show-card-popup-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.show-card-popup { position: relative; overflow: hidden; max-width: 560px; width: 100%; aspect-ratio: 16 / 9; min-height: 300px; display: flex; align-items: center; justify-content: center; background: var(--popup-edge); border: 2px solid var(--popup-edge); border-radius: 12px; }
+/* The NEON building video fills the popup, clean (no fade). The question
+   and small Yes / No buttons sit on one row in the middle, white with a
+   dark blue outline so they read over the picture (jimmy). */
+.show-card-popup-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.show-card-popup-body { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 20px; container-type: inline-size; }
+.show-card-popup h2 {
+  flex: 0 1 auto; min-width: 0; margin: 0; white-space: nowrap; font-size: clamp(12px, 3.8cqi, 24px);
+  color: var(--popup-ink);
+  text-shadow: -2px -2px 0 var(--popup-edge), 2px -2px 0 var(--popup-edge), -2px 2px 0 var(--popup-edge), 2px 2px 0 var(--popup-edge),
+    0 -2px 0 var(--popup-edge), 0 2px 0 var(--popup-edge), -2px 0 0 var(--popup-edge), 2px 0 0 var(--popup-edge);
+}
+.show-card-popup-buttons { display: flex; flex: 0 0 auto; gap: 4px; }
+/* .show-detail .btn.secondary would otherwise win on the Yes link. */
+.show-card-popup .show-card-popup-buttons > *, .show-detail .show-card-popup .show-card-popup-buttons > .btn {
+  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 38px; line-height: 1; margin: 0; font-family: inherit; font-size: 14px;
+  white-space: nowrap; text-align: center; min-width: 52px; padding: 8px 12px;
+  color: var(--popup-ink); background: var(--popup-edge); border: 2px solid var(--popup-ink); font-weight: 700; text-decoration: none;
+}
+/* Pressed (or keyboard-focused): the white text and border turn the brand's
+   antique gold (jimmy). */
+.show-card-popup .show-card-popup-buttons > *:active, .show-card-popup .show-card-popup-buttons > *:focus-visible,
+.show-detail .show-card-popup .show-card-popup-buttons > .btn:active, .show-detail .show-card-popup .show-card-popup-buttons > .btn:focus-visible {
+  color: var(--hairline); border-color: var(--hairline); outline: none;
+}
+@media (max-width: 640px) {
+  .show-card-popup { min-height: 260px; }
+  .show-card-popup-body { padding-left: 12px; padding-right: 12px; gap: 8px; }
+  .show-card-popup .show-card-popup-buttons > *, .show-detail .show-card-popup .show-card-popup-buttons > .btn { min-width: 44px; height: 34px; padding: 0 10px; font-size: 13px; }
+}
 .show-card-art-drop { cursor: pointer; overflow: hidden; position: relative; }
 .show-card-art-drop img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .show-card-art-drop:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
