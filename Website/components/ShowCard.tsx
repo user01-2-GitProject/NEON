@@ -188,13 +188,25 @@ export default function ShowCard() {
       {askGuided && (
         <div className="show-card-popup-backdrop">
           <div className="show-card-popup" role="dialog" aria-modal="true" aria-labelledby="sc-popup-title">
+            <video
+              className="show-card-popup-video"
+              src="/brand/show-card-popup.mp4"
+              muted
+              loop
+              playsInline
+              aria-hidden="true"
+              ref={(v) => {
+                // Played slowed down (baked into the file). Skip motion for
+                // people who ask their device for less of it.
+                if (v && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) v.play().catch(() => {});
+              }}
+            />
+            <div className="show-card-popup-body">
             <h2 id="sc-popup-title">Want us to walk you through it?</h2>
-            <p className="muted">
-              We can ask one question at a time and fill this page in for you. Or skip that and fill in the blank show page yourself.
-            </p>
             <div className="show-card-popup-buttons">
               <Link href="/shows/new?guided=1" className="btn secondary">Yes, walk me through it</Link>
               <button type="button" autoFocus onClick={() => setAskGuided(false)}>No thanks, I&apos;ll fill it in</button>
+            </div>
             </div>
           </div>
         </div>
