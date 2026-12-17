@@ -37,7 +37,7 @@ export const CARD_GROUPS: CardGroup[] = [
     boxes: [
       { id: "about", label: "About", heading: "About the show", rows: 2, example: "A daily Washington DC sports show: the scores, the news and the banter, every morning." },
       { id: "format", label: "Format", heading: "Format", rows: 2, example: "News. Scores first, then the news, then the banter." },
-      { id: "audience", label: "Who it's for", heading: "Who it's for", rows: 2, example: "Washington DC sports fans, and anyone in DC, Northern Virginia or Southern Maryland who wants the morning's scores in one short listen." },
+      { id: "audience", label: "Target audience", heading: "Who it's for", rows: 2, example: "Washington DC sports fans, and anyone in DC, Northern Virginia or Southern Maryland who wants the morning's scores in one short listen." },
       { id: "location", label: "Location", heading: "Setting", lead: "Location", rows: 1, example: "Washington DC, Northern Virginia and Southern Maryland." },
       { id: "time_period", label: "Time period", heading: "Setting", lead: "Time", rows: 1, example: "Today: last night's games and this morning's news." },
       { id: "topics", label: "Topics", heading: "Topics", rows: 1, example: "Sports, weather." },
