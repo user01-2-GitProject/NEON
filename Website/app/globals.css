@@ -751,10 +751,16 @@ textarea.show-card-about { background: transparent; border: 1px dashed var(--bor
 .show-card-popup-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .show-card-popup-body { position: relative; padding: 56px 24px 24px; background: linear-gradient(to bottom, transparent, var(--panel) 48px); }
 .show-card-popup h2 { margin: 0; }
-@media (max-width: 640px) { .show-card-popup { min-height: 440px; } }
-.show-card-popup-buttons { position: relative; z-index: 2; }
-.show-card-popup h2 { margin: 0; }
-.show-card-popup-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+/* Both buttons always on one line (jimmy). */
+.show-card-popup-buttons { display: flex; flex-wrap: nowrap; gap: 8px; margin-top: 12px; }
+.show-card-popup-buttons > * { flex: 1 1 0; min-width: 0; white-space: nowrap; text-align: center; }
+@media (max-width: 640px) {
+  .show-card-popup { min-height: 440px; }
+  .show-card-popup-body { padding-left: 16px; padding-right: 16px; }
+  .show-card-popup-buttons { gap: 6px; }
+  .show-card-popup-buttons > * { font-size: 13px; padding-left: 6px; padding-right: 6px; }
+}
+@media (max-width: 380px) { .show-card-popup-buttons > * { font-size: 12px; padding-left: 4px; padding-right: 4px; } }
 .show-card-art-drop { cursor: pointer; overflow: hidden; position: relative; }
 .show-card-art-drop img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .show-card-art-drop:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
