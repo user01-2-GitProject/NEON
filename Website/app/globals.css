@@ -765,7 +765,13 @@ textarea.show-card-about { background: transparent; border: 1px dashed var(--bor
 .show-card-popup .show-card-popup-buttons > *, .show-detail .show-card-popup .show-card-popup-buttons > .btn {
   display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 38px; line-height: 1; margin: 0; font-family: inherit; font-size: 14px;
   white-space: nowrap; text-align: center; min-width: 52px; padding: 8px 12px;
-  color: var(--popup-ink); background: var(--popup-edge); border: 2px solid var(--popup-ink); font-weight: 700;
+  color: var(--popup-ink); background: var(--popup-edge); border: 2px solid var(--popup-ink); font-weight: 700; text-decoration: none;
+}
+/* Pressed (or keyboard-focused): the white text and border turn the brand's
+   antique gold (jimmy). */
+.show-card-popup .show-card-popup-buttons > *:active, .show-card-popup .show-card-popup-buttons > *:focus-visible,
+.show-detail .show-card-popup .show-card-popup-buttons > .btn:active, .show-detail .show-card-popup .show-card-popup-buttons > .btn:focus-visible {
+  color: var(--hairline); border-color: var(--hairline); outline: none;
 }
 @media (max-width: 640px) {
   .show-card-popup { min-height: 260px; }
