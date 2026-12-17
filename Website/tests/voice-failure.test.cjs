@@ -2,6 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const ts = require("typescript");
+const { withNeonPlug } = require("./helpers/neon-plug.cjs");
 
 function load(path, modules) {
   const compiled = ts.transpileModule(readFileSync(path, "utf8"), {
@@ -50,6 +51,7 @@ function generate(db, synthesize, generateScript = okScript) {
     "@/lib/episode-spec": require("../lib/episode-spec.ts"),
     "@/lib/script-check": require("../lib/script-check.ts"),
     // B1 QA is a separate pass; stub it so these generation tests stay offline.
+    "@/lib/neon-plug": require("./helpers/neon-plug.cjs"),
     "@/lib/script-qa": { runScriptQa: async () => ({ notes: [], model: null, checked_at: "2026-01-01T00:00:00.000Z" }) },
     "@/lib/fact-check": { runFactCheck: async () => ({ notes: [], model: null, checked_at: "2026-01-01T00:00:00.000Z" }) },
     "@/lib/research": { researchBrief: () => null, defaultResearchBrief: () => null, isCurrentShow: () => false, councilRequired: () => false },
@@ -67,7 +69,8 @@ test("a voice failure on a pressed run keeps the script as a draft", async () =>
   });
   const out = await generateEpisode("show-1");
   assert.equal(out.episode.id, "ep-1");
-  assert.equal(out.episode.script, "Hello listeners.");
+  // The saved script carries the NEON plug around the writer's words.
+  assert.equal(out.episode.script, withNeonPlug("Hello listeners.", { title: "Diamond Hands" }));
   assert.match(out.voiceError, /script is saved/);
   assert.match(out.voiceError, /Settings → Voice/);
   const run = db.calls.find((c) => /update runs set/.test(c.text) && /status = 'failed'/.test(c.text));
@@ -124,7 +127,7 @@ test("a script that repeats itself gets one rewrite before audio", async () => {
   const out = await generateEpisode("show-1");
   assert.equal(calls.length, 2);
   assert.match(calls[1].fixNotes, /repeats itself/);
-  assert.equal(out.episode.script, "A clean script with no problems at all. Thanks for listening.");
+  assert.equal(out.episode.script, withNeonPlug("A clean script with no problems at all. Thanks for listening.", { title: "Diamond Hands" }));
 });
 
 test("a clean script is written once", async () => {

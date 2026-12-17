@@ -496,7 +496,7 @@ export function coerceShowSpec(input: unknown): ShowSpec {
 /** Starter body for the form, matching templates/show.example.md sections. */
 export const BODY_TEMPLATE = [
   "## Voice & style",
-  "Tone, pacing, do's and don'ts, recurring bits (e.g. the NEON PLUG open and close).",
+  "Tone, pacing, do's and don'ts, recurring bits. (The NEON plug at the open and close is added automatically.)",
   "",
   "## Segments",
   "### Segment 1 - <name> (<host>)",

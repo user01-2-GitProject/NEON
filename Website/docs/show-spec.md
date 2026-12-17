@@ -39,7 +39,7 @@ show.md ──┐
 
 ```
 ## Voice & style            → shows.style_guide (injected into every prompt)
-Tone, pacing, do/don't, recurring bits (e.g. the "NEON PLUG" open/close).
+Tone, pacing, do/don't, recurring bits. (The NEON plug at the open and close is added automatically.)
 
 ## Segments                 → recurring structure each episode follows
 ### Segment 1 — <name> (<host>)

@@ -145,7 +145,9 @@ export function buildPrompt(args: GenerateArgs): { system: string; userText: str
       ];
   systemLines.push(
     ...dateLines(args),
-    "- Open with a brief intro that names the show, cover the briefing material as the body, and close with a short outro.",
+    "- Open with a brief intro to this episode, cover the briefing material as the body, and close with a short outro.",
+    // The NEON plug is added in code after writing (lib/neon-plug.ts).
+    "- NEON adds the network open and close lines to every episode automatically. Don't write them yourself: don't mention NEON or the Needlessly Engineered Online Network, and don't open with \"This is [show] on...\" or end with \"This has been [show]...\". Start right in with the episode's own intro and end on its own last line.",
     `- Aim for roughly ${args.targetMinutes} minute(s) of speech (about ${Math.round(
       args.targetMinutes * 150,
     )} words).`,
