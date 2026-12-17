@@ -104,20 +104,14 @@ export default function ShowCard() {
       const data = await readJson<{ show: { id: string } }>(res, "create-show-card");
       try { localStorage.removeItem(DRAFT_KEY); } catch {}
       // The cover comes next. A cover that fails is not worth losing the
-      // show over: the show page has the same cover buttons to try again.
+      // show over: the show page has the same upload to try again.
       if (draft.cover === "upload" && coverFile) {
         setProgress("Saving your cover…");
         const body = new FormData();
         body.append("file", coverFile);
         await fetch(`/api/shows/${data.show.id}/artwork`, { method: "POST", body }).catch(() => null);
-      } else if (draft.cover === "make") {
-        setProgress("Painting your cover. This can take a minute…");
-        await fetch(`/api/shows/${data.show.id}/artwork`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ generate: true }),
-        }).catch(() => null);
       }
+
       // The show exists now, so a failed first-episode start still goes to
       // the show page (its Generate button can try again) instead of
       // leaving Create pressable and making a duplicate.
@@ -193,28 +187,21 @@ export default function ShowCard() {
             <>
               <span>{draft.title.trim() || "Your show's name"}</span>
               <small>
-                {draft.cover === "make"
-                  ? "NEON will paint a cover for you after Create."
-                  : "Free cover, made from the name."}
+                Starter cover, made from the name to get you going.
                 <br />
-                Click or drop a picture here to use your own.
+                Click or drop your own picture here.
               </small>
             </>
           )}
         </div>
         <div className="show-detail-actions">
-          <div className="show-card-cover-buttons">
-            {draft.cover !== "make" && (
-              <button type="button" className="secondary" onClick={() => { setCoverFile(null); set({ cover: "make" }); }}>
-                Make a cover for me
-              </button>
-            )}
-            {draft.cover !== "free" && (
+          {draft.cover !== "free" && (
+            <div className="show-card-cover-buttons">
               <button type="button" className="secondary" onClick={() => { setCoverFile(null); set({ cover: "free" }); }}>
-                Use the free cover instead
+                Go back to the starter cover
               </button>
-            )}
-          </div>
+            </div>
+          )}
           {coverError && <p className="show-card-problems" role="alert">{coverError}</p>}
           <input
             ref={fileRef}
@@ -224,8 +211,8 @@ export default function ShowCard() {
             onChange={(e) => { pickCover(e.target.files?.[0]); e.target.value = ""; }}
           />
           <p className="muted show-card-note">
-            Free cover: made from your show&apos;s name, no cost. Make a cover for me: NEON paints a picture from your show&apos;s description.
-            Your own picture: any JPG or PNG; we size it to fit Apple&apos;s rules.
+            The starter cover is a placeholder to get you going; swap in your own picture any time.
+            Any JPG or PNG works; we size it to fit Apple&apos;s rules.
           </p>
         </div>
       </div>

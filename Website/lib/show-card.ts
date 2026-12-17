@@ -76,9 +76,9 @@ export interface CardHost {
   voice: string; // a HOST_PRESETS id
 }
 
-/** free = the cover made from the name; upload = their own picture, sent
- * right after Create; make = "Make a cover for me", run right after Create. */
-export type CardCover = "free" | "upload" | "make";
+/** free = the starter cover made from the name; upload = their own
+ * picture, sent right after Create. (No AI-painted covers: jimmy, Dec 17.) */
+export type CardCover = "free" | "upload";
 
 export interface ShowCardDraft {
   title: string;
@@ -157,7 +157,7 @@ export function cleanShowCard(raw: unknown): ShowCardDraft {
     title: str(r.title, ""),
     genres: Array.isArray(r.genres) ? r.genres.filter((g): g is string => CARD_GENRES.some((x) => x.id === g)) : [],
     // A picked file can't survive a reload, so a saved "upload" goes back to free.
-    cover: r.cover === "make" ? "make" : "free",
+    cover: "free",
     hosts: [host(hosts[0], 0), host(hosts[1], 1)],
     how_often: str(r.how_often, EMPTY_SHOW_CARD.how_often),
     time: str(r.time, EMPTY_SHOW_CARD.time),
