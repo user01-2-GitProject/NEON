@@ -82,6 +82,7 @@ function generateRoute({ caller = MEMBER, canManage = true, sql, decision = { al
       requireCaller: async () => caller ?? require("next/server").NextResponse.json({ error: "Please sign in first." }, { status: 401 }),
     },
     "@/lib/db": { sql },
+    "@/lib/neon-plug": require("./helpers/neon-plug.cjs"),
     "@/lib/errors": { friendlyGenerateError: () => ({ message: "x", status: 500 }), sanitizeError: () => "x" },
     "@/lib/limits": { checkGeneration: async () => decision },
     "@/lib/run-job": { runJob: async () => {} },
@@ -138,6 +139,7 @@ test("generate: members only for their own shows, one run at a time, capped per 
 function cancelRoute(sql, caller = MEMBER) {
   return load("app/api/runs/[id]/cancel/route.ts", {
     "@/lib/db": { sql },
+    "@/lib/neon-plug": require("./helpers/neon-plug.cjs"),
     "@/lib/require-caller": {
       requireCaller: async () => caller ?? require("next/server").NextResponse.json({ error: "Please sign in first." }, { status: 401 }),
     },
@@ -183,6 +185,7 @@ test("making audio checks the episode belongs to the caller before any work", as
         requireCaller: async () => caller ?? require("next/server").NextResponse.json({ error: "Please sign in first." }, { status: 401 }),
       },
       "@/lib/db": { sql },
+      "@/lib/neon-plug": require("./helpers/neon-plug.cjs"),
       "@/lib/storage": { getStorage: () => ({}) },
       "@/lib/errors": { sanitizeError: () => "x" },
       "@/lib/generate-episode-audio": { generateEpisodeAudio: async () => { worked++; return { complete: false }; } },
@@ -233,6 +236,7 @@ test("while the server is making the audio, the page is told 'not done yet' and 
     "@/lib/current-user": { currentCaller: async () => MEMBER },
     "@/lib/require-caller": { requireCaller: async () => MEMBER },
     "@/lib/db": { sql },
+    "@/lib/neon-plug": require("./helpers/neon-plug.cjs"),
     "@/lib/storage": { getStorage: () => ({}) },
     "@/lib/errors": { sanitizeError: () => "x" },
     "@/lib/generate-episode-audio": { generateEpisodeAudio: async () => { worked++; return { complete: false }; } },

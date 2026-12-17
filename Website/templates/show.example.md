@@ -21,7 +21,7 @@ tags: [markets, investing, daily]
 ---
 
 ## Voice & style
-Fast, numbers-forward, a little irreverent. Explain mechanics in plain English, then the meme. Never give personalized financial advice; frame as information. Open and close with the "NEON PLUG".
+Fast, numbers-forward, a little irreverent. Explain mechanics in plain English, then the meme. Never give personalized financial advice; frame as information. (NEON adds its plug at the open and close of every episode by itself.)
 
 ## Segments
 ### Segment 1 — The Tape (Iggy)

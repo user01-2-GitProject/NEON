@@ -1,3 +1,4 @@
+import { withPlugAudio } from "@/lib/neon-plug";
 import { sql } from "@/lib/db";
 import { joinMp3 } from "@/lib/mp3";
 import { synthesize, chunkText, speakerRuns, type TtsHost } from "@/lib/tts";
@@ -67,8 +68,11 @@ export async function generateEpisodeAudio(episodeId: string, runId: string): Pr
     `) as { data: Uint8Array | ArrayBuffer; content_type: string; provider: string }[];
     if (allChunks.length !== chunks.length) return { complete: false };
 
-    const audio = joinMp3(allChunks.map((chunk) => chunk.data));
-    const contentType = allChunks[0].content_type || "audio/mpeg";
+    // The NEON plug (plug-1 / plug-2 audio folders) opens and closes every episode.
+    const { audio, contentType } = await withPlugAudio(
+      joinMp3(allChunks.map((chunk) => chunk.data)),
+      allChunks[0].content_type || "audio/mpeg",
+    );
     const storage = getStorage();
     await storage.put(episodeId, audio, contentType);
     const completed = (await sql`

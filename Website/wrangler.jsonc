@@ -43,7 +43,7 @@
   "containers": [
     {
       "class_name": "AudioTools",
-      "image": "registry.cloudflare.com/e67e83b7bfef8bed7cfb691b9c9421fc/neon-audio:v1",
+      "image": "registry.cloudflare.com/e67e83b7bfef8bed7cfb691b9c9421fc/neon-audio:v2",
       "max_instances": 2,
       "instance_type": "basic"
     },

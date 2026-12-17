@@ -11,6 +11,7 @@ import { synthesize, estimateDurationSeconds } from "@/lib/tts";
 import { applyPronunciations, isNeverSay } from "@/lib/pronounce";
 import { checkScript, needsRewrite, rewriteNotes } from "@/lib/script-check";
 import { runScriptQa, type ScriptQa } from "@/lib/script-qa";
+import { withPlugAudio } from "@/lib/neon-plug";
 import { runFactCheck } from "@/lib/fact-check";
 import { runCrewForEpisode } from "@/lib/council-runner";
 import { getStorage } from "@/lib/storage";
@@ -389,6 +390,8 @@ export async function generateEpisode(
       `;
       return finish({ episode: draftRows[0], runId, voiceError: friendlyVoiceError(voiceErr), scriptQa });
     }
+    // The NEON plug (plug-1 / plug-2 audio folders) opens and closes every episode.
+    tts = { ...tts, ...(await withPlugAudio(tts.audio, tts.contentType)) };
     const byteSize = tts.audio.length;
 
     if (scheduledRun) {
