@@ -212,10 +212,11 @@ export async function POST(req: Request, { params }: Params) {
   // as a page on this origin).
   const checked = checkAudioUpload(bytes);
   if ("error" in checked) return NextResponse.json({ error: checked.error }, { status: 400 });
-  const contentType = checked.contentType;
   // The NEON plug (plug-1 / plug-2 audio folders) opens and closes every
-  // episode, uploaded (Muse) ones too. Only mp3 uploads can be joined.
-  bytes = await withPlugAudio(bytes, contentType);
+  // episode, uploaded (Muse) ones too. The result is one mp3.
+  const plugged = await withPlugAudio(bytes, checked.contentType);
+  bytes = plugged.audio;
+  const contentType = plugged.contentType;
 
   const storage = getStorage();
   await storage.put(id, bytes, contentType);

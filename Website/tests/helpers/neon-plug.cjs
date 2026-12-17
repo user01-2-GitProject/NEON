@@ -14,6 +14,10 @@ function load(file, requireFn) {
 }
 
 const mp3 = load("mp3.ts", () => ({}));
-const neonPlug = load("neon-plug.ts", (name) => (name === "@/lib/mp3" ? mp3 : {}));
+const neonPlug = load("neon-plug.ts", (name) => {
+  if (name === "@/lib/mp3") return mp3;
+  if (name === "@/lib/audio-tools") return { audioTools: async () => null };
+  return {};
+});
 module.exports = neonPlug;
 module.exports.mp3 = mp3;

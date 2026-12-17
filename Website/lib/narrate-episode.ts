@@ -107,7 +107,7 @@ export async function narrateEpisode(id: string, redo: boolean): Promise<{ ok: t
     }
 
     // The NEON plug (plug-1 / plug-2 audio folders) opens and closes every episode.
-    tts = { ...tts, audio: await withPlugAudio(tts.audio, tts.contentType) };
+    tts = { ...tts, ...(await withPlugAudio(tts.audio, tts.contentType)) };
     const storage = getStorage();
     await storage.put(id, tts.audio, tts.contentType);
     await sql`

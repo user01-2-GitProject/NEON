@@ -12,8 +12,7 @@ import { sql } from "@/lib/db";
 import { sanitizeError } from "@/lib/errors";
 import { friendlyVoiceError } from "@/lib/generate";
 import { applyPronunciations } from "@/lib/pronounce";
-import { joinMp3 } from "@/lib/mp3";
-import { loadPlugs, startsWithPlug } from "@/lib/neon-plug";
+import { hasPlugMark, loadPlugs, markPlugged, wrapWithPlugs } from "@/lib/neon-plug";
 import { getStorage } from "@/lib/storage";
 import { estimateDurationSeconds, synthesize } from "@/lib/tts";
 import type { Pronunciation } from "@/lib/types";
@@ -125,10 +124,10 @@ export async function POST(req: Request, { params }: Params) {
   // An episode made with the NEON plug starts with plug-1 and ends with
   // plug-2: the sentences sit between them, and the new tail must end with
   // plug-2 again.
-  const plugs = await loadPlugs();
-  const plugged = startsWithPlug(original.bytes, plugs.open);
-  const openSeconds = plugged && plugs.open ? (await probeMp3Duration(Buffer.from(plugs.open))) ?? 0 : 0;
-  const closeSeconds = plugged && plugs.close ? (await probeMp3Duration(Buffer.from(plugs.close))) ?? 0 : 0;
+  const plugged = hasPlugMark(original.bytes);
+  const plugs = plugged ? await loadPlugs() : { open: null, close: null };
+  const openSeconds = plugs.open ? (await probeMp3Duration(Buffer.from(plugs.open.bytes))) ?? 0 : 0;
+  const closeSeconds = plugs.close ? (await probeMp3Duration(Buffer.from(plugs.close.bytes))) ?? 0 : 0;
   const speechSeconds = Math.max(1, totalSeconds - openSeconds - closeSeconds);
   const boundarySeconds = openSeconds + estimateSentenceStart(sentences, index, speechSeconds);
 
@@ -146,10 +145,13 @@ export async function POST(req: Request, { params }: Params) {
   try {
     audio = await spliceAudio({
       original: original.bytes,
-      replacement: plugged && plugs.close ? joinMp3([replacement.audio, plugs.close]) : replacement.audio,
+      replacement: plugs.close
+        ? (await wrapWithPlugs(replacement.audio, replacement.contentType, { open: null, close: plugs.close })).audio
+        : replacement.audio,
       boundarySeconds,
       crossfadeSeconds: DEFAULT_CROSSFADE_SECONDS,
     });
+    if (plugged) audio = markPlugged(audio);
   } catch (err) {
     // The splice form posts back a friendly error with no Sentry capture
     // on either side — report the ffmpeg failure here.
