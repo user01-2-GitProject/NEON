@@ -39,6 +39,18 @@ export default function ShowCard() {
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+  const [coverError, setCoverError] = useState<string | null>(null);
+  function pickCover(f: File | undefined) {
+    if (!f) return;
+    if (!/^image\/(png|jpeg)$/.test(f.type)) {
+      setCoverError("That isn't a JPG or PNG picture. Try another one.");
+      return;
+    }
+    setCoverError(null);
+    setCoverFile(f);
+    set({ cover: "upload" });
+  }
   useEffect(() => {
     if (!coverFile) { setCoverPreview(null); return; }
     const url = URL.createObjectURL(coverFile);
@@ -162,41 +174,59 @@ export default function ShowCard() {
       )}
       {/* Left column: the cover, like the show page. */}
       <div className="show-detail-aside">
-        {coverPreview ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className="show-detail-art" src={coverPreview} alt="Your cover" width={640} height={640} />
-        ) : (
-          <div className="show-detail-art show-card-art-blank" aria-label="Cover">
-            <span>{draft.title.trim() || "Your show's name"}</span>
-            <small>{draft.cover === "make" ? "NEON will paint a cover after Create" : "Free cover, made from the name"}</small>
-          </div>
-        )}
+        {/* The box itself is the upload: click it to pick a picture, or drop one on it. */}
+        <div
+          className={`show-detail-art show-card-art-drop${dragging ? " show-card-art-dragging" : ""}${coverPreview ? "" : " show-card-art-blank"}`}
+          role="button"
+          tabIndex={0}
+          aria-label="Cover. Click to pick a picture, or drop one here."
+          onClick={() => fileRef.current?.click()}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileRef.current?.click(); } }}
+          onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => { e.preventDefault(); setDragging(false); pickCover(e.dataTransfer.files?.[0]); }}
+        >
+          {coverPreview ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={coverPreview} alt="Your cover" />
+          ) : (
+            <>
+              <span>{draft.title.trim() || "Your show's name"}</span>
+              <small>
+                {draft.cover === "make"
+                  ? "NEON will paint a cover for you after Create."
+                  : "Free cover, made from the name."}
+                <br />
+                Click or drop a picture here to use your own.
+              </small>
+            </>
+          )}
+        </div>
         <div className="show-detail-actions">
-          <p className="muted">Pick a cover. You can change it any time from the show page.</p>
           <div className="show-card-cover-buttons">
-            <button type="button" className={draft.cover === "make" ? "" : "secondary"} aria-pressed={draft.cover === "make"} onClick={() => { setCoverFile(null); set({ cover: "make" }); }}>
-              Make a cover for me
-            </button>
-            <button type="button" className={draft.cover === "upload" ? "" : "secondary"} aria-pressed={draft.cover === "upload"} onClick={() => fileRef.current?.click()}>
-              {coverFile ? "Upload a different cover" : "Upload my own cover"}
-            </button>
-            <button type="button" className={draft.cover === "free" ? "" : "secondary"} aria-pressed={draft.cover === "free"} onClick={() => { setCoverFile(null); set({ cover: "free" }); }}>
-              Use the free cover
-            </button>
+            {draft.cover !== "make" && (
+              <button type="button" className="secondary" onClick={() => { setCoverFile(null); set({ cover: "make" }); }}>
+                Make a cover for me
+              </button>
+            )}
+            {draft.cover !== "free" && (
+              <button type="button" className="secondary" onClick={() => { setCoverFile(null); set({ cover: "free" }); }}>
+                Use the free cover instead
+              </button>
+            )}
           </div>
+          {coverError && <p className="show-card-problems" role="alert">{coverError}</p>}
           <input
             ref={fileRef}
             type="file"
             accept="image/png,image/jpeg"
             style={{ display: "none" }}
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (!f) return;
-              setCoverFile(f);
-              set({ cover: "upload" });
-            }}
+            onChange={(e) => { pickCover(e.target.files?.[0]); e.target.value = ""; }}
           />
-          <p className="muted show-card-note">Any JPG or PNG works. We crop and size it to fit Apple&apos;s rules for you.</p>
+          <p className="muted show-card-note">
+            Free cover: made from your show&apos;s name, no cost. Make a cover for me: NEON paints a picture from your show&apos;s description.
+            Your own picture: any JPG or PNG; we size it to fit Apple&apos;s rules.
+          </p>
         </div>
       </div>
 

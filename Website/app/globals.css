@@ -747,3 +747,7 @@ textarea.show-card-about { background: transparent; border: 1px dashed var(--bor
 .show-card-popup { max-width: 440px; width: 100%; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
 .show-card-popup h2 { margin: 0 0 8px; }
 .show-card-popup-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.show-card-art-drop { cursor: pointer; overflow: hidden; position: relative; }
+.show-card-art-drop img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.show-card-art-drop:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.show-card-art-dragging { outline: 3px dashed var(--accent); outline-offset: -6px; }
