@@ -8,6 +8,7 @@ function nextSlotIso(show: { cadence: string; schedule_time: string; timezone: s
 }
 import { generateScript, estimateCostCents, mostImportant } from "@/lib/claude";
 import { synthesize, estimateDurationSeconds } from "@/lib/tts";
+import { recordingSeconds } from "@/lib/recording-length";
 import { applyPronunciations, isNeverSay } from "@/lib/pronounce";
 import { checkScript, needsRewrite, rewriteNotes } from "@/lib/script-check";
 import { runScriptQa, type ScriptQa } from "@/lib/script-qa";
@@ -268,7 +269,7 @@ export async function generateEpisode(
       result.show_notes = `${result.show_notes}${sourcesNote(research.sources)}`;
     }
 
-    const duration = estimateDurationSeconds(result.script);
+    let duration = estimateDurationSeconds(result.script);
     const costCents = estimateCostCents(inputTokens, outputTokens, model) + (research ? SEARCH_COST_CENTS : 0);
 
     if (mode === "external" || queuedAudio) {
@@ -392,6 +393,9 @@ export async function generateEpisode(
     }
     // The NEON plug (plug-1 / plug-2 audio folders) opens and closes every episode.
     tts = { ...tts, ...(await withPlugAudio(tts.audio, tts.contentType)) };
+    // The saved length is the real recording (plugs included) when it can be
+    // measured; the word estimate above is the fallback.
+    duration = await recordingSeconds(tts.audio, result.script);
     const byteSize = tts.audio.length;
 
     if (scheduledRun) {

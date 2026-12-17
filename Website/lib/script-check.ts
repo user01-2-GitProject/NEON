@@ -18,7 +18,7 @@ export interface ScriptIssue {
   message: string;
 }
 
-const WORDS_PER_MINUTE = 150;
+import { WORDS_PER_MINUTE } from "@/lib/script-length";
 
 function words(text: string): string[] {
   return text.trim().split(/\s+/).filter(Boolean);

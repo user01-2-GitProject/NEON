@@ -6,6 +6,7 @@ import { applyPronunciations } from "@/lib/pronounce";
 import { getStorage } from "@/lib/storage";
 import { synthesize } from "@/lib/tts";
 import type { Pronunciation } from "@/lib/types";
+import { recordingSeconds } from "@/lib/recording-length";
 
 // "Make audio" / "Redo audio" for an episode that already has a script. It
 // runs on the server (a JOBS queue message, see lib/jobs.ts), so closing the
@@ -110,9 +111,10 @@ export async function narrateEpisode(id: string, redo: boolean): Promise<{ ok: t
     tts = { ...tts, ...(await withPlugAudio(tts.audio, tts.contentType)) };
     const storage = getStorage();
     await storage.put(id, tts.audio, tts.contentType);
+    const seconds = await recordingSeconds(tts.audio, ep.script);
     await sql`
       update episodes set
-        audio_url = ${storage.url(id)}, byte_size = ${tts.audio.length},
+        audio_url = ${storage.url(id)}, byte_size = ${tts.audio.length}, duration_seconds = ${seconds},
         audio_content_type = ${tts.contentType},
         status = case when ${ep.hold_for_council} or status = 'published' then status
           when scheduled_for > strftime('%Y-%m-%dT%H:%M:%fZ','now') then 'scheduled'

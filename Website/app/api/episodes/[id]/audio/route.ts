@@ -10,6 +10,7 @@ import { generateEpisodeAudio } from "@/lib/generate-episode-audio";
 import { audioLeaseActive } from "@/lib/audio-lease";
 import { checkAudioUpload, safeAudioContentType } from "@/lib/mp3";
 import { recordPlay, startsPlayback } from "@/lib/plays";
+import { measuredSeconds } from "@/lib/recording-length";
 
 export const runtime = "nodejs";
 
@@ -221,11 +222,13 @@ export async function POST(req: Request, { params }: Params) {
   const storage = getStorage();
   await storage.put(id, bytes, contentType);
   const audioPath = storage.url(id);
+  const seconds = await measuredSeconds(bytes);
   const rows = (await sql`
     update episodes
       set audio_url = ${audioPath},
           byte_size = ${bytes.length},
           audio_content_type = ${contentType},
+          duration_seconds = coalesce(${seconds}, duration_seconds),
           status = 'draft'
     where id = ${id}
     returning *

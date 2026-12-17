@@ -20,12 +20,14 @@ import {
   EMPTY_SHOW_CARD,
   SHOW_TYPES,
   SHOW_TYPE_OTHER,
+  cardMinutes,
   cleanShowCard,
   showCardProblems,
   showCardSpec,
   type CardPill,
   type ShowCardDraft,
 } from "@/lib/show-card";
+import { WORDS_PER_MINUTE, targetWords } from "@/lib/script-length";
 
 const DRAFT_KEY = "neon.showcard.draft.v1";
 
@@ -381,6 +383,22 @@ export default function ShowCard() {
               {(CARD_GROUPS[0].pills ?? []).map((p) => (
                 <PillRow key={p.id} pill={p} value={draft.picks[p.id] ?? ""} onPick={setPick} />
               ))}
+              <div className="show-card-field">
+                <label id="sc-length-label">Episode length</label>
+                <ul className="genre-tags show-card-genres" aria-labelledby="sc-length-label">
+                  {CARD_LENGTHS.map((m) => {
+                    const on = draft.minutes === m;
+                    return (
+                      <li key={m}>
+                        <button type="button" className={`genre-tag show-card-genre${on ? " genre-tag-active" : ""}`} aria-pressed={on} onClick={() => set({ minutes: on ? "" : m })}>
+                          {m} min
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p className="muted show-card-note">{lengthNote(draft.minutes)}</p>
+              </div>
             </div>
           </section>
 
@@ -468,16 +486,6 @@ export default function ShowCard() {
                   </select>
                 </div>
               )}
-              {draft.days.length > 0 && draft.time && (
-                <div className="show-card-field show-card-when-step">
-                  <label htmlFor="sc-length">How long</label>
-                  <select id="sc-length" value={draft.minutes} onChange={(e) => set({ minutes: e.target.value })}>
-                    {CARD_LENGTHS.map((m) => (
-                      <option key={m} value={m}>About {m} minutes</option>
-                    ))}
-                  </select>
-                </div>
-              )}
               {draft.days.length === 0 && (
                 <p className="muted show-card-note">No days picked: episodes are made only when you press Make.</p>
               )}
@@ -504,6 +512,13 @@ export default function ShowCard() {
       </div>
     </section>
   );
+}
+
+// What the length pick means for the writer: minutes and words.
+function lengthNote(minutes: string): string {
+  const m = cardMinutes(minutes);
+  const w = targetWords(m).target.toLocaleString("en-US");
+  return minutes ? `About ${w} words of script, read at about ${WORDS_PER_MINUTE} words a minute.` : `Not picked: episodes aim for ${m} minutes (about ${w} words).`;
 }
 
 function PillRow(props: { pill: CardPill; value: string; onPick: (id: string, v: string) => void }) {

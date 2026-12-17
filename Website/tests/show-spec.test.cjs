@@ -19,6 +19,7 @@ const { buildPrompt } = load("lib/claude.ts", (name) => {
   if (name === "@/lib/settings") return { resolveLlmConfig: async () => ({ provider: "anthropic" }) };
   if (name === "@/lib/request-timeout") return { withRequestTimeout: (_label, request) => request(new AbortController().signal) };
   if (name === "@anthropic-ai/sdk") return {};
+  if (name === "@/lib/script-length") return require("../lib/script-length.ts");
   throw new Error(`unexpected require: ${name}`);
 });
 

@@ -16,6 +16,7 @@ import { pickOpenAiVoice, resolveTtsConfig, type TtsConfig, type TtsProvider } f
 import { DEFAULT_EDGE_VOICE, planCovers, voiceAllowedForShow, voiceName, voicePlanNeeded, voiceSource } from "@/lib/voices";
 import { fetchWithTimeout, withRequestTimeout } from "@/lib/request-timeout";
 import { cloneIdOf, isCloneVoice } from "@/lib/voice-clones";
+import { estimateSecondsFromWords } from "@/lib/script-length";
 
 const MAX_CHARS_PER_CHUNK = 3500;
 
@@ -463,6 +464,5 @@ function splitLong(sentence: string, limit: number): string[] {
 // We do not decode the mp3 to measure exact duration in the MVP.
 // Estimate from word count at ~150 wpm; good enough for the UI + later RSS.
 export function estimateDurationSeconds(script: string): number {
-  const words = script.trim().split(/\s+/).filter(Boolean).length;
-  return Math.max(1, Math.round((words / 150) * 60));
+  return estimateSecondsFromWords(script);
 }
