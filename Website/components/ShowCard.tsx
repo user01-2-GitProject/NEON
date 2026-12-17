@@ -146,7 +146,8 @@ export default function ShowCard() {
   );
 
   const toggleGenre = (id: string) =>
-    set({ genres: draft.genres.includes(id) ? draft.genres.filter((g) => g !== id) : [...draft.genres, id] });
+    // One genre per show: tapping a pill picks it, tapping it again clears it.
+    set({ genres: draft.genres.includes(id) ? [] : [id] });
   const showBoxes = CARD_GROUPS[0].boxes.filter((b) => b.id !== "about");
   const about = CARD_GROUPS[0].boxes.find((b) => b.id === "about")!;
 
@@ -230,7 +231,7 @@ export default function ShowCard() {
           onChange={(e) => set({ title: e.target.value })}
           aria-invalid={tried && !draft.title.trim()}
         />
-        <ul className="genre-tags" aria-label="Genres">
+        <ul className="genre-tags" aria-label="Genre (pick one)">
           {CARD_GENRES.map((g) => {
             const on = draft.genres.includes(g.id);
             return (

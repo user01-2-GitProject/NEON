@@ -82,7 +82,7 @@ export type CardCover = "free" | "upload";
 
 export interface ShowCardDraft {
   title: string;
-  genres: string[]; // GENRES slugs
+  genres: string[]; // at most one GENRES slug (jimmy: one genre per show)
   cover: CardCover;
   hosts: [CardHost, CardHost];
   how_often: string; // a CARD_CADENCES id
@@ -155,7 +155,7 @@ export function cleanShowCard(raw: unknown): ShowCardDraft {
   }
   return {
     title: str(r.title, ""),
-    genres: Array.isArray(r.genres) ? r.genres.filter((g): g is string => CARD_GENRES.some((x) => x.id === g)) : [],
+    genres: Array.isArray(r.genres) ? r.genres.filter((g): g is string => CARD_GENRES.some((x) => x.id === g)).slice(0, 1) : [],
     // A picked file can't survive a reload, so a saved "upload" goes back to free.
     cover: "free",
     hosts: [host(hosts[0], 0), host(hosts[1], 1)],
@@ -206,7 +206,7 @@ export function showCardSpec(d: ShowCardDraft, timezone: string) {
   const cadence = CARD_CADENCES.some((c) => c.id === d.how_often) ? d.how_often : "manual";
   const minutes = Number(d.minutes);
   const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(d.time) ? d.time : "08:00";
-  const genres = CARD_GENRES.filter((g) => d.genres.includes(g.id)).map((g) => g.id);
+  const genres = CARD_GENRES.filter((g) => d.genres.includes(g.id)).map((g) => g.id).slice(0, 1);
   const category = genres.map((g) => GENRE_CATEGORY[g]).find(Boolean) ?? "other";
   return {
     title: d.title.trim(),

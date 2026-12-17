@@ -20,7 +20,7 @@ test("show card: spec passes the server validator and keeps the plan headings", 
   const s = c.showCardSpec(d, "America/Detroit");
   assert.deepEqual(spec.validateShowSpec(spec.coerceShowSpec(s)), []);
   assert.equal(s.tagline, "DC sports.");
-  assert.deepEqual(s.genres, ["news", "sports"]);
+  assert.deepEqual(s.genres, ["news"]);
   assert.equal(s.category, "news");
   assert.equal(s.hosts.length, 2);
   assert.match(s.body, /^Hosts: Sonny, Coach/);
