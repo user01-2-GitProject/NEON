@@ -23,6 +23,7 @@ import {
   cleanShowCard,
   showCardProblems,
   showCardSpec,
+  type CardPill,
   type ShowCardDraft,
 } from "@/lib/show-card";
 
@@ -102,6 +103,13 @@ export default function ShowCard() {
 
   const set = (patch: Partial<ShowCardDraft>) => setDraft((d) => ({ ...d, ...patch }));
   const setText = (id: string, v: string) => setDraft((d) => ({ ...d, text: { ...d.text, [id]: v } }));
+  const setPick = (id: string, v: string) =>
+    setDraft((d) => {
+      const picks = { ...d.picks };
+      if (v) picks[id] = v;
+      else delete picks[id];
+      return { ...d, picks };
+    });
   const setHost = (i: 0 | 1, patch: Partial<ShowCardDraft["hosts"][0]>) =>
     setDraft((d) => {
       const hosts = [...d.hosts] as ShowCardDraft["hosts"];
@@ -358,6 +366,9 @@ export default function ShowCard() {
               {showBoxes.map((b) => (
                 <TextBox key={b.id} id={b.id} label={b.label} rows={b.rows} example={b.example} value={draft.text[b.id] ?? ""} onChange={setText} />
               ))}
+              {(CARD_GROUPS[0].pills ?? []).map((p) => (
+                <PillRow key={p.id} pill={p} value={draft.picks[p.id] ?? ""} onPick={setPick} />
+              ))}
             </div>
           </section>
 
@@ -401,6 +412,9 @@ export default function ShowCard() {
             <section key={g.id} className="show-card-group">
               <h3 className="show-card-group-label">{g.label}</h3>
               <div className="show-card-fields">
+                {(g.pills ?? []).map((p) => (
+                  <PillRow key={p.id} pill={p} value={draft.picks[p.id] ?? ""} onPick={setPick} />
+                ))}
                 {g.boxes.map((b) => (
                   <TextBox key={b.id} id={b.id} label={b.label} rows={b.rows} example={b.example} value={draft.text[b.id] ?? ""} onChange={setText} />
                 ))}
@@ -477,6 +491,27 @@ export default function ShowCard() {
         </div>
       </div>
     </section>
+  );
+}
+
+function PillRow(props: { pill: CardPill; value: string; onPick: (id: string, v: string) => void }) {
+  const labelId = `sc-${props.pill.id}-label`;
+  return (
+    <div className="show-card-field">
+      <label id={labelId}>{props.pill.label}</label>
+      <ul className="genre-tags show-card-genres" aria-labelledby={labelId}>
+        {props.pill.choices.map((c) => {
+          const on = props.value === c;
+          return (
+            <li key={c}>
+              <button type="button" className={`genre-tag show-card-genre${on ? " genre-tag-active" : ""}`} aria-pressed={on} onClick={() => props.onPick(props.pill.id, on ? "" : c)}>
+                {c}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 

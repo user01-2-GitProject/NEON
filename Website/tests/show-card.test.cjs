@@ -70,3 +70,23 @@ test("show card: old or broken saved drafts are cleaned", async () => {
   assert.equal(d.hosts[0].name, "");
   assert.equal(d.hosts[1].voice, "ellen");
 });
+
+test("show card: voice and facts pills write plan lines; explicit flips the flag", async () => {
+  const c = await import("../lib/show-card.ts");
+  const spec = await import("../lib/show-spec.ts");
+  const d = {
+    ...c.EMPTY_SHOW_CARD,
+    title: "A",
+    picks: { tone: "Playful", humor: "A lot", language: "Explicit", cite: "Always", second_person: "Yes", bogus: "x" },
+    text: { style: "Like morning radio.", facts: "AP and ESPN.", shape: "7 stories." },
+  };
+  const s = c.showCardSpec(d, "");
+  assert.ok(s.body.includes("## Voice & style\n- Tone: Playful\n- Humor: A lot\n- Language: Explicit\nLike morning radio."), s.body);
+  assert.ok(s.body.includes("## Facts & sources\n- Say where facts come from: Always\nAP and ESPN."));
+  assert.ok(s.body.includes("## Episode shape\n- Talk to the listener as 'you': Yes\n7 stories."));
+  assert.equal(s.explicit, true);
+  assert.deepEqual(spec.validateShowSpec(spec.coerceShowSpec(s)), []);
+  assert.equal(c.showCardSpec({ ...d, picks: {} }, "").explicit, false);
+  const clean = c.cleanShowCard({ picks: { tone: "Playful", humor: "Loads", nope: "Yes" } });
+  assert.deepEqual(clean.picks, { tone: "Playful" });
+});

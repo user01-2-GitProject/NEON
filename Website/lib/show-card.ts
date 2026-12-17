@@ -22,11 +22,25 @@ export interface CardBox {
   lead?: string;
 }
 
-/** A row group on the card ("The show", "The hosts", …). */
+/** A row of pick-one pills. The pick goes in the plan as "- plan: choice"
+ * under `heading`. Tap a picked pill again to clear it. */
+export interface CardPill {
+  id: string;
+  label: string;
+  heading: string;
+  /** The lead-in written into the plan ("Tone", "Humor", …). */
+  plan: string;
+  choices: string[];
+}
+
+/** A row group on the card ("The show", "The hosts", …). Pills show
+ * above the boxes, except where `pillsAfter` puts them below. */
 export interface CardGroup {
   id: string;
   label: string;
   boxes: CardBox[];
+  pills?: CardPill[];
+  pillsAfter?: boolean;
 }
 
 // Ghosted examples come from District Daily Dose, jimmy's DC sports show.
@@ -41,6 +55,12 @@ export const CARD_GROUPS: CardGroup[] = [
       { id: "location", label: "Location", heading: "Setting", lead: "Location", rows: 1, example: "Washington DC, Northern Virginia and Southern Maryland." },
       { id: "time_period", label: "Time period", heading: "Setting", lead: "Time", rows: 1, example: "Today: last night's games and this morning's news." },
       { id: "topics", label: "Topics", heading: "Topics", rows: 1, example: "Sports, weather." },
+      { id: "shape", label: "Episode shape", heading: "Episode shape", rows: 2, example: "7 stories. Scores first, then the news, then the banter." },
+    ],
+    pillsAfter: true,
+    pills: [
+      { id: "second_person", label: "Talk to the listener as \"you\"", heading: "Episode shape", plan: "Talk to the listener as 'you'", choices: ["Yes", "No"] },
+      { id: "say_date", label: "Say today's date at the start", heading: "Episode shape", plan: "Say today's date at the start", choices: ["Yes", "No"] },
     ],
   },
   {
@@ -53,12 +73,30 @@ export const CARD_GROUPS: CardGroup[] = [
     ],
   },
   {
-    id: "sound",
-    label: "The sound",
+    id: "style",
+    label: "Voice & style",
+    pills: [
+      { id: "tone", label: "Tone", heading: "Voice & style", plan: "Tone", choices: ["Serious", "Calm", "Warm", "Playful", "Hype"] },
+      { id: "humor", label: "Humor", heading: "Voice & style", plan: "Humor", choices: ["None", "A little", "A lot"] },
+      { id: "pov", label: "Point of view", heading: "Voice & style", plan: "Point of view", choices: ["Neutral", "Both sides", "Leans left", "Leans right"] },
+      { id: "language", label: "Language", heading: "Voice & style", plan: "Language", choices: ["Family friendly", "Some mild language", "Explicit"] },
+      { id: "depth", label: "How deep", heading: "Voice & style", plan: "Depth", choices: ["Quick overview", "Some detail", "Deep dive"] },
+      { id: "knowledge", label: "Listeners already know", heading: "Voice & style", plan: "Listeners already know", choices: ["Nothing", "The basics", "A lot"] },
+      { id: "speed", label: "How fast they talk", heading: "Voice & style", plan: "Speaking speed", choices: ["Normal", "Concise", "Fast", "Very fast"] },
+    ],
     boxes: [
-      { id: "style", label: "Voice & style", heading: "Voice & style", rows: 3, example: "Light and airy, playful, a lot of humor. Family friendly. Quick overview, normal speed. Both sides." },
-      { id: "facts", label: "Facts & sources", heading: "Facts & sources", rows: 2, example: "Use all the numbers and stats. Always say where facts come from." },
-      { id: "shape", label: "Episode shape", heading: "Episode shape", rows: 2, example: "7 stories. Talk to the listener as 'you'. Say today's date at the start." },
+      { id: "style", label: "Anything else about how it sounds", heading: "Voice & style", rows: 2, example: "Light and airy, like a morning radio show. Sonny talks like an old ballpark announcer." },
+    ],
+  },
+  {
+    id: "facts",
+    label: "Facts & sources",
+    pills: [
+      { id: "numbers", label: "Numbers and stats", heading: "Facts & sources", plan: "Numbers and stats", choices: ["Rarely", "When they help", "All of them"] },
+      { id: "cite", label: "Say where facts come from", heading: "Facts & sources", plan: "Say where facts come from", choices: ["Always", "Sometimes", "Never"] },
+    ],
+    boxes: [
+      { id: "facts", label: "Sources to use or name", heading: "Facts & sources", rows: 2, example: "AP, ESPN and the teams' official sites. Never use rumor accounts." },
     ],
   },
   {
@@ -85,6 +123,7 @@ export const SHOW_TYPES: { id: string; label: string; plan: string }[] = [
 export const SHOW_TYPE_OTHER = "other";
 
 export const CARD_BOXES: CardBox[] = CARD_GROUPS.flatMap((g) => g.boxes);
+export const CARD_PILLS: CardPill[] = CARD_GROUPS.flatMap((g) => g.pills ?? []);
 
 export interface CardHost {
   name: string;
@@ -110,6 +149,8 @@ export interface ShowCardDraft {
   show_type_other: string;
   /** Free-text boxes, keyed by CardBox.id. */
   text: Record<string, string>;
+  /** Pill picks, keyed by CardPill.id; the value is one of its choices. */
+  picks: Record<string, string>;
 }
 
 export const EMPTY_SHOW_CARD: ShowCardDraft = {
@@ -126,6 +167,7 @@ export const EMPTY_SHOW_CARD: ShowCardDraft = {
   show_type: "",
   show_type_other: "",
   text: {},
+  picks: {},
 };
 
 export const CARD_NAME_EXAMPLES = { title: "District Daily Dose", host1: "Sonny", host2: "Coach (leave blank for one host)" };
@@ -185,6 +227,13 @@ export function cleanShowCard(raw: unknown): ShowCardDraft {
       if (typeof v === "string") text[b.id] = v;
     }
   }
+  const picks: Record<string, string> = {};
+  if (r.picks && typeof r.picks === "object") {
+    for (const p of CARD_PILLS) {
+      const v = (r.picks as Record<string, unknown>)[p.id];
+      if (typeof v === "string" && p.choices.includes(v)) picks[p.id] = v;
+    }
+  }
   return {
     title: str(r.title, ""),
     genres: Array.isArray(r.genres) ? r.genres.filter((g): g is string => CARD_GENRES.some((x) => x.id === g)).slice(0, 1) : [],
@@ -197,6 +246,7 @@ export function cleanShowCard(raw: unknown): ShowCardDraft {
     show_type: r.show_type === SHOW_TYPE_OTHER || SHOW_TYPES.some((t) => t.id === r.show_type) ? (r.show_type as string) : "",
     show_type_other: str(r.show_type_other, ""),
     text,
+    picks,
   };
 }
 
@@ -230,17 +280,26 @@ export function showCardBody(d: ShowCardDraft): string {
   const twoHosts = named.length === 2;
   const type = showTypePlan(d);
   if (type) parts.push(`## Show type\n${type}`);
-  // Sections in box order; boxes sharing a heading land in one section.
-  const sections = new Map<string, string[]>();
-  for (const box of CARD_BOXES) {
-    if (!twoHosts && (box.id === "host2" || box.id === "together")) continue;
-    const v = (d.text[box.id] ?? "").trim();
-    if (!v) continue;
-    const lines = sections.get(box.heading) ?? [];
-    lines.push(box.lead ? `- ${box.lead}: ${v}` : v);
-    sections.set(box.heading, lines);
+  // Sections in card order; boxes and pills sharing a heading land in one
+  // section, pill picks first, then what they typed.
+  const sections = new Map<string, { picks: string[]; text: string[] }>();
+  const section = (h: string) => {
+    let sec = sections.get(h);
+    if (!sec) sections.set(h, (sec = { picks: [], text: [] }));
+    return sec;
+  };
+  for (const g of CARD_GROUPS) {
+    for (const box of g.boxes) {
+      if (!twoHosts && (box.id === "host2" || box.id === "together")) continue;
+      const v = (d.text[box.id] ?? "").trim();
+      if (v) section(box.heading).text.push(box.lead ? `- ${box.lead}: ${v}` : v);
+    }
+    for (const pill of g.pills ?? []) {
+      const v = d.picks[pill.id];
+      if (v && pill.choices.includes(v)) section(pill.heading).picks.push(`- ${pill.plan}: ${v}`);
+    }
   }
-  for (const [heading, lines] of sections) parts.push(`## ${heading}\n${lines.join("\n")}`);
+  for (const [heading, sec] of sections) parts.push(`## ${heading}\n${[...sec.picks, ...sec.text].join("\n")}`);
   return parts.join("\n\n");
 }
 
@@ -271,7 +330,7 @@ export function showCardSpec(d: ShowCardDraft, timezone: string) {
     timezone: timezone || "America/New_York",
     target_minutes: Number.isInteger(minutes) && minutes >= 1 && minutes <= 120 ? minutes : 10,
     language: "en",
-    explicit: false,
+    explicit: d.picks.language === "Explicit",
     narration_mode: "auto",
     image_url: "",
     body: showCardBody(d),
