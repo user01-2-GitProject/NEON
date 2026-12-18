@@ -16,7 +16,15 @@ const nextConfig = {
     return [
       { source: "/business", destination: "/money", permanent: true },
       { source: "/culture", destination: "/parenting", permanent: true },
+      // The 5W Global Atlas lives at /5w; /5W (as written on the board) lands there too.
+      { source: "/5W", destination: "/5w", permanent: false },
     ];
+  },
+  // The 5W Global Atlas is one standalone page (public/5w.html), open to
+  // everyone. On Cloudflare the assets layer serves it at /5w before the
+  // worker runs; this rewrite does the same under `next dev` and `next start`.
+  async rewrites() {
+    return { beforeFiles: [{ source: "/5w", destination: "/5w.html" }] };
   },
   // Security headers the live app was missing entirely. Verified live
   // 2026-12-02 on neon-podcasts.vercel.app: only Vercel's default HSTS
