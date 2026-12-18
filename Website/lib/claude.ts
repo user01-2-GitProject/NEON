@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { resolveLlmConfig } from "@/lib/settings";
 import { fetchWithTimeout, withRequestTimeout } from "@/lib/request-timeout";
+import { llmFetch } from "@/lib/llm-router";
 
 export interface GeneratedScript {
   title: string;
@@ -207,7 +208,7 @@ export async function askModel(system: string, userText: string, maxTokens = 150
   if (cfg.provider === "openrouter") {
     const apiKey = cfg.openRouterApiKey || process.env.OPENROUTER_API_KEY;
     if (!apiKey) throw new Error("No AI key yet. Add your OpenRouter key in Settings.");
-    const res = await fetchWithTimeout("https://openrouter.ai/api/v1/chat/completions", {
+    const res = await llmFetch("helper", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,
@@ -223,7 +224,7 @@ export async function askModel(system: string, userText: string, maxTokens = 150
           { role: "user", content: userText },
         ],
       }),
-    }, "OpenRouter request");
+    }, { send: (u, i) => fetchWithTimeout(u, i, "AI request") });
     if (!res.ok) throw new Error(`The AI didn't answer (error ${res.status}).`);
     const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
     return data.choices?.[0]?.message?.content || "";
@@ -281,7 +282,7 @@ async function viaOpenRouter(
   }
   const model = modelIn || process.env.OPENROUTER_MODEL || DEFAULT_OPENROUTER_MODEL;
 
-  const res = await fetchWithTimeout("https://openrouter.ai/api/v1/chat/completions", {
+  const res = await llmFetch("writer", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -298,7 +299,7 @@ async function viaOpenRouter(
         { role: "user", content: userText },
       ],
     }),
-  }, "OpenRouter request");
+  }, { send: (u, i) => fetchWithTimeout(u, i, "AI request") });
 
   if (!res.ok) {
     let detail = "";
@@ -382,7 +383,7 @@ export async function completeText(opts: {
     const apiKey = cfg.openRouterApiKey || process.env.OPENROUTER_API_KEY;
     if (!apiKey) throw new Error("OpenRouter API key is not set — add it in Settings, or set OPENROUTER_API_KEY");
     const model = cfg.openRouterModel || process.env.OPENROUTER_MODEL || DEFAULT_OPENROUTER_MODEL;
-    const res = await fetchWithTimeout("https://openrouter.ai/api/v1/chat/completions", {
+    const res = await llmFetch("helper", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,
@@ -398,7 +399,7 @@ export async function completeText(opts: {
           { role: "user", content: opts.user },
         ],
         }),
-    }, "OpenRouter request");
+    }, { send: (u, i) => fetchWithTimeout(u, i, "AI request") });
     if (!res.ok) {
       const detail = await res.text().catch(() => "<no body>");
       throw new Error(`OpenRouter request failed (${res.status}): ${detail.slice(0, 500)}`);
