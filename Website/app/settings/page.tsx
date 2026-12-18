@@ -2,6 +2,7 @@ import LiveProviderSettings from "@/components/LiveProviderSettings";
 import Link from "next/link";
 import { viewForSession } from "@/lib/view-as-server";
 import SettingsForm from "@/components/SettingsForm";
+import HermesSettings from "@/components/HermesSettings";
 import LimitsPanel from "@/components/LimitsPanel";
 import VoiceSettingsPanel from "@/components/VoiceSettingsPanel";
 import DevicesPanel from "@/components/DevicesPanel";
@@ -79,6 +80,7 @@ export default async function SettingsPage() {
         {!isOwner ? <DeleteAccountPanel /> : null}
         {isOwner ? <LiveProviderSettings /> : null}
         {isOwner ? <SettingsForm /> : null}
+        {isOwner ? <HermesSettings /> : null}
         {isOwner ? (
           <p style={{ margin: "8px 0" }}>
             <Link href="/fact-check" className="btn secondary">Fact check test bench</Link>
