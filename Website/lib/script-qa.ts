@@ -9,6 +9,7 @@
 
 import { sanitizeError } from "@/lib/errors";
 import { resolveLlmConfig } from "@/lib/settings";
+import { llmFetch } from "@/lib/llm-router";
 
 export const QA_KINDS = ["swear", "number", "acronym", "long-line", "self-name"] as const;
 export type ScriptQaKind = (typeof QA_KINDS)[number];
@@ -249,7 +250,7 @@ export async function runScriptQa(opts: RunScriptQaOptions): Promise<ScriptQa> {
   const { system, user } = buildQaPrompt(opts.script, opts.styleGuide);
   try {
     const doFetch = opts.fetchImpl ?? fetch;
-    const res = await doFetch("https://openrouter.ai/api/v1/chat/completions", {
+    const res = await llmFetch("qa", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${key}`,
@@ -265,7 +266,7 @@ export async function runScriptQa(opts: RunScriptQaOptions): Promise<ScriptQa> {
           { role: "user", content: user },
         ],
       }),
-    });
+    }, { send: doFetch });
     if (!res.ok) throw new Error(`QA model request failed (${res.status})`);
     const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
     const notes = parseQaNotes(data.choices?.[0]?.message?.content || "");

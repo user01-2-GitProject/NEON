@@ -23,6 +23,7 @@ import {
 } from "@/lib/fact-check";
 import { airDateIn, checkDates, type AirDate } from "@/lib/date-check";
 import { parseStoredFactCheck, publishIfReady, publishWithCorrections, saveCouncilFactCheck } from "@/lib/council";
+import { llmFetch } from "@/lib/llm-router";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 
@@ -70,7 +71,7 @@ async function chat(
   user: string,
   maxTokens = 1500,
 ): Promise<string> {
-  const res = await doFetch("https://openrouter.ai/api/v1/chat/completions", {
+  const res = await llmFetch("council", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -78,7 +79,6 @@ async function chat(
       "HTTP-Referer": process.env.OPENROUTER_SITE_URL || "https://neon-podcasts.vercel.app",
       "X-Title": "NEON Fact Check Crew",
     },
-    signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
     body: JSON.stringify({
       model,
       max_tokens: maxTokens,
@@ -88,7 +88,7 @@ async function chat(
         { role: "user", content: user },
       ],
     }),
-  });
+  }, { send: doFetch, timeoutMs: CALL_TIMEOUT_MS });
   if (!res.ok) throw new Error(`${model} answered ${res.status}`);
   const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
   const text = data.choices?.[0]?.message?.content;

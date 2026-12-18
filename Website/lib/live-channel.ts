@@ -19,6 +19,7 @@
 //    (segment 'bumper', dropped, negative seq, so they never show as lines).
 import { GENRES, genreIncludesShow } from "@/lib/genres";
 import { artworkPath } from "@/lib/cover";
+import { llmFetch } from "@/lib/llm-router";
 export { FILL_GAP_SECONDS, MAX_FILLERS_IN_A_ROW, shouldFill } from "@/lib/live-fill";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
@@ -263,7 +264,7 @@ export type ChatFn = (model: string, system: string, user: string) => Promise<st
 export function openRouterChat(apiKey: string, doFetch: typeof fetch = fetch): ChatFn {
   return async (model, system, user) => {
     try {
-      const res = await doFetch("https://openrouter.ai/api/v1/chat/completions", {
+      const res = await llmFetch("live", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${apiKey}`,
@@ -271,9 +272,8 @@ export function openRouterChat(apiKey: string, doFetch: typeof fetch = fetch): C
           "HTTP-Referer": process.env.OPENROUTER_SITE_URL || "https://www.needlesslyengineeredonlinenetwork.com",
           "X-Title": "NEON Live",
         },
-        signal: AbortSignal.timeout(25_000),
         body: JSON.stringify({ model, max_tokens: 900, messages: [{ role: "system", content: system }, { role: "user", content: user }] }),
-      });
+      }, { send: doFetch, timeoutMs: 25_000 });
       if (!res.ok) return null;
       const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
       return data.choices?.[0]?.message?.content ?? null;
