@@ -1,0 +1,26 @@
+/* All tab (/browse): the NEON library art up top, then every show as an
+   A–Z grid of square covers. */
+.browse-hero { margin: 0 0 16px; border-radius: 14px; overflow: hidden; border: 1px solid var(--border); background: var(--panel); }
+.browse-hero img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.browse-grid-head { margin: 0 0 8px; font-family: var(--font-display); }
+.browse-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.browse-grid-card { display: flex; flex-direction: column; min-width: 0; padding: 10px; border-radius: 12px; background: var(--panel-2); }
+.browse-grid-link { display: flex; flex-direction: column; gap: 6px; color: var(--text); text-decoration: none; min-width: 0; }
+.browse-grid-link:hover .browse-grid-title, .browse-grid-link:focus-visible .browse-grid-title { text-decoration: underline; }
+.browse-grid-art { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 8px; }
+.browse-grid-title { display: flex; align-items: center; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.browse-grid-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.browse-grid-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-top: auto; padding-top: 8px; }
+.browse-grid-actions .btn { padding: 6px 10px; font-size: 13px; }
+.browse-grid-listen { font-size: 14px; font-weight: 700; }
+@media (max-width: 420px) {
+  .browse-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .browse-grid-card { padding: 8px; }
+}
