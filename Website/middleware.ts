@@ -7,7 +7,7 @@ import { isLegacyPublicPath } from "@/lib/legacy-feeds";
 import { bearerForbiddenPath, bearerToken, bearerRequestAllowed, isCreatorPath, isSelfServicePath, tokenHash, type ApiTokenScope } from "@/lib/api-tokens";
 
 const GENRE_PATHS = new Set(GENRES.map(({ slug }) => `/${slug}`));
-const PUBLIC_PREFIXES = ["/login", "/art", "/episode-art", "/privacy", "/terms", "/api/auth", "/api/cron", "/feed", "/listen", "/_next", "/favicon.ico", "/sw.js", "/manifest.webmanifest", "/brand", "/icon-192.png", "/icon-512.png", "/about", "/robots.txt", "/sitemap.xml", "/og-image.png", "/apple-touch-icon.png", "/5w", "/5W", "/5w.html"];
+const PUBLIC_PREFIXES = ["/login", "/art", "/episode-art", "/privacy", "/terms", "/api/auth", "/api/cron", "/feed", "/listen", "/_next", "/favicon.ico", "/sw.js", "/manifest.webmanifest", "/brand", "/icon-192.png", "/icon-512.png", "/about", "/robots.txt", "/sitemap.xml", "/og-image.png", "/apple-touch-icon.png", "/5w", "/5w.html"];
 // Pages anyone can read without signing in (signing in is optional for
 // listening). Creating, editing, profile and settings still need an account.
 function isGuestPage(pathname: string, method: string): boolean {
@@ -21,6 +21,8 @@ const { auth } = NextAuth(authConfig);
 
 export default auth(async (req) => {
   const { pathname } = req.nextUrl;
+  // The 5W Global Atlas lives at /5w; /5W (as written on the board) lands there too.
+  if (pathname === "/5W") return NextResponse.redirect(new URL("/5w", req.nextUrl));
   if (PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/"))) return NextResponse.next();
   if (isLegacyPublicPath(pathname)) return NextResponse.next();
   if (isGuestPage(pathname, req.method)) return NextResponse.next();

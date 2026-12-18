@@ -16,8 +16,6 @@ const nextConfig = {
     return [
       { source: "/business", destination: "/money", permanent: true },
       { source: "/culture", destination: "/parenting", permanent: true },
-      // The 5W Global Atlas lives at /5w; /5W (as written on the board) lands there too.
-      { source: "/5W", destination: "/5w", permanent: false },
     ];
   },
   // The 5W Global Atlas is one standalone page (public/5w.html), open to
