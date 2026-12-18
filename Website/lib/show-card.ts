@@ -105,7 +105,7 @@ export const CARD_GROUPS: CardGroup[] = [
     boxes: [
       { id: "important", label: "What matters most", heading: "What matters most", rows: 3, example: "Washington first, every time. NFL, then NBA, then NHL, then MLB, in the scores and in the news." },
       { id: "rules", label: "Hard rules", heading: "Hard rules", rows: 3, example: "Never tell people they should bet. Never say the rules out loud on the air." },
-      { id: "anything", label: "Anything else", heading: "Anything else about the show", rows: 3, example: "Ideal length is 15 minutes; it's OK to go over on a really big news day." },
+      { id: "anything", label: "Anything else", heading: "Anything else about the show", rows: 3, example: "It's OK to run long on a really big news day." },
     ],
   },
 ];
@@ -163,7 +163,7 @@ export const EMPTY_SHOW_CARD: ShowCardDraft = {
   ],
   days: [],
   time: "",
-  minutes: "10",
+  minutes: "",
   show_type: "",
   show_type_other: "",
   text: {},
@@ -190,7 +190,13 @@ export const CARD_TIMES: { value: string; label: string }[] = Array.from({ lengt
   return { value: `${String(h).padStart(2, "0")}:${m}`, label: `${h % 12 || 12}:${m} ${h < 12 ? "AM" : "PM"}` };
 });
 
-export const CARD_LENGTHS = ["5", "10", "15", "20", "30"];
+// Episode length pills, in minutes. None picked = DEFAULT_CARD_MINUTES.
+export const CARD_LENGTHS = ["5", "10", "15", "20", "30", "45", "60"];
+export const DEFAULT_CARD_MINUTES = 10;
+export function cardMinutes(minutes: string): number {
+  const m = Number(minutes);
+  return Number.isInteger(m) && m >= 1 && m <= 120 ? m : DEFAULT_CARD_MINUTES;
+}
 
 // The genre bar's genres, as the card's dropdown.
 export const CARD_GENRES = GENRES.map((g) => ({ id: g.slug, label: g.label }));
@@ -242,7 +248,7 @@ export function cleanShowCard(raw: unknown): ShowCardDraft {
     hosts: [host(hosts[0], 0), host(hosts[1], 1)],
     days: Array.isArray(r.days) ? [...new Set(r.days.filter((n): n is number => Number.isInteger(n) && n >= 1 && n <= 7))].sort() : [],
     time: str(r.time, EMPTY_SHOW_CARD.time),
-    minutes: str(r.minutes, EMPTY_SHOW_CARD.minutes),
+    minutes: CARD_LENGTHS.includes(str(r.minutes, "")) ? str(r.minutes, "") : "",
     show_type: r.show_type === SHOW_TYPE_OTHER || SHOW_TYPES.some((t) => t.id === r.show_type) ? (r.show_type as string) : "",
     show_type_other: str(r.show_type_other, ""),
     text,
@@ -314,7 +320,6 @@ export function showCardSpec(d: ShowCardDraft, timezone: string) {
   const days = [...new Set(d.days.filter((n) => n >= 1 && n <= 7))].sort();
   const timeOk = /^([01]\d|2[0-3]):[0-5]\d$/.test(d.time);
   const cadence = days.length && timeOk ? (days.length === 7 ? "daily" : "days") : "manual";
-  const minutes = Number(d.minutes);
   const time = timeOk ? d.time : "08:00";
   const genres = CARD_GENRES.filter((g) => d.genres.includes(g.id)).map((g) => g.id).slice(0, 1);
   const category = genres.map((g) => GENRE_CATEGORY[g]).find(Boolean) ?? "other";
@@ -328,7 +333,7 @@ export function showCardSpec(d: ShowCardDraft, timezone: string) {
     ...(cadence === "days" ? { days } : {}),
     schedule_time: time,
     timezone: timezone || "America/New_York",
-    target_minutes: Number.isInteger(minutes) && minutes >= 1 && minutes <= 120 ? minutes : 10,
+    target_minutes: cardMinutes(d.minutes),
     language: "en",
     explicit: d.picks.language === "Explicit",
     narration_mode: "auto",

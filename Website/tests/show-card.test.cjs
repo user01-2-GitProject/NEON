@@ -90,3 +90,21 @@ test("show card: voice and facts pills write plan lines; explicit flips the flag
   const clean = c.cleanShowCard({ picks: { tone: "Playful", humor: "Loads", nope: "Yes" } });
   assert.deepEqual(clean.picks, { tone: "Playful" });
 });
+
+test("show card: episode length pill sets target minutes; none picked = 10", async () => {
+  const c = await import("../lib/show-card.ts");
+  const base = { ...c.EMPTY_SHOW_CARD, title: "A" };
+  assert.equal(base.minutes, "");
+  assert.equal(c.showCardSpec(base, "").target_minutes, 10);
+  assert.equal(c.showCardSpec({ ...base, minutes: "45" }, "").target_minutes, 45);
+  assert.equal(c.cleanShowCard({ minutes: "7" }).minutes, "");
+});
+
+test("script length: one pace for the writer, the checker and the duration estimate", async () => {
+  const l = await import("../lib/script-length.ts");
+  const tts = await import("../lib/tts.ts");
+  assert.deepEqual(l.targetWords(10), { target: 1500, min: 1350, max: 1650 });
+  const script = "word ".repeat(1500);
+  assert.equal(l.estimateSecondsFromWords(script), 600);
+  assert.equal(tts.estimateDurationSeconds(script), 600);
+});

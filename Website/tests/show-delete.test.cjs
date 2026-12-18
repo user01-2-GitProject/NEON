@@ -90,6 +90,7 @@ function generate({ publishRows }) {
     "@/lib/episode-spec": require("../lib/episode-spec.ts"),
     "@/lib/script-check": { checkScript: () => [], needsRewrite: () => false, rewriteNotes: () => "" },
     "@/lib/neon-plug": require("./helpers/neon-plug.cjs"),
+    "@/lib/recording-length": require("./helpers/recording-length.cjs"),
     "@/lib/script-qa": { runScriptQa: async () => ({ notes: [], model: null, checked_at: "2026-01-01T00:00:00.000Z" }) },
     "@/lib/fact-check": { runFactCheck: async () => ({ notes: [], model: null, checked_at: "2026-01-01T00:00:00.000Z" }) },
     "@/lib/research": { researchBrief: () => null, defaultResearchBrief: () => null, isCurrentShow: () => false, councilRequired: () => false },
