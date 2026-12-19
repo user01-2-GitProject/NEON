@@ -27,3 +27,16 @@ a.genre-tag:hover { background: #A8895E; color: #081B25; }
 .listen-links-form form { display: grid; gap: 6px; margin-top: 6px; }
 .listen-links-form input { width: 100%; }
 .play-sources { font-size: 13px; }
+
+/* Public show destinations wrap cleanly on narrow screens. */
+.show-platform-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+.show-platform-links .btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

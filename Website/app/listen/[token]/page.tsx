@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { artworkPath } from "@/lib/cover";
 import { notFound } from "next/navigation";
 import AudioPlayer from "@/components/AudioPlayer";
+import ShowPlatformLinks from "@/components/ShowPlatformLinks";
 import { sql } from "@/lib/db";
 import { formatDate } from "@/lib/format-date";
 import type { Show, Episode } from "@/lib/types";
@@ -102,6 +103,7 @@ export default async function ListenPage({ params }: Params) {
           <p className="muted" style={{ whiteSpace: "pre-wrap" }}>
             {show.description || "No description."}
           </p>
+          <ShowPlatformLinks apple={show.apple_podcasts_url} spotify={show.spotify_url} />
         </div>
 
         <div className="panel">

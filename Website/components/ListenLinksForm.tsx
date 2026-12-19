@@ -1,15 +1,17 @@
 "use client";
 
 // Owner-only: paste the show's Apple Podcasts and Spotify pages so its
-// episode pages carry "Listen on" buttons beside the NEON player.
+// public show, listen, and episode pages carry "Listen on" buttons.
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 export default function ListenLinksForm({ showId, initialApple, initialSpotify }: {
   showId: string;
   initialApple: string | null;
   initialSpotify: string | null;
 }) {
+  const router = useRouter();
   const [apple, setApple] = useState(initialApple ?? "");
   const [spotify, setSpotify] = useState(initialSpotify ?? "");
   const [busy, setBusy] = useState(false);
@@ -27,7 +29,8 @@ export default function ListenLinksForm({ showId, initialApple, initialSpotify }
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "That didn't save. Try again.");
-      setNote({ ok: true, text: "Saved. Episode pages now show these buttons." });
+      setNote({ ok: true, text: "Saved. Public show, listen, and episode pages use these links." });
+      router.refresh();
     } catch (e) {
       setNote({ ok: false, text: e instanceof Error ? e.message : String(e) });
     } finally {
