@@ -87,34 +87,46 @@ export type ShowDetail = {
 
 // One show's published episodes, looked up by its rss_token (the same handle /listen uses).
 export async function getShowByToken(db: SqlFn, rssToken: string): Promise<ShowDetail | null> {
-  const shows = (await db`
-    select id, title, description, rss_token, image_url,
-           coalesce(is_official, false) as is_official
-    from shows where rss_token = ${rssToken} and is_active limit 1
-  `) as ShowDetail["show"][];
-  const show = shows[0];
-  if (!show) return null;
-  show.image_url = artworkPath(show);
-  show.is_official = Boolean(show.is_official);
   const rows = (await db`
-    select e.id, e.title, e.published_at, e.audio_url, e.image_url, e.corrections
-    from episodes e
-    where e.show_id = ${show.id} and e.status = 'published'
+    with selected_show as (
+      select id, title, description, rss_token, image_url, coalesce(is_official, false) as is_official
+      from shows where rss_token = ${rssToken} and is_active limit 1
+    ), recent_episodes as (
+      select e.id, e.title, e.published_at, e.created_at, e.audio_url, e.image_url, e.corrections
+      from episodes e join selected_show s on s.id = e.show_id
+      where e.status = 'published'
+      order by e.published_at desc nulls last, e.created_at desc
+      limit 200
+    )
+    select s.*, e.id as episode_id, e.title as episode_title,
+      e.published_at, e.audio_url, e.image_url as episode_image_url, e.corrections
+    from selected_show s left join recent_episodes e on true
     order by e.published_at desc nulls last, e.created_at desc
-    limit 200
-  `) as { id: string; title: string; published_at: string | null; audio_url: string | null; image_url: string | null; corrections: string | null }[];
+  `) as (ShowDetail["show"] & {
+    episode_id: string | null; episode_title: string | null; published_at: string | null;
+    audio_url: string | null; episode_image_url: string | null; corrections: string | null;
+  })[];
+  const first = rows[0];
+  if (!first) return null;
+  const show: ShowDetail["show"] = {
+    id: first.id, title: first.title, description: first.description, rss_token: first.rss_token,
+    image_url: artworkPath(first), is_official: Boolean(first.is_official),
+  };
   return {
     show,
-    episodes: rows.map((r) => ({
-      ...r,
-      corrections: parseCorrections(r.corrections),
-      image_url: episodeArtwork(r),
-      show_id: show.id,
-      show_title: show.title,
-      rss_token: show.rss_token,
-      show_image_url: show.image_url,
-      show_is_official: show.is_official,
-      audio_url: publicAudioPath(r.audio_url, show.rss_token),
-    })),
+    episodes: rows.flatMap((row) => {
+      if (row.episode_id === null) return [];
+      return [{
+        id: row.episode_id, title: row.episode_title ?? "", published_at: row.published_at,
+        corrections: parseCorrections(row.corrections),
+        image_url: episodeArtwork({ id: row.episode_id, image_url: row.episode_image_url }),
+        show_id: show.id,
+        show_title: show.title,
+        rss_token: show.rss_token,
+        show_image_url: show.image_url,
+        show_is_official: show.is_official,
+        audio_url: publicAudioPath(row.audio_url, show.rss_token),
+      }];
+    }),
   };
 }
