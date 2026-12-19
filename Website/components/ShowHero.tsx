@@ -11,6 +11,7 @@ import OfficialBadge from "@/components/OfficialBadge";
 import OfficialToggle from "@/components/OfficialToggle";
 import ShowArtworkForm from "@/components/ShowArtworkForm";
 import ListenLinksForm from "@/components/ListenLinksForm";
+import ShowPlatformLinks from "@/components/ShowPlatformLinks";
 
 // "18:00" → "6:00 PM"
 export function friendlyTime(hhmm: string): string {
@@ -99,6 +100,7 @@ export default function ShowHero({
           <p className="muted">Editing is safe. You won&apos;t start over, and your episodes stay put.</p>
         ) : null}
         <a className="btn secondary show-detail-listen" href={`/listen/${show.rss_token}`}>Listen to this show →</a>
+        <ShowPlatformLinks apple={show.apple_podcasts_url} spotify={show.spotify_url} />
         {show.video_url ? (
           <p style={{ marginTop: 12 }}>
             <a className="btn secondary" href={show.video_url} target="_blank" rel="noreferrer">
