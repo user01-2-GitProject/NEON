@@ -83,7 +83,8 @@ export default async function EpisodePage({ params }: Props) {
   const episode = await getEpisode((await params).id);
   const audio = publicAudioPath(episode.audio_url, episode.rss_token);
   const date = episode.published_at ? new Date(episode.published_at) : null;
-  const art = episodeArtwork(episode) ?? artworkPath({ id: episode.show_id, title: episode.show_title, image_url: episode.show_image_url });
+  const art = episodeArtwork(episode);
+  const showArt = artworkPath({ id: episode.show_id, title: episode.show_title, image_url: episode.show_image_url });
   const [links, plays] = await Promise.all([listenLinks(episode.show_id), episodePlayStats(sql, episode.id)]);
   const dateLabel = date ? date.toLocaleDateString("en-US", { dateStyle: "long", timeZone: "America/Detroit" }) : null;
   return (
@@ -95,17 +96,21 @@ export default async function EpisodePage({ params }: Props) {
           showTitle={episode.show_title}
           showHref={`/shows/${episode.show_id}`}
           artUrl={art}
+          showArt={showArt}
           dateLabel={dateLabel}
           dateIso={date ? date.toISOString() : null}
-          playsLabel={plays.total > 0 ? playsLabel(plays.total) : null}
+          secondaryLabel={plays.total > 0 ? playsLabel(plays.total) : null}
           appleUrl={links.apple}
           spotifyUrl={links.spotify}
         />
       ) : (
         <section className="episode-player episode-player-silent">
-          <Image className="episode-player-art" src={art} alt="" width={280} height={280} unoptimized priority />
+          <Image className="episode-player-art" src={art ?? showArt} alt="" width={480} height={480} unoptimized priority />
           <div className="episode-player-main">
-            <Link href={`/shows/${episode.show_id}`} className="episode-player-show show-title-text">{episode.show_title}</Link>
+            <Link href={`/shows/${episode.show_id}`} className="episode-player-show show-title-text">
+              {art && <Image className="episode-player-show-art" src={showArt} width={56} height={56} alt="" unoptimized />}
+              {episode.show_title}
+            </Link>
             <h1 className="episode-player-title episode-title-text">{episode.title}</h1>
             {date && dateLabel ? <p className="episode-player-meta"><time dateTime={date.toISOString()}>{dateLabel}</time></p> : null}
           </div>

@@ -19,7 +19,7 @@
 .episode-player-art {
   display: block;
   width: 100%;
-  max-width: 280px;
+  max-width: 440px;
   height: auto;
   aspect-ratio: 1;
   object-fit: cover;
@@ -30,7 +30,21 @@
 }
 .episode-player-main { display: grid; align-content: center; gap: 10px; min-width: 0; }
 .episode-player-main:focus-visible { outline: 2px solid #D9C79A; outline-offset: 6px; }
+.episode-player-show-art {
+  flex: none;
+  width: clamp(42px, 5vw, 56px);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: 1px solid #A8895E;
+  border-radius: 5px;
+}
 .episode-player-show {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  justify-self: start;
+  overflow-wrap: anywhere;
   font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.14em;
@@ -46,6 +60,7 @@
   line-height: 1.1;
   color: #F9F2E2 !important;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 .episode-player-meta { margin: 0; font-size: 14px; color: rgba(249, 242, 226, 0.72); }
 
@@ -100,6 +115,7 @@
 .episode-player-time { font-variant-numeric: tabular-nums; font-size: 13px; color: rgba(249, 242, 226, 0.75); min-width: 42px; }
 .episode-player-scrub input[type="range"] {
   flex: 1;
+  min-width: 0;
   width: auto;
   height: 28px;
   margin: 0;
@@ -149,7 +165,16 @@
 .episode-player-listen:hover { background: #fff; }
 .episode-player-listen:focus-visible { outline: 2px solid #D9C79A; outline-offset: 3px; }
 
+.episode-player-title a { color: inherit; text-decoration: none; }
+.episode-player-title a:hover { text-decoration: underline; }
+.episode-player { container-type: inline-size; }
+@container (max-width: 310px) {
+  .episode-player-controls { gap: 6px; }
+  .episode-player-play { width: 52px; height: 52px; }
+  .episode-player-skip, .episode-player-speed { min-width: 40px; padding: 0 6px; }
+  .episode-player-title { font-size: 22px; }
+}
 @media (min-width: 720px) {
-  .episode-player { grid-template-columns: 280px minmax(0, 1fr); gap: 32px; padding: 28px; }
-  .episode-player-art { margin: 0; }
+  .episode-player { grid-template-columns: minmax(0, 42%) minmax(0, 1fr); align-items: center; gap: 32px; padding: 28px; }
+  .episode-player-art { justify-self: center; }
 }

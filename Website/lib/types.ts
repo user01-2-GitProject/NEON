@@ -63,6 +63,7 @@ export interface Briefing {
 }
 
 export interface Episode {
+  image_url?: string | null;
   id: string;
   show_id: string;
   title: string;

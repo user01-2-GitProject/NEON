@@ -3,6 +3,7 @@ import { CorrectionFlag } from "@/components/CorrectionFlag";
 import { parseCorrections } from "@/lib/corrections";
 
 import Link from "next/link";
+import { episodeArtwork } from "@/lib/episode-art";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import OfficialBadge from "@/components/OfficialBadge";
@@ -742,6 +743,7 @@ export default function EpisodesPanel({
   showId,
   owner,
   rssToken,
+  showArt,
 }: {
   initialEpisodes: Episode[];
   runs: Run[];
@@ -754,6 +756,7 @@ export default function EpisodesPanel({
   showId?: string;
   owner: boolean;
   rssToken: string;
+  showArt: string;
 }) {
   return (
     <div className="panel episodes-panel">
@@ -771,14 +774,16 @@ export default function EpisodesPanel({
         <p className="muted">No episodes yet. Generate one above.</p>
       ) : (
         initialEpisodes.map((ep) => {
+          const cover = <img className="episode-row-art" src={episodeArtwork(ep) ?? showArt} alt="" width={96} height={96} loading="lazy" />;
           const qa = owner ? qaForEpisode(ep.id, qaRuns) : null;
           const factCheck = owner ? factCheckForEpisode(ep.id, qaRuns) : null;
           const showFactCheck = owner && (councilEnabled || factCheckHasInfo(factCheck));
           const prompts = owner ? councilPrompts[ep.id] : undefined;
           return (
           <div className="list-item" key={ep.id} style={{ flexDirection: "column", alignItems: "stretch" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
               <div>
+                {ep.status === "published" ? <Link href={`/episodes/${ep.id}`} aria-label={`Open ${ep.title}`}>{cover}</Link> : cover}
                 {ep.is_official ? <OfficialBadge size={18} /> : null}
                 <strong className="episode-title-text">{ep.status === "published" ? <Link className="episode-title-text" href={`/episodes/${ep.id}`}>{ep.title}</Link> : ep.title}</strong>{" "}
                 <span className={`tag ${ep.status === "failed" ? "failed" : ep.status === "published" ? "active" : ep.status === "scheduled" ? "scheduled" : ""}`}>
