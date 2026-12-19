@@ -77,52 +77,63 @@ export default async function SubscriptionsPage() {
       <div className="container">
         <div className="panel">
           <h2>Library</h2>
-          {email ? <p className="muted">{email}</p> : null}
-          <h3>Favorites</h3>
-          {dbError ? (
+          {email ? (
             <>
-              <p className="muted">We couldn&apos;t load your library right now. Please try again in a bit.</p>
-              <details>
-                <summary>Technical details</summary>
-                <p className="error">{dbError}</p>
-              </details>
-            </>
-          ) : episodes.length === 0 ? (
-            <>
-              <p className="muted">You&apos;re not following any shows yet.</p>
-              <Link href="/browse" className="btn">Browse shows</Link>
-            </>
-          ) : (
-            episodes.map((episode) => (
-              <div className="list-item" key={episode.id}>
-                <div>
-                  <Link href={`/listen/${episode.rss_token}`} className="episode-title-text" style={{ fontWeight: 600 }}>
-                    {episode.title}
-                  </Link>
-                  <div className="muted">
-                    {episode.show_is_official ? <OfficialBadge size={18} /> : null}
-                    <span className="show-title-text">{episode.show_title}</span> · {formatDate(episode.published_at)}
+              <p className="muted">{email}</p>
+              <h3>Favorites</h3>
+              {dbError ? (
+                <>
+                  <p className="muted">We couldn&apos;t load your library right now. Please try again in a bit.</p>
+                  <details>
+                    <summary>Technical details</summary>
+                    <p className="error">{dbError}</p>
+                  </details>
+                </>
+              ) : episodes.length === 0 ? (
+                <>
+                  <p className="muted">You&apos;re not following any shows yet.</p>
+                  <Link href="/browse" className="btn">Browse shows</Link>
+                </>
+              ) : (
+                episodes.map((episode) => (
+                  <div className="list-item" key={episode.id}>
+                    <div>
+                      <Link href={`/listen/${episode.rss_token}`} className="episode-title-text" style={{ fontWeight: 600 }}>
+                        {episode.title}
+                      </Link>
+                      <div className="muted">
+                        {episode.show_is_official ? <OfficialBadge size={18} /> : null}
+                        <span className="show-title-text">{episode.show_title}</span> · {formatDate(episode.published_at)}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-            ))
-          )}
-          <h3 style={{ marginTop: 28 }}>My Shows</h3>
-          {shows.length === 0 ? (
-            <>
-              <p className="muted">You haven&apos;t created a show yet.</p>
-              <Link href="/shows/new" className="btn">Create a show</Link>
+                ))
+              )}
+              <h3 style={{ marginTop: 28 }}>My Shows</h3>
+              {shows.length === 0 ? (
+                <>
+                  <p className="muted">You haven&apos;t created a show yet.</p>
+                  <Link href="/shows/new" className="btn">Create a show</Link>
+                </>
+              ) : (
+                shows.map((show) => (
+                  <div className="list-item" key={show.id}>
+                    <div>
+                      <Link href={`/shows/${show.id}`} className="show-title-text" style={{ fontWeight: 600 }}>{show.title}</Link>
+                      <div className="muted description-text">{show.description || "No description."}</div>
+                    </div>
+                    <Link href={`/shows/${show.id}/edit`} className="btn secondary">Edit</Link>
+                  </div>
+                ))
+              )}
             </>
           ) : (
-            shows.map((show) => (
-              <div className="list-item" key={show.id}>
-                <div>
-                  <Link href={`/shows/${show.id}`} className="show-title-text" style={{ fontWeight: 600 }}>{show.title}</Link>
-                  <div className="muted description-text">{show.description || "No description."}</div>
-                </div>
-                <Link href={`/shows/${show.id}/edit`} className="btn secondary">Edit</Link>
-              </div>
-            ))
+            <>
+              <p className="muted">Sign in to follow shows and keep track of new episodes.</p>
+              <Link href="/login?next=%2Fsubscriptions" className="btn primary" style={{ marginTop: 8 }}>Sign in with Google</Link>
+              <p className="muted" style={{ marginTop: 16 }}>or</p>
+              <Link href="/browse" className="btn secondary" style={{ marginTop: 8 }}>Browse shows first</Link>
+            </>
           )}
         </div>
       </div>
