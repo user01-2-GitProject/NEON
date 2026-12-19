@@ -35,9 +35,9 @@ function cssVars(block) {
 }
 
 test("045 sync contract: browse/rails API shapes match mobile expectations", () => {
-  const mobileApi = read("MobileApp/lib/api.ts");
+  const mobileApi = read("shared/api-types.ts");
   const mobileHome = read("MobileApp/lib/home.ts");
-  const catalog = read("Website/lib/catalog.ts");
+  const catalog = read("shared/api-types.ts");
   const rails = read("Website/lib/home-rails.ts");
 
   const browseMobile = keysFromTypeBlock(extractObjectBlock(mobileApi, "export type BrowseShow = {"));
@@ -62,8 +62,8 @@ test("045 sync contract: browse/rails API shapes match mobile expectations", () 
 });
 
 test("046 sync contract: brand color tokens match website and mobile themes", () => {
-  const css = read("Website/app/globals.css");
-  const mobileTheme = read("MobileApp/lib/theme.ts");
+  const css = read("Website/app/tokens.generated.css") + "\n" + read("Website/app/globals.css");
+  const { themes } = require("../../shared/brand.ts");
 
   const light = cssVars(extractObjectBlock(css, ':root[data-theme="light"] {'));
   const dark = cssVars(extractObjectBlock(css, ':root[data-theme="dark"] {'));
@@ -83,10 +83,9 @@ test("046 sync contract: brand color tokens match website and mobile themes", ()
     for (const mode of ["light", "dark"]) {
       const cssVal = (mode === "light" ? light : dark)[cssKey];
       assert.ok(cssVal, `missing website --${cssKey} in ${mode}`);
-      const rx = new RegExp(`${mode}:\\s*\\{[\\s\\S]*?\\b${mobileKey}:\\s*\"([^\"]+)\"`, "m");
-      const m = mobileTheme.match(rx);
-      assert.ok(m, `missing mobile ${mode}.${mobileKey}`);
-      assert.equal(m[1].toUpperCase(), cssVal.toUpperCase(), `${mode} token drift: ${mobileKey} vs --${cssKey}`);
+      const mobileVal = themes[mode][mobileKey];
+      assert.ok(mobileVal, `missing mobile ${mode}.${mobileKey}`);
+      assert.equal(mobileVal.toUpperCase(), cssVal.toUpperCase(), `${mode} token drift: ${mobileKey} vs --${cssKey}`);
     }
   }
 

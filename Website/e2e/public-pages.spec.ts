@@ -23,15 +23,12 @@ test("header genres open their own pages for guests", async ({ page }) => {
     ["LIVE", "/live", null],
     ["Sports", "/sports", "Sports"],
     ["Comedy", "/comedy", "Comedy"],
-    ["Tech", "/tech", "Tech"],
-    ["Entertainment", "/entertainment", "Entertainment"],
-    ["True Crime", "/true-crime", "True Crime"],
+    ["Sci-Tech", "/tech", "Science, Tech & Space"],
+    ["Media", "/entertainment", "Media"],
+    ["Justice", "/true-crime", "Justice"],
     ["Global", "/global", "Global"],
-    ["H&G", "/home-and-garden", "Home & Garden"],
     ["History", "/history", "History"],
-    ["Money", "/money", "Money"],
     ["Parenting", "/parenting", "Parenting"],
-    ["Opinion", "/opinion", "Opinion"],
   ] as const;
 
   await page.goto("/about");

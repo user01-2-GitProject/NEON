@@ -33,6 +33,8 @@ function route(showRows = [show], episodeRows = [episode, olderEpisode], setting
   new Function("require", "exports", compiled)((name) => {
     if (name === "@/lib/cover") return require("../lib/cover.ts");
     if (name === "@/lib/episode-art") return require("../lib/episode-art.ts");
+    if (name === "@/lib/genres") return require("../lib/genres.ts");
+    if (name === "@/lib/corrections") return require("../lib/corrections.ts");
     assert.equal(name, "@/lib/db");
     return { sql };
   }, exports);
