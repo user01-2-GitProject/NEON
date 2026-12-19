@@ -174,7 +174,7 @@ jimmy's list from Dec 19, written as cards the crew can build from. **Build orde
 ### C6. A space for the episode cover on show pages and in the mobile app player
 - **Where:** website show page episode list `Website/components/EpisodesPanel.tsx` (used by `Website/app/shows/[id]/page.tsx`); mobile app show page `MobileApp/app/show/[token].tsx` (episode rows) and the player `MobileApp/components/Player.tsx` (used by `MobileApp/app/player.tsx`). Episode art already exists: `Website/lib/episode-art.ts` (`episodeArtwork()`, falls back to the show cover) and `episodeArtUrl()` in `MobileApp/lib/api.ts`.
 - **Today:** episode rows on show pages show no picture. The mobile app player shows the art at only 96px.
-- **The work:** give each episode row a square cover (episode art, or the show cover when it has none). Make the mobile app player's art the main element of the screen (large square). Keep the official stamp rule from BRAND.md.
+- **The work:** give each episode row a square cover (episode art, or the show cover when it has none). On phone and desktop, feature the episode cover as a large square and show a smaller show cover alongside it. Use the show cover once when episode art is missing. Keep the official stamp rule from BRAND.md.
 - **Done when:** show pages on the website and in the mobile app show a cover on every episode row; the mobile app player shows a large cover; phone screenshots in dark mode.
 
 ### C7. Owners can upload past sources
@@ -183,9 +183,9 @@ jimmy's list from Dec 19, written as cards the crew can build from. **Build orde
 - **The work:** let an owner upload sources from before (old research, past episodes' sources) in one go: several files and links at once, on the website and in the mobile app, and also while creating a show. Each source can be attached to the show or to one past episode, so the fact-check (C1) and corrections can use it. Default meaning, to confirm with jimmy if he meant something else.
 - **Done when:** an owner adds several past sources at once on a phone, they appear on the show, and the next episode's fact-check sees them.
 
-### C8. Ask NEON back on the All page (deploy only)
-- **Status:** built and merged Dec 19 (PR #426). Shows up at the next website deploy from omarchy. No building left.
-- **Done when:** the live All page shows Ask NEON.
+### C8. Ask NEON on All — deployed Dec 19, 2026
+- Deployed website commit `22d4b788` including #425 and #426. At a 390px phone width, [All](https://needlesslyengineeredonlinenetwork.com/browse) showed the Ask NEON sign-in prompt and 12 square covers. Signed-in answers still need a live test.
+- The official 5W USA and 5W Global appeared on All and [News](https://needlesslyengineeredonlinenetwork.com/browse?genre=news). Their daily Detroit slots are 5 PM and 5:30 PM respectively. The older 5W News - Global Edition is paused. Its scheduled episode was returned to draft. W1 still needs seven days of timing evidence.
 
 ## 5. Who's who
 
