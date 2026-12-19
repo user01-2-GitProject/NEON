@@ -17,7 +17,7 @@
     <link rel="icon" href="data:," />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500..900;1,500..800&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Playfair+Display:ital,wght@0,500..900;1,500..800&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&display=swap" rel="stylesheet" />
     <style>
       :root {
         color-scheme: light dark;
@@ -419,10 +419,68 @@
       .sheet-actions { margin-top: 1.5rem; display: flex; flex-wrap: wrap; gap: 0.5rem; padding-bottom: 1rem; }
       [hidden] { display: none !important; }
       @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+
+      /* ── NEON · The new News band (Jimmy's sketch, Dec 18) ── */
+      .tnn { display: grid; gap: 1rem; padding: 1.25rem 0 1rem; align-items: stretch;
+        grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "tag logo" "card card"; }
+      @media (min-width: 900px) { .tnn { grid-template-columns: minmax(0, 0.9fr) auto minmax(0, 1.6fr); grid-template-areas: "tag logo card"; gap: 1.5rem; } }
+      .tnn-tag { grid-area: tag; align-self: center; font-family: "Special Elite", "Courier Prime", "Courier New", monospace; line-height: 1; }
+      .tnn-tag .l1 { display: block; font-size: clamp(1.05rem, 4.6vw, 1.6rem); letter-spacing: 0.02em; color: var(--dim); }
+      .tnn-tag .l1 b { color: var(--text); font-weight: 400; }
+      .tnn-tag .l2 { display: block; margin-top: 0.35rem; font-size: clamp(3rem, 15vw, 5.25rem); letter-spacing: -0.01em; color: var(--text); }
+      .tnn-logo { grid-area: logo; align-self: center; display: block; width: clamp(6.5rem, 26vw, 9.5rem); aspect-ratio: 1; padding: 0.5rem;
+        background: #f2ecdb; border: 3px solid #0b0b0b; outline: 1px solid var(--border); outline-offset: 3px; }
+      .tnn-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+      .tnn-card { grid-area: card; display: grid; grid-template-rows: 1fr auto; border: 2px solid var(--teal); background: var(--surface); min-width: 0; }
+      .tnn-top { display: grid; grid-template-columns: auto minmax(0, 1fr); border-bottom: 2px solid var(--teal); }
+      .tnn-show { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.35rem; padding: 0.75rem; border-right: 2px solid var(--teal); text-decoration: none; }
+      .tnn-show img { width: clamp(4.5rem, 18vw, 6.5rem); aspect-ratio: 1; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--teal), 0 0 18px rgba(79,163,181,0.35); }
+      .tnn-show span { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.22em; color: var(--text); }
+      .tnn-story { display: flex; flex-direction: column; justify-content: center; gap: 0.35rem; padding: 0.85rem 1rem; min-width: 0; }
+      .tnn-kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); }
+      .tnn-head { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.05rem, 4.4vw, 1.4rem); line-height: 1.2; text-decoration: none; color: var(--text); }
+      .tnn-head:hover, .tnn-head:focus-visible { text-decoration: underline; text-decoration-color: var(--ochre); }
+      .tnn-sub { margin: 0; font-size: 15px; line-height: 1.45; color: var(--dim); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+      .tnn-src { font-family: var(--font-mono); font-size: 11px; color: var(--teal); text-decoration: none; }
+      .tnn-player { display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 1rem; }
+      .tnn-play { flex: none; width: 2.5rem; height: 2.5rem; min-height: 0; border-radius: 50%; display: grid; place-items: center; background: var(--text); color: var(--bg); }
+      .tnn-play svg { width: 1rem; height: 1rem; }
+      .tnn-time { font-family: var(--font-mono); font-size: 12px; color: var(--text); min-width: 3.2rem; }
+      .tnn-bar { flex: 1; height: 4px; background: var(--border); position: relative; border-radius: 2px; cursor: pointer; }
+      .tnn-bar i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--ochre); border-radius: 2px; }
+      .tnn-dur { font-family: var(--font-mono); font-size: 12px; color: var(--dim); }
+      .tnn-note { font-family: var(--font-mono); font-size: 11px; color: var(--dim); padding: 0 1rem 0.65rem; margin: -0.3rem 0 0; }
+      .tnn-rule { height: 6px; margin: 0.25rem 0 0.5rem; background: linear-gradient(90deg, var(--text) 0 22%, #b8a03a 22% 100%); border-radius: 3px; }
     </style>
   </head>
   <body>
     <main>
+      <section class="tnn" aria-label="NEON, the new News">
+        <p class="tnn-tag"><span class="l1"><b>NEON</b> &middot; The new</span><span class="l2">News</span></p>
+        <a class="tnn-logo" href="https://www.needlesslyengineeredonlinenetwork.com/" aria-label="NEON home"><img src="/5w-assets/neon-black.png" alt="NEON" /></a>
+        <div class="tnn-card">
+          <div class="tnn-top">
+            <a class="tnn-show" href="https://www.needlesslyengineeredonlinenetwork.com/" aria-label="5W News Global podcast"><img src="/5w-assets/5w-global.jpg" alt="5W News Global" /><span>GLOBAL</span></a>
+            <div class="tnn-story">
+              <span class="tnn-kicker">Top story</span>
+              <a class="tnn-head" id="tnn-head" href="#lead" target="_blank" rel="noopener">Loading today&rsquo;s top story&hellip;</a>
+              <p class="tnn-sub" id="tnn-sub"></p>
+              <a class="tnn-src" id="tnn-src" href="#lead" target="_blank" rel="noopener"></a>
+            </div>
+          </div>
+          <div>
+            <div class="tnn-player">
+              <button type="button" class="tnn-play" id="tnn-play" aria-label="Play the latest 5W News Global episode"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg></button>
+              <span class="tnn-time" id="tnn-time">00:00</span>
+              <div class="tnn-bar" id="tnn-bar" role="progressbar" aria-label="Episode progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="tnn-fill"></i></div>
+              <span class="tnn-dur" id="tnn-dur">--:--</span>
+            </div>
+            <p class="tnn-note" id="tnn-note" hidden></p>
+            <audio id="tnn-audio" preload="none"></audio>
+          </div>
+        </div>
+      </section>
+      <div class="tnn-rule" aria-hidden="true"></div>
       <header>
         <div class="masthead-row">
           <h1 class="masthead">The 5W Global Atlas</h1>
@@ -1922,6 +1980,32 @@
       " · fetching today's wires…";
     render();
     refreshEdition();
+    </script>
+
+    <script>
+      (function () {
+        var head = document.getElementById("tnn-head"), sub = document.getElementById("tnn-sub"), src = document.getElementById("tnn-src");
+        function sync() {
+          var lead = document.getElementById("lead"); if (!lead) return;
+          var h = lead.querySelector(".lead-headline span"), sm = lead.querySelector(".lead-summary"), link = lead.querySelector(".lead-actions a[href^='http']");
+          if (!h) return;
+          head.textContent = h.textContent; sub.textContent = sm ? sm.textContent : "";
+          if (link) { head.href = link.href; src.href = link.href; src.textContent = "Read it at " + link.textContent.trim() + " \u2192"; }
+        }
+        var lead = document.getElementById("lead");
+        if (lead) new MutationObserver(sync).observe(lead, { childList: true, subtree: true });
+        sync();
+        var audio = document.getElementById("tnn-audio"), play = document.getElementById("tnn-play"), note = document.getElementById("tnn-note");
+        var t = document.getElementById("tnn-time"), d = document.getElementById("tnn-dur"), fill = document.getElementById("tnn-fill"), bar = document.getElementById("tnn-bar");
+        function mmss(x) { x = Math.max(0, Math.floor(x || 0)); return String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0"); }
+        audio.addEventListener("timeupdate", function () { t.textContent = mmss(audio.currentTime); var p = audio.duration ? audio.currentTime / audio.duration * 100 : 0; fill.style.width = p + "%"; bar.setAttribute("aria-valuenow", Math.round(p)); });
+        audio.addEventListener("loadedmetadata", function () { d.textContent = mmss(audio.duration); });
+        bar.addEventListener("click", function (e) { if (!audio.duration) return; var r = bar.getBoundingClientRect(); audio.currentTime = (e.clientX - r.left) / r.width * audio.duration; });
+        play.addEventListener("click", function () {
+          if (!audio.getAttribute("src")) { note.textContent = "Today\u2019s 5W News Global episode isn\u2019t out yet."; note.hidden = false; return; }
+          if (audio.paused) audio.play(); else audio.pause();
+        });
+      })();
     </script>
   </body>
 </html>
