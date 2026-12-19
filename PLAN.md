@@ -126,6 +126,67 @@ These wait unless jimmy says one is needed for launch:
 
 **Still running, but separate:** iggy builds the five daily show slots. That keeps going and does not touch the launch files.
 
+## 4b. New cards from jimmy (Dec 19 2026)
+
+jimmy's list from Dec 19, written as cards the crew can build from. **Build order is the order below.** Shows coming out on time comes first, so cards C1 and C2 lead. Each card: one branch, one draft pull request, a phone-sized dark-mode screenshot for jimmy when it changes a look. Builders: codex / omp. Claude reviews and merges. Nothing on these cards deletes anything; if a card ever needs a delete, ask jimmy first.
+
+**Why C1 and C2 matter now:** Rarely Make History failed on Dec 19. Its run started 10:05 AM ET, spent almost 2 hours making the cloned voice, and failed at 11:56 AM ET with "Cloned voice failed (500): Container suddenly disconnected, try again". No retry was queued, so the episode never came out (runs table, run a5132745).
+
+### C1. Fact-check the script and send it back to the writers before any audio is made
+- **Where:** `Website/lib/generate.ts` (the step between "script written" and `synthesize()` / `startCloneRender()`), `Website/lib/fact-check.ts`, `Website/lib/council-runner.ts`, `Website/lib/script-check.ts`. Overlaps W1 and W4 files; Claude reviews.
+- **Today:** the quick fact-check only leaves notes and never changes the script. The full check (the crew / council) runs *after* the audio is made (`runBuiltInCrew` on the saved episode), so a wrong fact is already spoken before anyone sees it, and fixing it means paying for the audio twice.
+- **The work:**
+  1. Run the fact-check on every script, right after the script check and before any audio step.
+  2. When it finds problems, send the findings back to the writer as fix notes (the same way `rewriteNotes()` feeds the one-time rewrite today) and get a corrected script. Then check the corrected script once more.
+  3. Only a script that passes goes to audio. One that still fails after the rewrite is held as a draft with the reasons shown to the owner, and the owner is alerted.
+  4. Store each round's findings on the run so the owner can see what was caught and fixed.
+  5. Count the check and the rewrite in the show's head start (W1), so the episode is still on time.
+- **Done when:** a test script with a planted false claim gets caught, rewritten and passes before audio starts; a clean script goes straight through; the 7-day on-time test still passes with the check on; unit tests cover pass, fix-and-pass, and still-failing-held.
+
+### C2. A second show maker / audio renderer that runs on its own
+- **Where:** `Website/lib/clone-render.ts`, `Website/lib/generate-episode-audio.ts`, `Website/lib/jobs.ts`, `Website/worker.ts` (queue consumer), `Website/lib/reap-runs.ts`, `Website/lib/audio-lease.ts`, `Website/containers/voice/` and `Website/containers/audio/`, `Website/wrangler.jsonc`.
+- **Today:** everything goes through one maker and one voice container. A long cloned-voice episode ties it up for hours, other shows wait behind it, and when the container drops the run just fails.
+- **The work:**
+  1. Stand up a second, independent maker (its own queue and its own voice container) so two shows can be made at the same time and one slow show never makes another wait.
+  2. Make it the fallback: when a voice piece fails (container dropped, timeout), retry that piece on the other maker right away, keeping the pieces already finished. Never fail the whole run on one dropped piece.
+  3. If a run will still miss its slot, alert the owner before the slot, not after.
+  4. Keep costs low: the second maker can sleep when idle.
+- **Done when:** two cloned-voice shows render at the same time without one waiting; killing one voice container mid-episode still finishes the episode on time on the other; the Dec 19 Rarely Make History case (container drop at about 2 hours) is a test that passes.
+
+### C3. Pause and End buttons for a show that's being made
+- **Where:** website `Website/components/EpisodesPanel.tsx` and `Website/components/GeneratePanel.tsx` (the "being made" row); mobile app `MobileApp/app/create/progress.tsx`; API `Website/app/api/runs/[id]/cancel/route.ts` plus a new pause/resume route; `Website/lib/clone-render.ts` and `Website/lib/jobs.ts` for stopping between pieces.
+- **Today:** End already exists in the API (`/api/runs/[id]/cancel`) and the mobile app's progress screen has Cancel, but the website shows no button for it. There is no Pause anywhere.
+- **The work:** show **Pause** and **End** on any episode that is being made, on the website and in the mobile app. Pause stops after the current piece and keeps what's done; it becomes **Resume**. End stops it for good and the run is marked ended (a run already counted as cancelled does not count toward the daily cap). Both ask "are you sure" only for End.
+- **Done when:** pausing a cloned-voice episode stops new pieces, Resume picks up where it left off with no repeated pieces, End stops it and leaves nothing half-published; screenshots on a phone in dark mode.
+
+### C4. Every genre can be picked, mobile first
+- **Where:** new show card `Website/components/ShowCard.tsx` (genre row) and its CSS in `Website/app/globals.css` (`.genre-tags.show-card-genres`, `.show-card-genres .genre-tag`); edit page `Website/components/ShowSpecForm.tsx` (genre buttons); genre list `Website/lib/genres.ts` / `CARD_GENRES` in `Website/lib/show-card.ts`; mobile app `MobileApp/app/create/new.tsx` and `settings.tsx`.
+- **Today (likely causes):** on the new show card the genres sit in one sideways-scrolling row of very small pills (11px text), so some are off screen or too small to tap on a phone. On the edit page genre buttons turn off (disabled) once 3 are picked, which looks like they can't be clicked. The mobile app's own create screens have no genre choice at all.
+- **The work:** lay the genres out so every one is visible and easy to tap on a phone (wrap onto more lines, tap targets at least 44px tall), and say plainly when the limit is reached instead of silently disabling. Add genre to the mobile app's create and settings screens.
+- **Done when:** every genre in `lib/genres.ts` can be tapped and saved on a phone-sized screen, on the website and in the mobile app; a test clicks each one; screenshots in dark mode.
+
+### C5. Make the new show page and the edit show page match
+- **Where:** new show `Website/app/shows/new/page.tsx` → `Website/components/ShowCard.tsx` (the one-page card, default since Dec 17); edit show `Website/app/shows/[id]/edit/page.tsx` → `Website/components/ShowSpecForm.tsx` (the older form); shared data in `Website/lib/show-card.ts` and `Website/lib/show-spec.ts`. Mobile app: `MobileApp/app/create/new.tsx` and `settings.tsx`.
+- **Today:** the two pages are different forms with different layouts and rules (for example the new card allows one genre, the edit form allows up to three).
+- **The work:** the edit page uses the same card as the new show page, filled in with the show's current answers, saving through the existing `PUT /api/shows/[id]/spec`. Settle one set of rules for both (genre count, lengths, show types). Anything the old form had that the card lacks gets a place on the card, so nothing is lost. Same on the mobile app.
+- **Done when:** opening Edit on any show shows the same card as New, with every current answer filled in; saving changes nothing it shouldn't (episodes untouched); side-by-side phone screenshots of New and Edit in dark mode.
+
+### C6. A space for the episode cover on show pages and in the mobile app player
+- **Where:** website show page episode list `Website/components/EpisodesPanel.tsx` (used by `Website/app/shows/[id]/page.tsx`); mobile app show page `MobileApp/app/show/[token].tsx` (episode rows) and the player `MobileApp/components/Player.tsx` (used by `MobileApp/app/player.tsx`). Episode art already exists: `Website/lib/episode-art.ts` (`episodeArtwork()`, falls back to the show cover) and `episodeArtUrl()` in `MobileApp/lib/api.ts`.
+- **Today:** episode rows on show pages show no picture. The mobile app player shows the art at only 96px.
+- **The work:** give each episode row a square cover (episode art, or the show cover when it has none). Make the mobile app player's art the main element of the screen (large square). Keep the official stamp rule from BRAND.md.
+- **Done when:** show pages on the website and in the mobile app show a cover on every episode row; the mobile app player shows a large cover; phone screenshots in dark mode.
+
+### C7. Owners can upload past sources
+- **Where:** website `Website/components/BriefingsPanel.tsx`, `Website/app/api/shows/[id]/briefings/`, `Website/lib/documents.ts`; mobile app (no sources screen yet) under `MobileApp/app/create/`.
+- **Today:** a show page takes one note, link or document at a time, on the website only.
+- **The work:** let an owner upload sources from before (old research, past episodes' sources) in one go: several files and links at once, on the website and in the mobile app, and also while creating a show. Each source can be attached to the show or to one past episode, so the fact-check (C1) and corrections can use it. Default meaning, to confirm with jimmy if he meant something else.
+- **Done when:** an owner adds several past sources at once on a phone, they appear on the show, and the next episode's fact-check sees them.
+
+### C8. Ask NEON back on the All page (deploy only)
+- **Status:** built and merged Dec 19 (PR #426). Shows up at the next website deploy from omarchy. No building left.
+- **Done when:** the live All page shows Ask NEON.
+
 ## 5. Who's who
 
 | Who | Does what for launch |
