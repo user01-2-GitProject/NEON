@@ -103,7 +103,7 @@ export default async function ShowPage({
   // Build the council prompts here, on the server, so the client only sees
   // finished strings. An episode needs a run with a briefing to offer them.
   const councilPrompts: Record<string, { quickdraw: string; scholar: string }> = {};
-  if (owner && qaRunRows.length > 0) {
+  if (owner) {
     const episodesById = new Map(episodes.map((episode) => [episode.id, episode]));
     for (const run of qaRunRows) {
       if (!run.episode_id || councilPrompts[run.episode_id]) continue;
