@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { sql } from "@/lib/db";
 import { viewForSession } from "@/lib/view-as-server";
-import { ADMIN_TIMEZONE, WEEK_DAYS, airingTime, scheduleSummary, weekGrid } from "@/lib/admin-schedule";
+import { ADMIN_TIMEZONE, WEEK_DAYS, adminListing, airingTime, scheduleSummary, weekGrid } from "@/lib/admin-schedule";
 import { GENRES } from "@/lib/genres";
 import { playsLabel } from "@/lib/plays";
 import AdminShowRow from "@/components/AdminShowRow";
@@ -65,13 +65,14 @@ export default async function AdminPage() {
   `) as AdminShow[];
 
   const colour = new Map(shows.map((show, i) => [show.id, `admin-c${i % COLOUR_COUNT}`]));
-  const grid = weekGrid(shows);
+  const listings = shows.map(adminListing);
+  const grid = weekGrid(listings);
   const usedHours = grid.map((row, hour) => (row.some((cell) => cell.length) ? hour : -1)).filter((h) => h >= 0);
   const hours = Array.from({ length: 24 }, (_, h) => h);
   const muse = new Set(shows.filter((show) => Boolean(show.made_with_muse)).map((show) => show.id));
   const museReady = shows.length === 0 || "made_with_muse" in shows[0];
   const totalPlays = shows.reduce((sum, show) => sum + Number(show.plays || 0), 0);
-  const manual = shows.filter((show) => show.cadence === "manual");
+  const manual = listings.filter((show) => show.cadence === "manual");
   const genreOptions = GENRES.map(({ slug, label }) => ({ slug, label }));
 
   return (
@@ -84,7 +85,7 @@ export default async function AdminPage() {
         <section className="panel">
           <h2>Network schedule</h2>
           <p className="muted">
-            Every show&apos;s airings for the next 7 days, in Detroit time, straight from each show&apos;s schedule.
+            Airings for the next 7 days in Detroit time.
             Faded entries are paused shows. <span className="admin-muse">M</span> marks shows made in Muse. {shows.length} shows · {playsLabel(totalPlays)} counted by NEON.
           </p>
           <div className="admin-grid-wrap">
@@ -137,7 +138,7 @@ export default async function AdminPage() {
                   id: show.id,
                   title: show.title,
                   colour: colour.get(show.id) ?? "admin-c0",
-                  schedule: scheduleSummary(show),
+                  schedule: scheduleSummary(adminListing(show)),
                   nextRun: show.is_active && show.cadence !== "manual" ? when(show.next_run_at) : null,
                   active: show.is_active,
                   isPublic: show.is_public,

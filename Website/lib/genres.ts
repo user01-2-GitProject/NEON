@@ -2,8 +2,8 @@ import { normaliseTitle } from "@/lib/show-title";
 
 type Genre = { slug: string; label: string; heading?: string; shows: string[]; showIds?: string[] };
 
-const GLOBAL_NEWS_ID = "02a8551c-577e-4921-81c3-4eccd7ea485b";
-const USA_NEWS_ID = "dd30f3dd-fd66-4186-9c21-699dc94179f4";
+export const GLOBAL_NEWS_ID = "666f2f19-196a-4344-aa20-3d386b1c3d8e";
+export const USA_NEWS_ID = "daa2989a-5dea-43a4-ac15-e14135490f33";
 export const GENRES: Genre[] = [
   { slug: "news", label: "News", showIds: [USA_NEWS_ID, GLOBAL_NEWS_ID], shows: ["5W News USA", "5W USA News", "5W News — USA Edition", "5W News Global", "5W Global News", "5W News — Global Edition", "5:01 Diamond Hands", "The Going Rate"] },
   { slug: "sports", label: "Sports", shows: ["District Daily Dose", "You Play to Win the Game", "Sports Card Trends"] },

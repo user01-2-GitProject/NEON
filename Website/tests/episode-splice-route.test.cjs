@@ -16,10 +16,7 @@ function load(path, modules) {
   return exports;
 }
 
-const estimateDurationSeconds = (script) => {
-  const words = script.trim().split(/\s+/).filter(Boolean).length;
-  return Math.max(1, Math.round((words / 150) * 60));
-};
+const estimateDurationSeconds = require("../lib/script-length.ts").estimateSecondsFromWords;
 const helpers = load("lib/audio-splice.ts", { "@/lib/tts": { estimateDurationSeconds }, "@/lib/audio-tools": { audioTools: async () => null } });
 
 const EPISODE = {

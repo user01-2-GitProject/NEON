@@ -104,9 +104,10 @@ export default async function ShowPage({
   // finished strings. An episode needs a run with a briefing to offer them.
   const councilPrompts: Record<string, { quickdraw: string; scholar: string }> = {};
   if (owner) {
+    const episodesById = new Map(episodes.map((episode) => [episode.id, episode]));
     for (const run of qaRunRows) {
       if (!run.episode_id || councilPrompts[run.episode_id]) continue;
-      const episode = episodes.find((item) => item.id === run.episode_id);
+      const episode = episodesById.get(run.episode_id);
       const briefing = run.briefing_snapshot;
       if (!episode?.script?.trim() || !briefing?.trim()) continue;
       const promptFor = (persona: "quickdraw" | "scholar") => {

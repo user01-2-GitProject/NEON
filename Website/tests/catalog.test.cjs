@@ -21,14 +21,19 @@ test("publicAudioPath attaches the feed token to internal stream paths only", as
 
 test("browse is scoped to the caller, counts only published episodes and lists every active show", async () => {
   const { listBrowse } = await import("../lib/catalog.ts");
-  const db = fakeSql([{ id: "s1", title: "T", description: null, rss_token: "r", published_count: "2", latest_at: null, following: true }]);
+  const db = fakeSql([
+    { id: "s1", title: "T", description: null, rss_token: "r", published_count: "2", latest_at: null, following: true },
+    { id: "s2", title: "Upcoming", description: null, rss_token: "u", published_count: "0", latest_at: null, following: false },
+  ]);
   const shows = await listBrowse(db, "a@x.com");
   assert.deepEqual(db.calls[0].values, ["a@x.com"]);
-  assert.match(db.calls[0].text, /status = 'published'/);
+  assert.match(db.calls[0].text, /max\(e\.published_at\) filter \(where e\.status = 'published'\)/);
   assert.match(db.calls[0].text, /where s\.is_active/);
   assert.doesNotMatch(db.calls[0].text, /having/);
   assert.equal(shows[0].published_count, 2);
   assert.equal(shows[0].following, true);
+  assert.equal(shows[1].published_count, 0);
+  assert.equal(shows[1].latest_at, null);
 });
 
 test("following feed binds the subscriber, caps the limit and rewrites audio URLs", async () => {
@@ -43,15 +48,14 @@ test("following feed binds the subscriber, caps the limit and rewrites audio URL
 test("show detail returns null for an unknown token and only published episodes otherwise", async () => {
   const { getShowByToken } = await import("../lib/catalog.ts");
   assert.equal(await getShowByToken(fakeSql([]), "nope"), null);
-  const calls = [];
-  const db = async (strings, ...values) => {
-    calls.push({ text: strings.join("?"), values });
-    return calls.length === 1
-      ? [{ id: "s1", title: "S", description: null, rss_token: "r" }]
-      : [{ id: "e1", title: "Ep", published_at: null, audio_url: "/api/episodes/e1/audio" }];
-  };
+  const db = fakeSql([{
+    id: "s1", title: "S", description: null, rss_token: "r",
+    episode_id: "e1", episode_title: "Ep", published_at: null, audio_url: "/api/episodes/e1/audio", episode_image_url: null,
+  }]);
   const detail = await getShowByToken(db, "r");
-  assert.match(calls[1].text, /status = 'published'/);
+  assert.equal(db.calls.length, 1);
+  assert.deepEqual(db.calls[0].values, ["r"]);
+  assert.match(db.calls[0].text, /status = 'published'/);
   assert.equal(detail.episodes[0].audio_url, "/api/episodes/e1/audio?feed=r");
   assert.equal(detail.episodes[0].show_title, "S");
 });
@@ -79,10 +83,10 @@ test("browse and show detail say whether a show is NEON-official", async () => {
   const shows = await listBrowse(db, "a@x.com");
   assert.match(db.calls[0].text, /is_official/);
   assert.equal(shows[0].is_official, true);
-  let n = 0;
-  const db2 = async () => (n++ === 0 ? [{ id: "s1", title: "S", description: null, rss_token: "r", is_official: null }] : []);
+  const db2 = fakeSql([{ id: "s1", title: "S", description: null, rss_token: "r", is_official: null, episode_id: null }]);
   const detail = await getShowByToken(db2, "r");
   assert.equal(detail.show.is_official, false);
+  assert.deepEqual(detail.episodes, []);
 });
 
 test("episode rows carry show_is_official so the app can badge the show name", async () => {

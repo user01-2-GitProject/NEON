@@ -462,7 +462,6 @@ function splitLong(sentence: string, limit: number): string[] {
 }
 
 // We do not decode the mp3 to measure exact duration in the MVP.
-// Estimate from word count at ~150 wpm; good enough for the UI + later RSS.
 export function estimateDurationSeconds(script: string): number {
   return estimateSecondsFromWords(script);
 }
