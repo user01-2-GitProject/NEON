@@ -13,6 +13,7 @@ export async function GET(req: Request) {
   const caller = await requireCaller(req);
   if (caller instanceof NextResponse) return NextResponse.json({ user: null }, { headers });
   const profile = await getUserProfile(sql, caller.userId);
+  const isOwner = caller.role === "owner" && caller.ownerApproved;
   return NextResponse.json(
     {
       user: {
@@ -20,6 +21,7 @@ export async function GET(req: Request) {
         display_name: profile?.display_name ?? null,
         username: profile?.username ?? null,
         avatar_url: profile?.avatar_url ?? null,
+        role: isOwner ? "owner" : "member",
       },
     },
     { headers },

@@ -12,26 +12,42 @@ const BARE = ["/login", "/mobile-connect"];
 
 type Me = { avatar_url: string | null; initial: string };
 
+const personIcon = (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="12" cy="8" r="4" />
+    <path d="M20 21a8 8 0 00-16 0" />
+  </svg>
+);
+
 export default function SiteHeader() {
   const path = usePathname() ?? "/";
   const [me, setMe] = useState<Me | null>(null);
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     if (BARE.some((p) => path.startsWith(p))) return;
     let live = true;
     fetch("/api/viewer", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
+        if (!live) return;
         const u = j?.user;
-        if (!live || !u) return;
-        const name: string = u.display_name || u.username || u.email || "N";
-        setMe({ avatar_url: u.avatar_url ?? null, initial: name.trim().charAt(0).toUpperCase() || "N" });
+        if (u) {
+          const name: string = u.display_name || u.username || u.email || "N";
+          setMe({ avatar_url: u.avatar_url ?? null, initial: name.trim().charAt(0).toUpperCase() || "N" });
+        }
+        setLoaded(true);
       })
-      .catch(() => {});
+      .catch(() => { setLoaded(true); });
     return () => {
       live = false;
     };
   }, [path]);
   if (BARE.some((p) => path.startsWith(p))) return null;
+
+  const signedIn = loaded && me !== null;
+  const profileHref = signedIn ? "/profile" : "/login";
+  const profileLabel = signedIn ? "Profile" : "Sign in";
+
   return (
     <header className="site-header">
       <div className="site-header-row">
@@ -43,12 +59,14 @@ export default function SiteHeader() {
             <span className="bw-line"><span className="bw-b">ONLINE</span> <span className="bw-a">NETWORK</span></span>
           </span>
         </Link>
-        <Link href="/profile" className="site-circle site-circle-profile" aria-label="Profile">
+        <Link href={profileHref} className="site-circle site-circle-profile" aria-label={profileLabel}>
           {me?.avatar_url ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={me.avatar_url} alt="" className="site-circle-photo" />
-          ) : (
+          ) : signedIn ? (
             me?.initial ?? "N"
+          ) : (
+            personIcon
           )}
         </Link>
       </div>
