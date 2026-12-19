@@ -65,6 +65,7 @@ export default function ShowHero({
             <Link href={`/shows/${show.id}/edit#genres`} className="btn secondary">🏷️ Edit genres</Link>
             <OfficialToggle showId={show.id} initialOfficial={!!show.is_official} />
             <ShowArtworkForm showId={show.id} initialImageUrl={show.image_url ?? null} />
+            <ShowArtworkForm episode showId={show.id} initialImageUrl={show.default_episode_art_url ?? null} />
             <ListenLinksForm showId={show.id} initialApple={show.apple_podcasts_url ?? null} initialSpotify={show.spotify_url ?? null} />
             <DeleteShowButton showId={show.id} showTitle={show.title} />
           </div>

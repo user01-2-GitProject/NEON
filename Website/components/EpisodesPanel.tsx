@@ -744,6 +744,7 @@ export default function EpisodesPanel({
   owner,
   rssToken,
   showArt,
+  defaultEpisodeArt,
 }: {
   initialEpisodes: Episode[];
   runs: Run[];
@@ -757,6 +758,7 @@ export default function EpisodesPanel({
   owner: boolean;
   rssToken: string;
   showArt: string;
+  defaultEpisodeArt?: string | null;
 }) {
   return (
     <div className="panel episodes-panel">
@@ -774,7 +776,7 @@ export default function EpisodesPanel({
         <p className="muted">No episodes yet. Generate one above.</p>
       ) : (
         initialEpisodes.map((ep) => {
-          const cover = <img className="episode-row-art" src={episodeArtwork(ep) ?? showArt} alt="" width={96} height={96} loading="lazy" />;
+          const cover = <img className="episode-row-art" src={episodeArtwork(ep) ?? defaultEpisodeArt ?? showArt} alt="" width={96} height={96} loading="lazy" />;
           const qa = owner ? qaForEpisode(ep.id, qaRuns) : null;
           const factCheck = owner ? factCheckForEpisode(ep.id, qaRuns) : null;
           const showFactCheck = owner && (councilEnabled || factCheckHasInfo(factCheck));

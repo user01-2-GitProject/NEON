@@ -125,7 +125,7 @@ export default async function ListenPage({ params }: Params) {
                       episodeHref={`/episodes/${episode.id}`}
                       showTitle={show.title}
                       showHref={`/shows/${show.id}`}
-                      artUrl={episodeArtwork(episode)}
+                      artUrl={episodeArtwork(episode) ?? show.default_episode_art_url ?? null}
                       showArt={artworkPath(show)}
                       dateLabel={formatDate(episode.published_at)}
                       dateIso={episode.published_at}

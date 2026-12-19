@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { currentCaller } from "@/lib/current-user";
+import { getStorage } from "@/lib/storage";
 import { sql } from "@/lib/db";
 import { callerCanManageShow } from "@/lib/show-access";
 import { uploadedCoverPath } from "@/lib/cover-upload";
@@ -67,6 +68,17 @@ export async function POST(req: Request, { params }: Params) {
   const checked = fitCover(bytes);
   if ("error" in checked) return NextResponse.json({ error: checked.error }, { status: 400 });
   bytes = checked.bytes;
+  if (new URL(req.url).searchParams.get("episode") === "1") {
+    const imageUrl = `/art/${id}?episode=${Date.now().toString(36)}`;
+    try {
+      await getStorage().putEpisodeArt(`default-${id}`, bytes, checked.contentType);
+      await sql`update shows set default_episode_art_url = ${imageUrl} where id = ${id}`;
+      return NextResponse.json({ image_url: imageUrl });
+    } catch (err) {
+      sanitizeError(err, "default episode artwork");
+      return NextResponse.json({ error: "Could not save the episode cover. Try again." }, { status: 503 });
+    }
+  }
 
   try {
     await sql`
@@ -95,6 +107,11 @@ export async function DELETE(req: Request, { params }: Params) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "We couldn't find that show." }, { status: 404 });
   const denied = await mayManage(req, id);
   if (denied) return denied;
+  if (new URL(req.url).searchParams.get("episode") === "1") {
+    await sql`update shows set default_episode_art_url = null where id = ${id}`;
+    await getStorage().deleteEpisodeArt(`default-${id}`);
+    return NextResponse.json({ image_url: null });
+  }
   await sql`delete from show_artwork where show_id = ${id}`.catch(() => undefined);
   await sql`update shows set image_url = null where id = ${id}`;
   return NextResponse.json({ image_url: null });

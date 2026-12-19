@@ -49,13 +49,14 @@ export default async function ShowPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ saved?: string }>;
+  searchParams: Promise<{ saved?: string; showCoverFailed?: string; episodeCoverFailed?: string }>;
 }) {
   const session = await auth();
   const owner = await viewingAsOwner(session);
   const guest = !session?.user;
   const { id } = await params;
-  const justSaved = (await searchParams).saved === "1";
+  const query = await searchParams;
+  const justSaved = query.saved === "1";
 
   const show = await getShow(id);
   if (!show || (guest && !show.is_active)) notFound();
@@ -147,6 +148,8 @@ export default async function ShowPage({
       </header>
 
       <div className="container">
+        {owner && query.showCoverFailed === "1" && !show.image_url && <p role="alert" className="error">Your show was created, but its cover failed to upload. Retry below.</p>}
+        {owner && query.episodeCoverFailed === "1" && !show.default_episode_art_url && <p role="alert" className="error">The episode cover failed to upload. Retry below with Upload episode cover.</p>}
         <ShowHero show={show} owner={owner} justSaved={justSaved} plays={plays}>
           <ShareButton rssToken={show.rss_token} title={show.title} />
           {guest ? null : <BriefingsPanel showId={id} initialBriefings={briefings} owner={owner} />}
@@ -170,6 +173,7 @@ export default async function ShowPage({
           <EpisodesPanel
             initialEpisodes={episodes}
             showArt={artworkPath(show)}
+            defaultEpisodeArt={show.default_episode_art_url}
             runs={runs}
             qaRuns={qaRuns}
             councilPrompts={councilPrompts}

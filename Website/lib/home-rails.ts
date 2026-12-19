@@ -60,6 +60,7 @@ type TileRow = {
   episode_id: string | null;
   episode_title: string | null;
   episode_image_url: string | null;
+  default_episode_art_url: string | null;
   published_at: string | null;
 };
 
@@ -146,7 +147,7 @@ export async function getHomeRails(db: SqlFn, email: string | null, limits: {
       const rows = (await db`
         select e.id, e.title, e.published_at, s.id as show_id, s.title as show_title,
           coalesce(s.is_official, false) as is_official,
-          s.image_url as image_url, e.image_url as episode_image_url
+          s.image_url as image_url, s.default_episode_art_url, e.image_url as episode_image_url
         from episodes e
         join shows s on s.id = e.show_id
         where e.status = 'published' and s.is_active
@@ -156,13 +157,14 @@ export async function getHomeRails(db: SqlFn, email: string | null, limits: {
         is_official?: boolean | null;
         image_url?: string | null;
         episode_image_url?: string | null;
+        default_episode_art_url?: string | null;
       })[];
       // An episode's own picture wins over its show's cover.
-      return rows.map(({ episode_image_url, ...row }) => ({
+      return rows.map(({ episode_image_url, default_episode_art_url, ...row }) => ({
         ...row,
         is_official: Boolean(row.is_official),
         image_url:
-          episodeArtwork({ id: row.id, image_url: episode_image_url }) ??
+          episodeArtwork({ id: row.id, image_url: episode_image_url }) ?? default_episode_art_url ??
           artworkPath({ id: row.show_id, title: row.show_title, image_url: row.image_url ?? null }),
       }));
     })(),
@@ -187,7 +189,7 @@ export async function getHomeRails(db: SqlFn, email: string | null, limits: {
       // Every active show, newest episode first; shows still waiting on their
       // first episode go last so the carousel leads with something to play.
       const rows = (await db`
-        select s.id as show_id, s.title as show_title, s.image_url as show_image_url, s.genres,
+        select s.id as show_id, s.title as show_title, s.image_url as show_image_url, s.default_episode_art_url, s.genres,
           e.id as episode_id, e.title as episode_title, e.image_url as episode_image_url, e.published_at
         from shows s
         left join episodes e on e.id = (
@@ -208,7 +210,7 @@ export async function getHomeRails(db: SqlFn, email: string | null, limits: {
         published_at: row.published_at,
         genres: tileGenres(row.genres),
         image_url:
-          (row.episode_id ? episodeArtwork({ id: row.episode_id, image_url: row.episode_image_url }) : null) ??
+          (row.episode_id ? episodeArtwork({ id: row.episode_id, image_url: row.episode_image_url }) ?? row.default_episode_art_url : null) ??
           artworkPath({ id: row.show_id, title: row.show_title, image_url: row.show_image_url ?? null }),
       }));
     })(),

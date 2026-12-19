@@ -43,6 +43,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  if (url.pathname.startsWith('/art/') || url.pathname.startsWith('/episode-art/')) {
+    return;
+  }
+
   // Handle page navigations
   if (event.request.mode === 'navigate') {
     event.respondWith(

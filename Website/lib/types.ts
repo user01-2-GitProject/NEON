@@ -27,6 +27,7 @@ export interface Show {
   rss_token: string;
   is_public: boolean;
   image_url: string | null;
+  default_episode_art_url?: string | null;
   video_url: string | null;
   /** Opted in to the fact-check council: auto episodes stay drafts until it passes them. */
   fact_check_council: boolean;

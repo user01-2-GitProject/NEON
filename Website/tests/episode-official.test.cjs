@@ -156,7 +156,7 @@ const episode = {
   created_at: "2026-11-26T00:00:00Z",
 };
 
-function render(owner, official) {
+function render(owner, official, defaultEpisodeArt) {
   return renderToStaticMarkup(
     React.createElement(EpisodesPanel, {
       initialEpisodes: [
@@ -167,6 +167,7 @@ function render(owner, official) {
       owner,
       rssToken: "feed-token",
       showArt: "/art/show",
+      defaultEpisodeArt,
     })
   );
 }
@@ -175,6 +176,13 @@ test("episode rows prefer their own cover and otherwise use the show cover", () 
   const html = render(false, false);
   assert.ok(html.includes(`src="/episode-art/${EPISODE_ID}?u=abc"`));
   assert.equal(html.match(/src="\/art\/show"/g)?.length, 1);
+});
+
+test("a default episode cover fills gaps without overriding individual artwork", () => {
+  const html = render(false, false, "/art/show?episode=abc");
+  assert.ok(html.includes(`src="/episode-art/${EPISODE_ID}?u=abc"`));
+  assert.ok(html.includes('src="/art/show?episode=abc"'));
+  assert.ok(!html.includes('src="/art/show"'));
 });
 
 test("only official episodes show the badge, beside the title", () => {

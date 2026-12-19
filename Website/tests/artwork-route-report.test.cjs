@@ -33,12 +33,14 @@ function harness({ failStore = false, limited = false } = {}) {
       calls.stored.push(values[2]);
       return [];
     }
+    if (/update shows set default_episode_art_url/.test(text)) return [];
     if (/update shows set image_url/.test(text)) return [];
     throw new Error(`unexpected query: ${text}`);
   };
   const modules = {
     "next/server": { NextResponse: { json: (data, init) => Response.json(data, init) } },
     "@/lib/db": { sql },
+    "@/lib/storage": { getStorage: () => ({ putEpisodeArt: async (key) => calls.stored.push(key) }) },
     "@/auth": { auth: async () => null },
     "@/lib/current-user": { currentCaller: async () => ({ userId: "o", role: "owner", ownerApproved: true }) },
     "@/lib/show-access": { callerCanManageShow: async () => true },
@@ -121,4 +123,15 @@ test("pressing it too often is refused before any paid call", async () => {
   const res = await route(generate(), ctx);
   assert.equal(res.status, 429);
   assert.deepEqual(calls.generated, []);
+});
+
+test("saving a default episode cover leaves the show cover untouched", async () => {
+  const { route, calls } = harness();
+  const request = new Request(`${post().url}?episode=1`, { method: "POST", body: await post().formData() });
+  const res = await route(request, ctx);
+  assert.equal(res.status, 200);
+  assert.ok((await res.json()).image_url.startsWith(`/art/${SHOW_ID}?episode=`));
+  assert.deepEqual(calls.stored, [`default-${SHOW_ID}`]);
+  assert.ok(calls.queries.some(q => q.includes("set default_episode_art_url")));
+  assert.ok(!calls.queries.some(q => q.includes("set image_url")));
 });

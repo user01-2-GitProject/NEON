@@ -47,8 +47,6 @@ export default function ShowCard() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [coverError, setCoverError] = useState<string | null>(null);
-  // The episode cover: the picture every new episode starts with. Held in
-  // memory like the show cover. (Not saved anywhere yet: see PR notes.)
   const [episodeFile, setEpisodeFile] = useState<File | null>(null);
   const [episodePreview, setEpisodePreview] = useState<string | null>(null);
   const [episodeDragging, setEpisodeDragging] = useState(false);
@@ -141,13 +139,15 @@ export default function ShowCard() {
       setProgress("Making your show…");
       const data = await readJson<{ show: { id: string } }>(res, "create-show-card");
       try { localStorage.removeItem(DRAFT_KEY); } catch {}
-      // The cover comes next. A cover that fails is not worth losing the
-      // show over: the show page has the same upload to try again.
-      if (draft.cover === "upload" && coverFile) {
-        setProgress("Saving your cover…");
+      const q = new URLSearchParams();
+      for (const [kind, file] of [["show", draft.cover === "upload" ? coverFile : null], ["episode", episodeFile]] as const) {
+        if (!file) continue;
+        setProgress(`Saving your ${kind} cover…`);
         const body = new FormData();
-        body.append("file", coverFile);
-        await fetch(`/api/shows/${data.show.id}/artwork`, { method: "POST", body }).catch(() => null);
+        body.append("file", file);
+        const url = `/api/shows/${data.show.id}/artwork${kind === "episode" ? "?episode=1" : ""}`;
+        const upload = await fetch(url, { method: "POST", body }).catch(() => null);
+        if (!upload?.ok) q.set(`${kind}CoverFailed`, "1");
       }
 
       // The show exists now, so a failed first-episode start still goes to
@@ -163,7 +163,6 @@ export default function ShowCard() {
           runId = undefined;
         }
       }
-      const q = new URLSearchParams();
       if (runId) q.set("runId", runId);
       router.push(`/shows/${data.show.id}${q.size ? `?${q}` : ""}`);
     } catch (e) {
