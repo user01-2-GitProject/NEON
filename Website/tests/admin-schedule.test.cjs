@@ -1,7 +1,7 @@
 // Admin page network schedule (lib/admin-schedule.ts), jimmy 2026-12-15.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { weeklyAirings, weekGrid, scheduleSummary, parseGenreTags, airingTime } = require("../lib/admin-schedule.ts");
+const { adminListing, weeklyAirings, weekGrid, scheduleSummary, parseGenreTags, airingTime } = require("../lib/admin-schedule.ts");
 
 const NOW = new Date("2026-12-15T22:00:00Z"); // Tue 5 PM Detroit
 const show = (o) => ({ id: o.title, timezone: "America/Detroit", is_active: true, air_days: null, next_run_at: null, ...o });
@@ -10,6 +10,15 @@ test("weekdays shows land Monday to Friday at their time", () => {
   const a = weeklyAirings(show({ title: "5:01 Diamond Hands", cadence: "weekdays", schedule_time: "05:01" }), NOW);
   assert.deepEqual(a.map((x) => x.day).sort(), [1, 2, 3, 4, 5]);
   assert.ok(a.every((x) => x.hour === 5 && x.minute === 1));
+});
+
+test("Diamond Hands appears on the Muse grid without scheduling generation", () => {
+  const diamond = show({ id: "c311cb0e-cea5-47dc-af10-26dce371ed51", title: "5:01 Diamond Hands", cadence: "manual", made_with_muse: true, schedule_time: "05:01" });
+  const grid = weekGrid([adminListing(diamond)], NOW);
+  assert.deepEqual(grid[5].map((cell) => cell.length), [0, 1, 1, 1, 1, 1, 0]);
+  assert.equal(grid[5][1][0].minute, 1);
+  assert.equal(diamond.cadence, "manual");
+  assert.equal(adminListing({ ...diamond, id: "other" }).cadence, "manual");
 });
 
 test("picked days use the show's air days (Sunday is 0 on the grid)", () => {

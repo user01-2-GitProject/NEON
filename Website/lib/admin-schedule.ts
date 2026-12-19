@@ -18,7 +18,15 @@ export type ScheduleShow = {
   air_days?: number[] | null;
   next_run_at?: string | null;
   is_active: boolean | number;
+  made_with_muse?: boolean | number | null;
 };
+
+export function adminListing(show: ScheduleShow): ScheduleShow {
+  if (show.cadence === "manual" && show.made_with_muse && show.id === "c311cb0e-cea5-47dc-af10-26dce371ed51") {
+    return { ...show, cadence: "weekdays" };
+  }
+  return show;
+}
 
 /** One airing in the week grid, in the admin time zone. day: 0 = Sunday. */
 export type Airing = { showId: string; title: string; day: number; hour: number; minute: number; paused: boolean };
