@@ -214,7 +214,7 @@ export default async function FiveWPage() {
             })}
           </div>
         ) : unavailable ? (
-          <p style={{ textAlign: "center", color: "#D9C79A", padding: "24px 16px" }}>
+          <p className="fivew-unavailable">
             Show data temporarily unavailable.
           </p>
         ) : null}

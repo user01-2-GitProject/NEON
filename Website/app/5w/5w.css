@@ -262,3 +262,9 @@
   .fivew-player-bar { padding: 12px 16px; }
   .fivew-atlas-section { min-height: 60vh; }
 }
+
+.fivew-unavailable {
+  text-align: center;
+  color: #D9C79A;
+  padding: 24px 16px;
+}
