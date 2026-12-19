@@ -35,7 +35,7 @@ export async function listBrowse(db: SqlFn, email: string): Promise<BrowseShow[]
            coalesce(s.is_official, false) as is_official,
            s.image_url as image_url,
            count(e.id) filter (where e.status = 'published') as published_count,
-           max(e.published_at) as latest_at,
+           max(e.published_at) filter (where e.status = 'published') as latest_at,
            exists (
              select 1 from subscriptions sub
              where sub.show_id = s.id and sub.subscriber_email = ${email}
@@ -44,7 +44,6 @@ export async function listBrowse(db: SqlFn, email: string): Promise<BrowseShow[]
     left join episodes e on e.show_id = s.id
     where s.is_active
     group by s.id
-    having count(e.id) filter (where e.status = 'published') > 0
     order by latest_at desc nulls last
   `) as BrowseShow[];
   return rows.map((r) => ({

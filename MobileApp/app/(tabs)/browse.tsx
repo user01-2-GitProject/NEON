@@ -106,7 +106,7 @@ export default function Browse() {
       }
       renderItem={({ item }) => {
         const busy = pending.has(item.id);
-        const count = item.published_count + (item.published_count === 1 ? " episode" : " episodes");
+        const count = item.published_count === 0 ? "No episodes yet" : item.published_count + (item.published_count === 1 ? " episode" : " episodes");
         return (
           <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
             <Link href={{ pathname: "/show/[token]", params: { token: item.rss_token, title: item.title } }} asChild>

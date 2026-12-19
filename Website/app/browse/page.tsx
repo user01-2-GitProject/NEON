@@ -1,16 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { auth } from "@/auth";
+import AskNeon from "@/components/AskNeon";
 import FollowButton from "@/components/FollowButton";
 import OfficialBadge from "@/components/OfficialBadge";
 import { EXAMPLE_SHOWS, isExampleShow } from "@/lib/example-shows";
 import { artworkPath } from "@/lib/cover";
 import { sql } from "@/lib/db";
 import "../[show]/genre.css";
-import { GLOBAL_NEWS_ID, USA_NEWS_ID, GENRES, findGenre, genresForShow } from "@/lib/genres";
+import { GENRES, findGenre, genresForShow } from "@/lib/genres";
 import { listFollows, subscriberEmail } from "@/lib/subscriptions";
-
-const POLITICAL_COFFEE_BREAK_ID = "593f6cac-8dd2-4891-96ee-609837dcac63";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -50,14 +49,11 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
         (await sql`
           select s.id, s.title, s.description, s.rss_token, s.image_url, coalesce(s.is_official, false) as is_official, s.genres,
             count(e.id) filter (where e.status = 'published') as published_count,
-            max(e.published_at) as latest_at
+            max(e.published_at) filter (where e.status = 'published') as latest_at
           from shows s
           left join episodes e on e.show_id = s.id
           where s.is_active
           group by s.id
-          having count(e.id) filter (where e.status = 'published') > 0
-            or s.is_official
-            or s.id in (${GLOBAL_NEWS_ID}, ${USA_NEWS_ID}, ${POLITICAL_COFFEE_BREAK_ID})
           order by case s.id
             when ${EXAMPLE_SHOWS[0].id} then 0
             when ${EXAMPLE_SHOWS[1].id} then 1
@@ -72,8 +68,8 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
     dbError = err instanceof Error ? err.message : String(err);
   }
 
-  // The All tab is one A–Z grid of every show (jimmy, 2026-12-18). Picking a
-  // genre narrows the same grid to the shows tagged with it.
+  // Match the active catalog used by the home carousel and native Browse.
+  // Upcoming shows have a card, but only published episodes count or play.
   const tagged = shows
     .map((show) => ({ show, genres: genresForShow(show) }))
     .filter((t) => !picked || t.genres.some((g) => g.slug === picked.slug))
@@ -89,6 +85,16 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
         </div>
       </header>
       <section className="genre-content">
+        {!picked && (
+          <div className="panel">
+            {email ? <AskNeon /> : (
+              <>
+                <h2>Ask NEON</h2>
+                <Link href="/login?next=/browse">Sign in to ask about shows or how NEON works</Link>
+              </>
+            )}
+          </div>
+        )}
         {dbError ? (
           <>
             <p className="muted">We couldn&apos;t load the shows right now. Please try again in a bit.</p>

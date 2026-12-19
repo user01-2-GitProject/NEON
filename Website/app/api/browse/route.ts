@@ -8,7 +8,7 @@ import { getHomeRails } from "@/lib/home-rails";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Shows with at least one published episode, flagged with whether the caller follows them.
+// Active shows, with published-episode counts and the caller’s following flag.
 export async function GET(req: Request) {
   const email = await currentUserEmail({
     session: await auth(),
