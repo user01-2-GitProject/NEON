@@ -136,6 +136,8 @@ function feedRoute(showRow) {
     "@/lib/db": { sql: (strings) => (strings.join("?").includes("from shows") ? [showRow] : []) },
     "@/lib/cover": require("../lib/cover.ts"),
     "@/lib/episode-art": require("../lib/episode-art.ts"),
+    "@/lib/genres": require("../lib/genres.ts"),
+    "@/lib/corrections": require("../lib/corrections.ts"),
   }).GET;
 }
 

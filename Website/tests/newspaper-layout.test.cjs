@@ -57,7 +57,7 @@ test("episode rows carry newspaper numbering and print texture", () => {
 test("home shows the network name and logo between the carousel and the live player", () => {
   const carousel = home.indexOf("<HomeSquareCarousel");
   const network = home.indexOf('className="blend-navy home-network-band"');
-  const live = home.indexOf('id="live-player"');
+  const live = home.indexOf("home-live-desk-link");
   assert.ok(carousel > -1 && carousel < network && network < live);
   assert.match(home, /home-network-name">Needlessly Engineered Online Network/);
   assert.match(home, /neon-logo-orbit-still\.png/);
