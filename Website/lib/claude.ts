@@ -328,6 +328,32 @@ async function viaOpenRouter(
   };
 }
 
+function repairJsonString(raw: string): string {
+  // Fix unescaped control characters inside JSON string values.
+  // Walk the string; inside a quoted value, escape bare \n \r \t and other
+  // C0 controls that JSON forbids unescaped.
+  let out = "";
+  let inStr = false;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    const code = raw.charCodeAt(i);
+    if (ch === '"' && (i === 0 || raw[i - 1] !== "\\")) {
+      inStr = !inStr;
+      out += ch;
+    } else if (inStr && code < 0x20) {
+      if (ch === "\n") out += "\\n";
+      else if (ch === "\r") out += "\\r";
+      else if (ch === "\t") out += "\\t";
+      else out += `\\u${code.toString(16).padStart(4, "0")}`;
+    } else {
+      out += ch;
+    }
+  }
+  // Strip trailing commas before } or ].
+  out = out.replace(/,\s*([}\]])/g, "$1");
+  return out;
+}
+
 function parseScriptJson(text: string): GeneratedScript {
   let raw = text.trim();
   // Tolerate accidental code fences.
@@ -339,7 +365,12 @@ function parseScriptJson(text: string): GeneratedScript {
     const end = raw.lastIndexOf("}");
     if (start !== -1 && end !== -1) raw = raw.slice(start, end + 1);
   }
-  const obj = JSON.parse(raw) as Partial<GeneratedScript>;
+  let obj: Partial<GeneratedScript>;
+  try {
+    obj = JSON.parse(raw) as Partial<GeneratedScript>;
+  } catch {
+    obj = JSON.parse(repairJsonString(raw)) as Partial<GeneratedScript>;
+  }
   if (!obj.script || typeof obj.script !== "string") {
     throw new Error("The model did not return a usable script");
   }
