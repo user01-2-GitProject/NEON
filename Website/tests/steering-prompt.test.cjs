@@ -50,6 +50,12 @@ test("an episode plan title is requested in the user text only", () => {
   assert.doesNotMatch(buildPrompt(baseArgs).userText, /EPISODE TITLE/);
 });
 
+test("a 30-minute episode requests 3750 words in both prompts", () => {
+  const { system, userText } = buildPrompt({ ...baseArgs, targetMinutes: 30 });
+  assert.match(system, /about 3750 words/);
+  assert.match(userText, /TARGET LENGTH: ~30 minute.*about 3750 words/);
+});
+
 test("the owner's 'most important' answer leads the writer's direction", () => {
   const { mostImportant } = exportsObj;
   const guide = '## Voice & style\nCalm.\n\n## What matters most\nNever take a "side".\nBe fair.\n\n## Hard rules\n- No opinions.';
