@@ -1,0 +1,264 @@
+/* =========================================================
+   5W Global News
+   Layout: large hero bar (title + widget) → full-screen atlas → episodes
+   ========================================================= */
+
+.fivew-page {
+  min-height: 100dvh;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg, #183341);
+}
+
+/* --- Hero bar: title card + widget --- */
+.fivew-hero-bar {
+  background: var(--bg, #183341);
+  border-bottom: 2px solid var(--gold-ink, #A8895E);
+  flex-shrink: 0;
+}
+.fivew-hero-inner {
+  max-width: 900px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 16px 16px 20px;
+}
+
+/* Title row: NEON logo + show title + link */
+.fivew-title-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.fivew-neon-link { flex-shrink: 0; }
+.fivew-neon-link img { display: block; }
+.fivew-show-title {
+  font-family: var(--font-display, 'Bodoni Moda', serif);
+  font-size: 26px;
+  font-weight: 700;
+  color: #F9F2E2;
+  margin: 0;
+  letter-spacing: 0.5px;
+  flex: 1;
+  min-width: 0;
+}
+.fivew-atlas-link {
+  color: var(--gold-ink, #D9C79A);
+  text-decoration: none;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.fivew-atlas-link:hover { text-decoration: underline; }
+
+/* The widget card */
+.fivew-card {
+  border: 1px solid var(--gold-ink, #A8895E);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--panel, #F9F2E2);
+}
+
+/* Top half: globe + headline/5Ws side by side */
+.fivew-card-top {
+  display: flex;
+  gap: 0;
+  min-height: 200px;
+}
+
+/* Globe icon — left column */
+.fivew-globe-col {
+  flex-shrink: 0;
+  width: 200px;
+  border-right: 1px solid var(--gold-ink, #A8895E);
+  display: flex;
+  align-items: stretch;
+  background: #183341;
+}
+.fivew-globe-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Headline + 5Ws — right column */
+.fivew-headline-col {
+  flex: 1;
+  min-width: 0;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.fivew-headline {
+  font-family: var(--font-display, 'Bodoni Moda', serif);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--heading, #183341);
+  margin: 0 0 14px;
+  line-height: 1.2;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* 5W answer lines */
+.fivew-answers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.fivew-answers li {
+  font-size: 14px;
+  color: var(--text, #183341);
+  line-height: 1.4;
+}
+.fivew-answers .fivew-label {
+  display: inline-block;
+  min-width: 20px;
+  font-weight: 700;
+  color: var(--gold-ink, #A8895E);
+  text-transform: lowercase;
+  font-size: 13px;
+}
+
+/* Player bar — full-width bottom */
+.fivew-player-bar {
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--panel, #fff);
+  border-top: 1px solid var(--gold-ink, #A8895E);
+}
+.fivew-player-bar audio {
+  flex: 1;
+  min-width: 0;
+  display: block;
+  height: 36px;
+}
+.fivew-player-empty {
+  padding: 16px 20px;
+  text-align: center;
+  color: var(--text-soft, #55666E);
+  font-size: 14px;
+  background: var(--panel, #fff);
+  border-top: 1px solid var(--gold-ink, #A8895E);
+}
+
+/* Edition chips row */
+.fivew-editions-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.fivew-edition-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: 1px solid rgba(168, 137, 94, 0.5);
+  border-radius: 999px;
+  font-size: 13px;
+  color: #F9F2E2;
+}
+.fivew-edition-chip strong { font-size: 13px; }
+.fivew-edition-chip .muted { color: #8FA3A6; font-size: 12px; }
+.fivew-chip-links { display: flex; gap: 6px; }
+.fivew-chip-links a {
+  color: var(--gold-ink, #D9C79A);
+  text-decoration: none;
+  font-size: 12px;
+}
+.fivew-chip-links a:hover { text-decoration: underline; }
+
+/* --- Full-screen atlas section --- */
+.fivew-atlas-section {
+  flex: 1;
+  min-height: 70vh;
+  display: flex;
+}
+.fivew-atlas-iframe {
+  flex: 1;
+  border: 0;
+  width: 100%;
+  display: block;
+}
+
+/* --- Below the atlas: episodes + blog --- */
+.fivew-below {
+  background: var(--bg, #183341);
+  border-top: 2px solid var(--gold-ink, #A8895E);
+  padding: 24px 16px 32px;
+}
+.fivew-recent {
+  max-width: 720px;
+  margin: 0 auto 24px;
+}
+.fivew-recent h2 {
+  font-family: var(--font-display, 'Bodoni Moda', serif);
+  font-size: 20px;
+  color: #F9F2E2;
+  margin: 0 0 16px;
+}
+.fivew-ep-row {
+  background: var(--panel, #F9F2E2);
+  border: 1px solid var(--gold-ink, #A8895E);
+  border-radius: 10px;
+  padding: 16px 20px;
+  margin-bottom: 12px;
+}
+.fivew-ep-row strong {
+  font-size: 14px;
+  color: var(--heading, #183341);
+}
+.fivew-ep-row .muted {
+  color: var(--text-soft, #55666E);
+}
+.fivew-ep-row audio { width: 100%; }
+
+/* Blog link */
+.fivew-blog {
+  max-width: 720px;
+  margin: 0 auto;
+}
+.fivew-blog-link {
+  display: block;
+  background: rgba(249, 242, 226, 0.08);
+  border: 1px solid var(--gold-ink, #A8895E);
+  border-radius: 12px;
+  padding: 20px 24px;
+  color: #D9C79A;
+  text-decoration: none;
+  font-size: 15px;
+  transition: background 120ms ease;
+}
+.fivew-blog-link:hover { background: rgba(249, 242, 226, 0.14); }
+.fivew-blog-link strong {
+  display: block;
+  font-family: var(--font-display, 'Bodoni Moda', serif);
+  font-size: 17px;
+  color: #F9F2E2;
+  margin-bottom: 4px;
+}
+
+/* --- Responsive --- */
+@media (max-width: 520px) {
+  .fivew-show-title { font-size: 20px; }
+  .fivew-card-top { flex-direction: column; }
+  .fivew-globe-col {
+    width: 100%;
+    height: 180px;
+    border-right: none;
+    border-bottom: 1px solid var(--gold-ink, #A8895E);
+  }
+  .fivew-headline-col { padding: 16px; }
+  .fivew-headline { font-size: 18px; }
+  .fivew-player-bar { padding: 12px 16px; }
+  .fivew-atlas-section { min-height: 60vh; }
+}
