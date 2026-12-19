@@ -10,6 +10,8 @@ import "../[show]/genre.css";
 import { GLOBAL_NEWS_ID, USA_NEWS_ID, GENRES, findGenre, genresForShow } from "@/lib/genres";
 import { listFollows, subscriberEmail } from "@/lib/subscriptions";
 
+const POLITICAL_COFFEE_BREAK_ID = "593f6cac-8dd2-4891-96ee-609837dcac63";
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -55,7 +57,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
           group by s.id
           having count(e.id) filter (where e.status = 'published') > 0
             or s.is_official
-            or s.id in (${GLOBAL_NEWS_ID}, ${USA_NEWS_ID})
+            or s.id in (${GLOBAL_NEWS_ID}, ${USA_NEWS_ID}, ${POLITICAL_COFFEE_BREAK_ID})
           order by case s.id
             when ${EXAMPLE_SHOWS[0].id} then 0
             when ${EXAMPLE_SHOWS[1].id} then 1
