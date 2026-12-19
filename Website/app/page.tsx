@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { cadenceLabel } from "@/lib/cadence";
 import OfficialBadge from "@/components/OfficialBadge";
-import HomeSquareCarousel from "@/components/HomeSquareCarousel";
+import HomeSquareCarousel, { type HomeSquareTile } from "@/components/HomeSquareCarousel";
 import { auth } from "@/auth";
 import { sql } from "@/lib/db";
 import { shortDate } from "@/lib/format-date";
@@ -38,12 +38,13 @@ export default async function HomePage() {
     official: [],
     fresh_episodes: [],
     everything: [],
+    show_tiles: [],
   } as Awaited<ReturnType<typeof getHomeRails>>;
   let dbError: string | null = null;
   // NEON Live runs only while someone is listening; flag it when it is.
   let listening = 0;
   const [railsResult, viewersResult] = await Promise.allSettled([
-    getHomeRails(sql, email),
+    getHomeRails(sql, email, { tiles: true }),
     activeViewers(sql),
   ]);
   if (railsResult.status === "fulfilled") {
@@ -61,9 +62,17 @@ export default async function HomePage() {
     : rails.everything.slice(0, 4);
   // The featured shows are the tiny boxes at the top of the page.
   const tinyShows = gridShows;
-  // An odd number of tiles so there is a true middle one (5 normally, 3 if that's all there is).
-  const freshFive = rails.fresh_episodes.slice(0, 5);
-  const carouselEpisodes = freshFive.length % 2 === 0 ? freshFive.slice(0, Math.max(0, freshFive.length - 1)) : freshFive;
+  // The lead carousel carries every active show: its newest episode, or the
+  // show page for a show still waiting on its first one (jimmy, 2026-12-15).
+  const carouselTiles: HomeSquareTile[] = (rails.show_tiles ?? []).map((tile) => ({
+    key: tile.show_id,
+    href: tile.episode_id ? `/episodes/${tile.episode_id}` : `/shows/${tile.show_id}`,
+    title: tile.episode_title ?? tile.show_title,
+    show_title: tile.show_title,
+    published_at: tile.published_at,
+    image_url: tile.image_url,
+  }));
+  const carouselEpisodes = rails.fresh_episodes.slice(0, 5);
   const moreEpisodes = rails.fresh_episodes.slice(4, 12);
   const wordShow = rails.your_shows[0] ?? rails.official[0] ?? null;
 
@@ -113,10 +122,10 @@ export default async function HomePage() {
 
         {/* The newest episodes lead with their square cover art at its natural
             1:1 ratio. The focused cover in the carousel is slightly larger. */}
-        {carouselEpisodes.length > 0 ? (
-          <section className="blend-navy home-band home-band-tight home-newest-band" aria-label="Newest episodes">
+        {carouselTiles.length > 0 ? (
+          <section className="blend-navy home-band home-band-tight home-newest-band" aria-label="Every show">
             <div className="home-wrap">
-              <HomeSquareCarousel episodes={carouselEpisodes} />
+              <HomeSquareCarousel episodes={carouselTiles} />
             </div>
           </section>
         ) : null}

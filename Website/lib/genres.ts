@@ -8,7 +8,7 @@ export const GENRES: Genre[] = [
   { slug: "news", label: "News", showIds: [USA_NEWS_ID, GLOBAL_NEWS_ID], shows: ["5W News USA", "5W USA News", "5W News — USA Edition", "5W News Global", "5W Global News", "5W News — Global Edition", "5:01 Diamond Hands", "The Going Rate"] },
   { slug: "sports", label: "Sports", shows: ["District Daily Dose", "You Play to Win the Game", "Sports Card Trends"] },
   { slug: "comedy", label: "Comedy", shows: [] },
-  { slug: "tech", label: "SciTech", heading: "Science, Tech & Space", shows: [] },
+  { slug: "tech", label: "Sci-Tech", heading: "Science, Tech & Space", shows: [] },
   { slug: "entertainment", label: "Media", shows: [] },
   { slug: "true-crime", label: "Justice", shows: ["Never Hurt a Fly", "Unsuspected Killers"] },
   { slug: "global", label: "Global", showIds: [GLOBAL_NEWS_ID], shows: ["5W News Global", "5W Global News", "5W News — Global Edition"] },
@@ -24,4 +24,19 @@ export function genreIncludesShow(genre: Genre, show: { id: string; title: strin
   return Boolean(show.genres?.includes(genre.slug))
     || Boolean(genre.showIds?.includes(show.id))
     || genre.shows.some((title) => normaliseTitle(title) === normaliseTitle(show.title));
+}
+
+/** Every genre a show belongs to, in the order of the genre bar: the owner's tags, plus the desks' built-in lists. */
+export function genresForShow(show: { id: string; title: string; genres?: string[] | string | null }): Genre[] {
+  let tags: string[] | null = null;
+  if (Array.isArray(show.genres)) tags = show.genres;
+  else if (typeof show.genres === "string") {
+    try {
+      const parsed: unknown = JSON.parse(show.genres);
+      if (Array.isArray(parsed)) tags = parsed.filter((g): g is string => typeof g === "string");
+    } catch {
+      tags = null;
+    }
+  }
+  return GENRES.filter((genre) => genreIncludesShow(genre, { id: show.id, title: show.title, genres: tags }));
 }

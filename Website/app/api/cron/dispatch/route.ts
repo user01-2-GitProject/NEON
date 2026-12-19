@@ -7,6 +7,8 @@ import { reapStuckRuns } from "@/lib/reap-runs";
 import { purgeExpiredSignInCodes } from "@/lib/app-sign-in";
 import { sweepLapsedPlus } from "@/lib/play-billing";
 import { captureServerException } from "@/sentry.server.config";
+import { AHEAD_MAX_HOURS, shouldStartEpisode, type UpcomingShow } from "@/lib/make-ahead";
+import { PUBLISH_DUE_SQL } from "@/lib/publish-due";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -30,6 +32,10 @@ export async function GET(req: Request) {
   await sweepLapsedPlus(sql).catch(() => {});
 
   // A worker can die mid-run. Release abandoned claims after a safe buffer.
+  // "Abandoned" means no sign of life for 15 minutes, not 10 minutes since
+  // the run started: a cloned-voice episode records one piece per queue
+  // message (up to 15 minutes each) and marks heartbeat_at after every piece,
+  // so a long recording that's still going must not be failed and restarted.
   const stale = (await sql`
     update runs set
       status = 'failed',
@@ -41,7 +47,7 @@ export async function GET(req: Request) {
       end
     where status = 'running'
       and scheduled_for is not null
-      and started_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-10 minutes')
+      and coalesce(heartbeat_at, started_at) < strftime('%Y-%m-%dT%H:%M:%fZ','now','-15 minutes')
     returning show_id, scheduled_for, attempt_count
   `) as { show_id: string; scheduled_for: string; attempt_count: number }[];
   for (const run of stale) {
@@ -49,7 +55,7 @@ export async function GET(req: Request) {
     // no throw for the settled loop below to catch, so report the timeout
     // here or the failure is invisible in Sentry. The show and slot
     // identify the run in the log line and the runs row.
-    console.error(`[dispatch] scheduled run for show ${run.show_id} at ${run.scheduled_for} timed out after 10 minutes`);
+    console.error(`[dispatch] scheduled run for show ${run.show_id} at ${run.scheduled_for} timed out (no progress for 15 minutes)`);
     captureServerException(new Error("Generation attempt timed out"), "stale scheduled run");
     if (run.attempt_count >= MAX_SCHEDULED_ATTEMPTS) await advanceShowSlot(sql, run.show_id, run.scheduled_for);
   }
@@ -65,16 +71,34 @@ export async function GET(req: Request) {
     await sql`update shows set next_run_at = ${slot.toISOString()} where id = ${show.id} and next_run_at is null`;
   }
 
-  // The partial unique index makes this an atomic one-run claim per show and slot.
-  await sql`
-    insert into runs (show_id, status, scheduled_for, next_attempt_at)
-    select id, 'queued', next_run_at, strftime('%Y-%m-%dT%H:%M:%fZ','now')
-    from shows
+  // Episodes made ahead whose slot has come go out now (worker.ts also does
+  // this every minute, so they come out on the minute).
+  await sql.query(PUBLISH_DUE_SQL).catch((err) => captureServerException(err, "publish due episodes"));
+
+  // Which shows start their next episode now (lib/make-ahead.ts): fresh shows
+  // in the hour before air, the rest ahead of time at their own quiet hour.
+  const upcoming = (await sql`
+    select id, title, style_guide, genres, next_run_at from shows
     where is_active = true
       and cadence in (select value from json_each(${SCHEDULED_CADENCES}))
-      and next_run_at <= strftime('%Y-%m-%dT%H:%M:%fZ','now')
-    on conflict do nothing
-  `;
+      and next_run_at is not null
+      and next_run_at <= strftime('%Y-%m-%dT%H:%M:%fZ','now', ${`+${AHEAD_MAX_HOURS} hours`})
+  `) as UpcomingShow[];
+  const now = new Date();
+  const starting = upcoming.filter((show) => shouldStartEpisode(show, now)).map((show) => show.id);
+
+  // The partial unique index makes this an atomic one-run claim per show and slot.
+  if (starting.length) {
+    await sql`
+      insert into runs (show_id, status, scheduled_for, next_attempt_at)
+      select id, 'queued', next_run_at, strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      from shows
+      where id in (select value from json_each(${starting}))
+        and is_active = true
+        and next_run_at is not null
+      on conflict do nothing
+    `;
+  }
 
   // D1 runs statements one at a time, so this single UPDATE is an atomic claim.
   const claimed = (await sql`

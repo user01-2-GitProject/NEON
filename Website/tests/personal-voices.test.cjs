@@ -15,12 +15,19 @@ test("synthesis checks billing before contacting paid providers, including site 
     return new Response(new Uint8Array(4096));
   });
   const speak = (userId, id) => synthesize("Good morning.", id, null, { userId });
-  for (const user of ["free", "lights"]) {
-    for (const id of ["onyx", "assemblyai:aai-kyla", "elevenlabs:test", "fish:sample", "unknown"]) {
-      await assert.rejects(speak(user, id), /NEON Glow/);
-    }
+  // Free: every paid voice is locked. Lights-list voices say Lights, the rest Glow.
+  for (const id of ["onyx", "assemblyai:aai-kyla"]) await assert.rejects(speak("free", id), /NEON Lights/);
+  for (const id of ["elevenlabs:test", "fish:sample", "unknown", "assemblyai:aai-arno"]) {
+    await assert.rejects(speak("free", id), /NEON Glow/);
+  }
+  // Lights: only voices on the Lights list.
+  for (const id of ["elevenlabs:test", "fish:sample", "unknown", "assemblyai:aai-arno"]) {
+    await assert.rejects(speak("lights", id), /NEON Glow/);
   }
   assert.deepEqual(calls, []);
+  await speak("lights", "assemblyai:aai-kyla");
+  assert.deepEqual(calls, ["test-network"]);
+  calls.length = 0;
   await sql`insert into app_settings(key,value) values ('fish_api_key:free','test-personal')`;
   await speak("free", "fish:sample");
   await speak("glow", "assemblyai:aai-kyla");
@@ -61,7 +68,7 @@ test("personal keys stay scoped and take priority without retrying against NEON"
     await speak("free", voice);
     assert.equal(calls.at(-1), prefix + key);
     await saveVoiceKey("free", provider, null);
-    await assert.rejects(speak("free", voice), /NEON Glow/);
+    await assert.rejects(speak("free", voice), /NEON (Lights|Glow)/);
   }
   await saveVoiceKey("glow","assemblyai","invalid-test");
   await assert.rejects(speak("glow","assemblyai:aai-kyla"));
@@ -112,4 +119,31 @@ test("personal key route requires a secure signed-in session and never returns k
   caller = {userId:"member"};
   assert.equal((await save(null)).status,200);
   assert.equal(await saved(),false);
+});
+
+test("pasted provider code becomes a saved key and a voice, read as text and never run", async (t) => {
+  const { parseVoiceCode } = require("../lib/personal-voice-keys.ts");
+  const aai = `import { AssemblyAI } from 'assemblyai'
+const client = new AssemblyAI({ apiKey: 'test-aai-key-123', ttsBaseUrl: 'https://tts.us.assemblyai.com' })
+await client.tts.synthesize({ text: "Hi", voice_id: 'aai-montgomery', language: 'english' })`;
+  assert.deepEqual(parseVoiceCode(aai), { provider: "assemblyai", key: "test-aai-key-123", voice: "aai-montgomery" });
+  const oai = `import OpenAI from "openai"; const openai = new OpenAI({ apiKey: "sk-test-abcdefgh" });
+await openai.audio.speech.create({ model: "gpt-4o-mini-tts", voice: { id: "voice_abc123" }, input: "Hi" });`;
+  assert.deepEqual(parseVoiceCode(oai), { provider: "openai", key: "sk-test-abcdefgh", voice: "voice_abc123" });
+  assert.match(parseVoiceCode(aai.replace("tts.us", "tts.eu")).error, /US zone/);
+  assert.match(parseVoiceCode("console.log(1)").error, /provider/);
+
+  const { sql, useDriver } = require("../lib/db.ts");
+  const { createSqliteClient } = require("../lib/db-sqlite.ts");
+  const { synthesize } = require("../lib/tts.ts");
+  useDriver(createSqliteClient(":memory:"));
+  await sql`insert into users(id,is_lights,is_subscriber) values ('glow',0,1)`;
+  await sql`insert into app_settings(key,value) values ('openai_tts_api_key','test-site-openai')`;
+  const bodies = [];
+  t.mock.method(global, "fetch", async (_, opts) => {
+    bodies.push(JSON.parse(opts.body));
+    return new Response(new Uint8Array(4096));
+  });
+  await synthesize("Good morning.", "openai:voice_abc123", null, { userId: "glow" });
+  assert.deepEqual(bodies[0].voice, { id: "voice_abc123" });
 });

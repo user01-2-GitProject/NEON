@@ -47,6 +47,8 @@ function patchRoute(sql, caller = null) {
     "@/lib/schedule": require("../lib/schedule.ts"),
     "@/lib/cadence": require("../lib/cadence.ts"),
     "@/lib/show-image": require("../lib/show-image.ts"),
+    "@/lib/listen-links": require("../lib/listen-links.ts"),
+    "@/lib/admin-schedule": require("../lib/admin-schedule.ts"),
     "@/lib/storage": { getStorage: () => ({ delete: async () => {} }) },
   }).PATCH;
 }
@@ -134,6 +136,8 @@ function feedRoute(showRow) {
     "@/lib/db": { sql: (strings) => (strings.join("?").includes("from shows") ? [showRow] : []) },
     "@/lib/cover": require("../lib/cover.ts"),
     "@/lib/episode-art": require("../lib/episode-art.ts"),
+    "@/lib/genres": require("../lib/genres.ts"),
+    "@/lib/corrections": require("../lib/corrections.ts"),
   }).GET;
 }
 

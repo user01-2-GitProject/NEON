@@ -4,9 +4,9 @@ import { currentCaller } from "@/lib/current-user";
 import { sql } from "@/lib/db";
 import { listFishVoices } from "@/lib/fish";
 import { voicePlanOf } from "@/lib/limits";
-import { personalVoiceKey, voiceKeyStatus } from "@/lib/personal-voice-keys";
-import { resolveTtsConfig } from "@/lib/settings";
-import { HOST_PRESETS, VOICE_CATALOG, planCovers, voicePlanNeeded, type CatalogVoice } from "@/lib/voices";
+import { myVoices, personalVoiceKey, voiceKeyStatus } from "@/lib/personal-voice-keys";
+import { resolveLightsVoices, resolveTtsConfig } from "@/lib/settings";
+import { HOST_PRESETS, VOICE_CATALOG, planCovers, reservedFor, voicePlanNeeded, type CatalogVoice } from "@/lib/voices";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,16 +30,20 @@ export async function GET(req: Request) {
   const fishKey = personal.fish && caller
     ? await personalVoiceKey(caller.userId, "fish").catch(() => null)
     : plan === "glow" && !cfg.fishByokRequired ? cfg.fishApiKey : null;
+  const lightsVoices = await resolveLightsVoices();
+  const paidPlan = plan !== "free";
   const available = {
     edge: true,
-    openai: Boolean(personal.openai || (plan === "glow" && cfg.openAiApiKey)),
-    assemblyai: Boolean(personal.assemblyai || (plan === "glow" && cfg.assemblyAiApiKey)),
-    elevenlabs: Boolean(personal.elevenlabs || (plan === "glow" && cfg.elevenLabsApiKey)),
+    openai: Boolean(personal.openai || (paidPlan && cfg.openAiApiKey)),
+    assemblyai: Boolean(personal.assemblyai || (paidPlan && cfg.assemblyAiApiKey)),
+    elevenlabs: Boolean(personal.elevenlabs || (paidPlan && cfg.elevenLabsApiKey)),
     kokoro: Boolean(process.env.LOCAL_TTS_URL),
     fish: Boolean(fishKey),
   };
   let voices: CatalogVoice[] = VOICE_CATALOG.filter((v) =>
-    (available.kokoro || v.source !== "kokoro") && planCovers(plan, voicePlanNeeded(v.id, personal))
+    (available.kokoro || v.source !== "kokoro") &&
+    !reservedFor(v.id) &&
+    planCovers(plan, voicePlanNeeded(v.id, personal, lightsVoices))
   );
   if (fishKey) {
     try {
@@ -54,6 +58,9 @@ export async function GET(req: Request) {
       voices,
       plan,
       personal,
+      // Paid voices NEON Lights includes; every other paid voice is NEON Glow.
+      lights_voices: lightsVoices,
+      mine: caller ? await myVoices(caller.userId) : [],
       hosts: HOST_PRESETS,
       available,
       default_provider: cfg.provider,

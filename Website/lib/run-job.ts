@@ -3,6 +3,7 @@ import { generateEpisode } from "@/lib/generate";
 import { renewAudioLease } from "@/lib/audio-lease";
 import { finishEpisodeAudio } from "@/lib/finish-episode-audio";
 import { enqueueJob, type Job } from "@/lib/jobs";
+import { narrateEpisode } from "@/lib/narrate-episode";
 import { runGenerationInBackground } from "@/lib/run-generation";
 import { captureServerException } from "@/sentry.server.config";
 
@@ -19,6 +20,11 @@ export async function runJob(job: Job): Promise<void> {
       console.error(`[audio] run ${job.runId} failed: ${err instanceof Error ? err.message : String(err)}`);
       captureServerException(err, "background audio");
     }
+    return;
+  }
+
+  if (job.kind === "narrate") {
+    await narrateEpisode(job.episodeId, job.redo === true);
     return;
   }
 

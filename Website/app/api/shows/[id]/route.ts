@@ -4,9 +4,11 @@ import { auth } from "@/auth";
 import { sql } from "@/lib/db";
 import { currentCaller } from "@/lib/current-user";
 import { callerCanManageShow } from "@/lib/show-access";
-import { firstSlot, isCadence } from "@/lib/cadence";
+import { isCadence, restartSlot } from "@/lib/cadence";
 import { scheduleError } from "@/lib/schedule";
 import { parseImageUrl } from "@/lib/show-image";
+import { parseListenLink } from "@/lib/listen-links";
+import { parseGenreTags } from "@/lib/admin-schedule";
 import { getStorage } from "@/lib/storage";
 import type { Show } from "@/lib/types";
 
@@ -83,13 +85,38 @@ export async function PATCH(req: Request, { params }: Params) {
     if ("error" in image) return NextResponse.json({ error: image.error }, { status: 400 });
     await sql`update shows set image_url = ${image.value} where id = ${id}`;
   }
+  // "Listen on Apple / Spotify" links (migration 0012), written only when set.
+  if (body.apple_podcasts_url !== undefined) {
+    const link = parseListenLink("apple", body.apple_podcasts_url);
+    if ("error" in link) return NextResponse.json({ error: link.error }, { status: 400 });
+    await sql`update shows set apple_podcasts_url = ${link.value} where id = ${id}`;
+  }
+  if (body.spotify_url !== undefined) {
+    const link = parseListenLink("spotify", body.spotify_url);
+    if ("error" in link) return NextResponse.json({ error: link.error }, { status: 400 });
+    await sql`update shows set spotify_url = ${link.value} where id = ${id}`;
+  }
+  // Genre tags (admin page), validated against the genre bar's slugs.
+  if (body.genres !== undefined) {
+    const picked = parseGenreTags(body.genres);
+    if ("error" in picked) return NextResponse.json({ error: picked.error }, { status: 400 });
+    await sql`update shows set genres = ${JSON.stringify(picked.value)} where id = ${id}`;
+  }
+  // "Made in Muse" marker for the admin schedule (migration 0013).
+  if (body.made_with_muse !== undefined) {
+    try {
+      await sql`update shows set made_with_muse = ${body.made_with_muse === true} where id = ${id}`;
+    } catch {
+      return NextResponse.json({ error: "The Muse marker needs the site's database update (0013) first." }, { status: 409 });
+    }
+  }
   const resetSchedule =
     cadence !== show.cadence ||
     scheduleTime !== show.schedule_time ||
     timezone !== show.timezone ||
     (!show.is_active && isActive);
 
-  const firstRun = firstSlot(cadence, scheduleTime, timezone, new Date(), show.air_days)?.toISOString() ?? null;
+  const firstRun = restartSlot(cadence, scheduleTime, timezone, new Date(), show.air_days, show)?.toISOString() ?? null;
   const rows = (await sql`
     update shows set
       title = ${title},

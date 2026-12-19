@@ -20,7 +20,8 @@ export async function POST(req: Request) {
   }
   const valid =
     (job?.kind === "generate" && Boolean(job.runId) && Array.isArray(job.args)) ||
-    (job?.kind === "audio" && Boolean(job.runId));
+    (job?.kind === "audio" && Boolean(job.runId)) ||
+    (job?.kind === "narrate" && Boolean(job.episodeId));
   if (!job || !valid) {
     return NextResponse.json({ error: "Unknown job." }, { status: 400 });
   }

@@ -14,6 +14,7 @@
 import { sanitizeError } from "@/lib/errors";
 import { resolveLlmConfig } from "@/lib/settings";
 import { FACT_CHECK_TRUSTED_SOURCES } from "@/lib/fact-check-trusted-sources";
+import { llmFetch } from "@/lib/llm-router";
 
 export const FACT_CHECK_KINDS = ["wrong", "unsupported", "outdated", "missing-context"] as const;
 export type FactCheckKind = (typeof FACT_CHECK_KINDS)[number];
@@ -274,7 +275,7 @@ async function callModel(
   doFetch: typeof fetch,
 ): Promise<{ notes: FactCheckNote[]; model: string } | null> {
   try {
-    const res = await doFetch("https://openrouter.ai/api/v1/chat/completions", {
+    const res = await llmFetch("factcheck", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,
@@ -282,7 +283,6 @@ async function callModel(
         "HTTP-Referer": process.env.OPENROUTER_SITE_URL || "https://www.needlesslyengineeredonlinenetwork.com",
         "X-Title": "NEON Podcasts",
       },
-      signal: AbortSignal.timeout(FACT_CHECK_TIMEOUT_MS),
       body: JSON.stringify({
         model,
         max_tokens: 1000,
@@ -291,7 +291,7 @@ async function callModel(
           { role: "user", content: user },
         ],
       }),
-    });
+    }, { send: doFetch, timeoutMs: FACT_CHECK_TIMEOUT_MS });
     if (!res.ok) return null;
     const data = (await res.json()) as {
       choices?: { message?: { content?: string } }[];

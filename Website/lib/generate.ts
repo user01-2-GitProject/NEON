@@ -8,9 +8,11 @@ function nextSlotIso(show: { cadence: string; schedule_time: string; timezone: s
 }
 import { generateScript, estimateCostCents, mostImportant } from "@/lib/claude";
 import { synthesize, estimateDurationSeconds } from "@/lib/tts";
+import { recordingSeconds } from "@/lib/recording-length";
 import { applyPronunciations, isNeverSay } from "@/lib/pronounce";
 import { checkScript, needsRewrite, rewriteNotes } from "@/lib/script-check";
 import { runScriptQa, type ScriptQa } from "@/lib/script-qa";
+import { withPlugAudio } from "@/lib/neon-plug";
 import { runFactCheck } from "@/lib/fact-check";
 import { runCrewForEpisode } from "@/lib/council-runner";
 import { getStorage } from "@/lib/storage";
@@ -90,7 +92,9 @@ export async function generateEpisode(
   `) as Pronunciation[];
 
   // At most one ready, due episode plan is used per run; other plans wait.
-  const selection = selectBriefings(briefings, todayIn(show.timezone));
+  // An episode made ahead of air picks the plans due on its air day.
+  const slotDay = scheduledRun ? todayIn(show.timezone, new Date(scheduledRun.scheduledFor)) : todayIn(show.timezone);
+  const selection = selectBriefings(briefings, slotDay);
   const planBriefingId = selection.plan?.briefingId;
 
   const briefingSnapshot = selection.docs
@@ -257,7 +261,7 @@ export async function generateEpisode(
     if (selection.plan?.title) result.title = selection.plan.title;
     else result.title = cleanEpisodeTitle(result.title, {
       showTitle: show.title,
-      dateLabel: shortDateLabel(new Date(), show.timezone),
+      dateLabel: shortDateLabel(scheduledRun ? new Date(scheduledRun.scheduledFor) : new Date(), show.timezone),
     });
     if (research) {
       inputTokens += research.inputTokens;
@@ -265,7 +269,7 @@ export async function generateEpisode(
       result.show_notes = `${result.show_notes}${sourcesNote(research.sources)}`;
     }
 
-    const duration = estimateDurationSeconds(result.script);
+    let duration = estimateDurationSeconds(result.script);
     const costCents = estimateCostCents(inputTokens, outputTokens, model) + (research ? SEARCH_COST_CENTS : 0);
 
     if (mode === "external" || queuedAudio) {
@@ -387,11 +391,19 @@ export async function generateEpisode(
       `;
       return finish({ episode: draftRows[0], runId, voiceError: friendlyVoiceError(voiceErr), scriptQa });
     }
+    // The NEON plug (plug-1 / plug-2 audio folders) opens and closes every episode.
+    tts = { ...tts, ...(await withPlugAudio(tts.audio, tts.contentType)) };
+    // The saved length is the real recording (plugs included) when it can be
+    // measured; the word estimate above is the fallback.
+    duration = await recordingSeconds(tts.audio, result.script);
     const byteSize = tts.audio.length;
 
     if (scheduledRun) {
       const episodeId = randomUUID();
       pendingAudioEpisodeId = episodeId;
+      // Made before its slot: it waits as 'scheduled' and lib/publish-due.ts
+      // puts it out exactly at the slot.
+      const slotStatus = autoStatus === "published" && Date.parse(scheduledRun.scheduledFor) > Date.now() ? "scheduled" : autoStatus;
       const storage = getStorage();
       const audioPath = storage.url(episodeId);
       await sql`
@@ -404,7 +416,7 @@ export async function generateEpisode(
       await storage.put(episodeId, tts.audio, tts.contentType);
       const results = await getSql().transaction((tx) => [
         tx`
-          update episodes set audio_url = ${audioPath}, status = ${autoStatus}, published_at = case when ${autoStatus} = 'published' then strftime('%Y-%m-%dT%H:%M:%fZ','now') end
+          update episodes set audio_url = ${audioPath}, status = ${slotStatus}, published_at = case when ${slotStatus} = 'published' then strftime('%Y-%m-%dT%H:%M:%fZ','now') end
           where id = ${episodeId} returning *
         `,
         tx`

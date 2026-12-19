@@ -3,11 +3,11 @@
 import TrickyWordsFinder from "@/components/TrickyWordsFinder";
 import { formatTrickyWords, parseTrickyWords } from "@/lib/pronounce";
 import { useRouter } from "next/navigation";
-import { voiceSampleLine } from "@/lib/preview";
+import { useHearVoice } from "@/components/useHearVoice";
 import { useEffect, useRef, useState } from "react";
 import { CADENCES, CADENCE_LABELS, DAY_SHORT } from "@/lib/cadence";
 import { GENRES } from "@/lib/genres";
-import { TIMEZONE_OPTIONS, HOST_PRESETS, VOICE_CATALOG, VOICE_PLAN_NAMES, ELEVENLABS_SIGNUP_URL, planCovers, type CatalogVoice, type VoicePlan } from "@/lib/voices";
+import { TIMEZONE_OPTIONS, HOST_PRESETS, VOICE_CATALOG, VOICE_GENDERS, VOICE_PLAN_NAMES, DEFAULT_LIGHTS_VOICES, ELEVENLABS_SIGNUP_URL, planCovers, reservedFor, voicePlanNeeded, type CatalogVoice, type VoicePlan } from "@/lib/voices";
 import {
   BODY_TEMPLATE,
   MAX_SHOW_GENRES,
@@ -29,6 +29,8 @@ import {
   type GuidedAnswers,
 } from "@/lib/show-wizard";
 import { clashLabels, mergeSpecs } from "@/lib/spec-merge";
+import { needsFreshEpisodes } from "@/lib/show-kind";
+import { makeAheadLine } from "@/lib/make-ahead";
 
 const DRAFT_KEY = "neon:new-show-draft";
 const LENGTHS = [3, 5, 10, 15, 20, 30, 45, 60];
@@ -69,38 +71,11 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
   // Fish Audio's library is too big to ship in the page; it arrives from
   // /api/voices, and only when a Fish key can speak for this user.
   const [fishVoices, setFishVoices] = useState<CatalogVoice[]>([]);
-  const [sample, setSample] = useState<{ voice: string; state: "loading" | "playing" | "error"; message?: string } | null>(null);
-  const sampleAudio = useRef<HTMLAudioElement | null>(null);
-  const sampleClips = useRef(new Map<string, string>());
-  async function hearVoice(voice: string, label: string) {
-    sampleAudio.current?.pause();
-    if (sample?.voice === voice && sample.state === "playing") return setSample(null);
-    let url = sampleClips.current.get(voice);
-    try {
-      if (!url) {
-        setSample({ voice, state: "loading" });
-        const res = await fetch("/api/preview", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ voice, script: voiceSampleLine(label) }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || typeof data.audio_base64 !== "string") throw new Error(data.error || "That voice didn't play. Try again.");
-        const bytes = Uint8Array.from(atob(data.audio_base64), (c) => c.charCodeAt(0));
-        url = URL.createObjectURL(new Blob([bytes], { type: data.content_type || "audio/mpeg" }));
-        sampleClips.current.set(voice, url);
-      }
-      const audio = new Audio(url);
-      sampleAudio.current = audio;
-      audio.onended = () => setSample((cur) => (cur?.voice === voice ? null : cur));
-      setSample({ voice, state: "playing" });
-      await audio.play();
-    } catch (e) {
-      setSample({ voice, state: "error", message: e instanceof Error ? e.message : String(e) });
-    }
-  }
+  const { sample, hear: hearVoice } = useHearVoice();
   const [personal, setPersonal] = useState<Record<string, boolean>>({});
+  const [mine, setMine] = useState<{ id: string; label: string }[]>([]);
   const [voicePlan, setVoicePlan] = useState<VoicePlan>("free");
+  const [lightsVoices, setLightsVoices] = useState<readonly string[]>(DEFAULT_LIGHTS_VOICES);
   useEffect(() => {
     let live = true;
     fetch("/api/voices")
@@ -108,8 +83,10 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
       .then((data) => {
         if (!live || !Array.isArray(data?.voices)) return;
         setPersonal(data.personal ?? {});
+        if (Array.isArray(data.mine)) setMine(data.mine);
         setFishVoices((data.voices as CatalogVoice[]).filter((v) => v.source === "fish"));
         if (data.plan === "lights" || data.plan === "glow") setVoicePlan(data.plan);
+        if (Array.isArray(data.lights_voices)) setLightsVoices(data.lights_voices);
       })
       .catch(() => {});
     return () => {
@@ -520,9 +497,17 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
         ) : (
           <p className="muted" style={{ marginTop: 4 }}>Manual means episodes are made only when you press Generate.</p>
         )}
+        {spec.cadence !== "manual" ? (() => {
+          const fresh = needsFreshEpisodes({ id: editShowId ?? undefined, title: spec.title, style_guide: body, genres: spec.genres });
+          return (
+            <p className="wizard-make-ahead" role="note">
+              <strong>{fresh ? "Made close to air." : "Made ahead of time."}</strong> {makeAheadLine(fresh)}
+            </p>
+          );
+        })() : null}
         </div>
 
-        <h3 style={{ marginTop: 20 }}>Genres</h3>
+        <h3 id="genres" style={{ marginTop: 20, scrollMarginTop: 16 }}>Genres</h3>
         <span className="muted">Pick up to {MAX_SHOW_GENRES}. Your show appears on those genre pages.</span>
         <div className="wizard-choices wizard-choices-row" role="group" aria-label="Genres" style={{ flexWrap: "wrap", marginTop: 4 }}>
           {GENRES.map((genre) => {
@@ -595,7 +580,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
               <label htmlFor="spec-voice">Voice</label>
               {(() => {
                 const v = host(0).voice;
-                const isKnown = !v || VOICE_CATALOG.some((o) => o.id === v) || fishVoices.some((o) => o.id === v) || clones.some((o) => o.voice === v);
+                const isKnown = !v || VOICE_CATALOG.some((o) => o.id === v) || fishVoices.some((o) => o.id === v) || mine.some((o) => o.id === v) || clones.some((o) => o.voice === v);
                 const CUSTOM = "__custom__";
                 return (
                   <>
@@ -615,24 +600,46 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                           ))}
                         </optgroup>
                       ) : null}
-                      <optgroup label="Free voices">
-                        {VOICE_CATALOG.filter((o) => o.source === "edge").map((o) => (
-                          <option key={o.id} value={o.id}>{o.label}</option>
-                        ))}
-                      </optgroup>
-                      {([["openai", "OpenAI voices"], ["assemblyai", "AssemblyAI voices"], ["elevenlabs", "ElevenLabs voices"]] as const).map(([source, name]) => {
-                        const needed = "glow";
-                        const locked = !personal[source] && !planCovers(voicePlan, needed);
-                        return (
-                          <optgroup key={source} label={`${name} (${personal[source] ? "your key" : VOICE_PLAN_NAMES[needed]}${locked ? ", locked" : ""})`}>
-                            {VOICE_CATALOG.filter((o) => o.source === source).map((o) => (
-                              <option key={o.id} value={o.id} disabled={locked}>
-                                {locked ? `🔒 ${o.label}` : o.label}
-                              </option>
-                            ))}
-                          </optgroup>
-                        );
-                      })}
+                      {mine.length ? (
+                        <optgroup label="Your voices">
+                          {mine.map((o) => (
+                            <option key={o.id} value={o.id}>{o.label}</option>
+                          ))}
+                        </optgroup>
+                      ) : null}
+                      {/* Voices by plan (Free, NEON Lights, NEON Glow), men then women within each. */}
+                      {VOICE_GENDERS.map((g) => (
+                        <optgroup key={`free-${g.id}`} label={`Free voices · ${g.label}`}>
+                          {VOICE_CATALOG.filter((o) => o.source === "edge" && o.gender === g.id).map((o) => (
+                            <option key={o.id} value={o.id}>{o.label}</option>
+                          ))}
+                        </optgroup>
+                      ))}
+                      {(["lights", "glow"] as const).flatMap((tier) =>
+                        VOICE_GENDERS.map((g) => {
+                          const list = VOICE_CATALOG.filter(
+                            (o) =>
+                              (o.source === "openai" || o.source === "assemblyai" || o.source === "elevenlabs") &&
+                              o.gender === g.id &&
+                              !reservedFor(o.id) &&
+                              voicePlanNeeded(o.id, {}, lightsVoices) === tier,
+                          );
+                          if (!list.length) return null;
+                          return (
+                            <optgroup key={`${tier}-${g.id}`} label={`${VOICE_PLAN_NAMES[tier]} · ${g.label}${planCovers(voicePlan, tier) ? "" : " (locked unless you add your own key)"}`}>
+                              {list.map((o) => {
+                                const ownKey = Boolean(personal[o.source]);
+                                const locked = !ownKey && !planCovers(voicePlan, tier);
+                                return (
+                                  <option key={o.id} value={o.id} disabled={locked}>
+                                    {locked ? `🔒 ${o.label}` : ownKey && !planCovers(voicePlan, tier) ? `${o.label} (your key)` : o.label}
+                                  </option>
+                                );
+                              })}
+                            </optgroup>
+                          );
+                        }),
+                      )}
                       <optgroup label="Free, on your own computer (Kokoro)">
                         {VOICE_CATALOG.filter((o) => o.source === "kokoro").map((o) => (
                           <option key={o.id} value={o.id}>{o.label}</option>
@@ -648,7 +655,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                       <option value={CUSTOM}>Custom (type a voice name below)</option>
                     </select>
                     {(() => {
-                      const pick = VOICE_CATALOG.find((o) => o.id === v) ?? fishVoices.find((o) => o.id === v);
+                      const pick = VOICE_CATALOG.find((o) => o.id === v) ?? fishVoices.find((o) => o.id === v) ?? mine.find((o) => o.id === v);
                       if (!pick) return null;
                       return (
                         <button
@@ -664,10 +671,11 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                       );
                     })()}
                     {sample?.state === "error" && sample.voice === v ? <p className="muted" style={{ marginTop: 4 }}>{sample.message}</p> : null}
+                    <a href="/voices" className="muted" style={{ display: "block", marginTop: 4, fontSize: 12 }}>Manage voices: add your own, browse and listen →</a>
                     {!isKnown ? (
                       <input
                         style={{ marginTop: 6 }}
-                        placeholder="Your local or ElevenLabs voice name"
+                        placeholder="A voice id, e.g. assemblyai:my-voice or openai:voice_123"
                         value={v.trim()}
                         onChange={(e) => setHost(0, "voice", e.target.value)}
                       />
@@ -676,7 +684,8 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                 );
               })()}
               <p className="muted" style={{ marginTop: 4, fontSize: 12 }}>
-                NEON Glow includes paid voices. You can also use your own provider keys on any plan.
+                Free voices cost nothing. NEON Lights adds a hand-picked set of premium voices, and NEON Glow unlocks all of them.
+                On any plan you can also bring your own ElevenLabs, OpenAI, AssemblyAI or Fish Audio key on the Voices page.
                 Want ElevenLabs for your own projects?{" "}
                 <a href={ELEVENLABS_SIGNUP_URL} target="_blank" rel="noreferrer sponsored">Try ElevenLabs</a> (affiliate link).
               </p>

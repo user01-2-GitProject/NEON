@@ -1,7 +1,9 @@
+import { withPlugAudio } from "@/lib/neon-plug";
 import { sql } from "@/lib/db";
 import { joinMp3 } from "@/lib/mp3";
 import { synthesize, chunkText, speakerRuns, type TtsHost } from "@/lib/tts";
 import { getStorage } from "@/lib/storage";
+import { measuredSeconds } from "@/lib/recording-length";
 
 const CLONE_UNIT_CHARS = 600;
 const isCloneVoice = (v: string | null | undefined) => /^\s*clone:/i.test(v || "");
@@ -67,10 +69,14 @@ export async function generateEpisodeAudio(episodeId: string, runId: string): Pr
     `) as { data: Uint8Array | ArrayBuffer; content_type: string; provider: string }[];
     if (allChunks.length !== chunks.length) return { complete: false };
 
-    const audio = joinMp3(allChunks.map((chunk) => chunk.data));
-    const contentType = allChunks[0].content_type || "audio/mpeg";
+    // The NEON plug (plug-1 / plug-2 audio folders) opens and closes every episode.
+    const { audio, contentType } = await withPlugAudio(
+      joinMp3(allChunks.map((chunk) => chunk.data)),
+      allChunks[0].content_type || "audio/mpeg",
+    );
     const storage = getStorage();
     await storage.put(episodeId, audio, contentType);
+    const seconds = await measuredSeconds(audio);
     const completed = (await sql`
       update runs set status = 'done', tts_provider = ${allChunks.at(-1)!.provider},
         heartbeat_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
@@ -80,9 +86,13 @@ export async function generateEpisodeAudio(episodeId: string, runId: string): Pr
     const saved = completed[0]
       ? ((await sql`
           update episodes set audio_url = ${storage.url(episodeId)}, byte_size = ${audio.length},
-            audio_content_type = ${contentType},
-            status = case when review.hold then episodes.status else 'published' end,
-            published_at = case when review.hold then episodes.published_at else strftime('%Y-%m-%dT%H:%M:%fZ','now') end
+            audio_content_type = ${contentType}, duration_seconds = coalesce(${seconds}, episodes.duration_seconds),
+            status = case when review.hold then episodes.status
+              when episodes.scheduled_for > strftime('%Y-%m-%dT%H:%M:%fZ','now') then 'scheduled'
+              else 'published' end,
+            published_at = case when review.hold then episodes.published_at
+              when episodes.scheduled_for > strftime('%Y-%m-%dT%H:%M:%fZ','now') then null
+              else strftime('%Y-%m-%dT%H:%M:%fZ','now') end
           from (
             select (coalesce(r.error, '') like 'Held as a draft:%'
               or (s.fact_check_council and coalesce(r.fact_check->'council'->>'verdict', '') <> 'pass')) as hold

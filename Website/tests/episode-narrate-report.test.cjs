@@ -3,8 +3,8 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const ts = require("typescript");
 
-// Load the narrate route with its collaborators mocked, the same way
-// tests/episode-splice-route.test.cjs loads the splice route.
+// "Make audio" / "Redo audio" runs on the server (lib/narrate-episode.ts),
+// queued by the narrate route, so closing the page can't stop it.
 function load(path, modules) {
   const compiled = ts.transpileModule(readFileSync(path, "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
@@ -28,18 +28,31 @@ const EPISODE = {
   hold_for_council: false,
 };
 
-function harness({ failVoice = false } = {}) {
-  const calls = { put: [], sanitize: [] };
+function harness({ failVoice = false, claimTaken = false, episode = EPISODE } = {}) {
+  const calls = { put: [], sanitize: [], markers: [], queued: [] };
   const sql = async (strings, ...values) => {
     const text = strings.join("?");
-    if (/from episodes e join shows s/.test(text)) return [EPISODE];
+    if (/from episodes e join shows s/.test(text)) return episode ? [episode] : [];
     if (/from show_pronunciations/.test(text)) return [];
     if (/update episodes set/.test(text)) return [{ ...EPISODE, audio_url: "/api/episodes/ep-1/audio" }];
+    if (/insert into app_settings/.test(text)) {
+      calls.markers.push("claim");
+      return claimTaken ? [] : [{ key: values[0] }];
+    }
+    if (/update app_settings set value/.test(text)) {
+      calls.markers.push(values[0]);
+      return [];
+    }
+    if (/delete from app_settings/.test(text)) {
+      calls.markers.push("cleared");
+      return [];
+    }
     throw new Error(`unexpected query: ${text}`);
   };
-  const modules = {
-    "next/server": { NextResponse: { json: (data, init) => Response.json(data, init) } },
+  const lib = load("lib/narrate-episode.ts", {
     "@/lib/db": { sql },
+    "@/lib/neon-plug": require("./helpers/neon-plug.cjs"),
+    "@/lib/recording-length": require("./helpers/recording-length.cjs"),
     "@/lib/errors": {
       sanitizeError: (err, context) => {
         calls.sanitize.push({ err, context });
@@ -60,8 +73,17 @@ function harness({ failVoice = false } = {}) {
         return { audio: Buffer.from("spoken-audio"), contentType: "audio/mpeg" };
       },
     },
-  };
-  return { route: load("app/api/episodes/[id]/narrate/route.ts", modules).POST, calls };
+  });
+  const route = load("app/api/episodes/[id]/narrate/route.ts", {
+    "next/server": { NextResponse: { json: (data, init) => Response.json(data, init) } },
+    "@/lib/jobs": {
+      enqueueJob: async (job) => {
+        calls.queued.push(job);
+      },
+    },
+    "@/lib/narrate-episode": lib,
+  });
+  return { lib, route, calls };
 }
 
 const ctx = { params: Promise.resolve({ id: "ep-1" }) };
@@ -72,25 +94,48 @@ const post = (body = {}) =>
     body: JSON.stringify(body),
   });
 
-test("a TTS failure reports to sanitizeError (Sentry) and keeps the friendly 502", async () => {
-  const { route, calls } = harness({ failVoice: true });
-  const res = await route(post(), ctx);
-  assert.equal(res.status, 502);
-  assert.match((await res.json()).error, /voice: no key/);
+test("Make audio is queued on the server and answers straight away", async () => {
+  const { route, calls } = harness();
+  const res = await route.POST(post({ redo: true }), ctx);
+  assert.equal(res.status, 202);
+  assert.deepEqual(calls.queued, [{ kind: "narrate", episodeId: "ep-1", redo: true }]);
+  assert.deepEqual(calls.put, []);
+});
+
+test("a second tap while the server is working doesn't queue it twice", async () => {
+  const { route, calls } = harness({ claimTaken: true });
+  const res = await route.POST(post({ redo: true }), ctx);
+  assert.equal(res.status, 202);
+  assert.equal((await res.json()).already, true);
+  assert.deepEqual(calls.queued, []);
+});
+
+test("an episode that already has audio needs redo", async () => {
+  const { route, calls } = harness({ episode: { ...EPISODE, audio_url: "/a" } });
+  const res = await route.POST(post(), ctx);
+  assert.equal(res.status, 409);
+  assert.deepEqual(calls.queued, []);
+});
+
+test("a TTS failure reports to sanitizeError (Sentry) and keeps the friendly reason for the page", async () => {
+  const { lib, calls } = harness({ failVoice: true });
+  const result = await lib.narrateEpisode("ep-1", false);
+  assert.equal(result.ok, false);
+  assert.match(result.error, /voice: no key/);
   assert.equal(calls.put.length, 0);
-  // Without this call the failure would be console-only: the client gets a
-  // friendly JSON error, which readJson surfaces without a Sentry capture.
   assert.deepEqual(
     calls.sanitize.map((c) => c.context),
     ["episode narrate"],
   );
   assert.equal(calls.sanitize[0].err.message, "no key");
+  assert.deepEqual(calls.markers, ["failed: voice: no key"]);
 });
 
-test("a successful narration stores audio and reports nothing", async () => {
-  const { route, calls } = harness();
-  const res = await route(post(), ctx);
-  assert.equal(res.status, 200);
+test("a successful narration stores audio, clears the marker and reports nothing", async () => {
+  const { lib, calls } = harness();
+  const result = await lib.narrateEpisode("ep-1", true);
+  assert.equal(result.ok, true);
   assert.deepEqual(calls.put, ["ep-1"]);
   assert.deepEqual(calls.sanitize, []);
+  assert.deepEqual(calls.markers, ["cleared"]);
 });

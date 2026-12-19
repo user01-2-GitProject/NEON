@@ -43,7 +43,7 @@
   "containers": [
     {
       "class_name": "AudioTools",
-      "image": "registry.cloudflare.com/e67e83b7bfef8bed7cfb691b9c9421fc/neon-audio:v1",
+      "image": "registry.cloudflare.com/e67e83b7bfef8bed7cfb691b9c9421fc/neon-audio:v2",
       "max_instances": 2,
       "instance_type": "basic"
     },
@@ -67,12 +67,13 @@
     { "tag": "v1", "new_sqlite_classes": ["AudioTools"] },
     { "tag": "v2", "new_sqlite_classes": ["VoiceClone"] }
   ],
-  // Hourly scheduler (replaces Vercel daily cron + GitHub hourly curl) and 04:00 UTC backup.
+  // Hourly scheduler (replaces Vercel daily cron + GitHub hourly curl), 04:00 UTC backup,
+  // and a one-minute release of episodes made ahead (lib/publish-due.ts).
   "routes": [
     { "pattern": "needlesslyengineeredonlinenetwork.com", "custom_domain": true },
     { "pattern": "www.needlesslyengineeredonlinenetwork.com", "custom_domain": true }
   ],
-  "triggers": { "crons": ["5 * * * *", "0 4 * * *"] },
+  "triggers": { "crons": ["5 * * * *", "0 4 * * *", "* * * * *"] },
   "limits": { "cpu_ms": 300000 },
   "vars": {
     "NEXT_PUBLIC_SITE_URL": "https://needlesslyengineeredonlinenetwork.com",

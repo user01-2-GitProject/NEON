@@ -7,6 +7,11 @@ import { publicAudioPath } from "@/lib/catalog";
 import { artworkPath } from "@/lib/cover";
 import { episodeArtwork } from "@/lib/episode-art";
 import { sql } from "@/lib/db";
+import { parseCorrections } from "@/lib/corrections";
+import { CorrectionFlag } from "@/components/CorrectionFlag";
+import EpisodePlayer from "@/components/EpisodePlayer";
+import { episodePlayStats, playsLabel } from "@/lib/plays";
+import "./episode-player.css";
 
 export const dynamic = "force-dynamic";
 
@@ -22,12 +27,13 @@ type PublicEpisode = {
   published_at: string | null;
   image_url: string | null;
   show_image_url: string | null;
+  corrections: string | null;
 };
 
 const getEpisode = cache(async (id: string) => {
   if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) notFound();
   const [episode] = (await sql`
-    select e.title, e.show_id, e.show_notes, e.script, e.audio_url, e.published_at, e.image_url,
+    select e.title, e.show_id, e.show_notes, e.script, e.audio_url, e.published_at, e.image_url, e.corrections,
            s.title as show_title, s.rss_token, s.image_url as show_image_url
     from episodes e join shows s on s.id = e.show_id
     where e.id = ${id} and e.status = 'published' and s.is_active
@@ -60,25 +66,54 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+// The show's "Listen on" links arrive with migration 0012; until then (or if
+// the read fails) the player simply shows no buttons.
+async function listenLinks(showId: string): Promise<{ apple: string | null; spotify: string | null }> {
+  try {
+    const [row] = (await sql`
+      select apple_podcasts_url, spotify_url from shows where id = ${showId}
+    `) as { apple_podcasts_url: string | null; spotify_url: string | null }[];
+    return { apple: row?.apple_podcasts_url ?? null, spotify: row?.spotify_url ?? null };
+  } catch {
+    return { apple: null, spotify: null };
+  }
+}
+
 export default async function EpisodePage({ params }: Props) {
   const episode = await getEpisode((await params).id);
   const audio = publicAudioPath(episode.audio_url, episode.rss_token);
-  const date = episode.published_at && new Date(episode.published_at);
+  const date = episode.published_at ? new Date(episode.published_at) : null;
+  const art = episodeArtwork(episode) ?? artworkPath({ id: episode.show_id, title: episode.show_title, image_url: episode.show_image_url });
+  const [links, plays] = await Promise.all([listenLinks(episode.show_id), episodePlayStats(sql, episode.id)]);
+  const dateLabel = date ? date.toLocaleDateString("en-US", { dateStyle: "long", timeZone: "America/Detroit" }) : null;
   return (
-    <main className="container">
-      <article className="panel">
-        <Image
-          src={episodeArtwork(episode) ?? artworkPath({ id: episode.show_id, title: episode.show_title, image_url: episode.show_image_url })}
-          alt=""
-          width={240}
-          height={240}
-          unoptimized
-          style={{ borderRadius: 12, display: "block", marginBottom: 12 }}
+    <main className="container episode-page">
+      {audio ? (
+        <EpisodePlayer
+          src={audio}
+          title={episode.title}
+          showTitle={episode.show_title}
+          showHref={`/shows/${episode.show_id}`}
+          artUrl={art}
+          dateLabel={dateLabel}
+          dateIso={date ? date.toISOString() : null}
+          playsLabel={plays.total > 0 ? playsLabel(plays.total) : null}
+          appleUrl={links.apple}
+          spotifyUrl={links.spotify}
         />
-        <Link href={`/shows/${episode.show_id}`} className="show-title-text">{episode.show_title}</Link>
-        <h1 className="episode-title-text">{episode.title}</h1>
-        {date && <p><time dateTime={date.toISOString()}>{date.toLocaleDateString("en-US", { dateStyle: "long", timeZone: "America/Detroit" })}</time></p>}
-        {audio && <audio controls preload="none" src={audio} aria-label={`Play ${episode.title}`} style={{ maxWidth: "100%" }} />}
+      ) : (
+        <section className="episode-player episode-player-silent">
+          <Image className="episode-player-art" src={art} alt="" width={280} height={280} unoptimized priority />
+          <div className="episode-player-main">
+            <Link href={`/shows/${episode.show_id}`} className="episode-player-show show-title-text">{episode.show_title}</Link>
+            <h1 className="episode-player-title episode-title-text">{episode.title}</h1>
+            {date && dateLabel ? <p className="episode-player-meta"><time dateTime={date.toISOString()}>{dateLabel}</time></p> : null}
+          </div>
+        </section>
+      )}
+      {parseCorrections(episode.corrections)?.length || episode.show_notes?.trim() || episode.script?.trim() ? (
+      <article className="panel">
+        <CorrectionFlag corrections={parseCorrections(episode.corrections)} />
         {episode.show_notes?.trim() && (
           <section>
             <h2>Show notes</h2>
@@ -92,6 +127,7 @@ export default async function EpisodePage({ params }: Props) {
           </details>
         )}
       </article>
+      ) : null}
     </main>
   );
 }

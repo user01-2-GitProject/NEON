@@ -22,7 +22,8 @@ import {
   type FactCheck,
 } from "@/lib/fact-check";
 import { airDateIn, checkDates, type AirDate } from "@/lib/date-check";
-import { parseStoredFactCheck, publishIfReady, saveCouncilFactCheck } from "@/lib/council";
+import { parseStoredFactCheck, publishIfReady, publishWithCorrections, saveCouncilFactCheck } from "@/lib/council";
+import { llmFetch } from "@/lib/llm-router";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 
@@ -70,7 +71,7 @@ async function chat(
   user: string,
   maxTokens = 1500,
 ): Promise<string> {
-  const res = await doFetch("https://openrouter.ai/api/v1/chat/completions", {
+  const res = await llmFetch("council", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -78,7 +79,6 @@ async function chat(
       "HTTP-Referer": process.env.OPENROUTER_SITE_URL || "https://neon-podcasts.vercel.app",
       "X-Title": "NEON Fact Check Crew",
     },
-    signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
     body: JSON.stringify({
       model,
       max_tokens: maxTokens,
@@ -88,7 +88,7 @@ async function chat(
         { role: "user", content: user },
       ],
     }),
-  });
+  }, { send: doFetch, timeoutMs: CALL_TIMEOUT_MS });
   if (!res.ok) throw new Error(`${model} answered ${res.status}`);
   const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
   const text = data.choices?.[0]?.message?.content;
@@ -374,6 +374,12 @@ export async function runCrewForEpisode(
       optedIn: ep.fact_check_council === true,
       verdict: submission.verdict,
       runId: ep.run_id,
+    }) || await publishWithCorrections(sql, {
+      episodeId: ep.episode_id,
+      showId: ep.show_id,
+      optedIn: ep.fact_check_council === true,
+      runId: ep.run_id,
+      merged,
     });
     return { ok: true, fact_check: merged, published };
   } catch (err) {

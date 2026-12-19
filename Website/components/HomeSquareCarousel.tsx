@@ -5,18 +5,22 @@ import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 import { shortDate } from "@/lib/format-date";
 
-export type HomeSquareEpisode = {
-  id: string;
+/** One cover in the lead carousel: a show's newest episode, or the show itself. */
+export type HomeSquareTile = {
+  key: string;
+  href: string;
   title: string;
   show_title: string;
   published_at: string | null;
   image_url: string;
 };
 
-export default function HomeSquareCarousel({ episodes }: { episodes: HomeSquareEpisode[] }) {
+export default function HomeSquareCarousel({ episodes }: { episodes: HomeSquareTile[] }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<number | null>(null);
-  const startingIndex = episodes.length >= 3 ? Math.floor((episodes.length - 1) / 2) : 0;
+  // Open with the third cover in the middle (two on each side on a desktop),
+  // or the true middle when there are fewer than five.
+  const startingIndex = Math.max(0, Math.min(2, Math.floor((episodes.length - 1) / 2)));
   const [focusedIndex, setFocusedIndex] = useState(startingIndex);
   const [slider, setSlider] = useState(0);
 
@@ -92,20 +96,42 @@ export default function HomeSquareCarousel({ episodes }: { episodes: HomeSquareE
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [episodes.length, startingIndex]);
 
+  // Desktop arrows: bring the previous or next cover to the middle.
+  function step(by: number) {
+    const track = trackRef.current;
+    const target = track?.children[Math.max(0, Math.min(episodes.length - 1, focusedIndex + by))] as HTMLElement | undefined;
+    if (!track || !target) return;
+    touchedRef.current = true;
+    const trackBox = track.getBoundingClientRect();
+    const box = target.getBoundingClientRect();
+    track.scrollBy({ left: box.left + box.width / 2 - (trackBox.left + trackBox.width / 2), behavior: "smooth" });
+  }
+
   const drag = (on: boolean) => trackRef.current?.classList.toggle("home-square-carousel-dragging", on);
 
   return (
     <>
+    <div className="home-square-stage">
+    {episodes.length > 1 ? (
+      <>
+        <button type="button" className="home-square-arrow home-square-arrow-prev" onClick={() => step(-1)} disabled={focusedIndex === 0} aria-label="Previous show">
+          <span aria-hidden="true">‹</span>
+        </button>
+        <button type="button" className="home-square-arrow home-square-arrow-next" onClick={() => step(1)} disabled={focusedIndex >= episodes.length - 1} aria-label="Next show">
+          <span aria-hidden="true">›</span>
+        </button>
+      </>
+    ) : null}
     <div
       ref={trackRef}
       className="home-square-carousel"
       onScroll={queueFocusedIndexUpdate}
-      aria-label="Newest episode covers"
+      aria-label="Every show's newest episode"
     >
       {episodes.map((episode, index) => (
         <Link
-          href={`/episodes/${episode.id}`}
-          key={episode.id}
+          href={episode.href}
+          key={episode.key}
           className={`home-square-card${index === focusedIndex ? " is-focused" : index < focusedIndex ? " is-before" : " is-after"}`}
           aria-current={index === focusedIndex ? "true" : undefined}
         >
@@ -123,11 +149,12 @@ export default function HomeSquareCarousel({ episodes }: { episodes: HomeSquareE
             <span className="home-square-title episode-title-text">{episode.title}</span>
             <span className="home-square-meta show-title-text">
               {episode.show_title}
-              {episode.published_at ? `, ${shortDate(episode.published_at)}` : ""}
+              {episode.published_at ? `, ${shortDate(episode.published_at)}` : episode.href.startsWith("/shows/") ? ", first episode soon" : ""}
             </span>
           </span>
         </Link>
       ))}
+    </div>
     </div>
     {episodes.length >= 3 ? (
       // The gold bar under the covers is the slider: a glowing gold handle
@@ -149,7 +176,7 @@ export default function HomeSquareCarousel({ episodes }: { episodes: HomeSquareE
           min={0}
           max={1000}
           value={slider}
-          aria-label="Slide the newest episodes"
+          aria-label="Slide through the shows"
           onChange={(e) => {
             const track = trackRef.current;
             if (track) track.scrollLeft = (Number(e.target.value) / 1000) * (track.scrollWidth - track.clientWidth);

@@ -175,7 +175,8 @@ export async function resolveFishKey(userId?: string | null): Promise<FishKeyRes
 }
 
 /** The voice OpenAI should use: the show's voice if it's an OpenAI voice, else the default. */
-export function pickOpenAiVoice(showVoice: string | null | undefined, fallback: string): string {
+export function pickOpenAiVoice(showVoice: string | null | undefined, fallback: string): string | { id: string } {
+  if (/^voice_/.test((showVoice || "").trim())) return { id: showVoice!.trim() };
   const v = (showVoice || "").trim().toLowerCase();
   return (OPENAI_VOICES as readonly string[]).includes(v) ? v : fallback;
 }
@@ -185,4 +186,11 @@ export function maskSecret(value: string | null | undefined): string | null {
   if (!value) return null;
   if (value.length <= 8) return "••••";
   return `${value.slice(0, 4)}…${value.slice(-4)}`;
+}
+
+/** The paid voices NEON Lights includes: the owner's saved list, or the default in lib/voices.ts. */
+export async function resolveLightsVoices(): Promise<readonly string[]> {
+  const { LIGHTS_VOICES_SETTING, lightsVoicesFrom } = await import("@/lib/voices");
+  const s = await getSettings();
+  return lightsVoicesFrom(s[LIGHTS_VOICES_SETTING]);
 }

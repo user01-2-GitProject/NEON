@@ -136,6 +136,28 @@ function dayAllowed(cadence: Cadence, dow: number, days: number[]): boolean {
   return true;
 }
 
+// Where a schedule (re)starts after its time, time zone or pause changes.
+// A weekly show stays on the weekday it was already airing: changing 5 PM to
+// 5:01 AM must not quietly move a Monday show to Tuesday.
+export function restartSlot(
+  cadence: string,
+  scheduleTime: string,
+  timeZone: string,
+  now: Date = new Date(),
+  airDays?: number[] | null,
+  previous?: { cadence: string; next_run_at: string | Date | null; timezone: string } | null,
+): Date | null {
+  if (cadence === "weekly" && previous?.cadence === "weekly" && previous.next_run_at) {
+    try {
+      const p = localParts(new Date(previous.next_run_at), previous.timezone);
+      return firstSlot("days", scheduleTime, timeZone, now, [isoDow(p.year, p.month, p.day)]);
+    } catch {
+      /* unreadable old slot: start fresh below */
+    }
+  }
+  return firstSlot(cadence, scheduleTime, timeZone, now, airDays);
+}
+
 // The first slot strictly after `now`, or null for manual / invalid input.
 export function firstSlot(
   cadence: string,

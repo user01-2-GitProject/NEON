@@ -279,7 +279,9 @@ export default function LiveChannelPlayer({ signedIn, isOwner, variant = "page",
   const captions = heard.filter((t) => t.segment !== "leadin").slice(-3);
   const leadIn = heard.filter((t) => t.segment === "leadin").slice(-1)[0];
   const showLeadIn = mode === "warming" || (playing?.kind === "turn" && playing.turn.segment === "leadin");
-  const badge = { live: "ON AIR", warming: "WARMING UP", episodes: "NEON REPLAY", off: "OFF AIR" }[mode];
+  // Until the first poll answers we don't know what's on, so don't claim the
+  // hosts are warming up (it is often a replay).
+  const badge = data || playingLeadIn ? { live: "ON AIR", warming: "WARMING UP", episodes: "NEON REPLAY", off: "OFF AIR" }[mode] : "TUNING IN";
   const art = data?.episodes.map((e) => e.image_url).filter(Boolean) as string[] | undefined;
 
   useImperativeHandle(transport,()=>({toggle:tunedIn?tuneOut:tuneIn}));
@@ -340,7 +342,7 @@ export default function LiveChannelPlayer({ signedIn, isOwner, variant = "page",
               </div>
               <h1 className="live-stage-title">NEON Live</h1>
               <p className="live-stage-sub">
-                {leadIn?.text ?? `Today: ${data?.genre_label ?? "News"}. The hosts are getting ready…`}
+                {leadIn?.text ?? (data ? `Today: ${data.genre_label ?? "News"}. The hosts are getting ready…` : "Checking what's on…")}
               </p>
             </>
           ) : mode === "live" ? (

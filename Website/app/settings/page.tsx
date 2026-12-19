@@ -2,6 +2,7 @@ import LiveProviderSettings from "@/components/LiveProviderSettings";
 import Link from "next/link";
 import { viewForSession } from "@/lib/view-as-server";
 import SettingsForm from "@/components/SettingsForm";
+import HermesSettings from "@/components/HermesSettings";
 import LimitsPanel from "@/components/LimitsPanel";
 import VoiceSettingsPanel from "@/components/VoiceSettingsPanel";
 import DevicesPanel from "@/components/DevicesPanel";
@@ -9,7 +10,6 @@ import TokenAdmin from "@/components/TokenAdmin";
 import DeleteAccountPanel from "@/components/DeleteAccountPanel";
 import AppearanceSettings from "@/components/AppearanceSettings";
 import ProfileSettingsPanel from "@/components/ProfileSettingsPanel";
-import PersonalVoiceKeys from "@/components/PersonalVoiceKeys";
 import ViewAsSwitcher from "@/components/ViewAsSwitcher";
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
@@ -61,8 +61,17 @@ export default async function SettingsPage() {
           </div>
         </div>
 
+        {isOwner ? (
+          <Link href="/admin" className="panel" style={{ display: "block", textDecoration: "none" }}>
+            <h2>Admin →</h2>
+            <p className="muted">The network schedule, every show&apos;s Apple and Spotify links, genres, badges and plays.</p>
+          </Link>
+        ) : null}
         <ProfileSettingsPanel />
-        <PersonalVoiceKeys />
+        <Link href="/voices" className="panel" style={{ display: "block", textDecoration: "none" }}>
+          <h2>Voices →</h2>
+          <p className="muted">Add your own voices from provider code, hear every voice, set each show’s narrator, and manage your keys.</p>
+        </Link>
         {view.realRole === "owner" ? <ViewAsSwitcher current={view.viewAs} /> : null}
 
         <AppearanceSettings />
@@ -71,6 +80,7 @@ export default async function SettingsPage() {
         {!isOwner ? <DeleteAccountPanel /> : null}
         {isOwner ? <LiveProviderSettings /> : null}
         {isOwner ? <SettingsForm /> : null}
+        {isOwner ? <HermesSettings /> : null}
         {isOwner ? (
           <p style={{ margin: "8px 0" }}>
             <Link href="/fact-check" className="btn secondary">Fact check test bench</Link>

@@ -24,25 +24,34 @@ import ShowPreview from "@/components/ShowPreview";
 import AskNeon from "@/components/AskNeon";
 import { readJson } from "@/components/generation-client";
 import {
+  BRIEF_BASE_KEY,
+  BRIEF_EDIT_KEY,
   CUSTOM_HOST,
   EMPTY_WIZARD,
   brandedTitle,
   cadenceFromAnswer,
+  cleanScheduleTime,
   composeWizardBody,
   formatIdFromLabel,
   grayedChoices,
+  isRequired,
   minutesFromLengthAnswer,
   missingRequired,
   readMulti,
   reviewLines,
   wizardChapters,
   wizardProgress,
+  weekdayFromAnswer,
+  weekdaysFromAnswer,
+  wizardBrief,
   writeMulti,
   wizardHost,
   type WizardDraft,
   type WizardStep,
 } from "@/lib/wizard-steps";
 import { SHOW_FORMATS } from "@/lib/show-formats";
+import { needsFreshEpisodes } from "@/lib/show-kind";
+import { makeAheadLine } from "@/lib/make-ahead";
 
 const DRAFT_KEY = "neon.wizard.draft.v2";
 
@@ -107,7 +116,11 @@ export default function ShowWizard() {
   }
 
   const atLastStep = clampedIdx === flat.length - 1;
-  const canNext = step?.required ? valueFor(step).trim().length > 0 : true;
+  const canNext = !step
+    ? true
+    : step.type === "time" && valueFor(step).trim()
+      ? Boolean(cleanScheduleTime(valueFor(step)))
+      : isRequired(step, draft) ? valueFor(step).trim().length > 0 : true;
 
   async function finish() {
     setBusy(true);
@@ -117,8 +130,16 @@ export default function ShowWizard() {
       // Hosts must have a name (lib/show-spec.ts validateShowSpec). wizardHost
       // uses the selected preset only for voice/persona; names are always user-entered.
       const hosts = draft.host_count === 2 ? [wizardHost(draft, 1), wizardHost(draft, 2)] : [wizardHost(draft, 1)];
-      const cadence = cadenceFromAnswer(draft.answers.cadence);
-      const body = composeWizardBody(draft);
+      // A weekly show airs on the day picked here, so it's stored as "on
+      // these days" with that one day (a plain weekly cadence would air on
+      // whatever weekday the show happened to be made).
+      // "On days I pick" stores every picked day the same way.
+      const picked = cadenceFromAnswer(draft.answers.cadence);
+      const weekday = picked === "weekly" ? weekdayFromAnswer(draft.answers.air_day) : null;
+      const days = picked === "days" ? weekdaysFromAnswer(draft.answers.air_days) : weekday ? [weekday] : [];
+      const cadence = days.length ? "days" : picked === "days" ? "manual" : picked;
+      // The plan as shown (and maybe edited) on the review screen.
+      const body = wizardBrief(draft);
       const spec = {
         // "N.E.O.N. - " prefix is hardcoded so every show carries the brand
         // through to Apple and Spotify (jimmy + Matt, Nov 25).
@@ -128,7 +149,8 @@ export default function ShowWizard() {
         genres: [SHOW_FORMATS.find((f) => f.id === draft.format)?.genre].filter((g): g is string => Boolean(g)),
         hosts,
         cadence,
-        schedule_time: draft.answers.schedule_time?.trim() || "08:00",
+        ...(days.length ? { days } : {}),
+        schedule_time: cleanScheduleTime(draft.answers.schedule_time) || "08:00",
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York",
         target_minutes: minutesFromLengthAnswer(draft.answers.length, 10),
         language: "en",
@@ -146,10 +168,18 @@ export default function ShowWizard() {
       const data = await readJson<{ show: { id: string } }>(res, "create-show");
       try { localStorage.removeItem(DRAFT_KEY); } catch {}
       // Honor "Make the first full episode now?" from the review screen.
+      // The show already exists here, so a failed start must not keep the
+      // owner on Review: a second Create would make a duplicate show. Go to
+      // the show page either way; its Generate button can try again.
       let runId: string | undefined;
       if (draft.answers.preview === "yes") {
-        const response = await fetch(`/api/shows/${data.show.id}/generate`, { method: "POST" });
-        ({ runId } = await readJson<{ runId: string }>(response, "wizard-start-generation"));
+        setGenerationProgress("Starting the first episode…");
+        try {
+          const response = await fetch(`/api/shows/${data.show.id}/generate`, { method: "POST" });
+          ({ runId } = await readJson<{ runId: string }>(response, "wizard-start-generation"));
+        } catch {
+          runId = undefined;
+        }
       }
       router.push(`/shows/${data.show.id}${runId ? `?runId=${encodeURIComponent(runId)}` : ""}`);
     } catch (e) {
@@ -202,6 +232,9 @@ export default function ShowWizard() {
           ) : (
             <p className="muted">You skipped every question — we'll use sensible defaults.</p>
           )}
+          {cadenceFromAnswer(draft.answers.cadence) !== "manual" ? <MakeAheadNote draft={draft} /> : null}
+          <hr style={{ margin: "16px 0", borderColor: "var(--tint-2)" }} />
+          <ShowPlanEditor draft={draft} setDraft={setDraft} />
           <hr style={{ margin: "16px 0", borderColor: "var(--tint-2)" }} />
           <ShowPreview
             draft={draft}
@@ -306,6 +339,7 @@ export default function ShowWizard() {
       <WizardProgress current={progress.current} total={progress.total} />
       <div className="wizard-card">
         <StepView step={step} value={valueFor(step)} onChange={(v) => setAnswer(step.id, v)} firstRef={firstInput} />
+        {step.id === "schedule_time" ? <MakeAheadNote draft={draft} /> : null}
         {step.id === "title" || step.id === "format" ? (
           // A finished show to copy the feel of. The draft saves as you type,
           // so leaving for /listen doesn't lose their answers.
@@ -369,7 +403,7 @@ export default function ShowWizard() {
         >
           Back
         </button>
-        {!step.required ? (
+        {!isRequired(step, draft) ? (
           <button
             type="button"
             className="btn secondary"
@@ -400,6 +434,98 @@ export default function ShowWizard() {
         , or <Link href="/">cancel</Link>.
       </p>
     </div>
+  );
+}
+
+// Says when this show's episodes get made, by the same rule the scheduler
+// uses (lib/make-ahead.ts): news, sports and current events close to air,
+// everything else ahead of time.
+function MakeAheadNote({ draft }: { draft: WizardDraft }) {
+  const fresh = needsFreshEpisodes({
+    title: brandedTitle(draft.title),
+    style_guide: wizardBrief(draft),
+    genres: [SHOW_FORMATS.find((f) => f.id === draft.format)?.genre].filter((g): g is string => Boolean(g)),
+  });
+  return (
+    <p className="wizard-make-ahead" role="note">
+      <strong>{fresh ? "Made close to air." : "Made ahead of time."}</strong> {makeAheadLine(fresh)}
+    </p>
+  );
+}
+
+// "Your show plan": the notes the writer reads before every episode, built
+// from the answers. Owners can read and change it here, before Create and
+// before any episode (and its cost) is made (jimmy, Dec 15). Never call it
+// "markdown" or "md" on screen.
+function ShowPlanEditor({ draft, setDraft }: {
+  draft: WizardDraft;
+  setDraft: React.Dispatch<React.SetStateAction<WizardDraft>>;
+}) {
+  const fromAnswers = composeWizardBody(draft);
+  const edited = draft.answers[BRIEF_EDIT_KEY];
+  const isEdited = typeof edited === "string";
+  const stale = isEdited && draft.answers[BRIEF_BASE_KEY] !== fromAnswers;
+  const [open, setOpen] = useState(isEdited);
+  const clearEdit = () =>
+    setDraft((d) => {
+      const answers = { ...d.answers };
+      delete answers[BRIEF_EDIT_KEY];
+      delete answers[BRIEF_BASE_KEY];
+      return { ...d, answers };
+    });
+  return (
+    <section aria-labelledby="show-plan-heading">
+      <h3 id="show-plan-heading" style={{ marginTop: 0 }}>Your show plan</h3>
+      <p className="muted">
+        This is what NEON reads before writing every episode. Look it over and change anything you like. Nothing is made
+        or charged until you create the show.
+      </p>
+      {open ? (
+        <>
+          <textarea
+            className="wizard-input"
+            aria-label="Your show plan"
+            rows={14}
+            maxLength={20000}
+            value={isEdited ? edited : fromAnswers}
+            placeholder="Tell NEON what the show is about, who it's for and how it should sound."
+            onChange={(e) => {
+              const text = e.target.value;
+              setDraft((d) => ({
+                ...d,
+                answers: {
+                  ...d.answers,
+                  [BRIEF_EDIT_KEY]: text,
+                  [BRIEF_BASE_KEY]: typeof d.answers[BRIEF_EDIT_KEY] === "string" ? d.answers[BRIEF_BASE_KEY] ?? fromAnswers : fromAnswers,
+                },
+              }));
+            }}
+            style={{ fontFamily: "inherit", fontSize: 15 }}
+          />
+          {stale ? (
+            <p className="wizard-make-ahead" role="note">
+              You changed some answers after editing your plan, so the plan doesn't show them yet.{" "}
+              <button type="button" className="linklike" onClick={clearEdit}>Use my new answers</button> (this replaces
+              your typed changes).
+            </p>
+          ) : null}
+          <p className="muted" style={{ fontSize: 13 }}>
+            {isEdited ? (
+              <>
+                Saved with your changes.{" "}
+                <button type="button" className="linklike" onClick={clearEdit}>Undo my changes</button>
+              </>
+            ) : (
+              "Lines that start with ## are just headings."
+            )}
+          </p>
+        </>
+      ) : (
+        <button type="button" className="btn secondary" onClick={() => setOpen(true)}>
+          Look at and edit my show plan
+        </button>
+      )}
+    </section>
   );
 }
 
@@ -534,6 +660,38 @@ function StepView({ step, value, onChange, firstRef }: {
           </button>
           <p className="muted" style={{ fontSize: 12, margin: "4px 0 0" }}>All of these voices are free.</p>
         </div>
+      ) : step.type === "time" ? (
+        // Quick picks, plus a box for any exact minute (5:01 airs at 5:01).
+        <>
+          <div className="wizard-choices wizard-choices-row" style={{ flexWrap: "wrap" }}>
+            {(step.choices || []).map((c, i) => (
+              <button
+                key={c}
+                ref={i === 0 ? ((el) => { firstRef.current = el; }) : undefined}
+                type="button"
+                className={`wizard-choice${cleanScheduleTime(value) === c ? " wizard-choice-selected" : ""}`}
+                aria-pressed={cleanScheduleTime(value) === c}
+                onClick={() => onChange(c)}
+              >
+                <span className="wizard-choice-title">{c}</span>
+              </button>
+            ))}
+          </div>
+          <label className="muted" style={{ display: "block", marginTop: 16 }}>
+            Or set an exact time
+            <input
+              className="wizard-input"
+              type="time"
+              step={60}
+              value={cleanScheduleTime(value)}
+              onChange={(e) => onChange(e.target.value)}
+              style={{ display: "block", marginTop: 6, maxWidth: 200 }}
+            />
+          </label>
+          {value && !cleanScheduleTime(value) ? (
+            <p className="error" role="alert">Use a time like 05:01 or 17:30.</p>
+          ) : null}
+        </>
       ) : step.type === "scale" ? (
         <div className="wizard-scale">
           <div className="wizard-scale-labels">

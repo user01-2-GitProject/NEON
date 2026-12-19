@@ -108,6 +108,8 @@ function audioRoute({ putCalls, storedType = "audio/mpeg" } = {}) {
       requireCaller: async () => ({ userId: "owner-1", role: "owner", ownerApproved: true }),
     },
     "@/lib/db": { sql },
+    "@/lib/neon-plug": require("./helpers/neon-plug.cjs"),
+    "@/lib/recording-length": require("./helpers/recording-length.cjs"),
     "@/lib/storage": {
       getStorage: () => ({
         put: async (key, bytes, contentType) => putCalls.push({ key, bytes, contentType }),
@@ -119,6 +121,7 @@ function audioRoute({ putCalls, storedType = "audio/mpeg" } = {}) {
     "@/lib/generate-episode-audio": { generateEpisodeAudio: async () => ({ complete: true }) },
     "@/lib/audio-lease": { audioLeaseActive: async () => false },
     "@/lib/mp3": realMp3Module(),
+    "@/lib/plays": { recordPlay: async () => {}, startsPlayback: () => true },
   });
 }
 

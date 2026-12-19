@@ -26,7 +26,8 @@ export type WizardType =
   | "scale"
   | "yesno"
   | "multi"
-  | "host";
+  | "host"
+  | "time";
 
 export interface WizardStep {
   id: string;
@@ -57,7 +58,11 @@ export interface WizardStep {
 }
 
 // The three tabs the wizard walks through, in order.
-// Release times offered in the wizard (HH:MM, the show's time zone).
+// Day choices for a weekly show, Monday first (ISO 1-7 by position).
+export const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+// Quick-pick release times offered in the wizard (HH:MM, the show's time
+// zone). Any other minute, like 05:01, can be typed in the time box.
 export const SCHEDULE_TIMES = ["06:00", "07:00", "08:00", "09:00", "12:00", "15:00", "17:00", "18:00", "20:00"];
 
 // The walk is split into chapters, like a book: the wizard shows which one
@@ -65,10 +70,10 @@ export const SCHEDULE_TIMES = ["06:00", "07:00", "08:00", "09:00", "12:00", "15:
 // listed (the per-format questions) lands in Content.
 export const WIZARD_CHAPTERS: { id: string; label: string; ids: string[] }[] = [
   { id: "basics", label: "The basics", ids: ["title", "host_count", "format", "about"] },
-  { id: "audience", label: "Audience", ids: ["audience", "whos_going", "takeaway", "where", "when_period"] },
+  { id: "audience", label: "Audience", ids: ["audience", "whos_going", "takeaway", "where", "where_detail", "when_period"] },
   { id: "content", label: "Content", ids: ["topics", "numbers", "cite_sources"] },
-  { id: "style", label: "Sound & style", ids: ["tone", "serious", "pov", "explicit", "depth", "knowledge", "humor", "speech_speed"] },
-  { id: "episodes", label: "Episodes", ids: ["length", "second_person", "say_date", "cadence"] },
+  { id: "style", label: "Sound & style", ids: ["tone", "serious", "pov", "explicit", "graphic", "depth", "knowledge", "humor", "speech_speed"] },
+  { id: "episodes", label: "Episodes", ids: ["length", "second_person", "say_date", "cadence", "air_day", "air_days", "schedule_time"] },
   { id: "final", label: "Final touches", ids: ["important", "rules", "tricky_words", "anything_show"] },
   { id: "hosts", label: "Hosts", ids: [] },
 ];
@@ -85,6 +90,19 @@ export interface WizardDraft {
 export const EMPTY_WIZARD: WizardDraft = { title: "", host_count: 1, format: "", answers: { preview: "yes" } };
 
 const isFormat = (d: WizardDraft, ...ids: string[]) => ids.includes(d.format);
+
+export const HOST_ROLE_NAMED = "A host with a name";
+export const HOST_ROLE_NARRATOR = "A narrator, no name";
+// The name saved for an unnamed one-host show. It never reaches the script:
+// one-host scripts have no speaker labels, and the plan tells the writer the
+// host has no name.
+export const NARRATOR_NAME = "Narrator";
+
+// A one-host show whose host has no name: picked "narrator", or left the name blank.
+export function isNarrator(d: WizardDraft): boolean {
+  if (d.host_count === 2) return false;
+  return d.answers.host1_role === HOST_ROLE_NARRATOR || !(d.answers.host1_name ?? "").trim();
+}
 
 export const WIZARD_STEPS: WizardStep[] = [
   // --- Screen 1: the identity of the show ---
@@ -299,14 +317,35 @@ export const WIZARD_STEPS: WizardStep[] = [
     id: "cadence",
     type: "choice",
     question: "How often should new episodes come out?",
-    help: "NEON makes them on their own. Pick Manually to only make one when you tap Generate. You can change it later.",
-    choices: ["Manually", "Every day", "Weekdays only", "Once a week", "Twice a week", "Twice a day"],
+    help: "NEON makes them on its own. Pick Manually to only make one when you tap Generate. You can change it later.",
+    choices: ["Manually", "Every day", "Weekdays only", "Once a week", "On days I pick", "Twice a week (Mon & Thu)", "Twice a day"],
+    // Asked every time: a skipped answer used to quietly mean Manually.
+    required: true,
+  },
+  {
+    id: "air_day",
+    type: "choice",
+    question: "Which day of the week?",
+    choices: WEEKDAYS,
+    required: true,
+    when: (d) => cadenceFromAnswer(d.answers.cadence) === "weekly",
+  },
+  // "On days I pick" (jimmy, Dec 15: users need to pick their own days, not
+  // only our presets). Saved as cadence "days" with shows.air_days.
+  {
+    id: "air_days",
+    type: "multi",
+    question: "Which days should new episodes come out?",
+    help: "Tap every day you want. Tap a day again to take it off.",
+    choices: WEEKDAYS,
+    required: true,
+    when: (d) => cadenceFromAnswer(d.answers.cadence) === "days",
   },
   {
     id: "schedule_time",
-    type: "choice",
+    type: "time",
     question: "What time should they come out?",
-    help: "Your time zone, 24-hour clock.",
+    help: "Your time zone, 24-hour clock. Tap a time or type any minute, like 05:01.",
     choices: SCHEDULE_TIMES,
     when: (d) => cadenceFromAnswer(d.answers.cadence) !== "manual",
   },
@@ -381,11 +420,35 @@ export const WIZARD_STEPS: WizardStep[] = [
   // anything_host2 — live earlier in this array and carry tab: "host2".)
   // One-tap hosts (jimmy + Matt, Nov 24): Sterling first, or build your own.
   { id: "host1_preset", type: "host", question: "Pick your host", help: "Tap one to use them as they are. You can change anything later.", tab: "host1", section: "Host 1" },
-  { id: "host1_name", type: "text", question: "What's your host's name?", placeholder: "e.g. Maya", maxLength: 40, required: true, tab: "host1" },
+  // Host or narrator (jimmy, Dec 15): a one-host show can skip the name and
+  // use an unnamed narrator instead. Two-host shows need names, because the
+  // script labels each line with the speaker.
+  {
+    id: "host1_role",
+    type: "choice",
+    question: "A host with a name, or a narrator?",
+    help: "A narrator just tells the story and never says a name.",
+    choices: [HOST_ROLE_NAMED, HOST_ROLE_NARRATOR],
+    when: (d) => d.host_count !== 2,
+    tab: "host1",
+  },
+  {
+    id: "host1_name",
+    type: "text",
+    question: "What's your host's name?",
+    help: "Skip it and the host stays unnamed, like a narrator.",
+    placeholder: "e.g. Maya",
+    maxLength: 40,
+    // Only a two-host show needs it (lines are labeled by name).
+    required: true,
+    when: (d) => d.host_count === 2 || d.answers.host1_role !== HOST_ROLE_NARRATOR,
+    tab: "host1",
+  },
   { id: "anything_host1", type: "textarea", question: "Anything else about host 1?", help: "Backstory, voice tweaks, a catchphrase — anything the writer should know.", placeholder: "e.g. Grew up in Detroit, finance background, dry wit. Loves a short pause for effect.", maxLength: 5000, tab: "host1", section: "Host 1" },
 ];
 
 // The "host" step's value: a HOST_PRESETS id, or CUSTOM_HOST to build one.
+// (HOST_ROLE_* are hoisted consts used by the host1_role step above.)
 export const CUSTOM_HOST = "custom";
 
 export function hostPreset(id: string | undefined): HostPreset | undefined {
@@ -400,7 +463,8 @@ export function wizardHost(draft: WizardDraft, slot: 1 | 2): { name: string; voi
   const preset = hostPreset(picked);
   const format = SHOW_FORMATS.find((f) => f.id === draft.format);
   const fallback = slot === 1 ? hostPreset(format?.defaultHostName?.toLowerCase()) ?? HOST_PRESETS[0] : undefined;
-  const name = a[`host${slot}_name`]?.trim() || "";
+  const typed = draft.host_count === 2 || a.host1_role !== HOST_ROLE_NARRATOR ? a[`host${slot}_name`]?.trim() || "" : "";
+  const name = typed || (slot === 1 && draft.host_count !== 2 ? NARRATOR_NAME : "");
   const voice = a[`host${slot}_voice`]?.trim() || preset?.voice || (slot === 1 ? fallback?.voice ?? "" : "");
   return { name, voice };
 }
@@ -441,7 +505,14 @@ export function wizardProgress(draft: WizardDraft, stepId: string): { current: n
 export function missingRequired(draft: WizardDraft): WizardStep[] {
   return wizardChapters(draft)
     .flatMap((c) => c.steps)
-    .filter((s) => s.required && !(s.id === "title" ? draft.title : draft.answers[s.id] ?? "").trim());
+    .filter((s) => isRequired(s, draft) && !(s.id === "title" ? draft.title : draft.answers[s.id] ?? "").trim());
+}
+
+// A step's `required`, for this draft: the first host's name can be skipped
+// on a one-host show (the host is then an unnamed narrator).
+export function isRequired(step: WizardStep, draft: WizardDraft): boolean {
+  if (step.id === "host1_name") return draft.host_count === 2;
+  return Boolean(step.required);
 }
 
 // Complete answer preview for the review screen. Skipped and
@@ -525,12 +596,27 @@ export function composeWizardBody(draft: WizardDraft): string {
   for (const [section, lines] of bySection) parts.push(`## ${section}\n${lines.join("\n")}`);
   // "What matters most" and "Look up before each episode" keep the exact
   // headings the writer and look-up code read (lib/claude.ts, lib/research.ts).
+  if (isNarrator(draft)) {
+    parts.push("## Narrator\nThe host has no name. Never give them a name, and never have them introduce themselves by name.");
+  }
   const imp = draft.answers.important?.trim();
   if (imp) parts.push(`## What matters most\n${imp}`);
   const rules = draft.answers.rules?.trim();
   if (rules) parts.push(`## Hard rules\n${rules}`);
   return parts.join("\n\n");
 }
+
+// The show plan Create will save: the owner's own edit from the review
+// screen if they made one, otherwise the plan built from their answers.
+export function wizardBrief(draft: WizardDraft): string {
+  const edited = draft.answers[BRIEF_EDIT_KEY];
+  return typeof edited === "string" ? edited.trim() : composeWizardBody(draft);
+}
+// Review-screen plan edits live in answers under these keys. BRIEF_BASE_KEY
+// is the plan built from the answers at the moment editing started, so the
+// review screen can tell when answers changed after the edit.
+export const BRIEF_EDIT_KEY = "brief_edit";
+export const BRIEF_BASE_KEY = "brief_base";
 
 function formatAnswer(step: WizardStep, v: string): string {
   const val = v.trim();
@@ -561,11 +647,37 @@ const CADENCE_MAP: Record<string, string> = {
   "Every day": "daily",
   "Weekdays only": "weekdays",
   "Twice a week": "twice_weekly",
+  "Twice a week (Mon & Thu)": "twice_weekly",
   "Once a week": "weekly",
+  "On days I pick": "days",
   "Manually": "manual",
 };
 export function cadenceFromAnswer(ans: string | undefined): string {
   return (ans && CADENCE_MAP[ans]) || "manual";
+}
+
+// A picked weekday ("Tuesday") as an ISO weekday (2), or null.
+export function weekdayFromAnswer(ans: string | undefined): number | null {
+  const i = WEEKDAYS.indexOf((ans ?? "").trim());
+  return i >= 0 ? i + 1 : null;
+}
+
+// The picked days ("Monday · Friday") as sorted ISO weekdays ([1, 5]).
+export function weekdaysFromAnswer(ans: string | undefined): number[] {
+  return readMulti(ans)
+    .map((d) => WEEKDAYS.indexOf(d) + 1)
+    .filter((n) => n > 0)
+    .sort((a, b) => a - b);
+}
+
+// "5:01", "05:01" or "17:30" as HH:MM, or "" if it isn't a real time.
+export function cleanScheduleTime(ans: string | undefined): string {
+  const m = /^\s*(\d{1,2}):(\d{2})\s*$/.exec(ans ?? "");
+  if (!m) return "";
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  if (h > 23 || min > 59) return "";
+  return `${String(h).padStart(2, "0")}:${m[2]}`;
 }
 
 // The format id for a picked format label ("News" → "news").

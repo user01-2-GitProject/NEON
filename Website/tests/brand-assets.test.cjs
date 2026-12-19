@@ -50,8 +50,8 @@ test("the web badge uses the canonical orbit files with a reduced-motion still",
 });
 
 test("the native badge uses the bundled branded gif", () => {
-  assert.match(mobile, /require\("\.\.\/assets\/brand\/neon-logo-orbit-360-clean\.gif"\)/);
-  assert.match(mobile, /require\("\.\.\/assets\/brand\/neon-letter-n\.png"\)/);
+  assert.match(mobile, /require\("\.\.\/\.\.\/shared\/brand\/neon-logo-orbit-360-clean\.gif"\)/);
+  assert.match(mobile, /require\("\.\.\/\.\.\/shared\/brand\/neon-letter-n\.png"\)/);
   assert.doesNotMatch(mobile, /assets\/neon-official\.gif/);
 });
 

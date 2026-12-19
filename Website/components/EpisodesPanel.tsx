@@ -1,8 +1,10 @@
 "use client";
+import { CorrectionFlag } from "@/components/CorrectionFlag";
+import { parseCorrections } from "@/lib/corrections";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import OfficialBadge from "@/components/OfficialBadge";
 import type { Episode, Run } from "@/lib/types";
 import type { ScriptQa, ScriptQaKind } from "@/lib/script-qa";
@@ -447,6 +449,11 @@ function CopyCouncilPromptButton({ label, prompt }: { label: string; prompt: str
   );
 }
 
+// When an episode made ahead comes out, in the viewer's own time.
+function fmtSlot(iso: string): string {
+  return new Date(iso).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
 function fmtDuration(seconds: number | null): string {
   if (!seconds) return "—";
   const m = Math.floor(seconds / 60);
@@ -513,6 +520,47 @@ function MakeAudioButton({ episodeId, runId, redo = false }: { episodeId: string
   const [busy, setBusy] = useState(false);
   const [armed, setArmed] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const watching = useRef(false);
+
+  // The server makes the audio (lib/narrate-episode.ts), so this only watches
+  // for it to finish. Closing the page doesn't stop it.
+  async function watchServer() {
+    if (watching.current) return;
+    watching.current = true;
+    setBusy(true);
+    try {
+      for (let i = 0; i < 180; i++) {
+        const res = await fetch(`/api/episodes/${episodeId}/narrate`, { cache: "no-store" });
+        const state = (await readJson(res, "narrate-state")) as { state: string; error?: string };
+        if (state.state === "failed") throw new Error(state.error || "The audio couldn't be made. Try again.");
+        if (state.state === "idle") {
+          router.refresh();
+          return;
+        }
+        await new Promise((r) => setTimeout(r, 5000));
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      watching.current = false;
+      setBusy(false);
+    }
+  }
+
+  // A job started earlier (maybe from another page) is picked up on load.
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/episodes/${episodeId}/narrate`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((state: { state?: string } | null) => {
+        if (!cancelled && state?.state === "running") void watchServer();
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [episodeId]);
 
   async function makeAudio() {
     // Redo replaces audio listeners may already have, so it takes two taps.
@@ -526,6 +574,7 @@ function MakeAudioButton({ episodeId, runId, redo = false }: { episodeId: string
       if (!redo && runId) {
         await makeEpisodeAudio(episodeId, runId);
         router.refresh();
+        setBusy(false);
         return;
       }
       const res = await fetch(`/api/episodes/${episodeId}/narrate`, {
@@ -534,17 +583,18 @@ function MakeAudioButton({ episodeId, runId, redo = false }: { episodeId: string
         body: JSON.stringify({ redo }),
       });
       await readJson(res, "narrate-episode");
-      router.refresh();
+      setArmed(false);
+      await watchServer();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
-    } finally {
       setBusy(false);
+    } finally {
       setArmed(false);
     }
   }
 
   const label = busy
-    ? "Making audio… (about a minute)"
+    ? "Making audio on the server… you can close this page"
     : redo
       ? armed
         ? "Tap again to replace the audio"
@@ -637,7 +687,7 @@ function PublishButton({ episode }: { episode: Episode }) {
   return (
     <span>
       <button className={publish ? "btn" : "btn secondary"} disabled={busy} onClick={updateStatus}>
-        {busy ? "Updating…" : publish ? "Publish" : "Unpublish"}
+        {busy ? "Updating…" : publish ? (episode.status === "scheduled" ? "Publish now" : "Publish") : "Unpublish"}
       </button>
       {error ? <span className="error" role="alert" style={{ marginLeft: 8 }}>{error}</span> : null}
     </span>
@@ -731,9 +781,10 @@ export default function EpisodesPanel({
               <div>
                 {ep.is_official ? <OfficialBadge size={18} /> : null}
                 <strong className="episode-title-text">{ep.status === "published" ? <Link className="episode-title-text" href={`/episodes/${ep.id}`}>{ep.title}</Link> : ep.title}</strong>{" "}
-                <span className={`tag ${ep.status === "failed" ? "failed" : ep.status === "published" ? "active" : ""}`}>
-                  {ep.status}
+                <span className={`tag ${ep.status === "failed" ? "failed" : ep.status === "published" ? "active" : ep.status === "scheduled" ? "scheduled" : ""}`}>
+                  {ep.status === "scheduled" && ep.scheduled_for ? `ready · comes out ${fmtSlot(ep.scheduled_for)}` : ep.status}
                 </span>{" "}
+                <CorrectionFlag compact corrections={parseCorrections(ep.corrections)} href={ep.status === "published" ? `/episodes/${ep.id}` : undefined} />{" "}
                 {qa ? <QaNotes qa={qa} /> : null}
                 {showFactCheck ? (
                   <FactCheckNotes factCheck={factCheck} councilEnabled={councilEnabled} episodeId={ep.id} />

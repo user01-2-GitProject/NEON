@@ -3,7 +3,7 @@ import { councilRequired } from "@/lib/research";
 import { auth } from "@/auth";
 import { sql } from "@/lib/db";
 import { currentCaller } from "@/lib/current-user";
-import { firstSlot } from "@/lib/cadence";
+import { restartSlot } from "@/lib/cadence";
 import { callerCanManageShow } from "@/lib/show-access";
 import {
   coerceShowSpec,
@@ -135,7 +135,10 @@ export async function PUT(req: Request, { params }: Params) {
     return NextResponse.json({ error: duplicateTitleMessage(clash[0].title), duplicate: true, show: clash[0] }, { status: 409 });
   }
 
-  const firstRun = firstSlot(f.cadence, f.schedule_time, f.timezone, new Date(), f.air_days)?.toISOString() ?? null;
+  const [previous] = (await sql`select cadence, next_run_at, timezone from shows where id = ${id}`) as {
+    cadence: string; next_run_at: string | null; timezone: string;
+  }[];
+  const firstRun = restartSlot(f.cadence, f.schedule_time, f.timezone, new Date(), f.air_days, previous)?.toISOString() ?? null;
   let rows: Show[];
   try {
     rows = (await sql`

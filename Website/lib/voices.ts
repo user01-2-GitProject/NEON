@@ -135,15 +135,25 @@ const elevenlabs = (voiceId: string, label: string, gender: "man" | "woman", acc
   accent,
 });
 
+// ElevenLabs "Infinity" voices. Their old Default voices (Sarah, George…)
+// stop working on Dec 31, 2026; these are ElevenLabs' suggested replacements
+// (elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices).
 export const ELEVENLABS_VOICES: CatalogVoice[] = [
-  elevenlabs("EXAVITQu4vr4xnSDxMaL", "Sarah - American woman, soft news", "woman", "American"),
-  elevenlabs("Xb7hH8MSUJpSbSDYk0k2", "Alice - British woman, confident news", "woman", "British"),
-  elevenlabs("pNInz6obpgDQGcFmaJgB", "Adam - American man, deep narration", "man", "American"),
-  elevenlabs("nPczCjzI2devNBz1zQrb", "Brian - American man, deep narration", "man", "American"),
-  elevenlabs("iP95p4xoKVk53GoZ742B", "Chris - American man, casual", "man", "American"),
-  elevenlabs("JBFqnCBsd6RMkjVDRZzb", "George - British man, warm narration", "man", "British"),
-  elevenlabs("IKne3meq5aSn9XLyUdCD", "Charlie - Australian man, casual", "man", "Australian"),
-  elevenlabs("N2lVS1w4EtoT3dr4eOWO", "Callum - American man, gravelly", "man", "American"),
+  elevenlabs("gOupLcAkjEnguROwi4oS", "Darian - American man, warm storyteller", "man", "American"),
+  elevenlabs("6WwXjDDEMyNmFG95zycZ", "Eldrin - British man, crisp baritone", "man", "British"),
+  elevenlabs("8dEUmyPMdDdK91vboYih", "Sawyer - American man, late-night storyteller", "man", "American"),
+  elevenlabs("AaOhDHYJ1XLZk74lXhdE", "Caleb - American man, trusted guide", "man", "American"),
+  elevenlabs("fnYMz3F5gMEDGMWcH1ex", "Finley - British man, articulate anchor", "man", "British"),
+  elevenlabs("jSuBIjxMKhqIfb0wCK1F", "Baxter - Australian man, dry and calm", "man", "Australian"),
+  elevenlabs("FrS6cKLB1wg4WYgPa9GW", "Wyatt - American man, seasoned mentor", "man", "American"),
+  elevenlabs("ktkP7Nsj67dw2zcplQYt", "Lawrence - American man, bright and informative", "man", "American"),
+  elevenlabs("OZ0L6eISlOejga3XjDFt", "Talia - American woman, warm and soft", "woman", "American"),
+  elevenlabs("WQP7cQUF5aAS6Axh5yaa", "Elara - American woman, crisp narrator", "woman", "American"),
+  elevenlabs("BFd5oBc2DDna33pSi4Gf", "Alicia - British woman, polished anchor", "woman", "British"),
+  elevenlabs("22N9cF8z0o7y23njdyaY", "Florence - British woman, atmospheric storyteller", "woman", "British"),
+  elevenlabs("g7LVvkPWALzPxOQbF6OE", "Jade - American woman, upbeat and natural", "woman", "American"),
+  elevenlabs("QtY3JBOUKEB5xzrRfOKc", "Maisie - American woman, friendly and casual", "woman", "American"),
+  elevenlabs("dvbL7qkNGZY1IqPGZAjM", "Elowen - American woman, upbeat narrator", "woman", "American"),
 ];
 
 export const ASSEMBLYAI_VOICES: CatalogVoice[] = [
@@ -245,6 +255,7 @@ export function voiceSource(voiceId: string | null | undefined): VoiceSource | n
   if (/^fish:/i.test(v)) return "fish";
   if (/^assemblyai:/i.test(v)) return "assemblyai";
   if (/^elevenlabs:/i.test(v)) return "elevenlabs";
+  if (/^openai:/i.test(v)) return "openai";
   if (OPENAI_VOICE_OPTIONS.some((o) => o.id === v.toLowerCase())) return "openai";
   return null; // a local cloned-voice name, or something we don't know
 }
@@ -253,14 +264,94 @@ export type VoicePlan = "free" | "lights" | "glow";
 
 export const VOICE_PLAN_NAMES: Record<VoicePlan, string> = { free: "Free", lights: "NEON Lights", glow: "NEON Glow" };
 
-/** The cheapest plan that can use this voice. A personal key covers only its own provider. */
-export function voicePlanNeeded(voiceId: string | null | undefined, personal: Partial<Record<VoiceSource, boolean>> = {}): VoicePlan {
+// NEON Lights ($1) voices: a hand-picked set of paid voices, half men and half
+// women. This is only the starting list; an owner can replace it without a
+// deploy by saving a JSON array of voice ids in app_settings under
+// LIGHTS_VOICES_SETTING (see lightsVoicesFrom). Every other paid voice needs
+// NEON Glow; free voices need no plan.
+export const LIGHTS_VOICES_SETTING = "lights_voices";
+// jimmy's rule (Dec 15): 3 men and 3 women from each paid provider, none
+// already used by a NEON show.
+export const DEFAULT_LIGHTS_VOICES: readonly string[] = [
+  // OpenAI
+  "onyx", "echo", "fable", "nova", "coral", "shimmer",
+  // AssemblyAI (Montgomery and Hipolito are already on shows)
+  "assemblyai:aai-peter", "assemblyai:aai-gregorio", "assemblyai:aai-brayden",
+  "assemblyai:aai-kyla", "assemblyai:aai-selena", "assemblyai:aai-darla",
+  // ElevenLabs
+  "elevenlabs:gOupLcAkjEnguROwi4oS", "elevenlabs:6WwXjDDEMyNmFG95zycZ", "elevenlabs:8dEUmyPMdDdK91vboYih",
+  "elevenlabs:OZ0L6eISlOejga3XjDFt", "elevenlabs:BFd5oBc2DDna33pSi4Gf", "elevenlabs:22N9cF8z0o7y23njdyaY",
+];
+
+/** Reads the owner's saved Lights list; falls back to the default when unset or unreadable. */
+export function lightsVoicesFrom(value: string | null | undefined): readonly string[] {
+  if (!value) return DEFAULT_LIGHTS_VOICES;
+  try {
+    const list = JSON.parse(value);
+    if (Array.isArray(list) && list.every((v) => typeof v === "string")) return list.map((v) => v.trim()).filter(Boolean);
+  } catch {
+    // fall through
+  }
+  return DEFAULT_LIGHTS_VOICES;
+}
+
+// One canonical form per voice, so "openai:onyx" and "onyx" match, and so do
+// "edge:en-GB-RyanNeural" and "en-GB-RyanNeural".
+function voiceKey(voiceId: string): string {
+  const source = voiceSource(voiceId);
+  return `${source ?? "other"}:${voiceName(voiceId).toLowerCase()}`;
+}
+
+/** True when both ids name the same voice. */
+export function sameVoice(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (!a?.trim() || !b?.trim()) return false;
+  return voiceKey(a) === voiceKey(b);
+}
+
+// Voices that belong to one show only. Nobody else can pick them, and the
+// voice engine refuses to read them for any other show. Keyed by voice id,
+// valued by the show ids allowed to use it.
+export const RESERVED_VOICES: Readonly<Record<string, readonly string[]>> = {
+  // jimmy's "You Play To Win the Game".
+  "assemblyai:aai-hipolito": ["e53d2f70-7613-4b0c-bbf9-c119381c6d4b"],
+};
+
+/** The show ids a reserved voice is kept for, or null when anyone may use it. */
+export function reservedFor(voiceId: string | null | undefined): readonly string[] | null {
+  if (!voiceId?.trim()) return null;
+  const hit = Object.keys(RESERVED_VOICES).find((id) => sameVoice(id, voiceId));
+  return hit ? RESERVED_VOICES[hit] : null;
+}
+
+/** May this show use this voice? Always yes, unless the voice is reserved for other shows. */
+export function voiceAllowedForShow(voiceId: string | null | undefined, showId: string | null | undefined): boolean {
+  const shows = reservedFor(voiceId);
+  return !shows || Boolean(showId && shows.includes(showId));
+}
+
+/**
+ * The cheapest plan that can use this voice. A personal key covers only its
+ * own provider. Paid voices on the Lights list need NEON Lights; the rest
+ * need NEON Glow.
+ */
+export function voicePlanNeeded(
+  voiceId: string | null | undefined,
+  personal: Partial<Record<VoiceSource, boolean>> = {},
+  lightsVoices: readonly string[] = DEFAULT_LIGHTS_VOICES,
+): VoicePlan {
   const source = voiceSource(voiceId);
   if (source && personal[source]) return "free";
-  if (source === "fish") return "glow";
-  if (source === "openai" || source === "assemblyai" || source === "elevenlabs") return "glow";
+  if (source === "fish" || source === "openai" || source === "assemblyai" || source === "elevenlabs") {
+    return lightsVoices.some((id) => sameVoice(id, voiceId)) ? "lights" : "glow";
+  }
   return "free";
 }
+
+/** Men first, then women, for pickers that group voices by type. */
+export const VOICE_GENDERS: { id: "man" | "woman"; label: string }[] = [
+  { id: "man", label: "Men" },
+  { id: "woman", label: "Women" },
+];
 
 export function planCovers(plan: VoicePlan, needed: VoicePlan): boolean {
   const rank: Record<VoicePlan, number> = { free: 0, lights: 1, glow: 2 };
@@ -269,7 +360,7 @@ export function planCovers(plan: VoicePlan, needed: VoicePlan): boolean {
 
 /** The engine's own voice name: "edge:en-GB-RyanNeural" → "en-GB-RyanNeural". */
 export function voiceName(voiceId: string): string {
-  return voiceId.trim().replace(/^(edge|kokoro|fish|assemblyai|elevenlabs):/i, "");
+  return voiceId.trim().replace(/^(edge|kokoro|fish|assemblyai|elevenlabs|openai):/i, "");
 }
 
 /** Friendly label for any voice id, for review screens and show pages. */

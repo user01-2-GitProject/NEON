@@ -70,7 +70,8 @@ test("anonymous visitors skip the personal rail and caps are respected", async (
 });
 
 test("the home page renders the four shelves in the intended order", () => {
-  assert.match(page, /getHomeRails\(sql, email\)/);
+  assert.match(page, /getHomeRails\(sql, email, \{ tiles: true \}\)/);
+  assert.match(page, /rails\.show_tiles/);
   assert.match(page, /rails\.official/);
   assert.match(page, /rails\.fresh_episodes/);
   assert.match(page, /rails\.everything/);

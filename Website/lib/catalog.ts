@@ -3,6 +3,7 @@ import type { BrowseShow, FeedEpisode } from "../../shared/api-types";
 
 export type { BrowseShow, FeedEpisode } from "../../shared/api-types";
 import { episodeArtwork } from "@/lib/episode-art";
+import { parseCorrections } from "@/lib/corrections";
 // JSON catalogue for the native app (Phase 3b). Same data as the /browse and
 // /subscriptions pages, plus stream URLs the app can play without a cookie.
 
@@ -58,7 +59,7 @@ export async function listBrowse(db: SqlFn, email: string): Promise<BrowseShow[]
 export async function listFollowingFeed(db: SqlFn, email: string, limit = 100): Promise<FeedEpisode[]> {
   const capped = Math.max(1, Math.min(200, Math.floor(limit) || 100));
   const rows = (await db`
-    select e.id, e.title, e.published_at, e.audio_url, e.image_url,
+    select e.id, e.title, e.published_at, e.audio_url, e.image_url, e.corrections,
            s.id as show_id, s.title as show_title, s.rss_token,
            s.image_url as show_image_url,
            coalesce(s.is_official, false) as show_is_official
@@ -68,9 +69,10 @@ export async function listFollowingFeed(db: SqlFn, email: string, limit = 100): 
     where sub.subscriber_email = ${email} and e.status = 'published'
     order by e.published_at desc nulls last, e.created_at desc
     limit ${capped}
-  `) as FeedEpisode[];
+  `) as (Omit<FeedEpisode, "corrections"> & { corrections: string | null })[];
   return rows.map((r) => ({
     ...r,
+    corrections: parseCorrections(r.corrections),
     image_url: episodeArtwork(r),
     show_image_url: artworkPath({ id: r.show_id, title: r.show_title, image_url: r.show_image_url }),
     show_is_official: Boolean(r.show_is_official),
@@ -90,19 +92,19 @@ export async function getShowByToken(db: SqlFn, rssToken: string): Promise<ShowD
       select id, title, description, rss_token, image_url, coalesce(is_official, false) as is_official
       from shows where rss_token = ${rssToken} and is_active limit 1
     ), recent_episodes as (
-      select e.id, e.title, e.published_at, e.created_at, e.audio_url, e.image_url
+      select e.id, e.title, e.published_at, e.created_at, e.audio_url, e.image_url, e.corrections
       from episodes e join selected_show s on s.id = e.show_id
       where e.status = 'published'
       order by e.published_at desc nulls last, e.created_at desc
       limit 200
     )
     select s.*, e.id as episode_id, e.title as episode_title,
-      e.published_at, e.audio_url, e.image_url as episode_image_url
+      e.published_at, e.audio_url, e.image_url as episode_image_url, e.corrections
     from selected_show s left join recent_episodes e on true
     order by e.published_at desc nulls last, e.created_at desc
   `) as (ShowDetail["show"] & {
     episode_id: string | null; episode_title: string | null; published_at: string | null;
-    audio_url: string | null; episode_image_url: string | null;
+    audio_url: string | null; episode_image_url: string | null; corrections: string | null;
   })[];
   const first = rows[0];
   if (!first) return null;
@@ -116,6 +118,7 @@ export async function getShowByToken(db: SqlFn, rssToken: string): Promise<ShowD
       if (row.episode_id === null) return [];
       return [{
         id: row.episode_id, title: row.episode_title ?? "", published_at: row.published_at,
+        corrections: parseCorrections(row.corrections),
         image_url: episodeArtwork({ id: row.episode_id, image_url: row.episode_image_url }),
         show_id: show.id,
         show_title: show.title,

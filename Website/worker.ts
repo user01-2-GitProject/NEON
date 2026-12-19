@@ -5,6 +5,7 @@
 import { default as handler } from "./.open-next/worker.js";
 import { Container } from "@cloudflare/containers";
 import * as Sentry from "@sentry/cloudflare";
+import { PUBLISH_DUE_SQL } from "./lib/publish-due";
 
 // ffmpeg sidecar (containers/audio); sleeps when idle.
 export class AudioTools extends Container {
@@ -38,7 +39,7 @@ type Env = {
 const TABLES = [
   "users", "api_tokens", "shows", "show_briefings", "show_pronunciations", "episodes", "runs",
   "subscriptions", "push_tokens", "app_settings", "live_sessions", "live_participants", "live_turns",
-  "live_channel_state", "live_chat_messages", "live_chat_mutes", "play_subscriptions", "voice_clones",
+  "live_channel_state", "live_chat_messages", "live_chat_mutes", "live_studio", "play_subscriptions", "voice_clones",
 ];
 
 function internal(env: Env, path: string, init: RequestInit = {}) {
@@ -65,6 +66,11 @@ const app = {
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
     if (event.cron === "0 4 * * *") {
       await backup(env);
+      return;
+    }
+    // Every minute: episodes made ahead come out exactly at their slot.
+    if (event.cron === "* * * * *") {
+      await env.DB.prepare(PUBLISH_DUE_SQL).all();
       return;
     }
     const res = await handler.fetch(internal(env, "/api/cron/dispatch"), env, ctx);

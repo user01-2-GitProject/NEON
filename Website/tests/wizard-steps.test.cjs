@@ -27,9 +27,9 @@ test("visibleSteps: format branches hide questions for other formats", async () 
   assert.ok(w.visibleSteps(two).map((s) => s.id).includes("hosts_dynamic"));
   assert.ok(!baseIds.includes("hosts_dynamic"));
 
-  // "title" is required; everything else is optional.
+  // Required: the title, host names, how often, and a weekly show's day.
   const req = w.WIZARD_STEPS.filter((s) => s.required).map((s) => s.id);
-  assert.deepEqual(req, ["title", "host2_name", "host1_name"]);
+  assert.deepEqual(req, ["title", "cadence", "air_day", "air_days", "host2_name", "host1_name"]);
 
   // No duplicate step ids.
   assert.equal(new Set(allIds).size, allIds.length);
@@ -189,7 +189,7 @@ test("who's going lands in the brief under its own heading", async () => {
 
 test("missingRequired flags an empty host name so Create can't fail on it", async () => {
   const w = await import("../lib/wizard-steps.ts");
-  const draft = { ...w.EMPTY_WIZARD, title: "T", host_count: 2, answers: { ...w.EMPTY_WIZARD.answers, host1_name: "Maya" } };
+  const draft = { ...w.EMPTY_WIZARD, title: "T", host_count: 2, answers: { ...w.EMPTY_WIZARD.answers, host1_name: "Maya", cadence: "Every day" } };
   assert.deepEqual(w.missingRequired(draft).map((s) => s.id), ["host2_name"]);
   assert.deepEqual(w.missingRequired({ ...draft, host_count: 1 }).map((s) => s.id), []);
 });
@@ -206,4 +206,88 @@ test("the wizard asks for a schedule, and the time only when it isn't manual", a
   const body = w.composeWizardBody({ ...base, answers: { cadence: "Every day", schedule_time: "07:00" } });
   assert.doesNotMatch(body, /Every day|07:00/);
   for (const t of w.SCHEDULE_TIMES) assert.match(t, /^([01]\d|2[0-3]):[0-5]\d$/);
+});
+
+test("the release-time question follows How often? in Episodes, so it is never skipped", async () => {
+  const w = await import("../lib/wizard-steps.ts");
+  const draft = { ...w.EMPTY_WIZARD, host_count: 1, format: "news", answers: { ...w.EMPTY_WIZARD.answers, cadence: "Every day" } };
+  const episodes = w.wizardChapters(draft).find((c) => c.chapter.id === "episodes").steps.map((s) => s.id);
+  assert.equal(episodes.indexOf("schedule_time"), episodes.indexOf("cadence") + 1);
+  const order = w.wizardChapters(draft).flatMap((c) => c.steps.map((s) => s.id));
+  assert.ok(order.indexOf("schedule_time") > order.indexOf("cadence"), "time comes after cadence in the walk");
+  const place = w.wizardChapters({ ...draft, answers: { ...draft.answers, where: "A state, city or ZIP" } });
+  assert.ok(place.find((c) => c.chapter.id === "audience").steps.some((s) => s.id === "where_detail"), "place detail stays in Audience");
+});
+
+test("How often? must be answered, and a weekly show asks which day", async () => {
+  const w = await import("../lib/wizard-steps.ts");
+  const draft = { ...w.EMPTY_WIZARD, title: "T", host_count: 1, answers: { ...w.EMPTY_WIZARD.answers, host1_name: "Maya" } };
+  assert.deepEqual(w.missingRequired(draft).map((s) => s.id), ["cadence"]);
+  const weekly = { ...draft, answers: { ...draft.answers, cadence: "Once a week" } };
+  assert.deepEqual(w.missingRequired(weekly).map((s) => s.id), ["air_day"]);
+  const ids = w.visibleSteps(weekly).map((s) => s.id);
+  assert.ok(ids.indexOf("air_day") > ids.indexOf("cadence") && ids.indexOf("air_day") < ids.indexOf("schedule_time"));
+  assert.ok(!w.visibleSteps({ ...draft, answers: { cadence: "Every day" } }).some((s) => s.id === "air_day"));
+  assert.equal(w.weekdayFromAnswer("Monday"), 1);
+  assert.equal(w.weekdayFromAnswer("Sunday"), 7);
+  assert.equal(w.weekdayFromAnswer(""), null);
+  // The relabelled choice and old saved drafts both still mean twice a week.
+  assert.equal(w.cadenceFromAnswer("Twice a week (Mon & Thu)"), "twice_weekly");
+  assert.equal(w.cadenceFromAnswer("Twice a week"), "twice_weekly");
+});
+
+test("the release time takes any minute, like 5:01", async () => {
+  const w = await import("../lib/wizard-steps.ts");
+  assert.equal(w.cleanScheduleTime("5:01"), "05:01");
+  assert.equal(w.cleanScheduleTime("05:01"), "05:01");
+  assert.equal(w.cleanScheduleTime("17:30"), "17:30");
+  assert.equal(w.cleanScheduleTime("24:00"), "");
+  assert.equal(w.cleanScheduleTime("5:61"), "");
+  assert.equal(w.cleanScheduleTime("5pm"), "");
+  assert.equal(w.WIZARD_STEPS.find((s) => s.id === "schedule_time").type, "time");
+});
+
+test("pick-your-days: 'On days I pick' asks for days and maps to ISO weekdays", async () => {
+  const w = await import("../lib/wizard-steps.ts");
+  const d = { ...w.EMPTY_WIZARD, answers: { cadence: "On days I pick" } };
+  assert.equal(w.cadenceFromAnswer("On days I pick"), "days");
+  const ids = w.visibleSteps(d).map((s) => s.id);
+  assert.ok(ids.includes("air_days"));
+  assert.ok(!ids.includes("air_day"));
+  assert.ok(ids.includes("schedule_time"));
+  assert.deepEqual(w.missingRequired(d).map((s) => s.id).filter((id) => id === "air_days"), ["air_days"]);
+  assert.deepEqual(w.weekdaysFromAnswer("Sunday · Monday · Wednesday"), [1, 3, 7]);
+  assert.deepEqual(w.weekdaysFromAnswer(""), []);
+});
+
+test("narrator: a one-host show can skip the host name", async () => {
+  const w = await import("../lib/wizard-steps.ts");
+  const blank = { ...w.EMPTY_WIZARD, title: "T", answers: { cadence: "Manually" } };
+  assert.ok(!w.missingRequired(blank).some((s) => s.id === "host1_name"));
+  assert.equal(w.wizardHost(blank, 1).name, w.NARRATOR_NAME);
+  assert.match(w.composeWizardBody(blank), /## Narrator/);
+
+  const narr = { ...blank, answers: { ...blank.answers, host1_role: w.HOST_ROLE_NARRATOR, host1_name: "Maya" } };
+  assert.ok(!w.visibleSteps(narr).some((s) => s.id === "host1_name"));
+  assert.equal(w.wizardHost(narr, 1).name, w.NARRATOR_NAME);
+
+  const named = { ...blank, answers: { ...blank.answers, host1_role: w.HOST_ROLE_NAMED, host1_name: "Maya" } };
+  assert.equal(w.wizardHost(named, 1).name, "Maya");
+  assert.doesNotMatch(w.composeWizardBody(named), /## Narrator/);
+
+  // Two hosts still need both names (lines are labeled by speaker).
+  const two = { ...blank, host_count: 2 };
+  const missing = w.missingRequired(two).map((s) => s.id);
+  assert.ok(missing.includes("host1_name") && missing.includes("host2_name"));
+  assert.ok(!w.visibleSteps(two).some((s) => s.id === "host1_role"));
+});
+
+test("show plan: an edit on the review screen wins over the built plan", async () => {
+  const w = await import("../lib/wizard-steps.ts");
+  const d = { ...w.EMPTY_WIZARD, title: "T", answers: { about: "Cats" } };
+  assert.equal(w.wizardBrief(d), w.composeWizardBody(d));
+  const edited = { ...d, answers: { ...d.answers, [w.BRIEF_EDIT_KEY]: "  ## About\nDogs  " } };
+  assert.equal(w.wizardBrief(edited), "## About\nDogs");
+  // The edit keys never leak into the built plan.
+  assert.doesNotMatch(w.composeWizardBody(edited), /Dogs/);
 });

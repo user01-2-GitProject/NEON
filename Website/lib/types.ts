@@ -2,7 +2,8 @@ export type { Cadence } from "./cadence";
 import type { Cadence } from "./cadence";
 import type { ScriptQa } from "./script-qa";
 export type NarrationMode = "auto" | "external";
-export type EpisodeStatus = "draft" | "published" | "failed";
+// "scheduled": made ahead, finished, waiting for its slot (lib/publish-due.ts).
+export type EpisodeStatus = "draft" | "scheduled" | "published" | "failed";
 export type RunStatus = "queued" | "running" | "done" | "failed";
 
 export interface Show {
@@ -15,6 +16,9 @@ export interface Show {
   hosts?: { name: string; voice: string }[] | null;
   /** Genre slugs from lib/genres.ts the owner picked (at most 3). */
   genres?: string[] | null;
+  /** "Listen on" links (migration 0012); null until the owner pastes them. */
+  apple_podcasts_url?: string | null;
+  spotify_url?: string | null;
   narration_mode: NarrationMode;
   cadence: Cadence;
   schedule_time: string;
@@ -73,6 +77,8 @@ export interface Episode {
   scheduled_for: string | null;
   published_at: string | null;
   created_at: string;
+  /** Fact-check flags shown with the episode (JSON text; lib/corrections.ts). */
+  corrections?: string | null;
 }
 
 export interface Run {

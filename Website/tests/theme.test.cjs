@@ -4,14 +4,22 @@ const { readFileSync, readdirSync, statSync } = require("node:fs");
 const { join } = require("node:path");
 
 // E1: every color in the web app comes from the two brand themes.
-const css = readFileSync("app/globals.css", "utf8");
+const css = [readFileSync("app/tokens.generated.css", "utf8"), readFileSync("app/globals.css", "utf8")].join("\n");
 const COLOR = /#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)/g;
 
 function block(selector) {
-  const i = css.indexOf(selector + " {");
-  assert.ok(i >= 0, `missing ${selector} block`);
-  const end = css.indexOf("\n}", i);
-  return css.slice(i, end);
+  const needle = selector + " {";
+  const parts = [];
+  let from = 0;
+  while (true) {
+    const i = css.indexOf(needle, from);
+    if (i < 0) break;
+    const end = css.indexOf("\n}", i);
+    parts.push(css.slice(i, end));
+    from = end + 2;
+  }
+  assert.ok(parts.length > 0, `missing ${selector} block`);
+  return parts.join("\n");
 }
 const tokens = (b) => new Set([...b.matchAll(/^\s*(--[a-z0-9-]+):/gm)].map((m) => m[1]));
 
@@ -23,7 +31,9 @@ test("light and dark themes define the same tokens", () => {
 });
 
 test("no literal colors outside the theme blocks", () => {
-  const rest = css.replace(block(':root[data-theme="light"]'), "").replace(block(':root[data-theme="dark"]'), "");
+  const rest = css
+    .replace(/:root\[data-theme="light"\]\s*\{[^}]*\}/g, "")
+    .replace(/:root\[data-theme="dark"\]\s*\{[^}]*\}/g, "");
   assert.ok(!COLOR.test(block(":root")), "the shared :root block holds no colors");
   const strays = rest.split("\n").filter((l) => !l.trim().startsWith("/*") && COLOR.test(l));
   assert.deepEqual(strays, []);
@@ -49,8 +59,10 @@ test("every var(--x) used in the web app is a defined token", () => {
   const defined = new Set([...tokens(block(':root[data-theme="light"]')), ...tokens(block(":root"))]);
   for (const f of [...files("app"), ...files("components")]) {
     if (f.startsWith(join("app", "art"))) continue; // generated cover images, not UI
-    for (const m of readFileSync(f, "utf8").matchAll(/var\((--[a-z0-9-]+)/g)) {
-      assert.ok(defined.has(m[1]), `${f} uses undefined ${m[1]}`);
+    const content = readFileSync(f, "utf8");
+    const fileTokens = f.endsWith(".css") ? tokens(content) : new Set();
+    for (const m of content.matchAll(/var\((--[a-z0-9-]+)\s*\)/g)) {
+      assert.ok(defined.has(m[1]) || fileTokens.has(m[1]), `${f} uses undefined ${m[1]}`);
     }
   }
 });
