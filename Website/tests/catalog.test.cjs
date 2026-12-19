@@ -19,12 +19,14 @@ test("publicAudioPath attaches the feed token to internal stream paths only", as
   assert.equal(publicAudioPath("https://cdn.example.com/a.mp3", "tok"), "https://cdn.example.com/a.mp3");
 });
 
-test("browse is scoped to the caller for the following flag and only lists published shows", async () => {
+test("browse is scoped to the caller, counts only published episodes and lists every active show", async () => {
   const { listBrowse } = await import("../lib/catalog.ts");
   const db = fakeSql([{ id: "s1", title: "T", description: null, rss_token: "r", published_count: "2", latest_at: null, following: true }]);
   const shows = await listBrowse(db, "a@x.com");
   assert.deepEqual(db.calls[0].values, ["a@x.com"]);
   assert.match(db.calls[0].text, /status = 'published'/);
+  assert.match(db.calls[0].text, /where s\.is_active/);
+  assert.doesNotMatch(db.calls[0].text, /having/);
   assert.equal(shows[0].published_count, 2);
   assert.equal(shows[0].following, true);
 });

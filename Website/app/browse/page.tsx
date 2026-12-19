@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { auth } from "@/auth";
+import AskNeon from "@/components/AskNeon";
 import FollowButton from "@/components/FollowButton";
 import OfficialBadge from "@/components/OfficialBadge";
 import { EXAMPLE_SHOWS, isExampleShow } from "@/lib/example-shows";
@@ -47,12 +48,11 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
         (await sql`
           select s.id, s.title, s.description, s.rss_token, s.image_url, coalesce(s.is_official, false) as is_official, s.genres,
             count(e.id) filter (where e.status = 'published') as published_count,
-            max(e.published_at) as latest_at
+            max(e.published_at) filter (where e.status = 'published') as latest_at
           from shows s
           left join episodes e on e.show_id = s.id
           where s.is_active
           group by s.id
-          having count(e.id) filter (where e.status = 'published') > 0
           order by case s.id
             when ${EXAMPLE_SHOWS[0].id} then 0
             when ${EXAMPLE_SHOWS[1].id} then 1
@@ -67,7 +67,8 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
     dbError = err instanceof Error ? err.message : String(err);
   }
 
-  // The All tab is one A–Z grid of every show (jimmy, 2026-12-18). Picking a
+  // The All tab is one A–Z grid of every active show (jimmy, 2026-12-18),
+  // including shows that only have drafts so far (jimmy, 2026-12-19). Picking a
   // genre narrows the same grid to the shows tagged with it.
   const tagged = shows
     .map((show) => ({ show, genres: genresForShow(show) }))
@@ -87,6 +88,10 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
       </header>
 
       <div className="container browse-page">
+        <div className="panel">
+          <h2>Ask NEON</h2>
+          {email ? <AskNeon /> : <Link href="/login?next=/browse">Sign in to ask about shows or how NEON works</Link>}
+        </div>
         <div className="panel browse-panel">
           <h1 className="browse-grid-head">All shows, A to Z</h1>
           {dbError ? (
@@ -98,7 +103,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
               </details>
             </>
           ) : shows.length === 0 ? (
-            <p className="muted">No shows have published episodes yet.</p>
+            <p className="muted">No shows yet.</p>
           ) : (
             <>
               <nav className="genre-tags" aria-label="Sort by genre">
@@ -126,7 +131,9 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
                           {show.title}
                         </span>
                         <span className="browse-grid-meta">
-                          {Number(show.published_count)} ep{Number(show.published_count) === 1 ? "" : "s"}
+                          {Number(show.published_count) === 0
+                            ? "No episodes yet"
+                            : `${Number(show.published_count)} ep${Number(show.published_count) === 1 ? "" : "s"}`}
                           {isExampleShow(show.id) ? <span className="tag example">Example</span> : null}
                         </span>
                       </div>
