@@ -87,16 +87,6 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
       </header>
 
       <div className="container browse-page">
-        <div className="browse-hero" aria-hidden="true">
-          <img
-            src="/brand/neon-library.webp"
-            srcSet="/brand/neon-library-960.webp 960w, /brand/neon-library.webp 1920w"
-            sizes="100vw"
-            width={1920}
-            height={1080}
-            alt=""
-          />
-        </div>
         <div className="panel browse-panel">
           <h1 className="browse-grid-head">All shows, A to Z</h1>
           {dbError ? (

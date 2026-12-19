@@ -1,25 +1,22 @@
 /* All tab (/browse): translucent NEON library background, then every show as an
    A–Z grid of 1:1 square covers. */
 .browse-page { position: relative; }
-.browse-hero {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  overflow: hidden;
-}
-.browse-hero img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0.22;
-}
 .browse-panel {
   position: relative;
-  z-index: 1;
-  background: color-mix(in srgb, var(--panel) 86%, transparent);
-  backdrop-filter: blur(4px);
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--panel);
+}
+.browse-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #183341, transparent),
+    linear-gradient(0deg, #183341, transparent 75%),
+    url("/brand/neon-library.webp") center / cover no-repeat;
+  opacity: 0.42;
+  pointer-events: none;
 }
 .browse-grid-head { margin: 0 0 8px; font-family: var(--font-display); }
 .browse-grid {
