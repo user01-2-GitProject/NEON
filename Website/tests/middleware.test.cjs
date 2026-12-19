@@ -43,7 +43,8 @@ test("members may manage subscriptions but cannot mutate other APIs", async () =
 test("anonymous, public, and bearer routes keep their policy", async () => {
   assert.equal((await request("/api/shows")).status, 401);
   // Browsing is open to guests; signing in is optional.
-  for (const path of ["/", "/browse", "/shows/example"]) assert.equal((await request(path)).status, 200, path);
+  for (const path of ["/", "/browse", "/subscriptions", "/shows/example"]) assert.equal((await request(path)).status, 200, path);
+  assert.equal((await request("/api/subscriptions")).status, 401);
   const page = await request("/shows/new");
   assert.equal(page.status, 307);
   assert.equal(new URL(page.headers.get("location")).searchParams.get("next"), "/shows/new");

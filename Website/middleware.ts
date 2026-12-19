@@ -12,7 +12,7 @@ const PUBLIC_PREFIXES = ["/login", "/art", "/episode-art", "/privacy", "/terms",
 // listening). Creating, editing, profile and settings still need an account.
 function isGuestPage(pathname: string, method: string): boolean {
   if (method !== "GET" && method !== "HEAD") return false;
-  if (pathname === "/" || pathname === "/browse" || pathname === "/live" || GENRE_PATHS.has(pathname)) return true;
+  if (pathname === "/" || pathname === "/browse" || pathname === "/subscriptions" || pathname === "/live" || GENRE_PATHS.has(pathname)) return true;
   if (/^\/episodes\/[0-9a-f-]{36}$/i.test(pathname)) return true;
   return /^\/shows\/[^/]+$/.test(pathname) && pathname !== "/shows/new";
 }
