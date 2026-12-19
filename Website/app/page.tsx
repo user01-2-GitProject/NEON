@@ -130,7 +130,7 @@ export default async function HomePage() {
         {/* The newest episodes lead with their square cover art at its natural
             1:1 ratio. The focused cover in the carousel is slightly larger. */}
         {carouselSlides.length > 0 ? (
-          <section className="blend-navy home-band home-band-tight home-newest-band" aria-label="Newest episodes">
+          <section className="blend-navy home-band home-band-tight home-newest-band" aria-label="Newest episodes and shows">
             <div className="home-wrap">
               <HomeSquareCarousel episodes={carouselSlides} startingIndex={carouselStart} />
             </div>
