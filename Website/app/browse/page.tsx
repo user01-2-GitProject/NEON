@@ -54,6 +54,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
           where s.is_active
           group by s.id
           having count(e.id) filter (where e.status = 'published') > 0
+            or s.is_official
             or s.id in (${GLOBAL_NEWS_ID}, ${USA_NEWS_ID})
           order by case s.id
             when ${EXAMPLE_SHOWS[0].id} then 0
