@@ -89,10 +89,14 @@ export default function ShowCard() {
   useEffect(() => {
     try {
       const saved = localStorage.getItem(DRAFT_KEY);
-      if (saved) setDraft(cleanShowCard(JSON.parse(saved)));
-      // Ask about the guided setup once per visit, but not when they're
-      // coming back to a card they already started.
-      else setAskGuided(true);
+      if (saved) {
+        const parsed = cleanShowCard(JSON.parse(saved));
+        setDraft(parsed);
+        // Show the popup unless they already started filling in the card.
+        if (!parsed.title) setAskGuided(true);
+      } else {
+        setAskGuided(true);
+      }
     } catch {
       setAskGuided(true);
     }
