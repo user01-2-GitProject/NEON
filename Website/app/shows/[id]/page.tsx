@@ -3,6 +3,7 @@ import { cache } from "react";
 import { viewingAsOwner } from "@/lib/view-as-server";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { artworkPath } from "@/lib/cover";
 import { sql } from "@/lib/db";
 import type { Show, Briefing, Episode, Run, Pronunciation } from "@/lib/types";
 import BriefingsPanel from "@/components/BriefingsPanel";
@@ -168,6 +169,7 @@ export default async function ShowPage({
 
           <EpisodesPanel
             initialEpisodes={episodes}
+            showArt={artworkPath(show)}
             runs={runs}
             qaRuns={qaRuns}
             councilPrompts={councilPrompts}

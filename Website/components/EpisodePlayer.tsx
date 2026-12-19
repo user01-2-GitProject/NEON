@@ -17,10 +17,12 @@ type Props = {
   title: string;
   showTitle: string;
   showHref: string;
-  artUrl: string;
+  artUrl: string | null;
+  showArt: string;
+  episodeHref?: string;
   dateLabel: string | null;
   dateIso: string | null;
-  playsLabel: string | null;
+  secondaryLabel: string | null;
   appleUrl: string | null;
   spotifyUrl: string | null;
 };
@@ -59,6 +61,8 @@ function BrandButton({ href, kind }: { href: string; kind: "applePodcasts" | "sp
 
 export default function EpisodePlayer(props: Props) {
   const audioRef = useRef<HTMLAudioElement>(null);
+  const [brokenArt, setBrokenArt] = useState<string | null>(null);
+  const episodeArt = props.artUrl && props.artUrl !== brokenArt && props.artUrl !== props.showArt ? props.artUrl : null;
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
   const [time, setTime] = useState(0);
@@ -106,14 +110,22 @@ export default function EpisodePlayer(props: Props) {
 
   return (
     <section className="episode-player" aria-label={`Player: ${props.title}`}>
-      <Image className="episode-player-art" src={props.artUrl} alt="" width={280} height={280} unoptimized priority />
+      <Image className="episode-player-art" src={episodeArt ?? props.showArt} alt="" width={480} height={480} unoptimized priority={!props.episodeHref}
+        onError={() => { if (episodeArt) setBrokenArt(episodeArt); }} />
       <div className="episode-player-main" tabIndex={0} role="group" aria-label="Playback" onKeyDown={onKey}>
-        <Link href={props.showHref} className="episode-player-show show-title-text">{props.showTitle}</Link>
-        <h1 className="episode-player-title episode-title-text">{props.title}</h1>
+        <Link href={props.showHref} className="episode-player-show show-title-text">
+          {episodeArt && <Image className="episode-player-show-art" src={props.showArt} width={56} height={56} alt="" unoptimized />}
+          {props.showTitle}
+        </Link>
+        {props.episodeHref ? (
+          <h2 className="episode-player-title"><Link href={props.episodeHref}>{props.title}</Link></h2>
+        ) : (
+          <h1 className="episode-player-title episode-title-text">{props.title}</h1>
+        )}
         <p className="episode-player-meta">
           {props.dateLabel && props.dateIso ? <time dateTime={props.dateIso}>{props.dateLabel}</time> : null}
-          {props.dateLabel && props.playsLabel ? <span aria-hidden="true"> · </span> : null}
-          {props.playsLabel ? <span>{props.playsLabel}</span> : null}
+          {props.dateLabel && props.secondaryLabel ? <span aria-hidden="true"> · </span> : null}
+          {props.secondaryLabel ? <span>{props.secondaryLabel}</span> : null}
         </p>
 
         <audio

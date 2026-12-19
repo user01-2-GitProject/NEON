@@ -4,7 +4,9 @@ import { cache } from "react";
 import { headers } from "next/headers";
 import { artworkPath } from "@/lib/cover";
 import { notFound } from "next/navigation";
-import AudioPlayer from "@/components/AudioPlayer";
+import EpisodePlayer from "@/components/EpisodePlayer";
+import { episodeArtwork } from "@/lib/episode-art";
+import "../../episodes/[id]/episode-player.css";
 import ShowPlatformLinks from "@/components/ShowPlatformLinks";
 import { sql } from "@/lib/db";
 import { formatDate } from "@/lib/format-date";
@@ -116,15 +118,27 @@ export default async function ListenPage({ params }: Params) {
               const duration = formatDuration(episode.duration_seconds);
               return (
                 <article className="panel" key={episode.id}>
-                  <h2>{episode.title}</h2>
-                  <p className="muted">
-                    {formatDate(episode.published_at)}
-                    {duration ? ` · ${duration}` : ""}
-                  </p>
                   {src ? (
-                    <AudioPlayer src={src} title={episode.title} />
+                    <EpisodePlayer
+                      src={src}
+                      title={episode.title}
+                      episodeHref={`/episodes/${episode.id}`}
+                      showTitle={show.title}
+                      showHref={`/shows/${show.id}`}
+                      artUrl={episodeArtwork(episode)}
+                      showArt={artworkPath(show)}
+                      dateLabel={formatDate(episode.published_at)}
+                      dateIso={episode.published_at}
+                      secondaryLabel={duration}
+                      appleUrl={null}
+                      spotifyUrl={null}
+                    />
                   ) : (
-                    <p className="muted">Audio is not available for this episode yet.</p>
+                    <>
+                      <h2>{episode.title}</h2>
+                      <p className="muted">{formatDate(episode.published_at)}</p>
+                      <p className="muted">Audio is not available for this episode yet.</p>
+                    </>
                   )}
                   {episode.show_notes ? (
                     <p className="muted" style={{ whiteSpace: "pre-wrap" }}>

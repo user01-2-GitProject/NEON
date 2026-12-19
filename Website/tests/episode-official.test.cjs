@@ -135,6 +135,7 @@ const EpisodesPanel = compile("components/EpisodesPanel.tsx", {
   "next/link": { default: ({ children, ...props }) => React.createElement("a", props, children) },
   "next/navigation": { useRouter: () => ({ refresh() {} }) },
   "@/components/OfficialBadge": { default: badge },
+  "@/lib/episode-art": require("../lib/episode-art.ts"),
   "./generation-client": { readJson: async () => ({}) },
   "@/components/CorrectionFlag": { CorrectionFlag: () => null },
   "@/lib/corrections": { parseCorrections: () => null },
@@ -159,15 +160,22 @@ function render(owner, official) {
   return renderToStaticMarkup(
     React.createElement(EpisodesPanel, {
       initialEpisodes: [
-        { ...episode, is_official: official },
+        { ...episode, is_official: official, image_url: `/episode-art/${EPISODE_ID}?u=abc` },
         { ...episode, id: "ep-2", title: "Plain episode", is_official: false },
       ],
       runs: [],
       owner,
       rssToken: "feed-token",
+      showArt: "/art/show",
     })
   );
 }
+
+test("episode rows prefer their own cover and otherwise use the show cover", () => {
+  const html = render(false, false);
+  assert.ok(html.includes(`src="/episode-art/${EPISODE_ID}?u=abc"`));
+  assert.equal(html.match(/src="\/art\/show"/g)?.length, 1);
+});
 
 test("only official episodes show the badge, beside the title", () => {
   const html = render(false, true);
