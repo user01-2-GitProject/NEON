@@ -329,16 +329,15 @@ async function viaOpenRouter(
 }
 
 function repairJsonString(raw: string): string {
-  // Fix unescaped control characters inside JSON string values.
-  // Walk the string; inside a quoted value, escape bare \n \r \t and other
-  // C0 controls that JSON forbids unescaped.
   let out = "";
   let inStr = false;
   for (let i = 0; i < raw.length; i++) {
     const ch = raw[i];
     const code = raw.charCodeAt(i);
-    if (ch === '"' && (i === 0 || raw[i - 1] !== "\\")) {
-      inStr = !inStr;
+    if (ch === '"') {
+      let backslashes = 0;
+      for (let j = i - 1; j >= 0 && raw[j] === "\\"; j--) backslashes++;
+      if (backslashes % 2 === 0) inStr = !inStr;
       out += ch;
     } else if (inStr && code < 0x20) {
       if (ch === "\n") out += "\\n";
@@ -349,9 +348,26 @@ function repairJsonString(raw: string): string {
       out += ch;
     }
   }
-  // Strip trailing commas before } or ].
-  out = out.replace(/,\s*([}\]])/g, "$1");
-  return out;
+  // Strip trailing commas before } or ] only outside strings.
+  let cleaned = "";
+  let inStr2 = false;
+  for (let i = 0; i < out.length; i++) {
+    if (out[i] === '"') {
+      let bs = 0;
+      for (let j = i - 1; j >= 0 && out[j] === "\\"; j--) bs++;
+      if (bs % 2 === 0) inStr2 = !inStr2;
+    }
+    if (!inStr2 && out[i] === ",") {
+      let k = i + 1;
+      while (k < out.length && (out[k] === " " || out[k] === "\n" || out[k] === "\r" || out[k] === "\t")) k++;
+      if (k < out.length && (out[k] === "}" || out[k] === "]")) {
+        i = k - 1;
+        continue;
+      }
+    }
+    cleaned += out[i];
+  }
+  return cleaned;
 }
 
 function parseScriptJson(text: string): GeneratedScript {
