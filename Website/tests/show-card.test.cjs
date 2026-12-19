@@ -103,8 +103,8 @@ test("show card: episode length pill sets target minutes; none picked = 10", asy
 test("script length: one pace for the writer, the checker and the duration estimate", async () => {
   const l = await import("../lib/script-length.ts");
   const tts = await import("../lib/tts.ts");
-  assert.deepEqual(l.targetWords(10), { target: 1500, min: 1350, max: 1650 });
-  const script = "word ".repeat(1500);
+  assert.deepEqual(l.targetWords(10), { target: 1250, min: 1125, max: 1375 });
+  const script = "word ".repeat(1250);
   assert.equal(l.estimateSecondsFromWords(script), 600);
   assert.equal(tts.estimateDurationSeconds(script), 600);
 });
