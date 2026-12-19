@@ -145,7 +145,7 @@ export default async function FiveWPage() {
               </div>
             ) : (
               <div className="fivew-player-empty">
-                First broadcast coming soon — scroll down to explore today&#39;s stories on the globe.
+                First broadcast coming soon — scroll down to explore today's stories on the globe.
               </div>
             )}
           </div>
