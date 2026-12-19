@@ -18,6 +18,12 @@ const nextConfig = {
       { source: "/culture", destination: "/parenting", permanent: true },
     ];
   },
+  // The 5W Global Atlas is one standalone page (public/5w.html), open to
+  // everyone. On Cloudflare the assets layer serves it at /5w before the
+  // worker runs; this rewrite does the same under `next dev` and `next start`.
+  async rewrites() {
+    return { beforeFiles: [{ source: "/5w", destination: "/5w.html" }] };
+  },
   // Security headers the live app was missing entirely. Verified live
   // 2026-12-02 on neon-podcasts.vercel.app: only Vercel's default HSTS
   // was present — no CSP, no X-Frame-Options, no X-Content-Type-Options,
