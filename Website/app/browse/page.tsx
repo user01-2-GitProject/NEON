@@ -86,18 +86,18 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
         </div>
       </header>
 
-      <div className="container">
-        <figure className="browse-hero">
+      <div className="container browse-page">
+        <div className="browse-hero" aria-hidden="true">
           <img
             src="/brand/neon-library.webp"
             srcSet="/brand/neon-library-960.webp 960w, /brand/neon-library.webp 1920w"
-            sizes="(max-width: 1000px) 100vw, 1000px"
+            sizes="100vw"
             width={1920}
             height={1080}
-            alt="Robots tending the NEON library: towers of shelves, catwalks and the N.E.O.N. broadcast block"
+            alt=""
           />
-        </figure>
-        <div className="panel">
+        </div>
+        <div className="panel browse-panel">
           <h1 className="browse-grid-head">All shows, A to Z</h1>
           {dbError ? (
             <>
@@ -130,14 +130,16 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
                   <li className="browse-grid-card" key={show.id}>
                     <Link href={`/shows/${show.id}`} className="browse-grid-link">
                       <img className="browse-grid-art" src={artworkPath(show)} alt="" width={300} height={300} loading="lazy" />
-                      <span className="browse-grid-title show-title-text">
-                        {show.is_official ? <OfficialBadge size={18} /> : null}
-                        {show.title}
-                      </span>
-                      <span className="browse-grid-meta">
-                        {Number(show.published_count)} episode{Number(show.published_count) === 1 ? "" : "s"}
-                        {isExampleShow(show.id) ? <span className="tag example">Example</span> : null}
-                      </span>
+                      <div className="browse-grid-overlay">
+                        <span className="browse-grid-title show-title-text">
+                          {show.is_official ? <OfficialBadge size={16} /> : null}
+                          {show.title}
+                        </span>
+                        <span className="browse-grid-meta">
+                          {Number(show.published_count)} ep{Number(show.published_count) === 1 ? "" : "s"}
+                          {isExampleShow(show.id) ? <span className="tag example">Example</span> : null}
+                        </span>
+                      </div>
                     </Link>
                     <div className="browse-grid-actions">
                       <Link href={`/listen/${show.rss_token}`} className="browse-grid-listen">Listen</Link>
