@@ -9,7 +9,7 @@ Older plans (Website/docs/LAUNCH-PLAN.md, Website/docs/PATH-TO-LAUNCH.md, Websit
 
 ## 1. The goal
 
-**Launch the website and the mobile app as soon as possible.** Creative work (new art, new shows, characters) is on the back burner. It happens only where the website or mobile app needs it.
+**The website is the current priority on phones and desktops.** Jimmy paused native Android and iOS work on Dec 19, 2026. Keep mobile app tasks below for when he resumes them. Creative work (new art, new shows, characters) is on the back burner. It happens only where the website or mobile app needs it.
 
 - **Mobile app:** goes to Google Play and the Apple App Store.
 - **Website:** hosted wherever is cheapest. NEON is a young LLC, so keep costs low.
@@ -171,11 +171,10 @@ jimmy's list from Dec 19, written as cards the crew can build from. **Build orde
 - **The work:** the edit page uses the same card as the new show page, filled in with the show's current answers, saving through the existing `PUT /api/shows/[id]/spec`. Settle one set of rules for both (genre count, lengths, show types). Anything the old form had that the card lacks gets a place on the card, so nothing is lost. Same on the mobile app.
 - **Done when:** opening Edit on any show shows the same card as New, with every current answer filled in; saving changes nothing it shouldn't (episodes untouched); side-by-side phone screenshots of New and Edit in dark mode.
 
-### C6. A space for the episode cover on show pages and in the mobile app player
-- **Where:** website show page episode list `Website/components/EpisodesPanel.tsx` (used by `Website/app/shows/[id]/page.tsx`); mobile app show page `MobileApp/app/show/[token].tsx` (episode rows) and the player `MobileApp/components/Player.tsx` (used by `MobileApp/app/player.tsx`). Episode art already exists: `Website/lib/episode-art.ts` (`episodeArtwork()`, falls back to the show cover) and `episodeArtUrl()` in `MobileApp/lib/api.ts`.
-- **Today:** episode rows on show pages show no picture. The mobile app player shows the art at only 96px.
-- **The work:** give each episode row a square cover (episode art, or the show cover when it has none). On phone and desktop, feature the episode cover as a large square and show a smaller show cover alongside it. Use the show cover once when episode art is missing. Keep the official stamp rule from BRAND.md.
-- **Done when:** show pages on the website and in the mobile app show a cover on every episode row; the mobile app player shows a large cover; phone screenshots in dark mode.
+### C6. Episode covers in the website player on phones and desktops
+- [Draft PR #434](https://github.com/user01-2-GitProject/NEON/pull/434) adds the large episode cover, a smaller linked show cover and artwork on show rows. When episode artwork is missing, show the show cover once. Keep the official stamp rule from BRAND.md.
+- Local Chromium checks passed at 320, 390 and 1440 pixels using sample episode art and test audio. After deployment, verify a published episode with distinct artwork and one without it on the live site.
+- Native player and episode row changes are paused.
 
 ### C7. Owners can upload past sources
 - **Where:** website `Website/components/BriefingsPanel.tsx`, `Website/app/api/shows/[id]/briefings/`, `Website/lib/documents.ts`; mobile app (no sources screen yet) under `MobileApp/app/create/`.
