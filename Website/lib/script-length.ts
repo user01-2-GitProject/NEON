@@ -7,7 +7,7 @@
 // word estimate is only the fallback when it can't be measured.
 
 /** Average speaking pace of the voices. */
-export const WORDS_PER_MINUTE = 150;
+export const WORDS_PER_MINUTE = 125;
 /** The writer is asked to land within this share of the target words. */
 export const WORD_TOLERANCE = 0.1;
 

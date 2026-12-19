@@ -15,10 +15,7 @@ new Function("require", "exports", compiled)((name) => {
   if (name === "@/lib/audio-tools") return { audioTools: async () => null };
   if (name === "@/lib/tts") {
     return {
-      estimateDurationSeconds: (script) => {
-        const words = script.trim().split(/\s+/).filter(Boolean).length;
-        return Math.max(1, Math.round((words / 150) * 60));
-      },
+      estimateDurationSeconds: require("../lib/script-length.ts").estimateSecondsFromWords,
     };
   }
   throw new Error(`unexpected import: ${name}`);
@@ -74,11 +71,11 @@ test("word-count timing divides measured audio between sentences", () => {
   close(estimateSentenceStart(sentences, 2, 60), (60 * 6) / 10);
 });
 
-test("without a measured length the estimate falls back to words/150", () => {
+test("without a measured length the estimate falls back to words/125", () => {
   const sentences = splitIntoSentences("one two. three four five six. seven eight nine ten.");
   const times = estimateSentenceTimes(sentences);
-  assert.ok(Math.abs(times[times.length - 1].end - 4) < 1e-9);
-  assert.ok(Math.abs(times[1].start - (4 * 2) / 10) < 1e-9);
+  assert.ok(Math.abs(times[times.length - 1].end - 5) < 1e-9);
+  assert.ok(Math.abs(times[1].start - (5 * 2) / 10) < 1e-9);
 });
 
 test("only the chosen sentence is written back, and the re-read tail starts there", () => {
