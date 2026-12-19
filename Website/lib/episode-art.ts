@@ -1,18 +1,15 @@
-// Episode artwork: a picture for one episode, shown in the apps, on the
-// website and as <itunes:image> on the episode's RSS item. Without one, the
-// episode uses its show's cover. Pictures live in R2 at episode-art/<id>
-// (lib/storage.ts) and are served from /episode-art/<id>.
-
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function isEpisodeId(id: string): boolean {
   return UUID_RE.test(id);
 }
 
-// The link an episode's image_url gets after an upload. The ?u= part changes
-// on every upload so apps and feeds fetch the new picture.
-export function episodeArtPath(episodeId: string, at: number = Date.now()): string {
-  return `/episode-art/${episodeId}?u=${at.toString(36)}`;
+export function episodeArtPath(episodeId: string, version: string): string {
+  return `/episode-art/${episodeId}?u=${version}`;
+}
+
+export function artworkVersion(url: string | null): string | undefined {
+  return url?.match(/\?(?:u|episode)=([0-9a-f]{32})$/)?.[1];
 }
 
 export function isEpisodeArtPath(episodeId: string, raw: string | null | undefined): boolean {

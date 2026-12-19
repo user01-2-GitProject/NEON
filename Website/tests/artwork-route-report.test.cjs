@@ -130,8 +130,9 @@ test("saving a default episode cover leaves the show cover untouched", async () 
   const request = new Request(`${post().url}?episode=1`, { method: "POST", body: await post().formData() });
   const res = await route(request, ctx);
   assert.equal(res.status, 200);
-  assert.ok((await res.json()).image_url.startsWith(`/art/${SHOW_ID}?episode=`));
-  assert.deepEqual(calls.stored, [`default-${SHOW_ID}`]);
+  const { image_url } = await res.json();
+  assert.ok(image_url.startsWith(`/art/${SHOW_ID}?episode=`));
+  assert.deepEqual(calls.stored, [image_url.split("?episode=")[1]]);
   assert.ok(calls.queries.some(q => q.includes("set default_episode_art_url")));
   assert.ok(!calls.queries.some(q => q.includes("set image_url")));
 });

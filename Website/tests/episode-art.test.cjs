@@ -24,7 +24,7 @@ const SHOW = "11111111-1111-4111-8111-111111111111";
 
 test("episode art paths: only our own upload links count", async () => {
   const { episodeArtPath, isEpisodeArtPath, episodeArtwork } = await import("../lib/episode-art.ts");
-  const path = episodeArtPath(EP, 123456);
+  const path = episodeArtPath(EP, "2n9c");
   assert.equal(path, `/episode-art/${EP}?u=2n9c`);
   assert.equal(isEpisodeArtPath(EP, path), true);
   assert.equal(episodeArtwork({ id: EP, image_url: path }), path);
@@ -110,7 +110,7 @@ test("uploading good art stores it in R2 and points the episode at it", async ()
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.match(body.image_url, new RegExp(`^/episode-art/${EP}\\?u=[0-9a-z]+$`));
-  assert.deepEqual(calls.stored, [{ id: EP, size: 40, type: "image/png" }]);
+  assert.deepEqual(calls.stored, [{ id: body.image_url.split("?u=")[1], size: 40, type: "image/png" }]);
   assert.deepEqual(calls.updates, [[body.image_url, EP]]);
 });
 
@@ -151,22 +151,22 @@ test("a storage failure is reported and leaves the episode alone", async () => {
   assert.equal(calls.updates.length, 0);
 });
 
-test("removing art deletes the picture and goes back to the show's cover", async () => {
+test("removing art detaches the picture without deleting shared bytes", async () => {
   const { route, calls } = uploadHarness();
   const res = await route.DELETE(new Request("https://app.test", { method: "DELETE" }), ctx());
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { image_url: null });
-  assert.deepEqual(calls.deleted, [EP]);
+  assert.deepEqual(calls.deleted, []);
   assert.deepEqual(calls.updates, [[EP]]);
 });
 
-function serveHarness(row, art) {
+function serveHarness(row, art, observe) {
   const sql = async () => (row ? [row] : []);
   const modules = {
     "@/lib/db": { sql },
     "@/lib/cover": require("../lib/cover.ts"),
     "@/lib/episode-art": require("../lib/episode-art.ts"),
-    "@/lib/storage": { getStorage: () => ({ getEpisodeArt: async () => art }) },
+    "@/lib/storage": { getStorage: () => ({ getEpisodeArt: async key => { observe?.(key); return art; } }) },
   };
   return load("app/episode-art/[id]/route.ts", modules).GET;
 }
@@ -219,4 +219,22 @@ test("members may edit their own show's setup and cover from the app", async () 
   assert.equal(isCreatorPath(`/api/shows/${SHOW}/artwork`, "DELETE"), true);
   assert.equal(isCreatorPath(`/api/shows/${SHOW}`, "PATCH"), false); // owner-only settings stay owner-only
   assert.equal(isCreatorPath(`/api/shows/${SHOW}`, "DELETE"), false);
+});
+
+test("new episodes keep their cover when the show default changes", async () => {
+  const { createSqliteClient } = require("../lib/db-sqlite.ts");
+  const db = createSqliteClient(":memory:");
+  const run = (text, ...params) => db.all({ text, params });
+  const first = "a".repeat(32);
+  const second = "b".repeat(32);
+  await run("insert into shows(id,title,default_episode_art_url) values(?,?,?)", SHOW, "Show", `/art/${SHOW}?episode=${first}`);
+  await run("insert into episodes(id,show_id,title) values(?,?,?)", EP, SHOW, "One");
+  await run("update shows set default_episode_art_url = ? where id = ?", `/art/${SHOW}?episode=${second}`, SHOW);
+  await run("insert into episodes(id,show_id,title) values(?,?,?)", "next", SHOW, "Two");
+  const rows = await run("select image_url from episodes order by title");
+  assert.deepEqual(rows.map(r => r.image_url), [`/episode-art/${EP}?u=${first}`, `/episode-art/next?u=${second}`]);
+  let key;
+  const get = serveHarness({ id: EP, image_url: rows[0].image_url, show_id: SHOW }, { bytes: png(1400, 1400), contentType: "image/png" }, k => { key = k; });
+  await get(new Request("https://app.test" + rows[0].image_url), ctx());
+  assert.equal(key, first);
 });

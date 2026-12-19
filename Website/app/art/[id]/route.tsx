@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { artworkVersion } from "@/lib/episode-art";
 import { getStorage } from "@/lib/storage";
 import { sql } from "@/lib/db";
 import { coverFontSize, coverPalette } from "@/lib/cover";
@@ -16,8 +17,9 @@ export async function GET(req: Request, { params }: Params) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return new Response("Not found", { status: 404 });
   if (new URL(req.url).searchParams.has("episode")) {
     const [row] = await sql`select default_episode_art_url from shows where id = ${id}`;
-    if (!row?.default_episode_art_url) return new Response("Not found", { status: 404 });
-    const art = await getStorage().getEpisodeArt(`default-${id}`);
+    const version = artworkVersion(row?.default_episode_art_url);
+    if (!version) return new Response("Not found", { status: 404 });
+    const art = await getStorage().getEpisodeArt(version);
     if (!art) return new Response("Not found", { status: 404 });
     return new Response(new Uint8Array(art.bytes), {
       headers: {

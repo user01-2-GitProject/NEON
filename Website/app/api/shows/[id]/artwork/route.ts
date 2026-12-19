@@ -69,9 +69,10 @@ export async function POST(req: Request, { params }: Params) {
   if ("error" in checked) return NextResponse.json({ error: checked.error }, { status: 400 });
   bytes = checked.bytes;
   if (new URL(req.url).searchParams.get("episode") === "1") {
-    const imageUrl = `/art/${id}?episode=${Date.now().toString(36)}`;
+    const version = crypto.randomUUID().replaceAll("-", "");
+    const imageUrl = `/art/${id}?episode=${version}`;
     try {
-      await getStorage().putEpisodeArt(`default-${id}`, bytes, checked.contentType);
+      await getStorage().putEpisodeArt(version, bytes, checked.contentType);
       await sql`update shows set default_episode_art_url = ${imageUrl} where id = ${id}`;
       return NextResponse.json({ image_url: imageUrl });
     } catch (err) {
@@ -109,7 +110,6 @@ export async function DELETE(req: Request, { params }: Params) {
   if (denied) return denied;
   if (new URL(req.url).searchParams.get("episode") === "1") {
     await sql`update shows set default_episode_art_url = null where id = ${id}`;
-    await getStorage().deleteEpisodeArt(`default-${id}`);
     return NextResponse.json({ image_url: null });
   }
   await sql`delete from show_artwork where show_id = ${id}`.catch(() => undefined);

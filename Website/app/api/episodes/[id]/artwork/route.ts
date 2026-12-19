@@ -43,9 +43,10 @@ export async function POST(req: Request, { params }: Params) {
   const checked = fitCover(Buffer.from(await file.arrayBuffer()));
   if ("error" in checked) return NextResponse.json({ error: checked.error }, { status: 400 });
   const bytes = checked.bytes;
+  const version = crypto.randomUUID().replaceAll("-", "");
 
   try {
-    await getStorage().putEpisodeArt(found.episode.id, bytes, checked.contentType);
+    await getStorage().putEpisodeArt(version, bytes, checked.contentType);
   } catch (err) {
     sanitizeError(err, "episode artwork store");
     const message = err instanceof Error && err.message === EPISODE_ART_NEEDS_BUCKET
@@ -53,7 +54,7 @@ export async function POST(req: Request, { params }: Params) {
       : "We couldn't save that picture. Try again in a minute.";
     return NextResponse.json({ error: message }, { status: 503 });
   }
-  const imageUrl = episodeArtPath(found.episode.id);
+  const imageUrl = episodeArtPath(found.episode.id, version);
   await sql`update episodes set image_url = ${imageUrl} where id = ${found.episode.id}`;
   return NextResponse.json({ image_url: imageUrl });
 }
@@ -63,7 +64,6 @@ export async function DELETE(req: Request, { params }: Params) {
   const { id } = await params;
   const found = await manageableEpisode(req, id);
   if ("error" in found) return found.error;
-  await getStorage().deleteEpisodeArt(found.episode.id).catch((err) => sanitizeError(err, "episode artwork delete"));
   await sql`update episodes set image_url = null where id = ${found.episode.id}`;
   return NextResponse.json({ image_url: null });
 }

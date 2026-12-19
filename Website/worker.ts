@@ -5,6 +5,7 @@
 import { default as handler } from "./.open-next/worker.js";
 import { Container } from "@cloudflare/containers";
 import * as Sentry from "@sentry/cloudflare";
+import { artworkVersion, isEpisodeId } from "./lib/episode-art";
 import { PUBLISH_DUE_SQL } from "./lib/publish-due";
 
 // ffmpeg sidecar (containers/audio); sleeps when idle.
@@ -34,6 +35,7 @@ type Env = {
   NEXT_PUBLIC_SENTRY_DSN?: string;
   DB: D1Database;
   BACKUPS: R2Bucket;
+  AUDIO: R2Bucket;
 };
 
 const TABLES = [
@@ -60,12 +62,52 @@ async function backup(env: Env) {
   }
 }
 
+async function pruneEpisodeArt(env: Env, now: number) {
+  const cutoff = now - 7 * 86400000;
+  const prefix = "episode-art/";
+  const manifest = "maintenance/unused-episode-art.json";
+  const previous = await env.BACKUPS.get(manifest);
+  const pending = previous ? await previous.json<Record<string, { since: number; version: string }>>() : {};
+  const next: typeof pending = {};
+  const { results } = await env.DB.prepare(`
+    select id, image_url as url from episodes
+    union all select null as id, default_episode_art_url as url from shows where default_episode_art_url is not null
+  `).all<{ id: string | null; url: string | null }>();
+  const retained = new Set<string>();
+  for (const { id, url } of results) {
+    const version = artworkVersion(url);
+    if (version) retained.add(version);
+    else if (id && url) retained.add(id);
+  }
+
+  let cursor: string | undefined;
+  do {
+    const page = await env.AUDIO.list({ prefix, cursor });
+    const expired: string[] = [];
+    for (const { key, version, uploaded } of page.objects) {
+      if (!key.startsWith(prefix)) continue;
+      const name = key.slice(prefix.length);
+      if ((!isEpisodeId(name) && !/^[0-9a-f]{32}$/.test(name)) || retained.has(name)) continue;
+      const prior = pending[key];
+      if (prior?.version === version && prior.since <= cutoff && uploaded.getTime() <= cutoff) {
+        expired.push(key);
+      } else {
+        next[key] = prior?.version === version ? prior : { since: now, version };
+      }
+    }
+    if (expired.length) await env.AUDIO.delete(expired);
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+  await env.BACKUPS.put(manifest, JSON.stringify(next));
+}
+
 const app = {
   fetch: handler.fetch,
 
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
     if (event.cron === "0 4 * * *") {
       await backup(env);
+      await pruneEpisodeArt(env, event.scheduledTime);
       return;
     }
     // Every minute: episodes made ahead come out exactly at their slot.
