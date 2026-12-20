@@ -108,9 +108,6 @@ export default async function FiveWPage() {
               <img src="/5w-assets/neon-black.png" alt="NEON" height={28} />
             </Link>
             <h1 className="fivew-show-title">5W Global News</h1>
-            <Link href="/blog/one-shot-atlas" className="fivew-atlas-link">
-              How we built the Atlas →
-            </Link>
           </div>
 
           {/* Widget: globe icon (left) + headline & 5Ws (right) + player bar (bottom) */}
@@ -219,13 +216,6 @@ export default async function FiveWPage() {
           </p>
         ) : null}
 
-        <div className="fivew-blog">
-          <Link href="/blog/one-shot-atlas" className="fivew-blog-link">
-            <strong>How we one-shot the 5W Atlas</strong>
-            Built for the MongoDB Build Lab contest — a 3D globe heat map of world news,
-            generated in a single prompt.
-          </Link>
-        </div>
       </section>
     </div>
   );

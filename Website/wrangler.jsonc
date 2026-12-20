@@ -9,6 +9,7 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true },
+  "preview_urls": true,
   "d1_databases": [
     { "binding": "DB", "database_name": "neon", "database_id": "6b93f717-9b60-4115-9aff-478e4c497318", "migrations_dir": "db/d1" }
   ],
@@ -80,5 +81,34 @@
     "STORAGE_PROVIDER": "r2",
     "AUTH_TRUST_HOST": "true",
     "OUTBOUND_FETCH_TIMEOUT_MS": "180000"
+  },
+  // Preview deployments (wrangler preview). Uses a separate D1 so preview PRs
+  // never touch production data. R2 buckets are shared (read-only in previews).
+  // Containers (AudioTools, VoiceClone) aren't available in previews.
+  "previews": {
+    "vars": {
+      "NEXT_PUBLIC_SITE_URL": "https://needlesslyengineeredonlinenetwork.com",
+      "STORAGE_PROVIDER": "r2",
+      "AUTH_TRUST_HOST": "true",
+      "OUTBOUND_FETCH_TIMEOUT_MS": "180000"
+    },
+    "d1_databases": [
+      { "binding": "DB", "database_id": "13ede86f-a14d-45e7-9cf1-397509e2823b" }
+    ],
+    "r2_buckets": [
+      { "binding": "AUDIO", "bucket_name": "neon-audio" },
+      { "binding": "BACKUPS", "bucket_name": "neon-backups" },
+      { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "neon-next-cache" }
+    ],
+    "send_email": [
+      { "name": "EMAIL", "allowed_sender_addresses": ["signin@needlesslyengineeredonlinenetwork.com"] }
+    ],
+    "queues": { "producers": [{ "binding": "JOBS", "queue": "neon-jobs" }] },
+    "ratelimits": [
+      { "name": "AUTH_RATE_LIMIT", "namespace_id": "3001", "simple": { "limit": 10, "period": 60 } },
+      { "name": "EMAIL_RATE_LIMIT", "namespace_id": "3002", "simple": { "limit": 3, "period": 60 } },
+      { "name": "HEARTBEAT_RATE_LIMIT", "namespace_id": "3003", "simple": { "limit": 12, "period": 60 } },
+      { "name": "COVER_ART_RATE_LIMIT", "namespace_id": "3004", "simple": { "limit": 2, "period": 60 } }
+    ]
   }
 }
