@@ -15,7 +15,7 @@ import { available as canSeal, open, seal } from "@/lib/provider-secrets";
 
 export const OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions";
 
-export const LLM_JOBS = ["writer", "helper", "factcheck", "council", "qa", "live"] as const;
+export const LLM_JOBS = ["writer", "helper", "factcheck", "council", "qa", "live", "reputation"] as const;
 export type LlmJob = (typeof LLM_JOBS)[number];
 
 export const LLM_JOB_LABELS: Record<LlmJob, string> = {
@@ -25,6 +25,7 @@ export const LLM_JOB_LABELS: Record<LlmJob, string> = {
   council: "Fact-check council",
   qa: "Script QA check",
   live: "NEON Live hosts",
+  reputation: "Reputation manager (script quality gate)",
 };
 
 export const HERMES_KEYS = {

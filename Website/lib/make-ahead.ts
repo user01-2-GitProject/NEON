@@ -12,9 +12,10 @@
 //   starts once air is AHEAD_LATEST_HOURS away.
 import { needsFreshEpisodes, type ShowKindInput } from "@/lib/show-kind";
 
-// The dispatcher runs once an hour, so a two-hour window always gives at
-// least an hour to make a fresh episode before it airs.
-export const FRESH_LEAD_MINUTES = 120;
+// The dispatcher runs once an hour. The reputation manager adds ~1-2 min
+// to each run (and may trigger a rewrite), so the lead time accounts for
+// script + reputation check + possible rewrite + TTS.
+export const FRESH_LEAD_MINUTES = 150;
 export const AHEAD_MAX_HOURS = 48;
 export const AHEAD_LATEST_HOURS = 6;
 export const NETWORK_TIME_ZONE = "America/New_York";
