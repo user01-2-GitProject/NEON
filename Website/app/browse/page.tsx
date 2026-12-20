@@ -8,7 +8,7 @@ import { EXAMPLE_SHOWS, isExampleShow } from "@/lib/example-shows";
 import { artworkPath } from "@/lib/cover";
 import { sql } from "@/lib/db";
 import "../[show]/genre.css";
-import { GENRES, findGenre, genresForShow } from "@/lib/genres";
+import { GENRES, findGenre, genresForShow, showHref } from "@/lib/genres";
 import { listFollows, subscriberEmail } from "@/lib/subscriptions";
 
 export const runtime = "nodejs";
@@ -124,7 +124,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
             <ul className="browse-grid" aria-label={picked ? `${picked.heading ?? picked.label} shows, A to Z` : "All shows, A to Z"}>
               {tagged.map(({ show }) => (
                 <li className="browse-grid-card" key={show.id}>
-                  <Link href={`/shows/${show.id}`} className="browse-grid-link">
+                  <Link href={showHref(show.id)} className="browse-grid-link">
                     <img className="browse-grid-art" src={artworkPath(show)} alt="" width={480} height={480} loading="lazy" />
                     <div className="browse-grid-caption">
                       <span className="browse-grid-title show-title-text">

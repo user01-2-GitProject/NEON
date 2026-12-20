@@ -8,6 +8,7 @@ import { auth } from "@/auth";
 import { sql } from "@/lib/db";
 import { shortDate } from "@/lib/format-date";
 import { getHomeRails } from "@/lib/home-rails";
+import { showHref } from "@/lib/genres";
 import { activeViewers } from "@/lib/live-channel";
 import { subscriberEmail } from "@/lib/subscriptions";
 
@@ -66,7 +67,7 @@ export default async function HomePage() {
   // show page for a show still waiting on its first one (jimmy, 2026-12-15).
   const carouselTiles: HomeSquareTile[] = (rails.show_tiles ?? []).map((tile) => ({
     key: tile.show_id,
-    href: tile.episode_id ? `/episodes/${tile.episode_id}` : `/shows/${tile.show_id}`,
+    href: showHref(tile.show_id),
     title: tile.episode_title ?? tile.show_title,
     show_title: tile.show_title,
     published_at: tile.published_at,
@@ -111,7 +112,7 @@ export default async function HomePage() {
             </div>
             <div className="home-tiny-row">
               {tinyShows.map((show) => (
-                <Link href={`/shows/${show.id}`} key={show.id} className="home-tiny-card">
+                <Link href={showHref(show.id)} key={show.id} className="home-tiny-card">
                   <Image className="home-tiny-art" src={show.image_url} alt="" width={160} height={160} unoptimized />
                   <span className="home-tiny-title show-title-text">{show.title}</span>
                 </Link>
@@ -151,7 +152,7 @@ export default async function HomePage() {
                 {wordShow.description ??
                   `${cadenceLabel(wordShow.cadence, wordShow.air_days)}, ${wordShow.episode_count} episode${wordShow.episode_count === 1 ? "" : "s"} so far.`}
               </p>
-              <Link href={`/shows/${wordShow.id}`} className="home-btn">Open {wordShow.title}</Link>
+              <Link href={showHref(wordShow.id)} className="home-btn">Open {wordShow.title}</Link>
             </div>
           </section>
         ) : null}
