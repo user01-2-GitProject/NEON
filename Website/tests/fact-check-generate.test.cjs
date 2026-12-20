@@ -22,7 +22,7 @@ test("every script_qa write also writes fact_check", () => {
 
 test("auto publish is conditional on fact_check_council", () => {
   // Council shows, and shows about now held for stale facts, stay drafts.
-  assert.match(gen, /autoStatus = show\.fact_check_council \|\| holdReason \? "draft" : "published"/);
+  assert.match(gen, /autoStatus = show\.fact_check_council \|\| holdReason \|\| reputationHold \? "draft" : "published"/);
   // A scheduled episode finished before its slot waits as 'scheduled' instead.
   assert.match(gen, /slotStatus = autoStatus === "published" && Date\.parse\(scheduledRun\.scheduledFor\) > Date\.now\(\) \? "scheduled" : autoStatus/);
   const stmts = gen.match(/status = \$\{(autoStatus|slotStatus)\}, published_at = case when \$\{\1\} = 'published' then strftime\('%Y-%m-%dT%H:%M:%fZ','now'\) end/g) || [];
