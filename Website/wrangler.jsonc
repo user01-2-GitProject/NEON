@@ -85,6 +85,7 @@
   // never touch production data. R2 buckets are shared (read-only in previews).
   // Containers (AudioTools, VoiceClone) aren't available in previews.
   "previews": {
+    "preview_urls": true,
     "vars": {
       "NEXT_PUBLIC_SITE_URL": "https://needlesslyengineeredonlinenetwork.com",
       "STORAGE_PROVIDER": "r2",
