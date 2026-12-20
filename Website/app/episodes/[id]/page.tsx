@@ -26,6 +26,7 @@ type PublicEpisode = {
   rss_token: string;
   published_at: string | null;
   image_url: string | null;
+  default_episode_art_url: string | null;
   show_image_url: string | null;
   corrections: string | null;
 };
@@ -34,7 +35,7 @@ const getEpisode = cache(async (id: string) => {
   if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) notFound();
   const [episode] = (await sql`
     select e.title, e.show_id, e.show_notes, e.script, e.audio_url, e.published_at, e.image_url, e.corrections,
-           s.title as show_title, s.rss_token, s.image_url as show_image_url
+           s.title as show_title, s.rss_token, s.image_url as show_image_url, s.default_episode_art_url
     from episodes e join shows s on s.id = e.show_id
     where e.id = ${id} and e.status = 'published' and s.is_active
   `) as PublicEpisode[];
@@ -45,7 +46,7 @@ const getEpisode = cache(async (id: string) => {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const episode = await getEpisode(id);
-  const episodeArt = episodeArtwork(episode) ?? artworkPath({ id: episode.show_id, title: episode.show_title, image_url: episode.show_image_url });
+  const episodeArt = episodeArtwork(episode) ?? episode.default_episode_art_url ?? artworkPath({ id: episode.show_id, title: episode.show_title, image_url: episode.show_image_url });
   const title = `${episode.title} | ${episode.show_title}`;
   const description = episode.show_notes?.replace(/\s+/g, " ").trim().slice(0, 155) || `Listen to ${episode.title} from ${episode.show_title} on NEON.`;
   return {
@@ -83,7 +84,7 @@ export default async function EpisodePage({ params }: Props) {
   const episode = await getEpisode((await params).id);
   const audio = publicAudioPath(episode.audio_url, episode.rss_token);
   const date = episode.published_at ? new Date(episode.published_at) : null;
-  const art = episodeArtwork(episode);
+  const art = episodeArtwork(episode) ?? episode.default_episode_art_url;
   const showArt = artworkPath({ id: episode.show_id, title: episode.show_title, image_url: episode.show_image_url });
   const [links, plays] = await Promise.all([listenLinks(episode.show_id), episodePlayStats(sql, episode.id)]);
   const dateLabel = date ? date.toLocaleDateString("en-US", { dateStyle: "long", timeZone: "America/Detroit" }) : null;

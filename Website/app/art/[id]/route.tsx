@@ -1,4 +1,6 @@
 import { ImageResponse } from "next/og";
+import { artworkVersion } from "@/lib/episode-art";
+import { getStorage } from "@/lib/storage";
 import { sql } from "@/lib/db";
 import { coverFontSize, coverPalette } from "@/lib/cover";
 
@@ -10,9 +12,23 @@ type Params = { params: Promise<{ id: string }> };
 
 // A show's cover (public, like the feed that points at it): the picture an
 // owner uploaded, or else one drawn from the show's name.
-export async function GET(_req: Request, { params }: Params) {
+export async function GET(req: Request, { params }: Params) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return new Response("Not found", { status: 404 });
+  if (new URL(req.url).searchParams.has("episode")) {
+    const [row] = await sql`select default_episode_art_url from shows where id = ${id}`;
+    const version = artworkVersion(row?.default_episode_art_url);
+    if (!version) return new Response("Not found", { status: 404 });
+    const art = await getStorage().getEpisodeArt(version);
+    if (!art) return new Response("Not found", { status: 404 });
+    return new Response(new Uint8Array(art.bytes), {
+      headers: {
+        "Content-Type": art.contentType,
+        "Cache-Control": "public, max-age=86400",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  }
   const rows = (await sql`select id, title from shows where id = ${id}`) as { id: string; title: string }[];
   const show = rows[0];
   if (!show) return new Response("Not found", { status: 404 });

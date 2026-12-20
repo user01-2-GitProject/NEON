@@ -1,6 +1,6 @@
 import { sql } from "@/lib/db";
 import { artworkPath } from "@/lib/cover";
-import { episodeArtwork, isEpisodeId } from "@/lib/episode-art";
+import { artworkVersion, episodeArtwork, isEpisodeId } from "@/lib/episode-art";
 import { getStorage } from "@/lib/storage";
 
 export const runtime = "nodejs";
@@ -21,8 +21,10 @@ export async function GET(req: Request, { params }: Params) {
   const row = rows[0];
   if (!row) return new Response("Not found", { status: 404 });
 
-  if (episodeArtwork(row)) {
-    const art = await getStorage().getEpisodeArt(row.id).catch(() => null);
+  const path = episodeArtwork(row);
+  if (path) {
+    const key = artworkVersion(path) ?? row.id;
+    const art = await getStorage().getEpisodeArt(key).catch(() => null);
     if (art) {
       return new Response(new Uint8Array(art.bytes), {
         headers: {

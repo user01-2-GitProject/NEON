@@ -89,7 +89,7 @@ export async function GET(req: Request, { params }: Params) {
     const episodeNumber = episodes.length - index;
     const audio = new URL(episode.audio_url, origin);
     const episodeDuration = duration(episode.duration_seconds);
-    const episodeArt = episodeArtwork(episode);
+    const episodeArt = episodeArtwork(episode) ?? show.default_episode_art_url;
     if (audio.origin === origin && /^\/api\/episodes\/[^/]+\/audio$/.test(audio.pathname)) {
       audio.searchParams.set("feed", token);
     }

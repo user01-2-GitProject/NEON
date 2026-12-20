@@ -33,3 +33,45 @@ test("every other table in db/d1 is in the nightly backup", () => {
   }
   for (const t of backedUp) assert.ok(tables.includes(t), `${t} is in the backup but no migration creates it`);
 });
+
+test("nightly cleanup only removes unchanged artwork unused for a full week", async () => {
+  const ts = require("typescript");
+  const source = readFileSync("worker.ts", "utf8");
+  const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const worker = {};
+  const imports = {
+    "./.open-next/worker.js": { default: {} },
+    "@cloudflare/containers": { Container: class {} },
+    "@sentry/cloudflare": { withSentry: (_, app) => app },
+    "./lib/episode-art": require("../lib/episode-art.ts"),
+    "./lib/publish-due": {},
+  };
+  new Function("require", "exports", js)(name => imports[name], worker);
+  const day = 86400000;
+  const keys = ["a", "b", "c", "d", "e"].map(x => x.repeat(32));
+  const [attached, reusable, orphan, changed, reused] = keys;
+  const objects = keys.map(key => ({ key: "episode-art/" + key, version: "1", uploaded: new Date(0) }));
+  objects.push({ key: "episodes/audio", version: "1", uploaded: new Date(0) });
+  const refs = [{ id: "ep", url: "/episode-art/ep?u=" + attached }, { id: null, url: "/art/show?episode=" + reusable }];
+  const removed = [];
+  const files = new Map();
+  const env = {
+    DB: { prepare: sql => ({ all: async () => ({ results: sql.includes("union all") ? refs : [] }) }) },
+    AUDIO: {
+      list: async ({ cursor }) => cursor ? { objects: objects.slice(2), truncated: false } : { objects: objects.slice(0, 2), cursor: "more", truncated: true },
+      delete: async batch => removed.push(...batch),
+    },
+    BACKUPS: {
+      get: async key => files.has(key) ? { json: async () => JSON.parse(files.get(key)) } : null,
+      put: async (key, body) => files.set(key, body),
+    },
+  };
+  const run = days => worker.default.scheduled({ cron: "0 4 * * *", scheduledTime: (20 + days) * day }, env, {});
+  await run(0);
+  await run(6);
+  assert.deepEqual(removed, []);
+  objects.find(o => o.key.endsWith(changed)).version = "2";
+  refs.push({ id: "other", url: "/episode-art/other?u=" + reused });
+  await run(7);
+  assert.deepEqual(removed, ["episode-art/" + orphan]);
+});

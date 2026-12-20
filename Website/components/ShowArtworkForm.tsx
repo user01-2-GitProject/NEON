@@ -6,13 +6,13 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
-export default function ShowArtworkForm({ showId, initialImageUrl }: { showId: string; initialImageUrl: string | null }) {
+export default function ShowArtworkForm({ showId, initialImageUrl, episode = false }: { episode?: boolean; showId: string; initialImageUrl: string | null }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
-  const uploaded = !!initialImageUrl && initialImageUrl.startsWith(`/art/${showId}?u=`);
+  const uploaded = !!initialImageUrl && initialImageUrl.startsWith(`/art/${showId}?${episode ? "episode" : "u"}=`);
 
 
   async function send(method: "POST" | "DELETE", file?: File) {
@@ -26,10 +26,11 @@ export default function ShowArtworkForm({ showId, initialImageUrl }: { showId: s
         body = new FormData();
         body.append("file", file);
       }
-      const res = await fetch(`/api/shows/${showId}/artwork`, { method, body, headers });
+      const res = await fetch(`/api/shows/${showId}/artwork${episode ? "?episode=1" : ""}`, { method, body, headers });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "That didn't work. Try again.");
       setDone(
+        episode ? (method === "POST" ? "Default episode cover saved." : "Episodes without their own cover now use the show cover.") :
         method === "POST" ? "New cover saved. It's in your feed now." : "Back to the starter cover.",
       );
       router.refresh();
@@ -43,8 +44,9 @@ export default function ShowArtworkForm({ showId, initialImageUrl }: { showId: s
 
   return (
     <div style={{ marginTop: 12 }}>
+      {episode && uploaded && <img src={initialImageUrl} width={96} height={96} alt="Default episode cover" />}
       <p className="muted">
-        {uploaded ? "This show uses the cover you uploaded." : "This is a starter cover made from the show's name, to get you going."} Any
+        {episode ? "Episodes without their own picture use this cover, or the show cover if left blank." : uploaded ? "This show uses the cover you uploaded." : "This is a starter cover made from the show's name, to get you going."} Any
         JPG or PNG works. We crop and size it to fit Apple's rules for you.
       </p>
       <input
@@ -58,11 +60,11 @@ export default function ShowArtworkForm({ showId, initialImageUrl }: { showId: s
         }}
       />
       <button type="button" className="btn secondary" disabled={busy} onClick={() => input.current?.click()}>
-        {busy ? "Saving…" : uploaded ? "Upload a different cover" : "Upload my own cover"}
+        {busy ? "Saving…" : episode ? "Upload episode cover" : uploaded ? "Upload a different cover" : "Upload my own cover"}
       </button>{" "}
       {uploaded ? (
         <button type="button" className="btn secondary" disabled={busy} onClick={() => void send("DELETE")}>
-          Go back to the starter cover
+          {episode ? "Use show cover for episodes" : "Go back to the starter cover"}
         </button>
       ) : null}
       {error ? <p className="error">{error}</p> : null}
