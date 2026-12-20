@@ -14,6 +14,8 @@ import { checkScript, needsRewrite, rewriteNotes } from "@/lib/script-check";
 import { runScriptQa, type ScriptQa } from "@/lib/script-qa";
 import { withPlugAudio } from "@/lib/neon-plug";
 import { runFactCheck } from "@/lib/fact-check";
+import { runReputationCheck, type ReputationResult } from "@/lib/reputation-check";
+import { needsFreshEpisodes } from "@/lib/show-kind";
 import { runCrewForEpisode } from "@/lib/council-runner";
 import { getStorage } from "@/lib/storage";
 import { selectBriefings, todayIn } from "@/lib/episode-spec";
@@ -234,10 +236,6 @@ export async function generateEpisode(
       : issues.some((i) => i.kind === "wrong-date")
         ? "Held as a draft: the script still gives the wrong date."
         : null;
-    const checkNote = [
-      ...(holdReason ? [holdReason] : []),
-      ...(issues.length ? [`Script check: ${issues.map((i) => i.message).join(" ")}`] : []),
-    ].join(" ") || null;
 
     // B1: a cheap QA pass over the finished script. Its notes are stored on
     // the run for the owner; they never rewrite the script or block publishing.
@@ -252,9 +250,58 @@ export async function generateEpisode(
       : await runFactCheck({ script: result.script, briefingSnapshot: storedSnapshot });
     const fcJson = JSON.stringify(factCheck);
 
+    // Reputation manager: a quality gate that reviews the script for brand
+    // safety, accuracy, tone, timing, and legal issues. When the script
+    // doesn't earn an A, the manager's rewrite guidance is fed back to the
+    // writer for one more pass. A grade of F holds the episode as a draft.
+    let reputationCheck: ReputationResult | null = null;
+    try {
+      const requiredGrade = needsFreshEpisodes(show) ? "A" as const : "B" as const;
+      reputationCheck = await runReputationCheck({
+        script: result.script,
+        briefingSnapshot: storedSnapshot,
+        showTitle: show.title,
+        showDescription: show.description || "",
+        requiredGrade,
+      });
+      if (reputationCheck.verdict === "revise" && reputationCheck.rewrite_guidance) {
+        console.warn(`[reputation] ${show.title}: grade ${reputationCheck.grade}, rewriting`);
+        const revised = await generateScript({
+          ...scriptArgs,
+          fixNotes: `REPUTATION MANAGER NOTES (fix these issues):\n${reputationCheck.rewrite_guidance}`,
+        });
+        inputTokens += revised.inputTokens;
+        outputTokens += revised.outputTokens;
+        result = revised.result;
+        model = revised.model;
+        issues = checkScript(result.script, show.target_minutes, dateCheck);
+        reputationCheck = await runReputationCheck({
+          script: result.script,
+          briefingSnapshot: storedSnapshot,
+          showTitle: show.title,
+          showDescription: show.description || "",
+          requiredGrade,
+        });
+      }
+    } catch (err) {
+      console.error(`[reputation] ${err instanceof Error ? err.message : String(err)}`);
+    }
+    const repJson = reputationCheck ? JSON.stringify(reputationCheck) : null;
+
     // Shows that opted in to the fact-check council stay drafts until the
-    // council has passed them, even in auto mode.
-    const autoStatus = show.fact_check_council || holdReason ? "draft" : "published";
+    // council has passed them, even in auto mode. A reputation hold also
+    // keeps the episode as a draft.
+    const reputationHold = reputationCheck?.verdict === "hold";
+    const reputationNote = reputationCheck
+      ? `Reputation: grade ${reputationCheck.grade}${reputationCheck.verdict === "hold" ? " (held)" : ""}${reputationCheck.notes?.length ? ` — ${reputationCheck.notes.map((n) => n.message).join("; ")}` : ""}.`
+      : null;
+    const checkNote = [
+      ...(holdReason ? [holdReason] : []),
+      ...(reputationHold ? ["Held by reputation manager: the script didn't pass brand review."] : []),
+      ...(reputationNote ? [reputationNote] : []),
+      ...(issues.length ? [`Script check: ${issues.map((i) => i.message).join(" ")}`] : []),
+    ].join(" ") || null;
+    const autoStatus = show.fact_check_council || holdReason || reputationHold ? "draft" : "published";
 
     // A planned episode keeps the title it was planned with; otherwise the
     // writer's title is tidied into a clean automatic one (lib/episode-title).
@@ -288,7 +335,7 @@ export async function generateEpisode(
             update runs set
               status = 'done', episode_id = ${episodeId}, model = ${model},
               tts_provider = ${queuedAudio ? "queued" : "external"}, cost_cents = ${costCents}, error = ${checkNote},
-              script_qa = ${qaJson}, fact_check = ${fcJson},
+              script_qa = ${qaJson}, fact_check = ${fcJson}, reputation_check = ${repJson},
               next_attempt_at = null, finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
             where id = ${runId}
           `,
@@ -335,7 +382,7 @@ export async function generateEpisode(
           tts_provider = ${queuedAudio ? "queued" : "external"},
           cost_cents = ${costCents},
           error = ${checkNote},
-          script_qa = ${qaJson}, fact_check = ${fcJson},
+          script_qa = ${qaJson}, fact_check = ${fcJson}, reputation_check = ${repJson},
           finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
         where id = ${runId} and status = 'running'
         returning id
@@ -386,7 +433,7 @@ export async function generateEpisode(
       await sql`
         update runs set
           status = 'failed', episode_id = ${draftRows[0].id}, model = ${model},
-          cost_cents = ${costCents}, error = ${`voice: ${raw}`}, script_qa = ${qaJson}, fact_check = ${fcJson}, finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+          cost_cents = ${costCents}, error = ${`voice: ${raw}`}, script_qa = ${qaJson}, fact_check = ${fcJson}, reputation_check = ${repJson}, finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
         where id = ${runId}
       `;
       return finish({ episode: draftRows[0], runId, voiceError: friendlyVoiceError(voiceErr), scriptQa });
@@ -423,7 +470,7 @@ export async function generateEpisode(
           update runs set
             status = 'done', episode_id = ${episodeId}, model = ${model},
             tts_provider = ${tts.provider}, cost_cents = ${costCents}, error = ${checkNote},
-            script_qa = ${qaJson}, fact_check = ${fcJson},
+            script_qa = ${qaJson}, fact_check = ${fcJson}, reputation_check = ${repJson},
             next_attempt_at = null, finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
           where id = ${runId} and status = 'running'
         `,
@@ -488,7 +535,7 @@ export async function generateEpisode(
         tts_provider = ${tts.provider},
         cost_cents = ${costCents},
         error = ${checkNote},
-        script_qa = ${qaJson}, fact_check = ${fcJson},
+        script_qa = ${qaJson}, fact_check = ${fcJson}, reputation_check = ${repJson},
         finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
       where id = ${runId}
     `;
