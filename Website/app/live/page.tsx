@@ -4,6 +4,7 @@ import Link from "next/link";
 import { auth } from "@/auth";
 import { sql } from "@/lib/db";
 import { getHomeRails, type RailEpisode } from "@/lib/home-rails";
+import { showHref } from "@/lib/genres";
 import { listSessions, type LiveSession } from "@/lib/live";
 import { viewingAsOwner } from "@/lib/view-as-server";
 import { AgentHowTo } from "@/components/LiveSessions";
@@ -84,7 +85,7 @@ export default async function LivePage({
                     <span className="home-ticker-dot">◆</span>
                     {tickerShows.map((show) => (
                       <span key={show.id} className="home-ticker-show">
-                        <Link href={`/shows/${show.id}`} className="home-ticker-link" tabIndex={copy === 1 ? -1 : undefined}>
+                        <Link href={showHref(show.id)} className="home-ticker-link" tabIndex={copy === 1 ? -1 : undefined}>
                           {show.title}
                         </Link>
                         <span className="home-ticker-dot">◆</span>

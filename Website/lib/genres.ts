@@ -4,6 +4,15 @@ type Genre = { slug: string; label: string; heading?: string; shows: string[]; s
 
 export const GLOBAL_NEWS_ID = "666f2f19-196a-4344-aa20-3d386b1c3d8e";
 export const USA_NEWS_ID = "daa2989a-5dea-43a4-ac15-e14135490f33";
+const FIVEW_IDS = new Set([USA_NEWS_ID, GLOBAL_NEWS_ID]);
+
+export function isFiveWShow(showId: string): boolean {
+  return FIVEW_IDS.has(showId);
+}
+
+export function showHref(showId: string): string {
+  return isFiveWShow(showId) ? "/5w" : `/shows/${showId}`;
+}
 export const GENRES: Genre[] = [
   { slug: "news", label: "News", showIds: [USA_NEWS_ID, GLOBAL_NEWS_ID], shows: ["5W News USA", "5W USA News", "5W News — USA Edition", "5W News Global", "5W Global News", "5W News — Global Edition", "5:01 Diamond Hands", "The Going Rate"] },
   { slug: "sports", label: "Sports", shows: ["District Daily Dose", "You Play to Win the Game", "Sports Card Trends"] },
