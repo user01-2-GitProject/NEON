@@ -44,13 +44,6 @@
   flex: 1;
   min-width: 0;
 }
-.fivew-atlas-link {
-  color: var(--gold-ink, #D9C79A);
-  text-decoration: none;
-  font-size: 13px;
-  white-space: nowrap;
-}
-.fivew-atlas-link:hover { text-decoration: underline; }
 
 /* The widget card */
 .fivew-card {
@@ -222,30 +215,6 @@
 }
 .fivew-ep-row audio { width: 100%; }
 
-/* Blog link */
-.fivew-blog {
-  max-width: 720px;
-  margin: 0 auto;
-}
-.fivew-blog-link {
-  display: block;
-  background: rgba(249, 242, 226, 0.08);
-  border: 1px solid var(--gold-ink, #A8895E);
-  border-radius: 12px;
-  padding: 20px 24px;
-  color: #D9C79A;
-  text-decoration: none;
-  font-size: 15px;
-  transition: background 120ms ease;
-}
-.fivew-blog-link:hover { background: rgba(249, 242, 226, 0.14); }
-.fivew-blog-link strong {
-  display: block;
-  font-family: var(--font-display, 'Bodoni Moda', serif);
-  font-size: 17px;
-  color: #F9F2E2;
-  margin-bottom: 4px;
-}
 
 /* --- Responsive --- */
 @media (max-width: 520px) {
