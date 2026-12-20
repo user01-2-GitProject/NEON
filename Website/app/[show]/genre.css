@@ -103,3 +103,12 @@
   .genre-episodes { grid-template-columns: repeat(var(--desk-columns), minmax(0, 1fr)); }
   .genre-card-featured { grid-column: 1 / -1; }
 }
+
+/* Genre and All pages are always drawn dark, so a .panel on them (the Ask
+   NEON box on /browse) keeps a dark card in light mode too. Without this the
+   light-mode cream panel showed cream text and read as blank. */
+.genre-page .panel {
+  background: #1F3D4E;
+  border-color: rgba(168, 137, 94, 0.45);
+  color: #F9F2E2;
+}
