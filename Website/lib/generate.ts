@@ -293,7 +293,7 @@ export async function generateEpisode(
     // keeps the episode as a draft.
     const reputationHold = reputationCheck?.verdict === "hold";
     const reputationNote = reputationCheck
-      ? `Reputation: grade ${reputationCheck.grade}${reputationCheck.verdict === "hold" ? " (held)" : ""}${reputationCheck.notes?.length ? ` — ${reputationCheck.notes.map((n: { text: string }) => n.text).join("; ")}` : ""}.`
+      ? `Reputation: grade ${reputationCheck.grade}${reputationCheck.verdict === "hold" ? " (held)" : ""}${reputationCheck.notes?.length ? ` — ${reputationCheck.notes.map((n) => n.message).join("; ")}` : ""}.`
       : null;
     const checkNote = [
       ...(holdReason ? [holdReason] : []),
