@@ -161,9 +161,11 @@ export function parseReputationResult(text: string): Partial<ReputationResult> {
   return { grade, verdict, notes, rewrite_guidance };
 }
 
-function gradeToVerdict(grade: ReputationResult["grade"]): ReputationVerdict {
-  if (grade === "A" || grade === "B") return "pass";
+const GRADE_ORDER: Record<ReputationResult["grade"], number> = { A: 0, B: 1, C: 2, D: 3, F: 4 };
+
+function gradeToVerdict(grade: ReputationResult["grade"], requiredGrade: ReputationResult["grade"] = "B"): ReputationVerdict {
   if (grade === "F") return "hold";
+  if (GRADE_ORDER[grade] <= GRADE_ORDER[requiredGrade]) return "pass";
   return "revise";
 }
 
@@ -172,6 +174,7 @@ export interface RunReputationCheckOptions {
   briefingSnapshot: string;
   showTitle: string;
   showDescription: string;
+  requiredGrade?: ReputationResult["grade"];
   config?: { openRouterApiKey: string | null };
   fetchImpl?: typeof fetch;
 }
@@ -221,7 +224,8 @@ export async function runReputationCheck(opts: RunReputationCheckOptions): Promi
     const result = parseReputationResult(text);
 
     const grade = result.grade ?? "B";
-    const verdict = result.verdict ?? gradeToVerdict(grade);
+    const reqGrade = opts.requiredGrade ?? "B";
+    const verdict = gradeToVerdict(grade, reqGrade);
     return {
       verdict,
       grade,

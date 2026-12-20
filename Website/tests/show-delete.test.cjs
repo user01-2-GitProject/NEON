@@ -94,6 +94,7 @@ function generate({ publishRows }) {
     "@/lib/script-qa": { runScriptQa: async () => ({ notes: [], model: null, checked_at: "2026-01-01T00:00:00.000Z" }) },
     "@/lib/fact-check": { runFactCheck: async () => ({ notes: [], model: null, checked_at: "2026-01-01T00:00:00.000Z" }) },
     "@/lib/reputation-check": { runReputationCheck: async () => ({ grade: "A", verdict: "pass", notes: [], rewrite_guidance: null }) },
+    "@/lib/show-kind": require("../lib/show-kind.ts"),
     "@/lib/research": { researchBrief: () => null, defaultResearchBrief: () => null, isCurrentShow: () => false, councilRequired: () => false },
     // generate.ts reports manual voice failures to Sentry; these runs
     // succeed at the voice step, so the hook is a no-op here.

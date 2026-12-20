@@ -15,6 +15,7 @@ import { runScriptQa, type ScriptQa } from "@/lib/script-qa";
 import { withPlugAudio } from "@/lib/neon-plug";
 import { runFactCheck } from "@/lib/fact-check";
 import { runReputationCheck, type ReputationResult } from "@/lib/reputation-check";
+import { needsFreshEpisodes } from "@/lib/show-kind";
 import { runCrewForEpisode } from "@/lib/council-runner";
 import { getStorage } from "@/lib/storage";
 import { selectBriefings, todayIn } from "@/lib/episode-spec";
@@ -255,11 +256,13 @@ export async function generateEpisode(
     // writer for one more pass. A grade of F holds the episode as a draft.
     let reputationCheck: ReputationResult | null = null;
     try {
+      const requiredGrade = needsFreshEpisodes(show) ? "A" as const : "B" as const;
       reputationCheck = await runReputationCheck({
         script: result.script,
         briefingSnapshot: storedSnapshot,
         showTitle: show.title,
         showDescription: show.description || "",
+        requiredGrade,
       });
       if (reputationCheck.verdict === "revise" && reputationCheck.rewrite_guidance) {
         console.warn(`[reputation] ${show.title}: grade ${reputationCheck.grade}, rewriting`);
@@ -272,12 +275,12 @@ export async function generateEpisode(
         result = revised.result;
         model = revised.model;
         issues = checkScript(result.script, show.target_minutes, dateCheck);
-        // Re-check the revised script.
         reputationCheck = await runReputationCheck({
           script: result.script,
           briefingSnapshot: storedSnapshot,
           showTitle: show.title,
           showDescription: show.description || "",
+          requiredGrade,
         });
       }
     } catch (err) {
@@ -289,8 +292,8 @@ export async function generateEpisode(
     // council has passed them, even in auto mode. A reputation hold also
     // keeps the episode as a draft.
     const reputationHold = reputationCheck?.verdict === "hold";
-    const reputationNote = reputationCheck && reputationCheck.grade !== "A"
-      ? `Reputation: grade ${reputationCheck.grade}${reputationCheck.verdict === "hold" ? " (held)" : ""}.`
+    const reputationNote = reputationCheck
+      ? `Reputation: grade ${reputationCheck.grade}${reputationCheck.verdict === "hold" ? " (held)" : ""}${reputationCheck.notes?.length ? ` — ${reputationCheck.notes.map((n: { text: string }) => n.text).join("; ")}` : ""}.`
       : null;
     const checkNote = [
       ...(holdReason ? [holdReason] : []),
