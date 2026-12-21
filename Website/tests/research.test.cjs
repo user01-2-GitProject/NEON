@@ -313,3 +313,12 @@ test("explicit auto narration queues audio even for a show configured as script-
   await gen.generateEpisode(show.id, "auto", undefined, undefined, "run-1");
   assert.ok(calls.some(({ text, values }) => text.includes("tts_provider =") && values.includes("queued")));
 });
+
+test("news and sports need a clean A and always get the fact-check crew", async () => {
+  const { needsGradeA, councilRequired } = await import("../lib/research.ts");
+  assert.equal(needsGradeA({ genres: ["sports"] }), true);
+  assert.equal(needsGradeA({ genres: ["comedy", "news"] }), true);
+  assert.equal(needsGradeA({ genres: ["history"] }), false);
+  assert.equal(needsGradeA({ genres: null }), false);
+  assert.equal(councilRequired({ genres: ["sports"] }), true);
+});

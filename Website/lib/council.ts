@@ -183,6 +183,11 @@ export async function publishIfReady(sql: SqlFn, input: PublishInput): Promise<b
           and (${input.runId ?? null} is null or r.id = ${input.runId ?? null})
           and coalesce(r.error, '') not like 'Held as a draft:%'
           and r.fact_check->'council'->>'verdict' = 'pass'
+          -- News and sports publish only on a clean A (no flags at all).
+          and (r.fact_check->'grade'->>'score' = 'A' or not exists (
+            select 1 from shows s, json_each(s.genres) g
+            where s.id = ${input.showId} and g.value in ('news', 'sports')
+          ))
       )
     returning id
   `) as { id: string }[];
@@ -222,6 +227,11 @@ export async function publishWithCorrections(sql: SqlFn, input: FlaggedInput): P
           and r.id = ${input.runId}
           and coalesce(r.error, '') not like 'Held as a draft:%'
           and r.fact_check->'council'->>'verdict' = 'fail'
+      )
+      -- Never for news or sports: a failed fact check keeps them a draft.
+      and not exists (
+        select 1 from shows s, json_each(s.genres) g
+        where s.id = ${input.showId} and g.value in ('news', 'sports')
       )
     returning id
   `) as { id: string }[];

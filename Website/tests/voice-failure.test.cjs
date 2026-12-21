@@ -57,7 +57,7 @@ function generate(db, synthesize, generateScript = okScript) {
     "@/lib/reputation-check": { runReputationCheck: async () => ({ grade: "A", verdict: "pass", notes: [], rewrite_guidance: null }) },
     "@/lib/limits": { showSubject: async () => null },
     "@/lib/show-kind": require("../lib/show-kind.ts"),
-    "@/lib/research": { researchBrief: () => null, defaultResearchBrief: () => null, isCurrentShow: () => false, councilRequired: () => false },
+    "@/lib/research": { researchBrief: () => null, defaultResearchBrief: () => null, isCurrentShow: () => false, councilRequired: () => false, needsGradeA: () => false },
     // The voice catch reports to Sentry; record the calls instead of the SDK.
     "@/sentry.server.config": { captureServerException: (...args) => { captured.push(args); } },
     "@/lib/council-runner": { runCrewForEpisode: async () => ({ ok: false, reason: "no-key", message: "" }) },
