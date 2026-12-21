@@ -90,6 +90,8 @@ export function isCreatorPath(pathname: string, method: string, contentType?: st
 /** Mutations staff may make (lib/auth.ts runsShows). Everything else stays owner-only. */
 export function isStaffPath(pathname: string, method: string): boolean {
   if (/^\/api\/episodes\/[^/]+$/.test(pathname)) return method === "PATCH" || method === "DELETE";
+  // Show settings (title, setup, schedule, voice). Never deleting a show.
+  if (/^\/api\/shows\/[^/]+$/.test(pathname)) return method === "PATCH";
   if (method !== "POST") return false;
   return (
     /^\/api\/episodes\/[^/]+\/(audio|regenerate)$/.test(pathname) ||

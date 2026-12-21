@@ -139,7 +139,7 @@ test("staff keys can run episodes and runs, never Settings or shows", async () =
   assert.equal(ask("POST", "/api/fact-check/bench"), true);
   assert.equal(ask("PATCH", "/api/episodes/abc", "read_only"), false);
   assert.equal(ask("PUT", "/api/settings"), false);
-  assert.equal(ask("PATCH", "/api/shows/abc"), false);
+  assert.equal(ask("PATCH", "/api/shows/abc"), true);
   assert.equal(ask("DELETE", "/api/shows/abc"), false);
   assert.equal(ask("POST", "/api/settings/hermes"), false);
 });
