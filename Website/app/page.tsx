@@ -122,11 +122,7 @@ export default async function HomePage() {
 
         {/* NEON TV: the channel (or, once it's made, the onboarding video), framed with a header and an info box. */}
         <section className="blend-navy home-band home-video-band" aria-label="NEON TV">
-          <div className="home-wrap home-video">
-            <div className="home-video-head">
-              <span className="home-section-kicker">NEON TV</span>
-              <h2 className="home-video-title">Welcome to NEON</h2>
-            </div>
+          <div className="home-video">
             <div className="home-video-frame">
               <iframe
                 src={homeVideoSrc()}
@@ -137,6 +133,7 @@ export default async function HomePage() {
               />
             </div>
             <div className="home-video-info">
+              <h2 className="home-video-title">Welcome to NEON</h2>
               <p>Type any idea and NEON builds your own podcast: a sample in seconds, a new episode on your schedule.</p>
               <div className="home-video-actions">
                 <Link href="/shows/new" className="home-btn">Make your show</Link>
@@ -148,15 +145,8 @@ export default async function HomePage() {
 
         {/* Featured: one tall card beside a 2x2 block of squares, on gold (Jimmy's sketch). */}
         {featured.length > 0 ? (
-          <section className="blend-gold home-band home-featured-band" aria-label="Featured shows">
+          <section className="blend-gold home-band home-featured-band" aria-label="Featured shows: most played this week">
             <div className="home-wrap">
-              <div className="home-section-head">
-                <div>
-                  <p className="home-section-kicker">Most played this week</p>
-                  <h2>Featured</h2>
-                </div>
-                <Link href="/browse" className="home-section-more">All shows</Link>
-              </div>
               <div className="home-featured">
                 {featured.map((show, i) => (
                   <Link href={showHref(show.id)} key={show.id} className={`home-featured-card${i === 0 ? " home-featured-tall" : ""}`}>
