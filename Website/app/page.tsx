@@ -89,6 +89,8 @@ export default async function HomePage() {
     image_url: tile.image_url,
   }));
   const carouselEpisodes = rails.fresh_episodes.slice(0, 5);
+  // The newest four lead in the New episodes carousel; the rest follow below.
+  const newEpisodes = rails.fresh_episodes.slice(0, 4);
   const moreEpisodes = rails.fresh_episodes.slice(4, 12);
   const wordShow = rails.your_shows[0] ?? rails.official[0] ?? null;
 
@@ -212,7 +214,7 @@ export default async function HomePage() {
 
         {/* New episodes: a 3x2 carousel, two episodes a page; each row is the
             cover in one square and the title + description across two. */}
-        {rails.fresh_episodes.length > 0 ? (
+        {newEpisodes.length > 0 ? (
           <section className="blend-slate home-band home-new-band" aria-label="New episodes">
             <div className="home-wrap">
               <div className="home-section-head">
@@ -223,9 +225,9 @@ export default async function HomePage() {
                 <Link href="/browse" className="home-section-more">See all</Link>
               </div>
               <div className="home-new-track">
-                {Array.from({ length: Math.ceil(rails.fresh_episodes.length / 2) }, (_, page) => (
+                {Array.from({ length: Math.ceil(newEpisodes.length / 2) }, (_, page) => (
                   <div className="home-new-page" key={page}>
-                    {rails.fresh_episodes.slice(page * 2, page * 2 + 2).map((ep) => (
+                    {newEpisodes.slice(page * 2, page * 2 + 2).map((ep) => (
                       <Link href={`/episodes/${ep.id}`} key={ep.id} className="home-new-row">
                         <Image className="home-new-art" src={ep.image_url} alt="" width={320} height={320} unoptimized />
                         <span className="home-new-text">
@@ -265,7 +267,7 @@ export default async function HomePage() {
                     <span className="home-blog-blurb">{post.blurb}</span>
                   </Link>
                 ) : (
-                  <div key={`soon-${i}`} className="home-blog-card home-blog-soon" aria-hidden="true">
+                  <div key={`soon-${i}`} className="home-blog-card home-blog-soon">
                     <span className="home-blog-title">Coming soon</span>
                   </div>
                 );
@@ -291,7 +293,7 @@ export default async function HomePage() {
                 </figure>
               )) ??
                 ["portrait", "deco", "portrait", "deco"].map((kind, i) => (
-                  <div key={i} className={`home-gallery-frame home-gallery-${kind} home-gallery-empty`} aria-hidden="true">
+                  <div key={i} className={`home-gallery-frame home-gallery-${kind} home-gallery-empty`}>
                     <span>{kind === "portrait" ? "Portrait" : "Art deco"} coming soon</span>
                   </div>
                 ))}
