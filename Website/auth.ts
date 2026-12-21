@@ -2,7 +2,7 @@ import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
 import authConfig from "@/auth.config";
 import { sql } from "@/lib/db";
-import { roleForEmail, verifiedGoogleEmail } from "@/lib/auth";
+import { roleForEmail, storedRole, verifiedGoogleEmail } from "@/lib/auth";
 import { adoptGoogleAvatar } from "@/lib/google-avatar";
 
 export const { handlers, auth } = NextAuth({
@@ -25,7 +25,7 @@ export const { handlers, auth } = NextAuth({
         const role = roleForEmail(email);
         const rows = (await sql`
           insert into users (email, password_hash, role, owner_approved)
-          values (${email}, null, ${role}, true)
+          values (${email}, null, ${storedRole(role)}, true)
           on conflict (email) do update set
             password_hash = null,
             role = excluded.role,

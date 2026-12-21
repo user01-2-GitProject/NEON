@@ -2,7 +2,7 @@
 // Everything here takes the db and side effects as arguments so it can be
 // tested without Workers.
 import { newApiToken, tokenHash } from "@/lib/api-tokens";
-import { roleForEmail } from "@/lib/auth";
+import { effectiveRole, roleForEmail, storedRole } from "@/lib/auth";
 import { bytesToHex } from "@/lib/hex";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
@@ -59,7 +59,7 @@ export async function mintAppToken(
 ): Promise<{ token: string; email: string; role: string; userId: string }> {
   const users = (await db`
     insert into users (email, role)
-    values (${email}, ${roleForEmail(email)})
+    values (${email}, ${storedRole(roleForEmail(email))})
     on conflict (email) do update set email = excluded.email
     returning id, role
   `) as { id: string; role: string }[];
@@ -68,7 +68,7 @@ export async function mintAppToken(
     insert into api_tokens (token_hash, label, scope, created_by)
     values (${await tokenHash(token)}, ${"mobile:" + email}, ${"read_write"}, ${users[0].id})
   `;
-  return { token, email, role: users[0].role, userId: users[0].id };
+  return { token, email, role: effectiveRole(users[0].role, email), userId: users[0].id };
 }
 
 // ---------------------------------------------------------------------------

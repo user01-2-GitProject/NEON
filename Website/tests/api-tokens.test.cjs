@@ -152,3 +152,14 @@ test("STAFF_EMAILS sign in as staff, owners stay owners", async () => {
   assert.equal(roleForEmail("boss@x.com"), "owner");
   assert.equal(roleForEmail("someone@x.com"), "member");
 });
+
+test("staff are stored as members (the users table allows owner|member) and act as staff by address", async () => {
+  const { storedRole, effectiveRole } = await import("../lib/auth.ts");
+  process.env.OWNER_EMAILS = "boss@x.com";
+  process.env.STAFF_EMAILS = "neon-bot@muse.ai";
+  assert.equal(storedRole("staff"), "member");
+  assert.equal(storedRole("owner"), "owner");
+  assert.equal(effectiveRole("member", "neon-bot@muse.ai"), "staff");
+  assert.equal(effectiveRole("member", "someone@x.com"), "member");
+  assert.equal(effectiveRole("owner", "boss@x.com"), "owner");
+});
