@@ -62,6 +62,10 @@ test("audio runs one bounded TTS chunk per request, heartbeats, and publishes wh
   });
   await db.all(save);
   assert.equal((await episode())[0].status, "draft");
+  // Every check writes "Held ...", and each one keeps the episode a draft.
+  await db.all({ text: "update runs set error = ?", params: ["Held by reputation manager: the script didn't pass brand review."] });
+  await db.all(save);
+  assert.equal((await episode())[0].status, "draft");
   await db.all({ text: "update runs set error = null", params: [] });
   await db.all(save);
   assert.equal((await episode())[0].status, "published");

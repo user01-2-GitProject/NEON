@@ -9,10 +9,13 @@ export default function GeneratePanel({
   showId,
   activeBriefings,
   narrationMode,
+  canAddSource = true,
 }: {
   showId: string;
   activeBriefings: number;
   narrationMode: NarrationMode;
+  /** False for members, who have no source material panel to point at. */
+  canAddSource?: boolean;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -75,7 +78,7 @@ export default function GeneratePanel({
     <div className="panel">
       <h2>Make an episode</h2>
       <p className="muted">
-        Writes a script from your show and its source material, then reads it aloud for you (or gives you the
+        Writes a script from your show{canAddSource ? " and its source material" : ""}, then reads it aloud for you (or gives you the
         script to record yourself).
       </p>
 
@@ -91,7 +94,7 @@ export default function GeneratePanel({
         </select>
       </div>
 
-      {activeBriefings === 0 ? (
+      {!canAddSource ? null : activeBriefings === 0 ? (
         <p className="muted">
           No source material in use, so this episode will be general. Add notes, a link or a document above
           for real content.

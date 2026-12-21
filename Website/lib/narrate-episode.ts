@@ -37,7 +37,7 @@ export async function loadNarrateEpisode(id: string): Promise<NarrateEpisodeRow 
   const rows = (await sql`
     select e.id, e.show_id, e.script, e.audio_url, s.voice_id, s.hosts, s.user_id,
       coalesce((
-        select (coalesce(r.error, '') like 'Held as a draft:%'
+        select (coalesce(r.error, '') like 'Held %'
           or (s.fact_check_council and coalesce(r.fact_check->'council'->>'verdict', '') <> 'pass'))
         from runs r where r.episode_id = e.id order by r.started_at desc, r.id desc limit 1
       ), s.fact_check_council) as hold_for_council

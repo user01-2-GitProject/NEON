@@ -94,7 +94,7 @@ export async function generateEpisodeAudio(episodeId: string, runId: string): Pr
               when episodes.scheduled_for > strftime('%Y-%m-%dT%H:%M:%fZ','now') then null
               else strftime('%Y-%m-%dT%H:%M:%fZ','now') end
           from (
-            select (coalesce(r.error, '') like 'Held as a draft:%'
+            select (coalesce(r.error, '') like 'Held %'
               or (s.fact_check_council and coalesce(r.fact_check->'council'->>'verdict', '') <> 'pass')) as hold
             from runs r join shows s on s.id = r.show_id where r.id = ${runId}
           ) as review
@@ -109,7 +109,7 @@ export async function generateEpisodeAudio(episodeId: string, runId: string): Pr
     const reason = err instanceof Error ? err.message : String(err);
     await sql`
       update runs set status = 'failed',
-        error = case when error like 'Held as a draft:%' then error else ${reason} end, finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+        error = case when error like 'Held %' then error else ${reason} end, finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
       where id = ${runId} and status = 'running'
     `;
     throw err;

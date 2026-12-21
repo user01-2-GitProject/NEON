@@ -12,8 +12,9 @@ type Params = { params: Promise<{ id: string }> };
 export async function GET(req: Request, { params }: Params) {
   const { id } = await params;
   const rows = (await sql`
-    select title, script, show_notes, status from episodes where id = ${id}
-  `) as { title: string; script: string; show_notes: string; status: string }[];
+    select e.title, e.script, e.show_notes, e.status, s.user_id
+    from episodes e join shows s on s.id = e.show_id where e.id = ${id}
+  `) as { title: string; script: string; show_notes: string; status: string; user_id: string | null }[];
 
   const row = rows[0];
   if (!row) return new Response("Not found", { status: 404 });
@@ -26,7 +27,7 @@ export async function GET(req: Request, { params }: Params) {
       authHeader: req.headers.get("authorization"),
       db: sql,
     });
-    if (!caller || !(runsShows(caller))) {
+    if (!caller || !(runsShows(caller) || (row.user_id && row.user_id === caller.userId))) {
       return new Response("Not found", { status: 404 });
     }
   }

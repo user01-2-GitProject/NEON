@@ -181,7 +181,7 @@ export async function publishIfReady(sql: SqlFn, input: PublishInput): Promise<b
           select id from runs where episode_id = ${input.episodeId} order by started_at desc, id desc limit 1
         )
           and (${input.runId ?? null} is null or r.id = ${input.runId ?? null})
-          and coalesce(r.error, '') not like 'Held as a draft:%'
+          and coalesce(r.error, '') not like 'Held %'
           and r.fact_check->'council'->>'verdict' = 'pass'
           -- News and sports publish only on a clean A (no flags at all).
           and (r.fact_check->'grade'->>'score' = 'A' or not exists (
@@ -225,7 +225,7 @@ export async function publishWithCorrections(sql: SqlFn, input: FlaggedInput): P
           select id from runs where episode_id = ${input.episodeId} order by started_at desc, id desc limit 1
         )
           and r.id = ${input.runId}
-          and coalesce(r.error, '') not like 'Held as a draft:%'
+          and coalesce(r.error, '') not like 'Held %'
           and r.fact_check->'council'->>'verdict' = 'fail'
       )
       -- Never for news or sports: a failed fact check keeps them a draft.

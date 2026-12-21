@@ -22,18 +22,18 @@ export async function GET(req: Request, { params }: Params) {
   const { id } = await params;
   const feedToken = new URL(req.url).searchParams.get("feed");
   const rows = (await sql`
-    select e.title, e.status
+    select e.title, e.status, s.user_id
     from episodes e
     join shows s on s.id = e.show_id
     where e.id = ${id}
       and (${feedToken} is null or (e.status = 'published' and s.rss_token = ${feedToken}))
-  `) as { title: string; status: string }[];
+  `) as { title: string; status: string; user_id: string | null }[];
 
   const row = rows[0];
   if (!row) return new Response("Not found", { status: 404 });
 
   // Without a feed token this is the owner's preview/download path, not the
-  // public feed: a draft streams only to the owner. (With a feed token the
+  // public feed: a draft streams only to the owner or the show's maker. (With a feed token the
   // query above already requires published + a matching rss token.)
   if (!feedToken && row.status !== "published") {
     const caller = await currentCaller({
@@ -41,7 +41,7 @@ export async function GET(req: Request, { params }: Params) {
       authHeader: req.headers.get("authorization"),
       db: sql,
     });
-    if (!caller || !(runsShows(caller))) {
+    if (!caller || !(runsShows(caller) || (row.user_id && row.user_id === caller.userId))) {
       return new Response("Not found", { status: 404 });
     }
   }
@@ -165,7 +165,7 @@ export async function POST(req: Request, { params }: Params) {
     }
     const claimed = (await sql`
       update runs set status = 'running',
-        error = case when error like 'Held as a draft:%' then error end, heartbeat_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), finished_at = null
+        error = case when error like 'Held %' then error end, heartbeat_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), finished_at = null
       where id = ${runId} and episode_id = ${id} and status in ('done', 'failed')
       returning id
     `) as { id: string }[];

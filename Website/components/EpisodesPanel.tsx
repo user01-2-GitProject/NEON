@@ -754,6 +754,7 @@ export default function EpisodesPanel({
   councilStrict = false,
   showId,
   owner,
+  manager = owner,
   rssToken,
   currentShow = false,
   showArt,
@@ -769,6 +770,8 @@ export default function EpisodesPanel({
   /** Needed for the owner's council opt-in toggle. */
   showId?: string;
   owner: boolean;
+  /** Owners and the person who made the show: they see drafts and runs. */
+  manager?: boolean;
   rssToken: string;
   /** Episodes of an "about today" show are deleted 48 hours after airing unless kept. */
   currentShow?: boolean;
@@ -778,7 +781,7 @@ export default function EpisodesPanel({
   return (
     <div className="panel episodes-panel">
       <h2>Episodes</h2>
-      {owner ? (
+      {manager ? (
         <p className="muted" style={{ overflowWrap: "anywhere" }}>
           RSS feed: <a href={`/feed/${rssToken}`}>{`/feed/${rssToken}`}</a>. Submit this URL once
           to Apple Podcasts Connect and Spotify for Podcasters; newly published episodes then
@@ -788,7 +791,7 @@ export default function EpisodesPanel({
       {owner && showId ? <CouncilToggle showId={showId} initialEnabled={councilEnabled} initialStrict={councilStrict} /> : null}
 
       {initialEpisodes.length === 0 ? (
-        <p className="muted">No episodes yet. Generate one above.</p>
+        <p className="muted">No episodes yet.{manager ? " Generate one above." : ""}</p>
       ) : (
         initialEpisodes.map((ep) => {
           const cover = <img className="episode-row-art" src={episodeArtwork(ep) ?? defaultEpisodeArt ?? showArt} alt="" width={96} height={96} loading="lazy" />;
@@ -856,7 +859,15 @@ export default function EpisodesPanel({
               </div>
             </div>
 
-            {!ep.audio_url ? (
+            {manager && !owner && ep.status === "draft" ? (
+              <p className="muted" style={{ marginTop: 8 }}>
+                {ep.audio_url
+                  ? "Only you can see this one. NEON is holding it for a check before it goes public."
+                  : "Only you can see this one until its audio is ready."}
+              </p>
+            ) : null}
+
+            {owner && !ep.audio_url ? (
               <p className="muted" style={{ marginTop: 8 }}>
                 No audio yet. Press Make audio to have the app read it, or narrate it yourself
                 (e.g. in Muse) and upload the file, then publish.
@@ -881,8 +892,8 @@ export default function EpisodesPanel({
         })
       )}
 
-      <h3 style={{ marginTop: 24 }}>Run history</h3>
-      {runs.length === 0 ? (
+      {manager ? <h3 style={{ marginTop: 24 }}>Run history</h3> : null}
+      {!manager ? null : runs.length === 0 ? (
         <p className="muted">No generation runs yet.</p>
       ) : (
         runs.map((run) => {

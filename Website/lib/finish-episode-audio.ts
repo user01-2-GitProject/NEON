@@ -30,9 +30,11 @@ export async function finishEpisodeAudio(
   if (run.run_status === "done" && (run.episode_status === "published" || run.episode_status === "scheduled")) return "done";
 
   // The script step leaves the run "done"; audio work needs it "running".
+  // A "Held ..." note stays: generateEpisodeAudio reads it to keep the episode
+  // a draft, so clearing it here would publish an episode a check had held.
   const claim = async () => {
     await sql`
-      update runs set status = 'running', error = null,
+      update runs set status = 'running', error = case when error like 'Held %' then error end,
         heartbeat_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), finished_at = null
       where id = ${runId} and episode_id = ${run.episode_id} and status in ('done', 'failed')
     `;

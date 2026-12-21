@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cache } from "react";
 import { viewingAsOwner } from "@/lib/view-as-server";
+import { canManageOwnShow } from "@/lib/show-access";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { artworkPath } from "@/lib/cover";
@@ -66,11 +67,16 @@ export default async function ShowPage({
 
   const show = await getShow(id);
   if (!show || (guest && !show.is_active)) notFound();
+  // The person who made the show runs it too: they see its drafts and run
+  // history, make episodes and edit the setup. `owner` (NEON's own admins)
+  // stays the gate for network tools: official badge, fact-check council,
+  // source material, publishing by hand. Those APIs refuse members.
+  const manager = owner || canManageOwnShow(session, show);
 
   // This page is both the owner's workbench and the public show page
   // (guests may read it), so every query below returns only what its viewer
-  // may see: drafts, briefings, and run history are owner-only, and everyone
-  // else sees published episodes only. Owner-gating the buttons in the
+  // may see: briefings are owner-only, drafts and run history are for owners
+  // and the show's maker, and everyone else sees published episodes only. Owner-gating the buttons in the
   // panels is not access control — the rows would still ship in the page.
   // The five reads below only depend on the show id and the viewer, never on
   // each other — and each `sql` call is its own HTTPS round-trip to Neon —
@@ -89,12 +95,12 @@ export default async function ShowPage({
     (async () =>
       (await sql`
         select * from episodes where show_id = ${id}
-          and (${owner} or status = 'published')
+          and (${manager} or status = 'published')
         order by created_at desc
       `) as Episode[])(),
     (async () =>
       (await sql`
-        select * from runs where show_id = ${id} and ${owner} order by started_at desc limit 10
+        select * from runs where show_id = ${id} and ${manager} order by started_at desc limit 10
       `) as Run[])(),
     // QA and fact-check notes belong to the episode card, which outlives the
     // run-history limit. The briefing snapshot also feeds the copyable prompts.
@@ -154,19 +160,20 @@ export default async function ShowPage({
       </header>
 
       <div className="container">
-        {owner && query.showCoverFailed === "1" && !show.image_url && <p role="alert" className="error">Your show was created, but its cover failed to upload. Retry below.</p>}
-        {owner && query.episodeCoverFailed === "1" && !show.default_episode_art_url && <p role="alert" className="error">The episode cover failed to upload. Retry below with Upload episode cover.</p>}
-        <ShowHero show={show} owner={owner} justSaved={justSaved} plays={plays}>
+        {manager && query.showCoverFailed === "1" && !show.image_url && <p role="alert" className="error">Your show was created, but its cover failed to upload. Retry below.</p>}
+        {manager && query.episodeCoverFailed === "1" && !show.default_episode_art_url && <p role="alert" className="error">The episode cover failed to upload. Retry below with Upload episode cover.</p>}
+        <ShowHero show={show} owner={owner} manager={manager} justSaved={justSaved} plays={plays}>
           <ShareButton rssToken={show.rss_token} title={show.title} />
-          {guest ? null : <BriefingsPanel showId={id} initialBriefings={briefings} owner={owner} />}
+          {owner ? <BriefingsPanel showId={id} initialBriefings={briefings} owner={owner} /> : null}
 
-          {/* Make an episode now: always visible to owners; also shown when the
+          {/* Make an episode now: always visible to owners and the show's maker; also shown when the
               show's cadence is manual, so a non-owner reading a manual show
               sees the "generate now" option (jimmy, 2026-11-26). The API still
               owner-gates the POST at middleware. */}
-          {owner || (!guest && show.cadence === "manual") ? <GeneratePanel
+          {manager || (!guest && show.cadence === "manual") ? <GeneratePanel
             showId={id}
             activeBriefings={activeBriefings}
+            canAddSource={owner}
             narrationMode={show.narration_mode === "external" ? "external" : "auto"}
           /> : null}
 
@@ -187,6 +194,7 @@ export default async function ShowPage({
             councilStrict={councilStrict}
             showId={id}
             owner={owner}
+            manager={manager}
             rssToken={show.rss_token}
             currentShow={isCurrentShow(show.style_guide)}
           />
