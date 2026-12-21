@@ -27,6 +27,7 @@ const DRAFT_KEY = "neon.showcard.draft.v1";
 export default function ShowCard() {
   const router = useRouter();
   const [draft, setDraft] = useState<ShowCardDraft>(EMPTY_SHOW_CARD);
+  const [askGuided, setAskGuided] = useState(true);
   const [loaded, setLoaded] = useState(false);
   const [makeFirst, setMakeFirst] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -79,7 +80,11 @@ export default function ShowCard() {
   useEffect(() => {
     try {
       const saved = localStorage.getItem(DRAFT_KEY);
-      if (saved) setDraft(cleanShowCard(JSON.parse(saved)));
+      if (saved) {
+        const parsed = cleanShowCard(JSON.parse(saved));
+        setDraft(parsed);
+        setAskGuided(JSON.stringify(parsed) === JSON.stringify(cleanShowCard(EMPTY_SHOW_CARD)));
+      }
     } catch {}
     setLoaded(true);
   }, []);
@@ -111,7 +116,9 @@ export default function ShowCard() {
     setTried(true);
     if (problems.length) {
       if (!draft.title.trim()) document.getElementById("sc-title")?.focus();
-      else {
+      else if (Boolean(draft.days.length) !== Boolean(draft.time)) {
+        document.querySelector<HTMLElement>(draft.time ? ".show-card-day" : "#sc-time")?.focus();
+      } else {
         const hosts = document.getElementById("sc-hosts") as HTMLDetailsElement;
         hosts.open = true;
         document.getElementById("sc-host1")?.focus();
@@ -165,6 +172,36 @@ export default function ShowCard() {
 
   if (!loaded) return <p className="muted">Loading…</p>;
 
+  if (askGuided) {
+    return (
+      <dialog
+        className="show-card-popup"
+        aria-labelledby="sc-popup-title"
+        ref={(dialog) => { if (dialog && !dialog.open) dialog.showModal(); }}
+        onCancel={() => setAskGuided(false)}
+      >
+        <video
+          className="show-card-popup-video"
+          src="/brand/show-card-popup.mp4"
+          muted
+          loop
+          playsInline
+          aria-hidden="true"
+          ref={(video) => {
+            if (video && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) video.play().catch(() => {});
+          }}
+        />
+        <div className="show-card-popup-body">
+          <h2 id="sc-popup-title">Want us to walk you through it?</h2>
+          <div className="show-card-popup-buttons">
+            <Link href="/shows/new?guided=1" className="btn secondary" aria-label="Yes, walk me through it">Yes</Link>
+            <button type="button" autoFocus aria-label="No thanks, I'll fill it in myself" onClick={() => setAskGuided(false)}>No</button>
+          </div>
+        </div>
+      </dialog>
+    );
+  }
+
   const voiceSelect = (i: 0 | 1, id: string) => (
     <select id={id} value={draft.hosts[i].voice} onChange={(e) => setHost(i, { voice: e.target.value })}>
       {HOST_PRESETS.map((p) => (
@@ -193,7 +230,7 @@ export default function ShowCard() {
           onChange={(e) => set({ title: e.target.value })}
           aria-invalid={tried && !draft.title.trim()}
         />
-        <label htmlFor="sc-about" >What’s it about? <span className="muted">(optional)</span></label>
+        <label htmlFor="sc-about">What’s it about?</label>
         <textarea
           id="sc-about"
           rows={2}
@@ -217,11 +254,46 @@ export default function ShowCard() {
             </select>
           </div>
         </div>
-        <div className="show-card-foot">
+        <TextBox id="anything" label="Anything else?" rows={2} example="End each episode with a trivia question." value={draft.text.anything ?? ""} onChange={setText} />
+        <div className="show-card-field">
+          <label id="sc-days-label">Days of the week</label>
+          <div className="show-card-days" role="group" aria-labelledby="sc-days-label">
+            {CARD_DAYS.map((day) => {
+              const on = draft.days.includes(day.iso);
+              return (
+                <button
+                  key={day.iso}
+                  type="button"
+                  className={`show-card-day${on ? " show-card-day-on" : ""}`}
+                  aria-pressed={on}
+                  aria-label={day.long}
+                  onClick={() => set({ days: on ? draft.days.filter((d) => d !== day.iso) : [...draft.days, day.iso].sort() })}
+                >
+                  {day.short}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <div className="show-card-basics show-card-schedule">
+          <div className="show-card-field">
+            <label htmlFor="sc-time">Local time</label>
+            <select id="sc-time" value={draft.time} onChange={(e) => set({ time: e.target.value })}>
+              <option value="">Pick a time</option>
+              {CARD_TIMES.map((t) => (
+                <option key={t.value} value={t.value}>{t.label}</option>
+              ))}
+            </select>
+          </div>
           <label className="show-card-check">
             <input type="checkbox" checked={makeFirst} onChange={(e) => setMakeFirst(e.target.checked)} />
-            Make the first episode right away
+            Make first episode now
           </label>
+        </div>
+        <p className="muted show-card-note" role="status">
+          {draft.days.length && draft.time ? "New episodes on selected days." : draft.days.length ? "Pick a time to finish scheduling." : draft.time ? "Pick at least one day to finish scheduling." : "Leave days and time blank for on-demand episodes."}
+        </p>
+        <div className="show-card-foot">
           {tried && problems.length > 0 && (
             <ul className="show-card-problems" role="alert">
               {problems.map((p) => <li key={p}>{p}</li>)}
@@ -308,7 +380,7 @@ export default function ShowCard() {
                 {(g.pills ?? []).map((p) => (
                   <PillRow key={p.id} pill={p} value={draft.picks[p.id] ?? ""} onPick={setPick} />
                 ))}
-                {g.boxes.map((b) => (
+                {g.boxes.filter((b) => b.id !== "anything").map((b) => (
                   <TextBox key={b.id} id={b.id} label={b.label} rows={b.rows} example={b.example} value={draft.text[b.id] ?? ""} onChange={setText} />
                 ))}
               </div>
@@ -390,47 +462,6 @@ export default function ShowCard() {
                   <button type="button" className="secondary" disabled={!episodeFile} onClick={() => setEpisodeFile(null)}>Remove</button>
                 </div>
               </div>
-            </div>
-          </details>
-          <details>
-            <summary>
-              Schedule <span>{draft.days.length ? CARD_DAYS.filter((day) => draft.days.includes(day.iso)).map((day) => day.short).join(", ") : "On demand"}</span>
-            </summary>
-            <div className="show-card-fields">
-              <div className="show-card-field">
-                <label id="sc-days-label">Which days</label>
-                <div className="show-card-days" role="group" aria-labelledby="sc-days-label">
-                  {CARD_DAYS.map((day) => {
-                    const on = draft.days.includes(day.iso);
-                    return (
-                      <button
-                        key={day.iso}
-                        type="button"
-                        className={`show-card-day${on ? " show-card-day-on" : ""}`}
-                        aria-pressed={on}
-                        aria-label={day.long}
-                        onClick={() => set({ days: on ? draft.days.filter((d) => d !== day.iso) : [...draft.days, day.iso].sort() })}
-                      >
-                        {day.short}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              {draft.days.length > 0 && (
-                <div className="show-card-field show-card-when-step">
-                  <label htmlFor="sc-time">What time</label>
-                  <select id="sc-time" value={draft.time} onChange={(e) => set({ time: e.target.value })}>
-                    <option value="">Pick a time</option>
-                    {CARD_TIMES.map((t) => (
-                      <option key={t.value} value={t.value}>{t.label}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
-              {draft.days.length === 0 && (
-                <p className="muted show-card-note">Leave all days blank to make episodes on demand.</p>
-              )}
             </div>
           </details>
         </div>
