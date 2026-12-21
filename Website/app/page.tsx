@@ -71,7 +71,7 @@ export default async function HomePage() {
   const played = playedResult.status === "fulfilled" ? playedResult.value.map((r) => byId.get(r.show_id)) : [];
   const featured = [...played, ...rails.official, ...rails.everything]
     .filter((show, i, all): show is NonNullable<typeof show> => Boolean(show) && all.findIndex((x) => x?.id === show?.id) === i)
-    .slice(0, 3);
+    .slice(0, 5);
   // The lead carousel carries every active show: its newest episode, or the
   // show page for a show still waiting on its first one (jimmy, 2026-12-15).
   // The carousel is the full catalogue of official shows (Jimmy, 2026-12-21).
@@ -139,7 +139,7 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* Featured: one tall card beside two stacked squares, on gold. */}
+        {/* Featured: one tall card beside a 2x2 block of squares, on gold (Jimmy's sketch). */}
         {featured.length > 0 ? (
           <section className="blend-gold home-band home-featured-band" aria-label="Featured shows">
             <div className="home-wrap">
