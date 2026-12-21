@@ -1967,22 +1967,21 @@
 .bottom-nav-tab { gap: 0; }
 .bottom-nav-icon { width: 32px; height: 32px; }
 
-/* NEON TV */
-.home-video { display: grid; gap: 0; max-width: 960px; }
-.home-video-head {
-  border: 2px solid #A8895E; border-bottom: 0; border-radius: 10px 10px 0 0;
-  padding: 12px 16px; background: #10283A;
-}
-.home-video-title { margin: 0; font-family: var(--font-display); font-size: clamp(22px, 3vw, 30px); color: #F9F2E2; }
-.home-video-frame { position: relative; aspect-ratio: 16 / 9; background: #000; border-left: 2px solid #A8895E; border-right: 2px solid #A8895E; }
+/* NEON TV (Jimmy's mock, 2026-12-21): the video runs edge to edge under the
+   header, then one rounded info bar. */
+.home-video-band { padding: 0 0 20px; }
+.home-video { display: grid; gap: 12px; max-width: 960px; margin: 0 auto; }
+.home-video-frame { position: relative; aspect-ratio: 16 / 9; background: #000; }
 .home-video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .home-video-info {
-  border: 2px solid #A8895E; border-top: 1px solid #A8895E; border-radius: 0 0 10px 10px;
-  padding: 14px 16px; background: #10283A; color: #F9F2E2;
+  margin: 0 12px; padding: 14px 18px; border-radius: 22px;
+  background: #10283A; border: 2px solid #A8895E; color: #F9F2E2;
 }
-.home-video-info p { margin: 0 0 12px; line-height: 1.5; }
+.home-video-title { margin: 0 0 4px; font-family: var(--font-display); font-size: clamp(20px, 3vw, 26px); color: #F9F2E2; }
+.home-video-info p { margin: 0 0 10px; line-height: 1.45; font-size: 15px; }
 .home-video-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .home-video-yt { color: #D9C79A; font-weight: 600; }
+.home-featured-band { padding-top: 16px; }
 
 /* Featured: a tall card the height of two squares, beside a 2x2 block of squares. */
 .home-featured {
