@@ -1,3 +1,4 @@
+import { runsShows } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { requireCaller } from "@/lib/require-caller";
@@ -16,7 +17,7 @@ export async function POST(req: Request, { params }: Params) {
   const caller = await requireCaller(req);
   if (caller instanceof NextResponse) return caller;
   const { id } = await params;
-  const isOwner = caller.role === "owner" && caller.ownerApproved;
+  const isOwner = runsShows(caller);
 
   const rows = (await sql`
     update runs set status = 'cancelled', error = 'Cancelled', finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')

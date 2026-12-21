@@ -19,7 +19,7 @@ async function ownerOnly() {
   const session = await auth();
   if (!session?.user) return { error: NextResponse.json({ error: "Please sign in first." }, { status: 401 }) };
   const view = await viewForSession(session);
-  if (view.role !== "owner") return { error: NextResponse.json({ error: "Only the site owner can use the test bench." }, { status: 403 }) };
+  if (view.role !== "owner" && view.role !== "staff") return { error: NextResponse.json({ error: "Only the site owner can use the test bench." }, { status: 403 }) };
   return { session };
 }
 

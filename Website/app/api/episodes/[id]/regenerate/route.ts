@@ -1,3 +1,4 @@
+import { runsShows } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import { requireCaller } from "@/lib/require-caller";
 import { sql } from "@/lib/db";
@@ -23,7 +24,7 @@ export async function POST(req: Request, { params }: Params) {
 
   const decision = await checkGeneration(sql, {
     userId: caller.userId,
-    isOwner: caller.role === "owner" && caller.ownerApproved,
+    isOwner: runsShows(caller),
   });
   if (!decision.allowed) return NextResponse.json({ error: decision.reason }, { status: 429 });
 

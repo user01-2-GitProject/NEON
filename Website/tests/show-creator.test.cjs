@@ -89,6 +89,7 @@ function generateRoute({ caller = MEMBER, canManage = true, sql, decision = { al
     "@/lib/run-job": { runJob: async () => {} },
     "@/lib/jobs": { enqueueJob: async (job) => { enqueued.push(job); } },
     "@/lib/show-access": { callerCanManageShow: async () => canManage },
+    "@/lib/auth": { runsShows: (c) => (c.role === "owner" && c.ownerApproved === true) || c.role === "staff" },
   });
   return { mod, enqueued };
 }
@@ -140,6 +141,7 @@ test("generate: members only for their own shows, one run at a time, capped per 
 function cancelRoute(sql, caller = MEMBER) {
   return load("app/api/runs/[id]/cancel/route.ts", {
     "@/lib/db": { sql },
+    "@/lib/auth": { runsShows: (c) => (c.role === "owner" && c.ownerApproved === true) || c.role === "staff" },
     "@/lib/neon-plug": require("./helpers/neon-plug.cjs"),
     "@/lib/recording-length": require("./helpers/recording-length.cjs"),
     "@/lib/require-caller": {
@@ -183,6 +185,7 @@ test("making audio checks the episode belongs to the caller before any work", as
       "@/lib/plays": { recordPlay: async () => {}, startsPlayback: () => false },
       "@/auth": { auth: async () => null },
       "@/lib/current-user": { currentCaller: async () => caller },
+      "@/lib/auth": { runsShows: (c) => (c.role === "owner" && c.ownerApproved === true) || c.role === "staff" },
       "@/lib/require-caller": {
         requireCaller: async () => caller ?? require("next/server").NextResponse.json({ error: "Please sign in first." }, { status: 401 }),
       },
@@ -237,6 +240,7 @@ test("while the server is making the audio, the page is told 'not done yet' and 
   const mod = load("app/api/episodes/[id]/audio/route.ts", {
     "@/auth": { auth: async () => null },
     "@/lib/current-user": { currentCaller: async () => MEMBER },
+    "@/lib/auth": { runsShows: (c) => (c.role === "owner" && c.ownerApproved === true) || c.role === "staff" },
     "@/lib/require-caller": { requireCaller: async () => MEMBER },
     "@/lib/db": { sql },
     "@/lib/neon-plug": require("./helpers/neon-plug.cjs"),

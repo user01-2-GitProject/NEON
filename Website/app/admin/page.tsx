@@ -52,7 +52,7 @@ export default async function AdminPage() {
   const view = await viewForSession(session);
   // Admins only. Everyone else gets the ordinary 404, so the page never
   // confirms it exists.
-  if (view.role !== "owner") notFound();
+  if (view.role !== "owner" && view.role !== "staff") notFound();
 
   const shows = (await sql`
     select s.*,

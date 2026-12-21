@@ -15,7 +15,7 @@ export default async function FactCheckBenchPage() {
   const session = await auth();
   if (!session?.user) redirect("/login?next=/fact-check");
   const view = await viewForSession(session);
-  if (view.role !== "owner") redirect("/");
+  if (view.role !== "owner" && view.role !== "staff") redirect("/");
   return (
     <div className="app-shell">
       <header className="settings-header">

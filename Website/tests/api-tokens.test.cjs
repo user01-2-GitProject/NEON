@@ -127,3 +127,28 @@ test("bearer tokens can never mint tokens", async () => {
   assert.equal(bearerForbiddenPath("/api/me/tokens", "DELETE"), false);
   assert.equal(bearerForbiddenPath("/api/me/tokens/abc", "DELETE"), false);
 });
+
+test("staff keys can run episodes and runs, never Settings or shows", async () => {
+  const { bearerRequestAllowed } = await import("../lib/api-tokens.ts");
+  const ask = (method, pathname, scope = "read_write") => bearerRequestAllowed({ scope, role: "staff", ownerApproved: false, method, pathname });
+  assert.equal(ask("PATCH", "/api/episodes/abc"), true);
+  assert.equal(ask("DELETE", "/api/episodes/abc"), true);
+  assert.equal(ask("POST", "/api/episodes/abc/audio"), true);
+  assert.equal(ask("POST", "/api/shows/abc/generate"), true);
+  assert.equal(ask("POST", "/api/runs/abc/cancel"), true);
+  assert.equal(ask("POST", "/api/fact-check/bench"), true);
+  assert.equal(ask("PATCH", "/api/episodes/abc", "read_only"), false);
+  assert.equal(ask("PUT", "/api/settings"), false);
+  assert.equal(ask("PATCH", "/api/shows/abc"), false);
+  assert.equal(ask("DELETE", "/api/shows/abc"), false);
+  assert.equal(ask("POST", "/api/settings/hermes"), false);
+});
+
+test("STAFF_EMAILS sign in as staff, owners stay owners", async () => {
+  const { roleForEmail } = await import("../lib/auth.ts");
+  process.env.OWNER_EMAILS = "boss@x.com";
+  process.env.STAFF_EMAILS = "Neon-Bot@muse.ai, other@x.com";
+  assert.equal(roleForEmail("neon-bot@muse.ai"), "staff");
+  assert.equal(roleForEmail("boss@x.com"), "owner");
+  assert.equal(roleForEmail("someone@x.com"), "member");
+});

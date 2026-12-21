@@ -104,6 +104,7 @@ function audioRoute({ putCalls, storedType = "audio/mpeg" } = {}) {
   return loadRoute({
     "@/auth": { auth: async () => null },
     "@/lib/current-user": { currentCaller: async () => null },
+    "@/lib/auth": { runsShows: (c) => (c.role === "owner" && c.ownerApproved === true) || c.role === "staff" },
     "@/lib/require-caller": {
       requireCaller: async () => ({ userId: "owner-1", role: "owner", ownerApproved: true }),
     },
