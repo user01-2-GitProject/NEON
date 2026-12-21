@@ -7,7 +7,6 @@ import "./neon-home.css";
 import "./genre-tags.css";
 import "./browse-grid.css";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
-import { themeInitScript } from "@/lib/theme";
 
 // Canonical public domain; override with NEXT_PUBLIC_SITE_URL.
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.needlesslyengineeredonlinenetwork.com";
@@ -48,19 +47,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F9F2E2" },
-    { media: "(prefers-color-scheme: dark)", color: "#183341" },
-  ],
+  themeColor: "#183341",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    // data-theme is set by the inline script before React hydrates.
-    <html lang="en" data-theme="dark" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-      </head>
+    // One look: the navy theme with cream and gold accents.
+    <html lang="en" data-theme="dark">
       <body>
         <ServiceWorkerRegister />
         <SiteHeader />
