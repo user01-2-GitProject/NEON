@@ -193,7 +193,9 @@ export async function generateEpisode(
     `) as { title: string; show_notes: string }[];
 
     // Facts from now: a look-up, or briefings the owner gave for this episode.
-    const freshFacts = Boolean(research) || selection.docs.length > 0;
+    // A show about now needs the look-up: the owner's standing briefings
+    // (a list of trusted outlets, say) aren't today's news.
+    const freshFacts = Boolean(research) || (!currentShow && selection.docs.length > 0);
 
     const scriptArgs = {
       showTitle: show.title,

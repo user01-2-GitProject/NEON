@@ -25,11 +25,12 @@ export function setupAnswer(styleGuide: string, question: string): string {
 // the model's memory.
 export function isCurrentShow(styleGuide: string | null | undefined): boolean {
   const text = styleGuide || "";
-  const period = setupAnswer(text, "What time period?");
+  // Older setups say "- Time: today" under Setting instead of the wizard question.
+  const period = setupAnswer(text, "What time period?") || setupAnswer(text, "Time:");
   if (/history|timeless/i.test(period)) return false;
   if (/daily|today|this week|this month/i.test(period)) return true;
   const format = setupSection(text, "Format").split("\n")[0].trim();
-  return /^(news|markets)$/i.test(format);
+  return /^(news|markets)\b/i.test(format);
 }
 
 // Genres whose episodes go stale fast (jimmy, Dec 14: "if it's not a news,
