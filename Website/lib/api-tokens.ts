@@ -97,7 +97,8 @@ export function isStaffPath(pathname: string, method: string): boolean {
     /^\/api\/episodes\/[^/]+\/(audio|regenerate)$/.test(pathname) ||
     /^\/api\/shows\/[^/]+\/generate$/.test(pathname) ||
     /^\/api\/runs\/[^/]+\/cancel$/.test(pathname) ||
-    pathname === "/api/fact-check/bench"
+    pathname === "/api/fact-check/bench" ||
+    /^\/api\/staff\/moderation\/(hide|restore|mute)$/.test(pathname)
   );
 }
 
