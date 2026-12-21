@@ -17,6 +17,7 @@ test("parseModeration: allowed, refused with reason, and unreadable answers", as
   assert.deepEqual(parseModeration('Sure: {"allowed":false,"reason":"Sexual content."}'), { ok: false, reason: "Sexual content." });
   assert.equal(parseModeration('{"allowed":false}').ok, false);
   assert.equal(parseModeration("not json").ok, false);
+  assert.deepEqual(parseModeration('{"allowed":true} (checked {title})'), { ok: true });
 });
 
 test("moderate sends text and image to the model and returns its verdict", async () => {

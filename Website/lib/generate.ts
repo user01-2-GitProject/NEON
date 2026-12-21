@@ -294,7 +294,10 @@ export async function generateEpisode(
     // keeps the episode as a draft.
     // Members' episodes also wait as drafts when the review couldn't run, so
     // nothing unchecked from a member goes public.
-    const memberShow = (await showSubject(sql, show.id).catch(() => null))?.isOwner === false;
+    // A failed lookup counts as a member show (fail closed); null means an
+    // owner-less legacy show, which only owners could have made.
+    const subject = await showSubject(sql, show.id).catch(() => "unknown" as const);
+    const memberShow = subject === "unknown" || subject?.isOwner === false;
     const reputationHold = reputationCheck?.verdict === "hold" || (memberShow && !reputationCheck?.model);
     const reputationNote = reputationCheck
       ? `Reputation: grade ${reputationCheck.grade}${reputationCheck.verdict === "hold" ? " (held)" : ""}${reputationCheck.notes?.length ? ` — ${reputationCheck.notes.map((n) => n.message).join("; ")}` : ""}.`
