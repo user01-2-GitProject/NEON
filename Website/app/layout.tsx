@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Newsreader, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import SiteHeader from "@/components/SiteHeader";
 import BottomNav from "@/components/BottomNav";
@@ -7,6 +8,9 @@ import "./neon-home.css";
 import "./genre-tags.css";
 import "./browse-grid.css";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
+
+const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-playfair" });
+const newsreader = Newsreader({ subsets: ["latin"], variable: "--font-newsreader", axes: ["opsz"] });
 
 // Canonical public domain; override with NEXT_PUBLIC_SITE_URL.
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.needlesslyengineeredonlinenetwork.com";
@@ -53,7 +57,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     // One look: the navy theme with cream and gold accents.
-    <html lang="en" data-theme="dark">
+    <html lang="en" data-theme="dark" className={`${playfair.variable} ${newsreader.variable}`}>
       <body>
         <ServiceWorkerRegister />
         <SiteHeader />
