@@ -11,13 +11,15 @@ for (const path of guestPaths) {
   });
 }
 
+// Create sends visitors to sign-up (they're usually new); the rest to sign-in.
 for (const path of protectedPaths) {
-  test(`${path} redirects an unauthenticated visitor to login`, async ({ page }) => {
+  const door = path === "/shows/new" ? { page: "/signup", button: "Sign up with Google" } : { page: "/login", button: "Sign in with Google" };
+  test(`${path} redirects an unauthenticated visitor to ${door.page}`, async ({ page }) => {
     await page.goto(path);
 
     const url = new URL(page.url());
-    expect(url.pathname).toBe("/login");
+    expect(url.pathname).toBe(door.page);
     expect(url.searchParams.get("next")).toBe(path);
-    await expect(page.getByRole("button", { name: "Sign in with Google" })).toBeVisible();
+    await expect(page.getByRole("button", { name: door.button })).toBeVisible();
   });
 }

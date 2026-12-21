@@ -2054,3 +2054,17 @@
 
 /* The catalogue band runs edge to edge for the carousel; its heading keeps the page margin. */
 .home-newest-band .home-section-head { padding-inline: 20px; }
+
+/* Sign up: a visible gold button for visitors in the header. */
+.site-signup {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  min-height: 40px; padding: 0 16px; border-radius: 999px;
+  background: #D9C79A; color: #183341 !important; font-weight: 700; font-size: 15px;
+  text-decoration: none; border: 2px solid #A8895E; white-space: nowrap;
+}
+.site-signup:hover { background: #F9F2E2; }
+.login-home { display: inline-block; margin-bottom: 8px; }
+.signup-plans { display: grid; gap: 8px; margin: 18px 0 4px; }
+.signup-plan { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid #A8895E; border-radius: 10px; text-align: left; }
+.signup-plan span { font-size: 14px; opacity: .85; }
+.login-switch { margin-top: 14px; }

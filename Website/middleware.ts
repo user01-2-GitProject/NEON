@@ -8,7 +8,7 @@ import { isLegacyPublicPath } from "@/lib/legacy-feeds";
 import { bearerForbiddenPath, bearerToken, bearerRequestAllowed, isCreatorPath, isSelfServicePath, isStaffPath, tokenHash, type ApiTokenScope } from "@/lib/api-tokens";
 
 const GENRE_PATHS = new Set(GENRES.map(({ slug }) => `/${slug}`));
-const PUBLIC_PREFIXES = ["/login", "/art", "/episode-art", "/privacy", "/terms", "/api/auth", "/api/cron", "/feed", "/listen", "/_next", "/favicon.ico", "/sw.js", "/manifest.webmanifest", "/brand", "/icon-192.png", "/icon-512.png", "/about", "/robots.txt", "/sitemap.xml", "/og-image.png", "/apple-touch-icon.png", "/5w", "/5W", "/blog", "/5w-atlas.html", "/5w.html"];
+const PUBLIC_PREFIXES = ["/login", "/signup", "/art", "/episode-art", "/privacy", "/terms", "/api/auth", "/api/cron", "/feed", "/listen", "/_next", "/favicon.ico", "/sw.js", "/manifest.webmanifest", "/brand", "/icon-192.png", "/icon-512.png", "/about", "/robots.txt", "/sitemap.xml", "/og-image.png", "/apple-touch-icon.png", "/5w", "/5W", "/blog", "/5w-atlas.html", "/5w.html"];
 // Pages anyone can read without signing in (signing in is optional for
 // listening). Creating, editing, profile and settings still need an account.
 function isGuestPage(pathname: string, method: string): boolean {
@@ -85,7 +85,8 @@ export default auth(async (req) => {
   if (!email) {
     if (pathname.startsWith("/api/")) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
     const loginUrl = req.nextUrl.clone();
-    loginUrl.pathname = "/login";
+    // Someone heading to Create is new more often than not: show them sign-up.
+    loginUrl.pathname = pathname.startsWith("/shows/new") ? "/signup" : "/login";
     loginUrl.searchParams.set("next", pathname + req.nextUrl.search);
     return NextResponse.redirect(loginUrl);
   }
