@@ -29,9 +29,13 @@ export async function PATCH(req: Request, { params }: Params) {
     if (typeof body.keep !== "boolean") {
       return NextResponse.json({ error: safeErrorMessage("Keep must be true or false.") }, { status: 400 });
     }
-    const kept = (await sql`update episodes set keep = ${body.keep} where id = ${id} returning *`) as Episode[];
-    if (!kept[0]) return NextResponse.json({ error: "We couldn't find that episode." }, { status: 404 });
-    return NextResponse.json({ episode: kept[0] }, { status: 200 });
+    try {
+      const kept = (await sql`update episodes set keep = ${body.keep} where id = ${id} returning *`) as Episode[];
+      if (!kept[0]) return NextResponse.json({ error: "We couldn't find that episode." }, { status: 404 });
+      return NextResponse.json({ episode: kept[0] }, { status: 200 });
+    } catch (err) {
+      return NextResponse.json({ error: sanitizeError(err, "episode keep") }, { status: 500 });
+    }
   }
 
   const hasStatus = body?.status !== undefined;

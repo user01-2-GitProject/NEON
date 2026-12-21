@@ -8,23 +8,39 @@ import { isCurrentShow } from "@/lib/show-kind";
 
 export const EXPIRE_AFTER_HOURS = 48;
 const BATCH = 200;
+const MAX_PAGES = 10;
 
 export async function expireStaleEpisodes(
   db: Sql,
   storage: { delete(id: string): Promise<void> } = getStorage(),
 ): Promise<string[]> {
-  const rows = (await db`
-    select e.id, s.style_guide from episodes e join shows s on s.id = e.show_id
-    where e.status = 'published' and e.keep = 0
-      and e.published_at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ${`-${EXPIRE_AFTER_HOURS} hours`})
-    order by e.published_at limit ${BATCH}
-  `) as { id: string; style_guide: string | null }[];
+  // Old episodes of evergreen shows are skipped, not deleted, so they stay in
+  // the result set: page past them with an offset so they can't starve the
+  // "about today" ones behind them.
   const expired: string[] = [];
-  for (const row of rows) {
-    if (!isCurrentShow(row.style_guide)) continue;
-    await storage.delete(row.id);
-    await db`delete from episodes where id = ${row.id} and keep = 0`;
-    expired.push(row.id);
+  let skipped = 0;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const rows = (await db`
+      select e.id, s.style_guide from episodes e join shows s on s.id = e.show_id
+      where e.status = 'published' and e.keep = 0
+        and e.published_at < strftime('%Y-%m-%dT%H:%M:%fZ', 'now', ${`-${EXPIRE_AFTER_HOURS} hours`})
+      order by e.published_at, e.id limit ${BATCH} offset ${skipped}
+    `) as { id: string; style_guide: string | null }[];
+    for (const row of rows) {
+      if (!isCurrentShow(row.style_guide)) {
+        skipped++;
+        continue;
+      }
+      // Row first: if the audio delete then fails, we leak a file, never a dead episode.
+      const gone = (await db`delete from episodes where id = ${row.id} and keep = 0 returning id`) as { id: string }[];
+      if (!gone[0]) {
+        skipped++;
+        continue;
+      }
+      await storage.delete(row.id).catch(() => {});
+      expired.push(row.id);
+    }
+    if (rows.length < BATCH) break;
   }
   return expired;
 }
