@@ -298,6 +298,9 @@ async function viaOpenRouter(
     body: JSON.stringify({
       model,
       max_tokens: 8000,
+      // Open models like Nemotron think by default and can spend the whole
+      // budget on it, returning no script. Claude only thinks when asked.
+      ...(model.startsWith("anthropic/") ? {} : { reasoning: { enabled: false } }),
       messages: [
         { role: "system", content: system },
         { role: "user", content: userText },
