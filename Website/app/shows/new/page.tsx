@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { viewingAsOwner } from "@/lib/view-as-server";
 import ShowWizard from "@/components/ShowWizard";
 import ShowCard from "@/components/ShowCard";
 // The card is a blank show page, so it borrows the show page layout.
@@ -11,13 +10,13 @@ export const dynamic = "force-dynamic";
 
 // New show. The simple one-page show card is the default (jimmy, Dec 17);
 // the one-question-per-page wizard is optional, at /shows/new?guided=1.
-// Owners only; members can browse and follow, but only owners make shows.
+// Any signed-in user may make a show (custom shows are the product); the API
+// holds non-owners to the free-tier show and generation caps.
 export default async function NewShowPage({ searchParams }: { searchParams: Promise<{ guided?: string }> }) {
   const guided = (await searchParams)?.guided === "1";
   const session = await auth();
-  const owner = await viewingAsOwner(session);
-  if (!owner) {
-    // Say why, instead of quietly bouncing them to the home page.
+  if (!session?.user) {
+    // The middleware normally sends guests to sign in first; this is the fallback.
     return (
       <>
         <header className="topbar">
@@ -28,18 +27,10 @@ export default async function NewShowPage({ searchParams }: { searchParams: Prom
         </header>
         <div className="wizard">
           <div className="wizard-card">
-            <h2>Only NEON's team can make shows right now</h2>
-            <p className="muted">
-              {session?.user
-                ? "You can still listen to and follow every show on NEON."
-                : "Sign in to follow shows and join the chat on NEON Live."}
-            </p>
+            <h2>Make your own show</h2>
+            <p className="muted">Sign in and NEON builds a show around what you want to hear.</p>
             <p style={{ marginTop: 16 }}>
-              {session?.user ? (
-                <Link href="/" className="btn primary">Browse shows</Link>
-              ) : (
-                <Link href="/login?next=%2Fshows%2Fnew" className="btn primary">Sign in</Link>
-              )}
+              <Link href={`/login?next=${encodeURIComponent(guided ? "/shows/new?guided=1" : "/shows/new")}`} className="btn primary">Sign in</Link>
             </p>
           </div>
         </div>
