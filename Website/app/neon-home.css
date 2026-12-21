@@ -2052,3 +2052,6 @@
   font-size: 14px; line-height: 1.45; color: #DCE3E6;
   display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
 }
+
+/* The catalogue band runs edge to edge for the carousel; its heading keeps the page margin. */
+.home-newest-band .home-section-head { padding-inline: 20px; }
