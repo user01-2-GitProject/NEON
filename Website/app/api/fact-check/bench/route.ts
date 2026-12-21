@@ -94,7 +94,7 @@ export async function POST(req: Request) {
         targetMinutes: ep.target_minutes,
         styleGuide: ep.style_guide || undefined,
         briefings: [{ filename: "sources.md", content_md: ep.sources }],
-        hosts: Array.isArray(ep.hosts) ? ep.hosts : typeof ep.hosts === "string" ? JSON.parse(ep.hosts) : undefined,
+        hosts: Array.isArray(ep.hosts) ? ep.hosts : typeof ep.hosts === "string" ? (() => { try { return JSON.parse(ep.hosts as string); } catch { return undefined; } })() : undefined,
         today: day,
         timezone: ep.timezone,
         currentShow: isCurrentShow(ep.style_guide),
