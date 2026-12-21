@@ -3,9 +3,20 @@ import { promisify } from "node:util";
 
 const scrypt = promisify(scryptCallback);
 
-export function roleForEmail(email: string): "owner" | "member" {
-  const owners = (process.env.OWNER_EMAILS || "").split(",").map((value) => value.trim().toLowerCase());
-  return owners.includes(email.trim().toLowerCase()) ? "owner" : "member";
+const emailList = (v: string | undefined) => (v || "").split(",").map((value) => value.trim().toLowerCase()).filter(Boolean);
+
+// STAFF_EMAILS (e.g. Rockefeller, NEON's agent) run the schedule: publish,
+// hold, pull and upload episodes, start or cancel runs, use the fact-check
+// bench. Never Settings, billing, keys or other people's accounts.
+export function roleForEmail(email: string): "owner" | "staff" | "member" {
+  const e = email.trim().toLowerCase();
+  if (emailList(process.env.OWNER_EMAILS).includes(e)) return "owner";
+  return emailList(process.env.STAFF_EMAILS).includes(e) ? "staff" : "member";
+}
+
+/** An approved owner, or staff: may run shows and episodes for the network. */
+export function runsShows(caller: { role?: string | null; ownerApproved?: boolean | null }): boolean {
+  return (caller.role === "owner" && caller.ownerApproved === true) || caller.role === "staff";
 }
 
 export function verifiedGoogleEmail(profile: unknown): string | null {

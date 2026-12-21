@@ -4,7 +4,7 @@ import authConfig from "@/auth.config";
 import { sql } from "@/lib/db";
 import { GENRES } from "@/lib/genres";
 import { isLegacyPublicPath } from "@/lib/legacy-feeds";
-import { bearerForbiddenPath, bearerToken, bearerRequestAllowed, isCreatorPath, isSelfServicePath, tokenHash, type ApiTokenScope } from "@/lib/api-tokens";
+import { bearerForbiddenPath, bearerToken, bearerRequestAllowed, isCreatorPath, isSelfServicePath, isStaffPath, tokenHash, type ApiTokenScope } from "@/lib/api-tokens";
 
 const GENRE_PATHS = new Set(GENRES.map(({ slug }) => `/${slug}`));
 const PUBLIC_PREFIXES = ["/login", "/art", "/episode-art", "/privacy", "/terms", "/api/auth", "/api/cron", "/feed", "/listen", "/_next", "/favicon.ico", "/sw.js", "/manifest.webmanifest", "/brand", "/icon-192.png", "/icon-512.png", "/about", "/robots.txt", "/sitemap.xml", "/og-image.png", "/apple-touch-icon.png", "/5w", "/5W", "/blog", "/5w-atlas.html", "/5w.html"];
@@ -99,7 +99,8 @@ export default auth(async (req) => {
   }
   const allowedOwner = (req.auth?.user as { role?: string } | undefined)?.role === "owner" && (process.env.OWNER_EMAILS || "")
     .split(",").some((owner) => owner.trim().toLowerCase() === email.toLowerCase());
-  if (pathname.startsWith("/api/") && !["GET", "HEAD", "OPTIONS"].includes(req.method) && !allowedOwner) {
+  const allowedStaff = (req.auth?.user as { role?: string } | undefined)?.role === "staff" && isStaffPath(pathname, req.method);
+  if (pathname.startsWith("/api/") && !["GET", "HEAD", "OPTIONS"].includes(req.method) && !allowedOwner && !allowedStaff) {
     return NextResponse.json({ error: "You don't have permission to do that." }, { status: 403 });
   }
   return NextResponse.next();

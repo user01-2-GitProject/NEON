@@ -1,3 +1,4 @@
+import { runsShows } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { requireCaller } from "@/lib/require-caller";
@@ -31,7 +32,7 @@ export async function POST(req: Request, { params }: Params) {
   // Cost guardrail: owners are unlimited, everyone else has a daily cap.
   const decision = await checkGeneration(sql, {
     userId: caller.userId,
-    isOwner: caller.role === "owner" && caller.ownerApproved,
+    isOwner: runsShows(caller),
   });
   if (!decision.allowed) return NextResponse.json({ error: decision.reason }, { status: 429 });
   try {

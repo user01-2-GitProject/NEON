@@ -80,7 +80,9 @@
     "NEXT_PUBLIC_SITE_URL": "https://needlesslyengineeredonlinenetwork.com",
     "STORAGE_PROVIDER": "r2",
     "AUTH_TRUST_HOST": "true",
-    "OUTBOUND_FETCH_TIMEOUT_MS": "180000"
+    "OUTBOUND_FETCH_TIMEOUT_MS": "180000",
+    // Staff accounts (lib/auth.ts roleForEmail): Rockefeller, NEON's agent.
+    "STAFF_EMAILS": "neon-bot@muse.ai"
   },
   // Preview deployments (wrangler preview). Uses a separate D1 so preview PRs
   // never touch production data. R2 buckets are shared (read-only in previews).

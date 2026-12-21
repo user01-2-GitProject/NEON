@@ -1,3 +1,4 @@
+import { runsShows } from "@/lib/auth";
 import { withPlugAudio } from "@/lib/neon-plug";
 import { NextResponse, after } from "next/server";
 import { auth } from "@/auth";
@@ -40,7 +41,7 @@ export async function GET(req: Request, { params }: Params) {
       authHeader: req.headers.get("authorization"),
       db: sql,
     });
-    if (!caller || !(caller.role === "owner" && caller.ownerApproved)) {
+    if (!caller || !(runsShows(caller))) {
       return new Response("Not found", { status: 404 });
     }
   }
@@ -133,7 +134,7 @@ export async function POST(req: Request, { params }: Params) {
     // Members (the in-app creator) may make audio only for their own shows.
     const caller = await requireCaller(req);
     if (caller instanceof NextResponse) return caller;
-    const isOwner = caller.role === "owner" && caller.ownerApproved;
+    const isOwner = runsShows(caller);
     const mine = (await sql`
       select 1 as ok, s.voice_id, s.hosts from episodes e join shows s on s.id = e.show_id
       where e.id = ${id} and (s.user_id = ${caller.userId} or ${isOwner})

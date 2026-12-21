@@ -87,6 +87,18 @@ export function isCreatorPath(pathname: string, method: string, contentType?: st
 
 // Minting tokens needs a browser session: a bearer token may never create
 // another token (owner token admin, agent tokens, or the app's browser sign-in).
+/** Mutations staff may make (lib/auth.ts runsShows). Everything else stays owner-only. */
+export function isStaffPath(pathname: string, method: string): boolean {
+  if (/^\/api\/episodes\/[^/]+$/.test(pathname)) return method === "PATCH" || method === "DELETE";
+  if (method !== "POST") return false;
+  return (
+    /^\/api\/episodes\/[^/]+\/(audio|regenerate)$/.test(pathname) ||
+    /^\/api\/shows\/[^/]+\/generate$/.test(pathname) ||
+    /^\/api\/runs\/[^/]+\/cancel$/.test(pathname) ||
+    pathname === "/api/fact-check/bench"
+  );
+}
+
 export function bearerForbiddenPath(pathname: string, method: string): boolean {
   return (
     pathname === "/api/tokens" ||
@@ -111,5 +123,6 @@ export function bearerRequestAllowed(opts: {
   if (["GET", "HEAD", "OPTIONS"].includes(opts.method)) return true;
   if (isSelfServicePath(opts.pathname)) return true;
   if (isCreatorPath(opts.pathname, opts.method, opts.contentType)) return true;
+  if (opts.role === "staff" && isStaffPath(opts.pathname, opts.method)) return true;
   return opts.role === "owner" && opts.ownerApproved === true;
 }

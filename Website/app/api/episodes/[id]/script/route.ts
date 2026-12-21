@@ -1,3 +1,4 @@
+import { runsShows } from "@/lib/auth";
 import { auth } from "@/auth";
 import { currentCaller } from "@/lib/current-user";
 import { sql } from "@/lib/db";
@@ -25,7 +26,7 @@ export async function GET(req: Request, { params }: Params) {
       authHeader: req.headers.get("authorization"),
       db: sql,
     });
-    if (!caller || !(caller.role === "owner" && caller.ownerApproved)) {
+    if (!caller || !(runsShows(caller))) {
       return new Response("Not found", { status: 404 });
     }
   }

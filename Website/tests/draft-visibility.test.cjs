@@ -34,14 +34,14 @@ test("the script download serves drafts to the owner only", () => {
   assert.match(scriptRoute, /select title, script, show_notes, status from episodes/);
   assert.match(scriptRoute, /if \(row\.status !== "published"\)/);
   assert.match(scriptRoute, /currentCaller\(\{/);
-  assert.match(scriptRoute, /caller\.role === "owner" && caller\.ownerApproved/);
+  assert.match(scriptRoute, /runsShows\(caller\)/);
 });
 
 test("episode audio without a feed token streams drafts to the owner only", () => {
   assert.match(audioRoute, /select e\.title, e\.status/);
   assert.match(audioRoute, /if \(!feedToken && row\.status !== "published"\)/);
   assert.match(audioRoute, /currentCaller\(\{/);
-  assert.match(audioRoute, /caller\.role === "owner" && caller\.ownerApproved/);
+  assert.match(audioRoute, /runsShows\(caller\)/);
   // The public feed path is unchanged: published + matching rss token.
   assert.match(audioRoute, /e\.status = 'published' and s\.rss_token = \$\{feedToken\}/);
 });
