@@ -83,9 +83,10 @@ export default function BottomNav() {
             href={tab.href}
             className={`bottom-nav-tab${active ? " bottom-nav-active" : ""}${"create" in tab && tab.create ? " bottom-nav-create" : ""}`}
             aria-current={active ? "page" : undefined}
+            aria-label={tab.label}
+            title={tab.label}
           >
-            <span className="bottom-nav-icon">{tab.icon}</span>
-            <span className="bottom-nav-label">{tab.label}</span>
+            <span className="bottom-nav-icon" aria-hidden="true">{tab.icon}</span>
           </Link>
         );
       })}

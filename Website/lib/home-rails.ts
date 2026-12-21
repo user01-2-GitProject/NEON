@@ -30,6 +30,8 @@ export type RailEpisode = {
   is_official: boolean;
   image_url: string;
   published_at: string | null;
+  /** First lines of the show notes, for cards with room to say what it's about. */
+  summary?: string;
 };
 
 /** One tile per active show for the home carousel: its newest episode, or the show itself before its first one. */
@@ -41,6 +43,7 @@ export type ShowTile = {
   published_at: string | null;
   image_url: string;
   genres: string[];
+  is_official: boolean;
 };
 
 export type HomeRails = {
@@ -53,6 +56,7 @@ export type HomeRails = {
 };
 
 type TileRow = {
+  is_official?: boolean | number | null;
   show_id: string;
   show_title: string;
   show_image_url: string | null;
@@ -146,6 +150,7 @@ export async function getHomeRails(db: SqlFn, email: string | null, limits: {
     (async () => {
       const rows = (await db`
         select e.id, e.title, e.published_at, s.id as show_id, s.title as show_title,
+          substr(e.show_notes, 1, 280) as summary,
           coalesce(s.is_official, false) as is_official,
           s.image_url as image_url, s.default_episode_art_url, e.image_url as episode_image_url
         from episodes e
@@ -190,6 +195,7 @@ export async function getHomeRails(db: SqlFn, email: string | null, limits: {
       // first episode go last so the carousel leads with something to play.
       const rows = (await db`
         select s.id as show_id, s.title as show_title, s.image_url as show_image_url, s.default_episode_art_url, s.genres,
+          coalesce(s.is_official, false) as is_official,
           e.id as episode_id, e.title as episode_title, e.image_url as episode_image_url, e.published_at
         from shows s
         left join episodes e on e.id = (
@@ -209,6 +215,7 @@ export async function getHomeRails(db: SqlFn, email: string | null, limits: {
         episode_title: row.episode_title,
         published_at: row.published_at,
         genres: tileGenres(row.genres),
+        is_official: Boolean(row.is_official),
         image_url:
           (row.episode_id ? episodeArtwork({ id: row.episode_id, image_url: row.episode_image_url }) ?? row.default_episode_art_url : null) ??
           artworkPath({ id: row.show_id, title: row.show_title, image_url: row.show_image_url ?? null }),
