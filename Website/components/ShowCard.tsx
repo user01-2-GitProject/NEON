@@ -218,6 +218,8 @@ export default function ShowCard() {
       )}
       {/* Left column: the cover, like the show page. */}
       <div className="show-detail-aside">
+        <div className="show-card-covers">
+        <div className="show-card-cover-slot">
         <p className="show-card-art-label">Show cover</p>
         {/* The box itself is the upload: click it to pick a picture, or drop one on it. */}
         <div
@@ -255,6 +257,8 @@ export default function ShowCard() {
           style={{ display: "none" }}
           onChange={(e) => { pickCover(e.target.files?.[0]); e.target.value = ""; }}
         />
+        </div>
+        <div className="show-card-cover-slot">
         <p className="show-card-art-label">Episode cover</p>
         <div
           className={`show-detail-art show-card-art-drop${episodeDragging ? " show-card-art-dragging" : ""}${episodePreview ? "" : " show-card-art-blank"}`}
@@ -287,6 +291,8 @@ export default function ShowCard() {
         <div className="show-card-cover-buttons">
           <button type="button" className="secondary" onClick={() => episodeRef.current?.click()}>Edit</button>
           <button type="button" className="secondary" disabled={!episodeFile} onClick={() => setEpisodeFile(null)}>Remove</button>
+        </div>
+        </div>
         </div>
         {/* "When" sits under the covers so both columns stay even. */}
         <div className="show-card panel show-card-when">
