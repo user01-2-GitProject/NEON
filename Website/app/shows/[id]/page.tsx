@@ -4,6 +4,7 @@ import { viewingAsOwner } from "@/lib/view-as-server";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { artworkPath } from "@/lib/cover";
+import { isCurrentShow } from "@/lib/show-kind";
 import { sql } from "@/lib/db";
 import type { Show, Briefing, Episode, Run, Pronunciation } from "@/lib/types";
 import BriefingsPanel from "@/components/BriefingsPanel";
@@ -187,6 +188,7 @@ export default async function ShowPage({
             showId={id}
             owner={owner}
             rssToken={show.rss_token}
+            currentShow={isCurrentShow(show.style_guide)}
           />
         </ShowHero>
       </div>

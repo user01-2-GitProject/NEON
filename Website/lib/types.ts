@@ -76,6 +76,8 @@ export interface Episode {
   status: EpisodeStatus;
   /** True for episodes marked NEON-official by the owner — shows a badge next to the title. */
   is_official?: boolean;
+  /** Owner pinned it: exempt from the 48-hour cleanup of "about today" shows. */
+  keep?: boolean;
   scheduled_for: string | null;
   published_at: string | null;
   created_at: string;

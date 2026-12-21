@@ -696,7 +696,19 @@ function PublishButton({ episode }: { episode: Episode }) {
 }
 
 // Owner-only twin of OfficialToggle on the show page, but for one episode.
-function OfficialToggle({ episodeId, initialOfficial }: { episodeId: string; initialOfficial: boolean }) {
+function OfficialToggle({
+  episodeId,
+  initialOfficial,
+  field = "is_official",
+  onLabel = "Remove episode badge",
+  offLabel = "Mark episode official",
+}: {
+  episodeId: string;
+  initialOfficial: boolean;
+  field?: "is_official" | "keep";
+  onLabel?: string;
+  offLabel?: string;
+}) {
   const router = useRouter();
   const [official, setOfficial] = useState(initialOfficial);
   const [busy, setBusy] = useState(false);
@@ -710,7 +722,7 @@ function OfficialToggle({ episodeId, initialOfficial }: { episodeId: string; ini
       const res = await fetch(`/api/episodes/${episodeId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ is_official: next }),
+        body: JSON.stringify({ [field]: next }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "That didn't save. Try again.");
@@ -726,7 +738,7 @@ function OfficialToggle({ episodeId, initialOfficial }: { episodeId: string; ini
   return (
     <span>
       <button type="button" className="btn secondary" disabled={busy} onClick={toggle}>
-        {busy ? "Saving…" : official ? "Remove episode badge" : "Mark episode official"}
+        {busy ? "Saving…" : official ? onLabel : offLabel}
       </button>
       {error ? <span className="error" role="alert" style={{ marginLeft: 8 }}>{error}</span> : null}
     </span>
@@ -743,6 +755,7 @@ export default function EpisodesPanel({
   showId,
   owner,
   rssToken,
+  currentShow = false,
   showArt,
   defaultEpisodeArt,
 }: {
@@ -757,6 +770,8 @@ export default function EpisodesPanel({
   showId?: string;
   owner: boolean;
   rssToken: string;
+  /** Episodes of an "about today" show are deleted 48 hours after airing unless kept. */
+  currentShow?: boolean;
   showArt: string;
   defaultEpisodeArt?: string | null;
 }) {
@@ -826,6 +841,9 @@ export default function EpisodesPanel({
                 {owner ? <RegenerateButton episodeId={ep.id} /> : null}
                 {owner ? <PublishButton episode={ep} /> : null}
                 {owner ? <OfficialToggle episodeId={ep.id} initialOfficial={!!ep.is_official} /> : null}
+                {owner && currentShow ? (
+                  <OfficialToggle episodeId={ep.id} initialOfficial={!!ep.keep} field="keep" onLabel="Kept forever (undo)" offLabel="Keep forever" />
+                ) : null}
                 {prompts ? (
                   <>
                     <CopyCouncilPromptButton label="Copy Quickdraw prompt" prompt={prompts.quickdraw} />

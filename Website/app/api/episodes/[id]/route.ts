@@ -17,11 +17,25 @@ export async function DELETE(_req: Request, { params }: Params) {
 
 export async function PATCH(req: Request, { params }: Params) {
   const { id } = await params;
-  let body: { status?: unknown; is_official?: unknown };
+  let body: { status?: unknown; is_official?: unknown; keep?: unknown };
   try {
     body = await req.json();
   } catch (err) {
     return NextResponse.json({ error: sanitizeError(err, "episode patch") }, { status: 400 });
+  }
+
+  // "Keep forever" stands alone: it only exempts an episode from the 48-hour cleanup.
+  if (body?.keep !== undefined) {
+    if (typeof body.keep !== "boolean") {
+      return NextResponse.json({ error: safeErrorMessage("Keep must be true or false.") }, { status: 400 });
+    }
+    try {
+      const kept = (await sql`update episodes set keep = ${body.keep} where id = ${id} returning *`) as Episode[];
+      if (!kept[0]) return NextResponse.json({ error: "We couldn't find that episode." }, { status: 404 });
+      return NextResponse.json({ episode: kept[0] }, { status: 200 });
+    } catch (err) {
+      return NextResponse.json({ error: sanitizeError(err, "episode keep") }, { status: 500 });
+    }
   }
 
   const hasStatus = body?.status !== undefined;
