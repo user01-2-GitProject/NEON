@@ -182,7 +182,7 @@ export const creatorApi = {
   myShows: (token: string) =>
     apiRequest<{ shows: MyShow[]; show_limit: number | null }>(token, "/api/me/shows"),
   usage: (token: string) =>
-    apiRequest<{ episodes_today: number; episode_limit: number | null; role: string }>(token, "/api/me/usage"),
+    apiRequest<{ episodes_used: number; episode_limit: number | null; role: string }>(token, "/api/me/usage"),
   createShow: (token: string, spec: unknown) =>
     apiRequest<{ show: { id: string; title: string } }>(token, "/api/shows/spec", {
       method: "POST",

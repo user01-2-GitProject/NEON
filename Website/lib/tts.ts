@@ -164,7 +164,7 @@ async function synthesizeText(script: string, voiceOverride?: string | null, opt
       if (!planCovers(plan, needed)) {
         throw new Error(
           needed === "lights"
-            ? "That voice comes with NEON Lights. Add your own key in Settings or pick a free voice."
+            ? "That voice comes with NEON Light. Add your own key in Settings or pick a free voice."
             : "That voice comes with NEON Glow. Add your own key in Settings or pick a free voice.",
         );
       }

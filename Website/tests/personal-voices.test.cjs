@@ -16,7 +16,7 @@ test("synthesis checks billing before contacting paid providers, including site 
   });
   const speak = (userId, id) => synthesize("Good morning.", id, null, { userId });
   // Free: every paid voice is locked. Lights-list voices say Lights, the rest Glow.
-  for (const id of ["onyx", "assemblyai:aai-kyla"]) await assert.rejects(speak("free", id), /NEON Lights/);
+  for (const id of ["onyx", "assemblyai:aai-kyla"]) await assert.rejects(speak("free", id), /NEON Light\./);
   for (const id of ["elevenlabs:test", "fish:sample", "unknown", "assemblyai:aai-arno"]) {
     await assert.rejects(speak("free", id), /NEON Glow/);
   }
@@ -68,7 +68,7 @@ test("personal keys stay scoped and take priority without retrying against NEON"
     await speak("free", voice);
     assert.equal(calls.at(-1), prefix + key);
     await saveVoiceKey("free", provider, null);
-    await assert.rejects(speak("free", voice), /NEON (Lights|Glow)/);
+    await assert.rejects(speak("free", voice), /NEON (Light|Glow)/);
   }
   await saveVoiceKey("glow","assemblyai","invalid-test");
   await assert.rejects(speak("glow","assemblyai:aai-kyla"));

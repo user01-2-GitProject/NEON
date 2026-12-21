@@ -66,11 +66,11 @@ export default function Plus() {
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={styles.wrap}>
       <Text style={[styles.title, { color: c.heading }]}>NEON Glow</Text>
-      <Text style={[styles.lead, { color: c.muted }]}>More of your own shows, more episodes a day, and a voice in Live chat.</Text>
+      <Text style={[styles.lead, { color: c.muted }]}>More of your own shows, more episodes a month, and a voice in Live chat.</Text>
 
       <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
         <Text style={[styles.perk, { color: c.text }]}>• Up to {data.perks.shows} shows of your own</Text>
-        <Text style={[styles.perk, { color: c.text }]}>• Up to {data.perks.episodesPerDay} new episodes a day</Text>
+        <Text style={[styles.perk, { color: c.text }]}>• Up to {data.perks.episodesPerMonth} new episodes a month</Text>
         <Text style={[styles.perk, { color: c.text }]}>• Post in Live chat</Text>
       </View>
 

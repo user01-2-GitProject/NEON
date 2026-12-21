@@ -49,12 +49,12 @@ test("picking a kind suggests a host unless one was picked by hand", () => {
 
 test("generate-now confirmation states the daily allowance", () => {
   expect(confirmText(null)).toMatch(/few minutes/);
-  expect(confirmText({ episodes_today: 0, episode_limit: null, role: "owner" })).toMatch(/few minutes/);
-  expect(confirmText({ episodes_today: 3, episode_limit: 5, role: "member" })).toBe("This uses 1 of your 2 episodes left today. It takes a few minutes.");
-  expect(confirmText({ episodes_today: 4, episode_limit: 5, role: "member" })).toMatch(/1 episode left/);
-  expect(confirmText({ episodes_today: 5, episode_limit: 5, role: "member" })).toMatch(/today's 5 episodes/);
-  expect(outOfEpisodes({ episodes_today: 5, episode_limit: 5, role: "member" })).toBe(true);
-  expect(outOfEpisodes({ episodes_today: 50, episode_limit: null, role: "owner" })).toBe(false);
+  expect(confirmText({ episodes_used: 0, episode_limit: null, role: "owner" })).toMatch(/few minutes/);
+  expect(confirmText({ episodes_used: 3, episode_limit: 5, role: "member" })).toBe("This uses 1 of your 2 episodes left on your plan. It takes a few minutes.");
+  expect(confirmText({ episodes_used: 4, episode_limit: 5, role: "member" })).toMatch(/1 episode left/);
+  expect(confirmText({ episodes_used: 5, episode_limit: 5, role: "member" })).toMatch(/all 5 episodes/);
+  expect(outOfEpisodes({ episodes_used: 5, episode_limit: 5, role: "member" })).toBe(true);
+  expect(outOfEpisodes({ episodes_used: 50, episode_limit: null, role: "owner" })).toBe(false);
 });
 
 const noDelay = async () => {};

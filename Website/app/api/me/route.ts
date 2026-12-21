@@ -3,6 +3,8 @@ import { sql, getSql } from "@/lib/db";
 import { accountDeletionBlock, deleteAccount } from "@/lib/account";
 import { getUserProfile } from "@/lib/profile";
 import { requireCaller } from "@/lib/require-caller";
+import { deleteStripeCustomer, stripeConfig } from "@/lib/stripe-billing";
+import { captureServerException } from "@/sentry.server.config";
 import { resolveViewAs, VIEW_AS_COOKIE } from "@/lib/view-as";
 import { cookies } from "next/headers";
 
@@ -40,6 +42,13 @@ export async function DELETE(req: Request) {
   const blocked = accountDeletionBlock(caller.role, caller.tokenLabel);
   if (blocked) return NextResponse.json({ error: blocked.error }, { status: blocked.status });
 
+  // Cancel first: once the account is gone nobody could stop the payments.
+  try {
+    await deleteStripeCustomer(sql, stripeConfig(), caller.userId);
+  } catch (e) {
+    captureServerException(e, "cancel plan on account deletion");
+    return NextResponse.json({ error: "We couldn't cancel your plan with Stripe, so your account wasn't deleted. Try again in a few minutes." }, { status: 502 });
+  }
   await deleteAccount(getSql(), caller.userId, caller.email);
   return NextResponse.json({ ok: true });
 }

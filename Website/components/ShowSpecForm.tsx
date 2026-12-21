@@ -607,7 +607,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                           ))}
                         </optgroup>
                       ) : null}
-                      {/* Voices by plan (Free, NEON Lights, NEON Glow), men then women within each. */}
+                      {/* Voices by plan (Free, NEON Light, NEON Glow), men then women within each. */}
                       {VOICE_GENDERS.map((g) => (
                         <optgroup key={`free-${g.id}`} label={`Free voices · ${g.label}`}>
                           {VOICE_CATALOG.filter((o) => o.source === "edge" && o.gender === g.id).map((o) => (
@@ -684,7 +684,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                 );
               })()}
               <p className="muted" style={{ marginTop: 4, fontSize: 12 }}>
-                Free voices cost nothing. NEON Lights adds a hand-picked set of premium voices, and NEON Glow unlocks all of them.
+                Free voices cost nothing. NEON Light adds a hand-picked set of premium voices, and NEON Glow unlocks all of them.
                 On any plan you can also bring your own ElevenLabs, OpenAI, AssemblyAI or Fish Audio key on the Voices page.
                 Want ElevenLabs for your own projects?{" "}
                 <a href={ELEVENLABS_SIGNUP_URL} target="_blank" rel="noreferrer sponsored">Try ElevenLabs</a> (affiliate link).

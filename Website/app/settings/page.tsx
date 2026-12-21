@@ -14,6 +14,8 @@ import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { getUserProfile } from "@/lib/profile";
 import { sql } from "@/lib/db";
+import { planOf } from "@/lib/limits";
+import { PLAN_NAMES } from "@/lib/plans";
 
 import "../neon-home.css";
 
@@ -27,14 +29,15 @@ export default async function SettingsPage() {
   // getUserProfile reads the profile row; both only need the session, and
   // each `sql` call is its own HTTPS round-trip, so fire them together
   // instead of serializing two round-trips per settings load.
-  const [view, profile] = await Promise.all([
+  const [view, profile, paidPlan] = await Promise.all([
     viewForSession(session),
     session.user.id ? getUserProfile(sql, session.user.id) : Promise.resolve(null),
+    session.user.id ? planOf(sql, session.user.id) : Promise.resolve("free" as const),
   ]);
   const isOwner = view.role === "owner";
   const name = profile?.display_name || session.user.name || session.user.email || "NEON Listener";
   const avatarUrl = profile?.avatar_url ?? null;
-  const plan = view.plan === "admin" ? "Admin" : view.plan === "subscriber" ? "Subscriber" : "Free plan";
+  const plan = view.plan === "admin" ? "Admin" : view.plan === "subscriber" ? "Subscriber" : `${PLAN_NAMES[paidPlan]} plan`;
 
   return (
     <div className="app-shell">
@@ -67,6 +70,10 @@ export default async function SettingsPage() {
           </Link>
         ) : null}
         <ProfileSettingsPanel />
+        <Link href="/plans" className="panel" style={{ display: "block", textDecoration: "none" }}>
+          <h2>Your plan →</h2>
+          <p className="muted">See what&apos;s included, get more shows and episodes, or change and cancel your plan.</p>
+        </Link>
         <Link href="/voices" className="panel" style={{ display: "block", textDecoration: "none" }}>
           <h2>Voices →</h2>
           <p className="muted">Add your own voices from provider code, hear every voice, set each show’s narrator, and manage your keys.</p>

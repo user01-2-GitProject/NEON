@@ -8,19 +8,19 @@ export const dynamic = "force-dynamic";
 
 function view(limits: Limits) {
   return {
-    episodes_per_day: limits.episodesPerDay,
-    cost_cents_per_day: limits.costCentsPerDay,
-    defaults: { episodes_per_day: DEFAULT_LIMITS.episodesPerDay, cost_cents_per_day: DEFAULT_LIMITS.costCentsPerDay },
+    episodes_per_month: limits.episodesPerMonth,
+    cost_cents_per_month: limits.costCentsPerMonth,
+    defaults: { episodes_per_month: DEFAULT_LIMITS.episodesPerMonth, cost_cents_per_month: DEFAULT_LIMITS.costCentsPerMonth },
   };
 }
 
-// Owner-only: the daily generation caps for non-owners (defaults when unset).
+// Owner-only: the free plan's monthly generation caps (defaults when unset).
 export async function GET() {
   if (!(await ownerId())) return NextResponse.json({ error: "You don't have permission to do that." }, { status: 403 });
   return NextResponse.json(view(await getLimits(sql)), { headers: { "Cache-Control": "no-store" } });
 }
 
-// Owner-only: { episodes_per_day, cost_cents_per_day }, both non-negative integers.
+// Owner-only: { episodes_per_month, cost_cents_per_month }, both non-negative integers.
 export async function POST(req: Request) {
   if (!(await ownerId())) return NextResponse.json({ error: "You don't have permission to do that." }, { status: 403 });
   const input = parseLimitsInput(await req.json().catch(() => null));

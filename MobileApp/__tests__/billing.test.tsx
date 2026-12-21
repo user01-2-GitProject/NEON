@@ -32,7 +32,7 @@ const STATUS: PlusStatus = {
   productId: "neon_glow",
   accountId: "a".repeat(64),
   plus: { active: false, source: null, expiresAt: null, autoRenewing: false },
-  perks: { shows: 10, episodesPerDay: 20 },
+  perks: { shows: 10, episodesPerMonth: 20 },
 };
 const PRODUCT = {
   id: "neon_glow",
@@ -145,7 +145,7 @@ test("the Plus screen lists the perks and keeps purchases off in preview mode", 
     </ThemeProvider>,
   );
   expect(await screen.findByText("• Up to 10 shows of your own")).toBeTruthy();
-  expect(screen.getByText("• Up to 20 new episodes a day")).toBeTruthy();
+  expect(screen.getByText("• Up to 20 new episodes a month")).toBeTruthy();
   expect(screen.getByText(/Purchases are off in preview mode/)).toBeTruthy();
   expect(screen.queryByLabelText("Subscribe to NEON Glow")).toBeNull();
 });

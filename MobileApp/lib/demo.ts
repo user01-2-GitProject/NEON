@@ -215,7 +215,7 @@ function creatorRoute(method: string, parts: string[], body: Record<string, unkn
   const route = `${method} /${parts.slice(1).join("/")}`;
   if (route === "GET /me/shows") return { shows: state.myShows, show_limit: DEMO_SHOW_LIMIT };
   if (route === "GET /me/usage") {
-    return { episodes_today: state.episodesToday, cost_cents_today: 0, episode_limit: DEMO_EPISODE_LIMIT, cost_limit: 100, role: "member" };
+    return { episodes_used: state.episodesToday, cost_cents_used: 0, episode_limit: DEMO_EPISODE_LIMIT, cost_limit: 100, role: "member" };
   }
   if (route === "POST /shows/spec") {
     const spec = (body.spec ?? {}) as Record<string, unknown>;
@@ -376,7 +376,7 @@ export function demoRequest(path: string, init: Init = {}, now = Date.now()): un
       productId: "neon_glow",
       accountId: "preview",
       plus: { active: false, source: null, expiresAt: null, autoRenewing: false },
-      perks: { shows: 10, episodesPerDay: 20 },
+      perks: { shows: 10, episodesPerMonth: 20 },
     };
   }
   if (route === "POST /billing/play/verify") throw new DemoHttpError(400, "Purchases are off in preview mode.");

@@ -13,7 +13,7 @@ const PUBLIC_PREFIXES = ["/login", "/signup", "/art", "/episode-art", "/privacy"
 // listening). Creating, editing, profile and settings still need an account.
 function isGuestPage(pathname: string, method: string): boolean {
   if (method !== "GET" && method !== "HEAD") return false;
-  if (pathname === "/" || pathname === "/browse" || pathname === "/subscriptions" || pathname === "/live" || GENRE_PATHS.has(pathname)) return true;
+  if (pathname === "/" || pathname === "/browse" || pathname === "/subscriptions" || pathname === "/plans" || pathname === "/live" || GENRE_PATHS.has(pathname)) return true;
   if (/^\/episodes\/[0-9a-f-]{36}$/i.test(pathname)) return true;
   return /^\/shows\/[^/]+$/.test(pathname) && pathname !== "/shows/new";
 }
@@ -40,6 +40,8 @@ export default auth(async (req) => {
   }
   // Google Play's notifications (Pub/Sub push); the route checks its shared secret.
   if (pathname === "/api/billing/play/rtdn" && req.method === "POST") return NextResponse.next();
+  // Stripe's notifications; the route checks their signature.
+  if (pathname === "/api/billing/stripe/webhook" && req.method === "POST") return NextResponse.next();
   if (req.method === "GET" && /^\/api\/episodes\/[^/]+\/audio$/.test(pathname) && req.nextUrl.searchParams.has("feed")) {
     return NextResponse.next();
   }

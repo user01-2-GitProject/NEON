@@ -262,9 +262,9 @@ export function voiceSource(voiceId: string | null | undefined): VoiceSource | n
 
 export type VoicePlan = "free" | "lights" | "glow";
 
-export const VOICE_PLAN_NAMES: Record<VoicePlan, string> = { free: "Free", lights: "NEON Lights", glow: "NEON Glow" };
+export const VOICE_PLAN_NAMES: Record<VoicePlan, string> = { free: "Free", lights: "NEON Light", glow: "NEON Glow" };
 
-// NEON Lights ($1) voices: a hand-picked set of paid voices, half men and half
+// NEON Light voices: a hand-picked set of paid voices, half men and half
 // women. This is only the starting list; an owner can replace it without a
 // deploy by saving a JSON array of voice ids in app_settings under
 // LIGHTS_VOICES_SETTING (see lightsVoicesFrom). Every other paid voice needs
