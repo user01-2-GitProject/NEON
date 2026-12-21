@@ -642,7 +642,7 @@ body::before {
 .site-brand-words .bw-line { font-size: 5.6cqw; }
 .site-header .site-brand-mark { width: 42px; height: 42px; margin-right: 10px; }
 .site-header .site-circle-profile { width: 40px; height: 40px; font-size: 18px; }
-.site-brand-words .bw-line { font-size: 5.7cqw; }
+.site-brand-words .bw-line { font-size: 5.9cqw; }
 @media (min-width: 720px) {
   .site-brand-words .bw-line { font-size: clamp(18px, 3.2cqw, 40px); }
   .site-header .site-brand-mark { width: clamp(56px, 5vw, 84px); height: clamp(56px, 5vw, 84px); margin-right: 16px; }
