@@ -2043,3 +2043,11 @@
 
 /* The catalogue band runs edge to edge for the carousel; its heading keeps the page margin. */
 .home-newest-band .home-section-head { padding-inline: 20px; }
+
+@media (min-width: 720px) {
+  .site-header .genre-track, .home-video-frame, .home-premieres, .home-shortcuts, .home-featured {
+    width: min(100% - 48px, 960px);
+    padding-inline: 0;
+  }
+  .site-header .genre-chip { flex-grow: 1; text-align: center; padding-inline: 8px; }
+}
