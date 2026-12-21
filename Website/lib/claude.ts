@@ -44,6 +44,8 @@ interface GenerateArgs {
   currentShow?: boolean;
   /** False when nothing was looked up and no briefing was given. */
   freshFacts?: boolean;
+  /** OpenRouter model to write with, overriding Settings (test bench only). */
+  model?: string;
 }
 
 // "Wednesday, December 9, 2026" for a YYYY-MM-DD day. Noon UTC keeps the
@@ -100,7 +102,7 @@ export async function generateScript(args: GenerateArgs): Promise<LlmResult> {
   const cfg = await resolveLlmConfig();
 
   if (cfg.provider === "openrouter") {
-    return viaOpenRouter(system, userText, cfg.openRouterApiKey, cfg.openRouterModel);
+    return viaOpenRouter(system, userText, cfg.openRouterApiKey, args.model || cfg.openRouterModel);
   }
   return viaAnthropic(system, userText);
 }
