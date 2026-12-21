@@ -26,7 +26,8 @@ export const MODERATION_RULES = [
 
 /** Parse the model's JSON answer. Anything unreadable counts as not allowed. */
 export function parseModeration(text: string): Moderation {
-  const match = text.match(/\{[\s\S]*\}/);
+  // The verdict is a flat object, so take the first {...} with no nested braces.
+  const match = text.match(/\{[^{}]*\}/);
   try {
     const obj = JSON.parse(match ? match[0] : text) as { allowed?: unknown; reason?: unknown };
     if (obj.allowed === true) return { ok: true };
