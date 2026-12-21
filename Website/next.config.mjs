@@ -7,8 +7,18 @@ try {
   /* no vault on this machine */
 }
 
+// The Cloudflare build (NEON_WORKER_BUILD=1, set by the deploy and preview
+// workflows and the cf:* scripts) swaps packages that never run there for an
+// empty module. Startup time tracks bundle size, and the Worker sits close to
+// Cloudflare's startup CPU limit. Local `next dev`/`next build` keep them.
+const workerBuild = process.env.NEON_WORKER_BUILD === "1";
+const workerUnused = "./lib/worker-unused.ts";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  ...(workerBuild
+    ? { turbopack: { resolveAlias: { "@aws-sdk/client-s3": workerUnused, "msedge-tts": workerUnused } } }
+    : {}),
   // Free Edge voices talk over a WebSocket (msedge-tts -> ws). Load it from
   // node_modules at runtime rather than bundling, so ws's optional native
   // add-ons don't break the build.
@@ -76,7 +86,7 @@ const nextConfig = {
       },
     ];
   },
-  serverExternalPackages: ["msedge-tts"],
+  serverExternalPackages: workerBuild ? [] : ["msedge-tts"],
   experimental: {
     // Allow larger request bodies for .md uploads and generated audio handling.
     serverActions: {
