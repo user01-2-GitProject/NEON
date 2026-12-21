@@ -797,3 +797,13 @@ textarea.show-card-about { background: transparent; border: 1px dashed var(--bor
 .show-card-day { padding: 12px 0; background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; font-weight: 700; }
 .show-card-day-on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .show-card-when-step select { max-width: 260px; }
+
+/* Create page, compacted (Jimmy's wireframe, 2026-12-21): group names on top
+   of their questions, tighter spacing, small Edit / Remove rows under covers. */
+.show-card-page .show-card-group { grid-template-columns: 1fr; }
+.show-card-page .show-card-group-label { border-right: 0; padding: 12px 14px 0; font-size: 12px; }
+.show-card-page .show-card-fields { padding: 8px 14px 14px; gap: 10px; }
+.show-card-page .show-card-cover-buttons { margin: 8px 0 14px; }
+.show-card-page .show-card-cover-buttons button { flex: 1; padding: 8px 10px; }
+.show-card-page .show-card-art-label { margin: 0 0 6px; }
+.show-card-when { margin-top: 4px; }
