@@ -6,6 +6,8 @@ import { resolveLlmConfig } from "@/lib/settings";
 import { runCrew, crewModels, type CrewTrace } from "@/lib/council-runner";
 import { airDateIn, checkDates } from "@/lib/date-check";
 import { gradeScript } from "@/lib/fact-check";
+import { generateScript } from "@/lib/claude";
+import { isCurrentShow } from "@/lib/research";
 import { sanitizeError } from "@/lib/errors";
 
 export const runtime = "nodejs";
@@ -19,6 +21,16 @@ async function ownerOnly() {
   const view = await viewForSession(session);
   if (view.role !== "owner") return { error: NextResponse.json({ error: "Only the site owner can use the test bench." }, { status: 403 }) };
   return { session };
+}
+
+// An OpenRouter slug like "nvidia/nemotron-3.5-super-vl:free", or null.
+const slug = (v: unknown) => (typeof v === "string" && /^[\w.-]+\/[\w.:-]+$/.test(v) ? v : null);
+
+/** Crew models from the request, each falling back to the live crew's. */
+function modelsFrom(v: unknown) {
+  const live = crewModels();
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  return { quickdraw: slug(o.quickdraw) ?? live.quickdraw, scholar: slug(o.scholar) ?? live.scholar, lead: slug(o.lead) ?? live.lead };
 }
 
 /** Air date from "YYYY-MM-DD" (noon UTC keeps the day in any US zone), else now. */
@@ -56,6 +68,44 @@ export async function POST(req: Request) {
   const gate = await ownerOnly();
   if (gate.error) return gate.error;
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
+
+  // Bake-off: rewrite one of the site's episodes from its saved sources with
+  // another model. Nothing is saved.
+  if (body?.mode === "write") {
+    const id = typeof body.episode === "string" ? body.episode : "";
+    const model = slug(body.model);
+    if (!/^[0-9a-f-]{36}$/i.test(id) || !model) return NextResponse.json({ error: "Send an episode id and a model." }, { status: 400 });
+    const rows = (await sql`
+      select s.title, s.description, s.target_minutes, s.style_guide, s.hosts, s.timezone,
+             coalesce(e.scheduled_for, r.started_at) as air_time, r.briefing_snapshot as sources
+      from episodes e join shows s on s.id = e.show_id
+      left join runs r on r.id = (select id from runs where episode_id = e.id order by started_at desc, id desc limit 1)
+      where e.id = ${id} limit 1
+    `) as { title: string; description: string | null; target_minutes: number; style_guide: string | null; hosts: unknown; timezone: string; air_time: string | null; sources: string | null }[];
+    const ep = rows[0];
+    if (!ep?.sources) return NextResponse.json({ error: "That episode has no saved sources." }, { status: 404 });
+    const air = airDateIn(ep.timezone, ep.air_time ? new Date(ep.air_time) : new Date());
+    const day = `${air.year}-${String(air.month).padStart(2, "0")}-${String(air.day).padStart(2, "0")}`;
+    const started = Date.now();
+    try {
+      const out = await generateScript({
+        showTitle: ep.title,
+        showDescription: ep.description || "",
+        targetMinutes: ep.target_minutes,
+        styleGuide: ep.style_guide || undefined,
+        briefings: [{ filename: "sources.md", content_md: ep.sources }],
+        hosts: Array.isArray(ep.hosts) ? ep.hosts : typeof ep.hosts === "string" ? JSON.parse(ep.hosts) : undefined,
+        today: day,
+        timezone: ep.timezone,
+        currentShow: isCurrentShow(ep.style_guide),
+        freshFacts: true,
+        model,
+      });
+      return NextResponse.json({ script: out.result.script, sources: ep.sources, air_date: day, timezone: ep.timezone, model: out.model, input_tokens: out.inputTokens, output_tokens: out.outputTokens, seconds: Math.round((Date.now() - started) / 100) / 10 });
+    } catch (err) {
+      return NextResponse.json({ error: "The writer couldn't finish.", detail: String(sanitizeError(err, "bench-write") || "") }, { status: 502 });
+    }
+  }
   const script = typeof body?.script === "string" ? body.script : "";
   const sources = typeof body?.sources === "string" ? body.sources : "";
   if (!script.trim()) return NextResponse.json({ error: "Paste a script to check." }, { status: 400 });
@@ -69,6 +119,7 @@ export async function POST(req: Request) {
   const apiKey = (await resolveLlmConfig()).openRouterApiKey;
   if (!apiKey) return NextResponse.json({ error: "The fact check crew needs an OpenRouter key in Settings." }, { status: 503 });
   const trace: CrewTrace = { datekeeper: [], members: [], rebuttals: [] };
+  const models = modelsFrom(body?.models);
   const started = Date.now();
   try {
     const submission = await runCrew({
@@ -79,6 +130,7 @@ export async function POST(req: Request) {
       airDate,
       trace,
       independentLookup: true,
+      models,
     });
     return NextResponse.json({
       verdict: submission.verdict,
@@ -86,7 +138,7 @@ export async function POST(req: Request) {
       upheld: submission.upheld,
       dismissed: submission.dismissed,
       trace,
-      models: crewModels(),
+      models,
       seconds: Math.round((Date.now() - started) / 100) / 10,
     });
   } catch (err) {
