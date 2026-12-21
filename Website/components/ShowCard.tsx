@@ -243,7 +243,7 @@ export default function ShowCard() {
           <div className="show-card-field">
             <label htmlFor="sc-genre">Genre</label>
             <select id="sc-genre" value={draft.genres[0] ?? ""} onChange={(e) => set({ genres: e.target.value ? [e.target.value] : [] })}>
-              <option value="">Choose later</option>
+              <option value="">Pick for me</option>
               {CARD_GENRES.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
             </select>
           </div>
@@ -313,7 +313,7 @@ export default function ShowCard() {
               <div className="show-card-field">
                 <label htmlFor="sc-type">Type of show</label>
                 <select id="sc-type" value={draft.show_type} onChange={(e) => set({ show_type: e.target.value })}>
-                  <option value="">Choose later</option>
+                  <option value="">Pick for me</option>
                   {SHOW_TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
                   <option value={SHOW_TYPE_OTHER}>Something else</option>
                 </select>
