@@ -21,11 +21,18 @@ test("home uses one cream feature card inside the gold latest section", () => {
   assert.match(homeCss, /\.home-card-featured \{[\s\S]*background: #F9F2E2/);
 });
 
-test("featured shows sit in a small strip of show covers above the carousel", () => {
-  assert.match(home, /className="blend-navy home-tiny-shows"/);
-  assert.match(home, /home-tiny-kicker">Featured shows/);
-  assert.ok(home.indexOf("home-tiny-shows") < home.indexOf("<HomeSquareCarousel"));
+test("featured shows: one tall card beside two stacked squares, on gold, above the carousel", () => {
+  assert.match(home, /className="blend-gold home-band home-featured-band"/);
+  assert.match(home, /home-featured-tall/);
+  assert.ok(home.indexOf("home-featured-band") < home.indexOf("<HomeSquareCarousel"));
+  assert.match(homeCss, /\.home-featured-tall \{ grid-row: 1 \/ span 2/);
   assert.match(homeCss, /\.blend-cream \{[^}]*background: #F9F2E2/);
+});
+
+test("the home page leads with NEON TV, a framed YouTube player", () => {
+  assert.match(home, /home-video-band/);
+  assert.match(home, /src=\{homeVideoSrc\(\)\}/);
+  assert.ok(home.indexOf("home-video-band") < home.indexOf("home-featured-band"));
 });
 
 test("the gold bar under the carousel is the slider, with a glowing handle", () => {
