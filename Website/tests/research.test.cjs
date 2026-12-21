@@ -322,3 +322,12 @@ test("news and sports need a clean A and always get the fact-check crew", async 
   assert.equal(needsGradeA({ genres: null }), false);
   assert.equal(councilRequired({ genres: ["sports"] }), true);
 });
+
+test("isCurrentShow reads older setups that say 'Time: today' or a longer News format", async () => {
+  const { isCurrentShow } = await import("../lib/show-kind.ts");
+  const fiveW = "## Format\nNews report centered around the USA\n\n## Setting\n- Location: The USA\n- Time: today";
+  assert.equal(isCurrentShow(fiveW), true);
+  assert.equal(isCurrentShow("## Format\nNewsy comedy sketches\n\n## Setting\n- What time period? Timeless"), false);
+  assert.equal(isCurrentShow("## Format\nHistory\n\n## Setting\n- What time period? Timeless"), false);
+  assert.equal(isCurrentShow("## Format\nTrue crime\n- What time period? History"), false);
+});
