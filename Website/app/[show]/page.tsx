@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import OfficialBadge from "@/components/OfficialBadge";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { publicAudioPath } from "@/lib/catalog";
@@ -16,6 +17,7 @@ type Episode = {
   title: string;
   show_id: string;
   show_title: string;
+  is_official: boolean;
   audio_url: string | null;
   rss_token: string;
   genres: string[] | null;
@@ -41,7 +43,7 @@ function EpisodeCard({ episode }: { episode: Episode }) {
 
   return (
     <>
-      <p className="genre-show-name"><Link className="show-title-text" href={`/shows/${episode.show_id}`}>{episode.show_title}</Link></p>
+      <p className="genre-show-name"><Link className="show-title-text" href={`/shows/${episode.show_id}`}>{episode.is_official ? <OfficialBadge size={22} /> : null}{episode.show_title}</Link></p>
       <h3><Link className="episode-title-text" href={`/episodes/${episode.id}`}>{episode.title}</Link></h3>
       <CorrectionFlag compact corrections={parseCorrections(episode.corrections)} href={`/episodes/${episode.id}`} />
       {audio && <audio controls preload="none" src={audio} aria-label={`Play ${episode.title}`} />}
@@ -59,7 +61,7 @@ export default async function GenrePage({ params }: Props) {
   let unavailable = false;
   try {
     const latest = (await sql`
-      select s.id as show_id, s.title as show_title, s.genres, s.rss_token,
+      select s.id as show_id, s.title as show_title, s.is_official, s.genres, s.rss_token,
              e.id, e.title, e.audio_url, e.corrections
       from shows s
       join episodes e on e.id = (

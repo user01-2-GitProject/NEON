@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import OfficialBadge from "@/components/OfficialBadge";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -20,6 +21,7 @@ type PublicEpisode = {
   title: string;
   show_id: string;
   show_title: string;
+  show_is_official: boolean;
   show_notes: string | null;
   script: string | null;
   audio_url: string | null;
@@ -35,7 +37,7 @@ const getEpisode = cache(async (id: string) => {
   if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) notFound();
   const [episode] = (await sql`
     select e.title, e.show_id, e.show_notes, e.script, e.audio_url, e.published_at, e.image_url, e.corrections,
-           s.title as show_title, s.rss_token, s.image_url as show_image_url, s.default_episode_art_url
+           s.title as show_title, s.is_official as show_is_official, s.rss_token, s.image_url as show_image_url, s.default_episode_art_url
     from episodes e join shows s on s.id = e.show_id
     where e.id = ${id} and e.status = 'published' and s.is_active
   `) as PublicEpisode[];
@@ -95,6 +97,7 @@ export default async function EpisodePage({ params }: Props) {
           src={audio}
           title={episode.title}
           showTitle={episode.show_title}
+          official={episode.show_is_official}
           showHref={`/shows/${episode.show_id}`}
           artUrl={art}
           showArt={showArt}
@@ -110,6 +113,7 @@ export default async function EpisodePage({ params }: Props) {
           <div className="episode-player-main">
             <Link href={`/shows/${episode.show_id}`} className="episode-player-show show-title-text">
               {art && <Image className="episode-player-show-art" src={showArt} width={56} height={56} alt="" unoptimized />}
+              {episode.show_is_official ? <OfficialBadge size={22} /> : null}
               {episode.show_title}
             </Link>
             <h1 className="episode-player-title episode-title-text">{episode.title}</h1>

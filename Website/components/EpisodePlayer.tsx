@@ -8,6 +8,7 @@
 // view never counts as a play (lib/plays.ts).
 
 import Image from "next/image";
+import OfficialBadge from "@/components/OfficialBadge";
 import Link from "next/link";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { BRAND_ICONS } from "@/lib/brand-icons";
@@ -16,6 +17,7 @@ type Props = {
   src: string;
   title: string;
   showTitle: string;
+  official?: boolean;
   showHref: string;
   artUrl: string | null;
   showArt: string;
@@ -115,6 +117,7 @@ export default function EpisodePlayer(props: Props) {
       <div className="episode-player-main" tabIndex={0} role="group" aria-label="Playback" onKeyDown={onKey}>
         <Link href={props.showHref} className="episode-player-show show-title-text">
           {episodeArt && <Image className="episode-player-show-art" src={props.showArt} width={56} height={56} alt="" unoptimized />}
+          {props.official ? <OfficialBadge size={22} /> : null}
           {props.showTitle}
         </Link>
         {props.episodeHref ? (

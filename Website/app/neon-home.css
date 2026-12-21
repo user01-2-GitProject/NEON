@@ -106,6 +106,7 @@
   width: min(100%, 1280px);
   margin: 0 auto;
 }
+.genre-set { display: flex; flex: 0 0 auto; min-width: 100%; gap: 8px; }
 .genre-track::-webkit-scrollbar { display: none; }
 
 .genre-chip {
@@ -1378,7 +1379,7 @@
   border: 2px solid #183341 !important;
   box-shadow: 0 0 0 2px #FFFFFF;
 }
-.genre-track { padding: 4px 16px; }
+.genre-track { padding: 4px 8px; }
 
 /* LIVE card as a black video-style player (YouTube feel): black screen, big round play button,
    red progress bar along the bottom with a red dot at the live edge. */
@@ -2004,7 +2005,7 @@
   content: ""; position: absolute; inset: 0; z-index: 1;
   background: linear-gradient(transparent 18%, rgba(5, 18, 28, .98));
 }
-.home-premiere span, .home-featured-tall span { z-index: 2; }
+.home-premiere span, .home-featured-tall .home-featured-name { z-index: 2; }
 .home-shortcuts { background: #D9C79A; border-radius: 7px; overflow: hidden; }
 .home-shortcuts a { padding: 10px 0; color: #10283A; font-weight: 700; font-size: 14px; text-align: center; }
 .home-shortcuts a + a { border-left: 2px solid #A8895E; }
@@ -2013,8 +2014,8 @@
 .home-featured { grid-template-columns: 1.4fr repeat(3, 1fr); }
 .home-featured-card { aspect-ratio: 1.1; }
 .home-featured-tall { grid-row: 1 / span 2; aspect-ratio: auto; min-height: 110px; }
-.home-featured-tall span { -webkit-line-clamp: 4; font-size: clamp(14px, 3vw, 22px); }
-.home-featured-card:not(.home-featured-tall) span { clip-path: inset(50%); }
+.home-featured-tall .home-featured-name { -webkit-line-clamp: 4; font-size: clamp(14px, 3vw, 22px); }
+.home-featured-card:not(.home-featured-tall) .home-featured-name { clip-path: inset(50%); }
 .home-featured-card:focus-visible, .home-premiere:focus-visible { outline: 3px solid #F9F2E2; }
 
 /* Blog: 2 x 2 */

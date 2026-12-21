@@ -564,7 +564,6 @@ button.linklike {
 .settings-avatar { overflow: hidden; }
 .settings-avatar span { line-height: 1; }
 
-/* --- Site header (every page): NEON left, profile + settings right, carousel under --- */
 .site-header {
   position: sticky;
   top: 0;
@@ -584,7 +583,6 @@ button.linklike {
   .site-header-row { padding-left: 24px; padding-right: 24px; }
 }
 .site-brand { display: flex; align-items: center; text-decoration: none; color: var(--cream); }
-.site-brand-mark { width: 38px; height: 38px; object-fit: contain; margin-right: 8px; }
 .site-brand-eon { font-family: var(--font-display); font-size: 24px; font-weight: 800; letter-spacing: 0.08em; }
 .site-header-spacer { flex: 1; }
 .site-circle {
@@ -623,25 +621,14 @@ body::before {
   pointer-events: none;
 }
 
-/* Header wordmark: the full name on two lines, sized to the space between the logo and the profile circle. */
-.site-header .site-brand { flex: 1 1 auto; min-width: 0; margin-right: 12px; container-type: inline-size; }
+.site-header .site-brand { flex: 1 1 auto; min-width: 0; container-type: inline-size; }
 .site-brand-words { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; font-family: var(--font-display); font-weight: 800; line-height: 1.05; }
-.site-brand-words .bw-line { display: block; white-space: nowrap; text-align: center; font-size: 6.4cqw; }
+.site-brand-words .bw-line { display: block; white-space: nowrap; text-align: center; }
 .site-brand-words .bw-a { color: var(--cream); }
 .site-brand-words .bw-b { color: var(--brand-gold); }
-.site-header .site-circle-profile { flex: 0 0 auto; }
-.site-header .site-brand-mark { width: 52px; height: 52px; margin-right: 10px; flex: 0 0 auto; }
-.site-header .site-circle-profile { width: 46px; height: 46px; font-size: 20px; }
-.site-brand-words .bw-line { font-size: 5.6cqw; }
-.site-header .site-brand-mark { width: 42px; height: 42px; margin-right: 10px; }
-.site-header .site-circle-profile { width: 40px; height: 40px; font-size: 18px; }
-.site-brand-words .bw-line { font-size: 5.9cqw; }
+.site-brand-words .bw-line { font-size: 5.7cqw; }
 @media (min-width: 720px) {
   .site-header-row { width: min(100% - 48px, 960px); padding-inline: 0; gap: 16px; }
-  .site-header .site-brand { margin-right: 0; }
-  .site-header .site-brand-mark, .site-header .site-circle-profile { width: 60px; height: 60px; }
-  .site-header .site-brand-mark { margin-right: 16px; }
-  .site-header .site-circle-profile { font-size: 24px; }
   .site-brand-words { flex-direction: row; align-items: center; gap: 0.3em; font-size: 3.45cqw; }
   .site-brand-words .bw-line { font-size: inherit; }
   .site-brand-words .bw-line:last-child .bw-b { color: var(--cream); }
@@ -649,10 +636,8 @@ body::before {
 }
 
 /* Profile circle shows the member's photo when they have one. */
-.site-circle-profile { overflow: hidden; }
+.bottom-nav .site-circle-profile { width: 32px; height: 32px; font-size: 16px; overflow: hidden; }
 .site-circle-photo { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
-/* The profile is a 1:1 square holding the user's picture (Jimmy, 2026-12-21). */
-.site-header .site-circle-profile, .site-header .site-circle-profile .site-circle-photo { border-radius: 6px; overflow: hidden; }
 
 /* Fact-check flag shown with an episode (components/CorrectionFlag.tsx). */
 .correction-flag {

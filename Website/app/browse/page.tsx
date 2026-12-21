@@ -128,7 +128,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
                     <img className="browse-grid-art" src={artworkPath(show)} alt="" width={480} height={480} loading="lazy" />
                     <div className="browse-grid-caption">
                       <span className="browse-grid-title show-title-text">
-                        {show.is_official ? <OfficialBadge size={16} /> : null}
+                        {show.is_official ? <OfficialBadge size={22} /> : null}
                         {show.title}
                       </span>
                       <span className="browse-grid-meta">

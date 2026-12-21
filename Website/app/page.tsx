@@ -143,7 +143,10 @@ export default async function HomePage() {
                 {featured.map((show, i) => (
                   <Link href={showHref(show.id)} key={show.id} className={`home-featured-card${i === 0 ? " home-featured-tall" : ""}`}>
                     <Image className="home-featured-art" src={show.image_url} alt="" width={480} height={480} unoptimized />
-                    <span className="home-featured-name">{show.title}</span>
+                    <span className="home-featured-name">
+                      {i === 0 && show.is_official ? <OfficialBadge size={22} /> : null}
+                      {show.title}
+                    </span>
                   </Link>
                 ))}
               </div>
@@ -184,7 +187,7 @@ export default async function HomePage() {
         {wordShow ? (
           <section className="blend-slate home-band home-spotlight-band">
             <div className="home-wrap home-spotlight">
-              <h2 className="home-spotlight-title show-title-text">{wordShow.title}</h2>
+              <h2 className="home-spotlight-title show-title-text">{wordShow.is_official ? <OfficialBadge /> : null}{wordShow.title}</h2>
               <p className="home-spotlight-body description-text">
                 {wordShow.description ??
                   `${cadenceLabel(wordShow.cadence, wordShow.air_days)}, ${wordShow.episode_count} episode${wordShow.episode_count === 1 ? "" : "s"} so far.`}
@@ -263,10 +266,10 @@ export default async function HomePage() {
                   <Link href={`/episodes/${ep.id}`} className={`home-card${index === 0 ? " home-card-featured" : ""}`} key={ep.id}>
                     <Image className="home-card-art" src={ep.image_url} alt="" width={360} height={360} unoptimized />
                     <span className="home-card-title episode-title-text">
-                      {ep.is_official ? <OfficialBadge size={22} /> : null}
                       {ep.title}
                     </span>
                     <span className="home-card-meta show-title-text">
+                      {ep.is_official ? <OfficialBadge size={22} /> : null}
                       {ep.show_title}
                       {ep.published_at ? `, ${shortDate(ep.published_at)}` : ""}
                     </span>
@@ -292,6 +295,7 @@ export default async function HomePage() {
                     <span className="home-tall-body">
                       <span className="home-tall-title episode-title-text">{ep.title}</span>
                       <span className="home-tall-meta show-title-text">
+                        {ep.is_official ? <OfficialBadge size={22} /> : null}
                         {ep.show_title}
                         {ep.published_at ? `, ${shortDate(ep.published_at)}` : ""}
                       </span>
