@@ -585,6 +585,20 @@
   box-shadow: 0 2px 14px rgba(192, 57, 43, 0.5);
 }
 
+/* Create tab: the product's main action, so it stands out */
+.bottom-nav-create .bottom-nav-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: #8E1B2C;
+  color: #F9F2E2;
+  box-shadow: 0 2px 10px rgba(142, 27, 44, 0.45);
+}
+.bottom-nav-create .bottom-nav-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
 /* --- Appearance Settings --- */
 .appearance-settings {
   margin-top: 24px;
