@@ -30,6 +30,8 @@ export type RailEpisode = {
   is_official: boolean;
   image_url: string;
   published_at: string | null;
+  /** First lines of the show notes, for cards with room to say what it's about. */
+  summary?: string;
 };
 
 /** One tile per active show for the home carousel: its newest episode, or the show itself before its first one. */
@@ -148,6 +150,7 @@ export async function getHomeRails(db: SqlFn, email: string | null, limits: {
     (async () => {
       const rows = (await db`
         select e.id, e.title, e.published_at, s.id as show_id, s.title as show_title,
+          substr(e.show_notes, 1, 280) as summary,
           coalesce(s.is_official, false) as is_official,
           s.image_url as image_url, s.default_episode_art_url, e.image_url as episode_image_url
         from episodes e

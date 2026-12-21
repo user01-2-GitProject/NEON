@@ -2028,3 +2028,27 @@
 .home-gallery-deco img, .home-gallery-deco.home-gallery-empty { aspect-ratio: 1 / 1; }
 .home-gallery-frame figcaption { color: #D9C79A; font-size: 13px; text-align: center; }
 .home-gallery-empty { align-items: center; justify-content: center; color: #D9C79A; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; text-align: center; }
+
+/* New episodes: a 3x2 page per swipe; each row is cover (1) + text (2). */
+.home-new-track {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 100%;
+  gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory;
+  scrollbar-width: none; overscroll-behavior-x: contain; max-width: 960px;
+}
+.home-new-track::-webkit-scrollbar { display: none; }
+.home-new-page { scroll-snap-align: start; display: grid; grid-template-rows: auto auto; gap: 12px; }
+.home-new-row {
+  display: grid; grid-template-columns: 1fr 2fr; gap: 12px; align-items: stretch;
+  text-decoration: none; color: inherit;
+}
+.home-new-art { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 8px; border: 2px solid #A8895E; }
+.home-new-text {
+  display: flex; flex-direction: column; gap: 6px; min-width: 0; overflow: hidden;
+  padding: 12px 14px; border-radius: 8px; background: rgba(16, 40, 58, 0.55); border: 1px solid rgba(168, 137, 94, 0.5);
+}
+.home-new-show { display: flex; align-items: center; gap: 6px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #D9C79A; }
+.home-new-title { font-family: var(--font-display); font-size: clamp(16px, 2.4vw, 22px); font-weight: 700; line-height: 1.15; color: #F9F2E2; }
+.home-new-desc {
+  font-size: 14px; line-height: 1.45; color: #DCE3E6;
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+}

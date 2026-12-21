@@ -25,6 +25,11 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
+// Show notes are markdown; the card wants a plain sentence or two.
+function plainSummary(md: string): string {
+  return md.replace(/[#*_>`\[\]]/g, "").replace(/\(https?:[^)]*\)/g, "").replace(/\s+/g, " ").trim();
+}
+
 export default async function HomePage() {
   const session = await auth();
   const email = subscriberEmail(session);
@@ -201,6 +206,42 @@ export default async function HomePage() {
                   `${cadenceLabel(wordShow.cadence, wordShow.air_days)}, ${wordShow.episode_count} episode${wordShow.episode_count === 1 ? "" : "s"} so far.`}
               </p>
               <Link href={showHref(wordShow.id)} className="home-btn">Open {wordShow.title}</Link>
+            </div>
+          </section>
+        ) : null}
+
+        {/* New episodes: a 3x2 carousel, two episodes a page; each row is the
+            cover in one square and the title + description across two. */}
+        {rails.fresh_episodes.length > 0 ? (
+          <section className="blend-slate home-band home-new-band" aria-label="New episodes">
+            <div className="home-wrap">
+              <div className="home-section-head">
+                <div>
+                  <p className="home-section-kicker">Just aired</p>
+                  <h2>New episodes</h2>
+                </div>
+                <Link href="/browse" className="home-section-more">See all</Link>
+              </div>
+              <div className="home-new-track">
+                {Array.from({ length: Math.ceil(rails.fresh_episodes.length / 2) }, (_, page) => (
+                  <div className="home-new-page" key={page}>
+                    {rails.fresh_episodes.slice(page * 2, page * 2 + 2).map((ep) => (
+                      <Link href={`/episodes/${ep.id}`} key={ep.id} className="home-new-row">
+                        <Image className="home-new-art" src={ep.image_url} alt="" width={320} height={320} unoptimized />
+                        <span className="home-new-text">
+                          <span className="home-new-show show-title-text">
+                            {ep.is_official ? <OfficialBadge size={22} /> : null}
+                            {ep.show_title}
+                            {ep.published_at ? `, ${shortDate(ep.published_at)}` : ""}
+                          </span>
+                          <span className="home-new-title episode-title-text">{ep.title}</span>
+                          {ep.summary ? <span className="home-new-desc description-text">{plainSummary(ep.summary)}</span> : null}
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                ))}
+              </div>
             </div>
           </section>
         ) : null}
