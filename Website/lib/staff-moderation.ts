@@ -128,28 +128,34 @@ const log = (db: SqlFn, actor: string, action: string, type: string, id: string,
   values (${actor}, ${action}, ${type}, ${id}, ${reason.slice(0, 500)}, ${prior === undefined ? null : JSON.stringify(prior)})
 `;
 
-/** Hide something reversibly. Returns false when the target doesn't exist. */
+/** Hide something reversibly. The log row (with the prior value) is written
+ * before the change, so no change ever exists without its record. Returns
+ * false when the target doesn't exist. */
 export async function hide(db: SqlFn, actor: string, type: HideType, id: string, reason: string): Promise<boolean> {
   if (type === "show") {
     const r = (await db`select is_active from shows where id = ${id}`) as { is_active: unknown }[];
     if (!r[0]) return false;
-    await db`update shows set is_active = false where id = ${id}`;
+    if (!r[0].is_active) return true; // already hidden: keep the first record's prior value
     await log(db, actor, "hide", type, id, reason, { is_active: Boolean(r[0].is_active) });
+    await db`update shows set is_active = false where id = ${id}`;
   } else if (type === "episode") {
     const r = (await db`select status from episodes where id = ${id}`) as { status: string }[];
     if (!r[0]) return false;
-    await db`update episodes set status = 'draft' where id = ${id}`;
+    if (r[0].status !== "published") return true;
     await log(db, actor, "hide", type, id, reason, { status: r[0].status });
+    await db`update episodes set status = 'draft' where id = ${id}`;
   } else if (type === "cover") {
     const r = (await db`select image_url from shows where id = ${id}`) as { image_url: string | null }[];
     if (!r[0]) return false;
-    await db`update shows set image_url = null where id = ${id}`;
+    if (!r[0].image_url) return true;
     await log(db, actor, "hide", type, id, reason, { image_url: r[0].image_url });
+    await db`update shows set image_url = null where id = ${id}`;
   } else {
     const r = (await db`select hidden from live_chat_messages where id = ${Number(id)}`) as { hidden: unknown }[];
     if (!r[0]) return false;
-    await db`update live_chat_messages set hidden = 1 where id = ${Number(id)}`;
+    if (r[0].hidden) return true;
     await log(db, actor, "hide", type, id, reason, { hidden: Boolean(r[0].hidden) });
+    await db`update live_chat_messages set hidden = 1 where id = ${Number(id)}`;
   }
   return true;
 }
@@ -163,25 +169,26 @@ export async function restore(db: SqlFn, actor: string, type: HideType, id: stri
   `) as { prior: string | null }[];
   if (!r[0]) return false;
   const prior = JSON.parse(r[0].prior || "{}") as Record<string, unknown>;
+  // Log first: a change must never exist without its record.
+  await log(db, actor, "restore", type, id, reason, undefined);
   if (type === "show") await db`update shows set is_active = ${prior.is_active !== false} where id = ${id}`;
   else if (type === "episode") await db`update episodes set status = ${String(prior.status || "published")} where id = ${id}`;
   else if (type === "cover") await db`update shows set image_url = ${(prior.image_url as string | null) ?? null} where id = ${id}`;
   else await db`update live_chat_messages set hidden = ${prior.hidden ? 1 : 0} where id = ${Number(id)}`;
-  await log(db, actor, "restore", type, id, reason, undefined);
   return true;
 }
 
 /** Mute a user in LIVE chat for some hours (0 = lift the mute). */
 export async function muteChat(db: SqlFn, actor: string, userId: string, hours: number, reason: string): Promise<void> {
   if (hours <= 0) {
-    await db`delete from live_chat_mutes where user_id = ${userId}`;
     await log(db, actor, "unmute", "user", userId, reason, undefined);
+    await db`delete from live_chat_mutes where user_id = ${userId}`;
     return;
   }
   const until = new Date(Date.now() + Math.min(hours, 24 * 365) * 3_600_000).toISOString();
+  await log(db, actor, "mute", "user", userId, reason, { muted_until: until });
   await db`
     insert into live_chat_mutes (user_id, muted_until, reason) values (${userId}, ${until}, ${reason.slice(0, 200)})
     on conflict (user_id) do update set muted_until = excluded.muted_until, reason = excluded.reason
   `;
-  await log(db, actor, "mute", "user", userId, reason, { muted_until: until });
 }

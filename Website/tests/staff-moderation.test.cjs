@@ -62,3 +62,23 @@ test("range picks a since time, defaulting to 7 days", async () => {
   assert.equal(sinceFrom("1d", now), "2026-12-20T12:00:00.000Z");
   assert.equal(sinceFrom(null, now), "2026-12-14T12:00:00.000Z");
 });
+
+test("the log row is written before the change it records", async () => {
+  const { hide } = await import("../lib/staff-moderation.ts");
+  const state = { shows: { s1: { image_url: "/c.jpg" } }, log: [] };
+  const { db, calls } = fakeDb(state);
+  await hide(db, "rock", "cover", "s1", "x");
+  const logAt = calls.findIndex((c) => /insert into moderation_actions/.test(c.text));
+  const changeAt = calls.findIndex((c) => /update shows set image_url = null/.test(c.text));
+  assert.ok(logAt > -1 && logAt < changeAt);
+});
+
+test("hiding twice keeps the original cover for restore", async () => {
+  const { hide, restore } = await import("../lib/staff-moderation.ts");
+  const state = { shows: { s1: { image_url: "/orig.jpg" } }, log: [] };
+  const { db } = fakeDb(state);
+  await hide(db, "rock", "cover", "s1", "a");
+  await hide(db, "rock", "cover", "s1", "b");
+  await restore(db, "rock", "cover", "s1", "c");
+  assert.equal(state.shows.s1.image_url, "/orig.jpg");
+});
