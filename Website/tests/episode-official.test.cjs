@@ -205,6 +205,8 @@ test("owners get episode-specific toggle wording, posted to the episode", () => 
 
   const source = readFileSync("components/EpisodesPanel.tsx", "utf8");
   assert.match(source, /`\/api\/episodes\/\$\{episodeId\}`/);
-  assert.match(source, /JSON\.stringify\(\{ is_official: next \}\)/);
+  // The toggle posts its field ("is_official" by default, or "keep").
+  assert.match(source, /JSON\.stringify\(\{ \[field\]: next \}\)/);
+  assert.match(source, /field = "is_official"/);
   assert.match(source, /owner \? <OfficialToggle/);
 });

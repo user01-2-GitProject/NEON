@@ -6,6 +6,7 @@ import { SCHEDULED_CADENCES, advanceShowSlot, firstSlot } from "@/lib/cadence";
 import { reapStuckRuns } from "@/lib/reap-runs";
 import { purgeExpiredSignInCodes } from "@/lib/app-sign-in";
 import { sweepLapsedPlus } from "@/lib/play-billing";
+import { expireStaleEpisodes } from "@/lib/expire-episodes";
 import { captureServerException } from "@/sentry.server.config";
 import { AHEAD_MAX_HOURS, shouldStartEpisode, type UpcomingShow } from "@/lib/make-ahead";
 import { PUBLISH_DUE_SQL } from "@/lib/publish-due";
@@ -30,6 +31,7 @@ export async function GET(req: Request) {
   await reapStuckRuns();
   await purgeExpiredSignInCodes(sql).catch(() => {});
   await sweepLapsedPlus(sql).catch(() => {});
+  await expireStaleEpisodes(sql).catch((err) => captureServerException(err, "expire stale episodes"));
 
   // A worker can die mid-run. Release abandoned claims after a safe buffer.
   // "Abandoned" means no sign of life for 15 minutes, not 10 minutes since
