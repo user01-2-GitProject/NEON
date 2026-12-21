@@ -8,7 +8,6 @@ import { isCurrentShow } from "@/lib/show-kind";
 
 export const EXPIRE_AFTER_HOURS = 48;
 const BATCH = 200;
-const MAX_PAGES = 10;
 
 export async function expireStaleEpisodes(
   db: Sql,
@@ -19,7 +18,9 @@ export async function expireStaleEpisodes(
   // "about today" ones behind them.
   const expired: string[] = [];
   let skipped = 0;
-  for (let page = 0; page < MAX_PAGES; page++) {
+  // No page cap: the loop ends when a page comes back short, so every expired
+  // episode is seen each run however many evergreen ones sit ahead of it.
+  for (;;) {
     const rows = (await db`
       select e.id, s.style_guide from episodes e join shows s on s.id = e.show_id
       where e.status = 'published' and e.keep = 0
@@ -37,7 +38,7 @@ export async function expireStaleEpisodes(
         skipped++;
         continue;
       }
-      await storage.delete(row.id).catch(() => {});
+      await storage.delete(row.id).catch((err) => console.warn(`expire: audio for ${row.id} not deleted`, err));
       expired.push(row.id);
     }
     if (rows.length < BATCH) break;
