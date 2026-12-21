@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { sql } from "@/lib/db";
-import { viewForSession } from "@/lib/view-as-server";
+import { headers } from "next/headers";
+import { currentCaller } from "@/lib/current-user";
+import { runsShows } from "@/lib/auth";
 import { resolveLlmConfig } from "@/lib/settings";
 import { runCrew, crewModels, type CrewTrace } from "@/lib/council-runner";
 import { airDateIn, checkDates } from "@/lib/date-check";
@@ -16,11 +18,11 @@ export const maxDuration = 300;
 // Fact check test bench: run the crew on any script without saving or
 // publishing anything. Site owner only, because every run costs model credit.
 async function ownerOnly() {
-  const session = await auth();
-  if (!session?.user) return { error: NextResponse.json({ error: "Please sign in first." }, { status: 401 }) };
-  const view = await viewForSession(session);
-  if (view.role !== "owner" && view.role !== "staff") return { error: NextResponse.json({ error: "Only the site owner can use the test bench." }, { status: 403 }) };
-  return { session };
+  // Owner or staff, by browser session or by key (Rockefeller works by key).
+  const caller = await currentCaller({ session: await auth(), authHeader: (await headers()).get("authorization"), db: sql });
+  if (!caller) return { error: NextResponse.json({ error: "Please sign in first." }, { status: 401 }) };
+  if (!runsShows(caller)) return { error: NextResponse.json({ error: "Only the site owner can use the test bench." }, { status: 403 }) };
+  return { caller };
 }
 
 // An OpenRouter slug like "nvidia/nemotron-3.5-super-vl:free", or null.
