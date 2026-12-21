@@ -34,6 +34,7 @@ function route(sql, caller = ownerCaller) {
     "next/server": require("next/server"),
     "@/lib/db": { sql },
     "@/lib/show-spec": specLib,
+    "@/lib/moderation": { moderate: async () => ({ ok: true }) },
     "@/lib/research": require("../lib/research.ts"),
     "@/lib/cadence": require("../lib/cadence.ts"),
     "@/auth": { auth: async () => null },

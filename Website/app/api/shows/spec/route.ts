@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { moderate } from "@/lib/moderation";
 import { councilRequired } from "@/lib/research";
 import { sql } from "@/lib/db";
 import { firstSlot } from "@/lib/cadence";
@@ -52,6 +53,11 @@ export async function POST(req: Request) {
   }
   if (errors.length) {
     return NextResponse.json({ error: errors[0], errors }, { status: 400 });
+  }
+  // Members' show text is checked before it goes public; owners skip it.
+  if (!(caller.role === "owner" && caller.ownerApproved)) {
+    const checked = await moderate({ text: JSON.stringify(spec) });
+    if (!checked.ok) return NextResponse.json({ error: checked.reason }, { status: 422 });
   }
 
   const f = specToShowFields(spec);

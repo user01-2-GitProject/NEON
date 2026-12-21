@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { moderate } from "@/lib/moderation";
 import { councilRequired } from "@/lib/research";
 import { auth } from "@/auth";
 import { sql } from "@/lib/db";
@@ -90,6 +91,11 @@ export async function PUT(req: Request, { params }: Params) {
     return NextResponse.json({ error: "Send the show setup as { markdown } or { spec }." }, { status: 400 });
   }
   if (errors.length) return NextResponse.json({ error: errors[0], errors }, { status: 400 });
+  // Members' show text is checked before it goes public; owners skip it.
+  if (!(caller.role === "owner" && caller.ownerApproved)) {
+    const checked = await moderate({ text: JSON.stringify(spec) });
+    if (!checked.ok) return NextResponse.json({ error: checked.reason }, { status: 422 });
+  }
 
   const f = specToShowFields(spec);
   const prons = spec.pronunciations.map((p) => ({ term: p.term, say_as: p.say_as, match_mode: p.match }));

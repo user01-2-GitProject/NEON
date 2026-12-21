@@ -32,6 +32,7 @@ function route(sql, { caller = MEMBER, showCheck = async () => ({ allowed: true,
     "@/lib/current-user": { currentCaller: async () => caller },
     "@/lib/limits": { checkShowCreation: showCheck },
     "@/lib/show-spec": specLib,
+    "@/lib/moderation": { moderate: async () => ({ ok: true }) },
     "@/lib/research": require("../lib/research.ts"),
     "@/lib/cadence": require("../lib/cadence.ts"),
   };

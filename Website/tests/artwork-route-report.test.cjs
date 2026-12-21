@@ -63,6 +63,7 @@ function harness({ failStore = false, limited = false } = {}) {
     "@/lib/cover-upload": {
       uploadedCoverPath: (id) => `/art/${id}?u=test`,
     },
+    "@/lib/moderation": { moderate: async () => ({ ok: true }) },
     "@/lib/cover-fit": {
       fitCover: (bytes) => ({ bytes, contentType: "image/png", fitted: false }),
     },

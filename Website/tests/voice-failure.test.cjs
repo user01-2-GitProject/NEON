@@ -55,6 +55,7 @@ function generate(db, synthesize, generateScript = okScript) {
     "@/lib/script-qa": { runScriptQa: async () => ({ notes: [], model: null, checked_at: "2026-01-01T00:00:00.000Z" }) },
     "@/lib/fact-check": { runFactCheck: async () => ({ notes: [], model: null, checked_at: "2026-01-01T00:00:00.000Z" }) },
     "@/lib/reputation-check": { runReputationCheck: async () => ({ grade: "A", verdict: "pass", notes: [], rewrite_guidance: null }) },
+    "@/lib/limits": { showSubject: async () => null },
     "@/lib/show-kind": require("../lib/show-kind.ts"),
     "@/lib/research": { researchBrief: () => null, defaultResearchBrief: () => null, isCurrentShow: () => false, councilRequired: () => false },
     // The voice catch reports to Sentry; record the calls instead of the SDK.
