@@ -237,35 +237,24 @@ export default function ShowCard() {
           ) : (
             <>
               <span>{draft.title.trim() || "Your show's name"}</span>
-              <small>
-                Starter cover, made from the name to get you going.
-                <br />
-                Click or drop your own picture here.
-              </small>
+              <small>Starter cover. Click or drop your own.</small>
             </>
           )}
         </div>
-        <div className="show-detail-actions">
-          {draft.cover !== "free" && (
-            <div className="show-card-cover-buttons">
-              <button type="button" className="secondary" onClick={() => { setCoverFile(null); set({ cover: "free" }); }}>
-                Go back to the starter cover
-              </button>
-            </div>
-          )}
-          {coverError && <p className="show-card-problems" role="alert">{coverError}</p>}
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/png,image/jpeg"
-            style={{ display: "none" }}
-            onChange={(e) => { pickCover(e.target.files?.[0]); e.target.value = ""; }}
-          />
-          <p className="muted show-card-note">
-            The starter cover is a placeholder to get you going; swap in your own picture any time.
-            Any JPG or PNG works; we size it to fit Apple&apos;s rules.
-          </p>
+        <div className="show-card-cover-buttons">
+          <button type="button" className="secondary" onClick={() => fileRef.current?.click()}>Edit</button>
+          <button type="button" className="secondary" disabled={draft.cover === "free"} onClick={() => { setCoverFile(null); set({ cover: "free" }); }}>
+            Remove
+          </button>
         </div>
+        {coverError && <p className="show-card-problems" role="alert">{coverError}</p>}
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/png,image/jpeg"
+          style={{ display: "none" }}
+          onChange={(e) => { pickCover(e.target.files?.[0]); e.target.value = ""; }}
+        />
         <p className="show-card-art-label">Episode cover</p>
         <div
           className={`show-detail-art show-card-art-drop${episodeDragging ? " show-card-art-dragging" : ""}${episodePreview ? "" : " show-card-art-blank"}`}
@@ -284,11 +273,7 @@ export default function ShowCard() {
           ) : (
             <>
               <span>Episode cover</span>
-              <small>
-                Episodes use the show cover until you add one.
-                <br />
-                Click or drop a picture here.
-              </small>
+              <small>Uses the show cover until you add one.</small>
             </>
           )}
         </div>
@@ -299,13 +284,52 @@ export default function ShowCard() {
           style={{ display: "none" }}
           onChange={(e) => { pickEpisodeCover(e.target.files?.[0]); e.target.value = ""; }}
         />
-        {episodeFile && (
-          <div className="show-card-cover-buttons">
-            <button type="button" className="secondary" onClick={() => setEpisodeFile(null)}>
-              Remove the episode cover
-            </button>
-          </div>
-        )}
+        <div className="show-card-cover-buttons">
+          <button type="button" className="secondary" onClick={() => episodeRef.current?.click()}>Edit</button>
+          <button type="button" className="secondary" disabled={!episodeFile} onClick={() => setEpisodeFile(null)}>Remove</button>
+        </div>
+        {/* "When" sits under the covers so both columns stay even. */}
+        <div className="show-card panel show-card-when">
+            <section className="show-card-group">
+              <h3 className="show-card-group-label">When</h3>
+              <div className="show-card-fields">
+                <div className="show-card-field">
+                  <label id="sc-days-label">Which days</label>
+                  <div className="show-card-days" role="group" aria-labelledby="sc-days-label">
+                    {CARD_DAYS.map((day) => {
+                      const on = draft.days.includes(day.iso);
+                      return (
+                        <button
+                          key={day.iso}
+                          type="button"
+                          className={`show-card-day${on ? " show-card-day-on" : ""}`}
+                          aria-pressed={on}
+                          aria-label={day.long}
+                          onClick={() => set({ days: on ? draft.days.filter((d) => d !== day.iso) : [...draft.days, day.iso].sort() })}
+                        >
+                          {day.short}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                {draft.days.length > 0 && (
+                  <div className="show-card-field show-card-when-step">
+                    <label htmlFor="sc-time">What time</label>
+                    <select id="sc-time" value={draft.time} onChange={(e) => set({ time: e.target.value })}>
+                      <option value="">Pick a time</option>
+                      {CARD_TIMES.map((t) => (
+                        <option key={t.value} value={t.value}>{t.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                {draft.days.length === 0 && (
+                  <p className="muted show-card-note">No days picked: episodes are made only when you press Make.</p>
+                )}
+              </div>
+            </section>
+        </div>
       </div>
 
       {/* Right column: a blank show page to fill in. */}
@@ -455,45 +479,6 @@ export default function ShowCard() {
             </section>
           ))}
 
-          <section className="show-card-group">
-            <h3 className="show-card-group-label">When</h3>
-            <div className="show-card-fields">
-              <div className="show-card-field">
-                <label id="sc-days-label">Which days</label>
-                <div className="show-card-days" role="group" aria-labelledby="sc-days-label">
-                  {CARD_DAYS.map((day) => {
-                    const on = draft.days.includes(day.iso);
-                    return (
-                      <button
-                        key={day.iso}
-                        type="button"
-                        className={`show-card-day${on ? " show-card-day-on" : ""}`}
-                        aria-pressed={on}
-                        aria-label={day.long}
-                        onClick={() => set({ days: on ? draft.days.filter((d) => d !== day.iso) : [...draft.days, day.iso].sort() })}
-                      >
-                        {day.short}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              {draft.days.length > 0 && (
-                <div className="show-card-field show-card-when-step">
-                  <label htmlFor="sc-time">What time</label>
-                  <select id="sc-time" value={draft.time} onChange={(e) => set({ time: e.target.value })}>
-                    <option value="">Pick a time</option>
-                    {CARD_TIMES.map((t) => (
-                      <option key={t.value} value={t.value}>{t.label}</option>
-                    ))}
-                  </select>
-                </div>
-              )}
-              {draft.days.length === 0 && (
-                <p className="muted show-card-note">No days picked: episodes are made only when you press Make.</p>
-              )}
-            </div>
-          </section>
         </div>
 
         <div className="show-card-foot">

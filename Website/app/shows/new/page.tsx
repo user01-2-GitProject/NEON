@@ -37,14 +37,9 @@ export default async function NewShowPage({ searchParams }: { searchParams: Prom
       </>
     );
   }
+  // No extra top bar: the site header and genre carousel sit right above the card.
   return (
     <>
-      <header className="topbar">
-        <h1>
-          <span className="brand">NEON</span> Podcasts
-        </h1>
-        <Link href="/" className="btn secondary">Cancel</Link>
-      </header>
       {guided ? (
         <>
           <p className="muted" style={{ textAlign: "center", margin: "8px 16px 0" }}>
