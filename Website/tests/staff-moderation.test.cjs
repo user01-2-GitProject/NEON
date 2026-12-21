@@ -82,3 +82,14 @@ test("hiding twice keeps the original cover for restore", async () => {
   await restore(db, "rock", "cover", "s1", "c");
   assert.equal(state.shows.s1.image_url, "/orig.jpg");
 });
+
+test("with a real db the record and the change go in one transaction", async () => {
+  const { hide } = await import("../lib/staff-moderation.ts");
+  const batches = [];
+  const db = async () => [{ image_url: "/c.jpg" }];
+  db.transaction = async (cb) => { batches.push(cb((s, ...v) => s.join("?"))); return []; };
+  await hide(db, "rock", "cover", "s1", "x");
+  assert.equal(batches.length, 1);
+  assert.match(batches[0][0], /insert into moderation_actions/);
+  assert.match(batches[0][1], /update shows set image_url = null/);
+});
