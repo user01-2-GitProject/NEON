@@ -807,3 +807,5 @@ textarea.show-card-about { background: transparent; border: 1px dashed var(--bor
 .show-card-page .show-card-cover-buttons button { flex: 1; padding: 8px 10px; }
 .show-card-page .show-card-art-label { margin: 0 0 6px; }
 .show-card-when { margin-top: 4px; }
+/* The cover column now holds "When" too, taller than a screen: let it scroll with the page. */
+.show-card-page .show-detail-aside { position: static; }
