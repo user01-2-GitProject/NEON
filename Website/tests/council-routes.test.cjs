@@ -211,7 +211,10 @@ test("publishIfReady fires only for an opted-in draft with audio on a pass", asy
       assert.match(db.calls[0].text, /update episodes/);
       // Published now, or held as 'scheduled' until its slot if made ahead.
       assert.match(db.calls[0].text, /then 'scheduled' else 'published' end/);
-      assert.deepEqual(db.calls[0].values, [episode.episode_id, episode.show_id, episode.episode_id, null, null]);
+      assert.deepEqual(db.calls[0].values, [episode.episode_id, episode.show_id, episode.episode_id, null, null, episode.show_id]);
+      // News and sports publish only on a clean A.
+      assert.match(db.calls[0].text, /->>'score' = 'A'/);
+      assert.match(db.calls[0].text, /'news', 'sports'/);
     }
   }
 });

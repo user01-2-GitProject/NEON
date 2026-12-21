@@ -96,7 +96,7 @@ function generate({ publishRows }) {
     "@/lib/reputation-check": { runReputationCheck: async () => ({ grade: "A", verdict: "pass", notes: [], rewrite_guidance: null }) },
     "@/lib/limits": { showSubject: async () => null },
     "@/lib/show-kind": require("../lib/show-kind.ts"),
-    "@/lib/research": { researchBrief: () => null, defaultResearchBrief: () => null, isCurrentShow: () => false, councilRequired: () => false },
+    "@/lib/research": { researchBrief: () => null, defaultResearchBrief: () => null, isCurrentShow: () => false, councilRequired: () => false, needsGradeA: () => false },
     // generate.ts reports manual voice failures to Sentry; these runs
     // succeed at the voice step, so the hook is a no-op here.
     "@/sentry.server.config": { captureServerException: () => {} },

@@ -20,7 +20,7 @@ import { needsFreshEpisodes } from "@/lib/show-kind";
 import { runCrewForEpisode } from "@/lib/council-runner";
 import { getStorage } from "@/lib/storage";
 import { selectBriefings, todayIn } from "@/lib/episode-spec";
-import { researchBrief, defaultResearchBrief, isCurrentShow, councilRequired, lookUp, researchBriefing, sourcesNote, SEARCH_COST_CENTS } from "@/lib/research";
+import { researchBrief, defaultResearchBrief, isCurrentShow, councilRequired, needsGradeA, lookUp, researchBriefing, sourcesNote, SEARCH_COST_CENTS } from "@/lib/research";
 import type { Show, Briefing, Episode, NarrationMode, Pronunciation } from "@/lib/types";
 import { captureServerException } from "@/sentry.server.config";
 
@@ -139,7 +139,7 @@ export async function generateEpisode(
     const today = todayIn(show.timezone);
     const airDate = scheduledRun ? todayIn(show.timezone, new Date(scheduledRun.scheduledFor)) : today;
     const currentShow = isCurrentShow(show.style_guide);
-    if (!show.fact_check_council && !show.fact_check_override && councilRequired(show)) {
+    if (!show.fact_check_council && (needsGradeA(show) || (!show.fact_check_override && councilRequired(show)))) {
       await sql`update shows set fact_check_council = true where id = ${showId}`;
       show.fact_check_council = true;
     }
