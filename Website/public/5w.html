@@ -1700,7 +1700,7 @@
     function fillUsaCard() {
       var usa = sortStories(state.stories.filter(function (s) { return /United States$|\bUSA$/.test(s.place || ""); }), "severity")[0];
       var head = document.getElementById("tnn-usa-head"), sub = document.getElementById("tnn-usa-sub"), src = document.getElementById("tnn-usa-src");
-      if (!head) return;
+      if (!head || !sub || !src) return;
       if (!usa) { head.textContent = "No USA story in today's edition yet."; head.removeAttribute("href"); sub.textContent = ""; src.textContent = ""; return; }
       head.textContent = usa.headline; head.href = usa.sourceUrl;
       sub.textContent = usa.summary || "";
@@ -2022,7 +2022,7 @@
         function player(id, episodeName) {
           var el = function (part) { return document.getElementById(id + "-" + part); };
           var audio = el("audio"), play = el("play"), note = el("note"), t = el("time"), d = el("dur"), fill = el("fill"), bar = el("bar");
-          if (!audio) return;
+          if (!audio || !play || !note || !t || !d || !fill || !bar) return;
           function mmss(x) { x = Math.max(0, Math.floor(x || 0)); return String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0"); }
           audio.addEventListener("timeupdate", function () { t.textContent = mmss(audio.currentTime); var p = audio.duration ? audio.currentTime / audio.duration * 100 : 0; fill.style.width = p + "%"; bar.setAttribute("aria-valuenow", Math.round(p)); });
           audio.addEventListener("loadedmetadata", function () { d.textContent = mmss(audio.duration); });
