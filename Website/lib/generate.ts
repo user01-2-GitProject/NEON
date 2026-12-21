@@ -15,6 +15,7 @@ import { runScriptQa, type ScriptQa } from "@/lib/script-qa";
 import { withPlugAudio } from "@/lib/neon-plug";
 import { runFactCheck } from "@/lib/fact-check";
 import { runReputationCheck, type ReputationResult } from "@/lib/reputation-check";
+import { showSubject } from "@/lib/limits";
 import { needsFreshEpisodes } from "@/lib/show-kind";
 import { runCrewForEpisode } from "@/lib/council-runner";
 import { getStorage } from "@/lib/storage";
@@ -291,7 +292,10 @@ export async function generateEpisode(
     // Shows that opted in to the fact-check council stay drafts until the
     // council has passed them, even in auto mode. A reputation hold also
     // keeps the episode as a draft.
-    const reputationHold = reputationCheck?.verdict === "hold";
+    // Members' episodes also wait as drafts when the review couldn't run, so
+    // nothing unchecked from a member goes public.
+    const memberShow = (await showSubject(sql, show.id).catch(() => null))?.isOwner === false;
+    const reputationHold = reputationCheck?.verdict === "hold" || (memberShow && !reputationCheck?.model);
     const reputationNote = reputationCheck
       ? `Reputation: grade ${reputationCheck.grade}${reputationCheck.verdict === "hold" ? " (held)" : ""}${reputationCheck.notes?.length ? ` — ${reputationCheck.notes.map((n) => n.message).join("; ")}` : ""}.`
       : null;

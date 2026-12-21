@@ -87,6 +87,7 @@ function uploadHarness({ caller = { userId: "u1", role: "member", ownerApproved:
     "next/server": { NextResponse: { json: (data, init) => Response.json(data, init) } },
     "@/auth": { auth: async () => null },
     "@/lib/current-user": { currentCaller: async () => caller },
+    "@/lib/moderation": { moderate: async () => ({ ok: true }) },
     "@/lib/cover-fit": require("../lib/cover-fit.ts"),
     "@/lib/db": { sql },
     "@/lib/episode-art": require("../lib/episode-art.ts"),

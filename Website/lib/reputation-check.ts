@@ -14,7 +14,7 @@ import { llmFetch } from "@/lib/llm-router";
 export type ReputationVerdict = "pass" | "revise" | "hold";
 
 export interface ReputationNote {
-  kind: "brand" | "accuracy" | "tone" | "timing" | "legal";
+  kind: "brand" | "accuracy" | "tone" | "timing" | "legal" | "inappropriate";
   message: string;
   excerpt?: string;
   severity: "minor" | "major" | "blocking";
@@ -60,6 +60,7 @@ export function buildReputationPrompt(
       "- tone: Language, jokes, or references that don't fit the show's stated tone or audience.",
       "- timing: References to dates, events, or 'today' that may be stale by air time.",
       "- legal: Defamation risk, unattributed quotes, medical/financial advice without disclaimers.",
+      "- inappropriate: Sexual content, anything sexualizing minors, hate or harassment targeting people for who they are, threats or calls for violence, promoting self-harm, instructions for serious crimes or weapons, or graphic gore. Any inappropriate note makes the grade F.",
       "",
       "Each note has a severity:",
       "- minor: Worth noting but doesn't block recording.",
@@ -98,7 +99,7 @@ function cleanString(value: unknown, max: number): string {
     : "";
 }
 
-const VALID_KINDS = ["brand", "accuracy", "tone", "timing", "legal"] as const;
+const VALID_KINDS = ["brand", "accuracy", "tone", "timing", "legal", "inappropriate"] as const;
 const VALID_SEVERITIES = ["minor", "major", "blocking"] as const;
 const VALID_GRADES = ["A", "B", "C", "D", "F"] as const;
 const VALID_VERDICTS = ["pass", "revise", "hold"] as const;
@@ -158,6 +159,8 @@ export function parseReputationResult(text: string): Partial<ReputationResult> {
   }
 
   const rewrite_guidance = cleanString(obj.rewrite_guidance, 1000) || undefined;
+  // Inappropriate content is never rewritten into shape: it holds the episode.
+  if (notes.some((n) => n.kind === "inappropriate")) return { grade: "F", verdict: "hold", notes };
   return { grade, verdict, notes, rewrite_guidance };
 }
 

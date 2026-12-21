@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { currentCaller } from "@/lib/current-user";
 import { fitCover } from "@/lib/cover-fit";
+import { moderate } from "@/lib/moderation";
 import { sql } from "@/lib/db";
 import { episodeArtPath, isEpisodeId } from "@/lib/episode-art";
 import { sanitizeError } from "@/lib/errors";
@@ -24,7 +25,7 @@ async function manageableEpisode(req: Request, id: string) {
   if (!rows[0] || !(await callerCanManageShow(sql, rows[0].show_id, caller))) {
     return { error: NextResponse.json({ error: NOT_FOUND }, { status: 404 }) };
   }
-  return { episode: rows[0] };
+  return { episode: rows[0], isOwner: caller.role === "owner" && caller.ownerApproved };
 }
 
 // Upload a picture for one episode (form field "file"). Fitted to the same rules
@@ -43,6 +44,11 @@ export async function POST(req: Request, { params }: Params) {
   const checked = fitCover(Buffer.from(await file.arrayBuffer()));
   if ("error" in checked) return NextResponse.json({ error: checked.error }, { status: 400 });
   const bytes = checked.bytes;
+  // Members' pictures are checked before they go public; owners skip it.
+  if (!found.isOwner) {
+    const allowed = await moderate({ image: { bytes, contentType: checked.contentType } });
+    if (!allowed.ok) return NextResponse.json({ error: allowed.reason }, { status: 422 });
+  }
   const version = crypto.randomUUID().replaceAll("-", "");
 
   try {

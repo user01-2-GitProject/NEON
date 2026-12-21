@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { moderate } from "@/lib/moderation";
 import { auth } from "@/auth";
 import { currentCaller } from "@/lib/current-user";
 import { getStorage } from "@/lib/storage";
@@ -21,10 +22,14 @@ const MISSING_TABLE = "Cover uploads aren't switched on yet (the database needs 
 // May this caller change the show's cover? Its creator or an owner; anyone
 // else gets the same 404 as a missing show.
 async function mayManage(req: Request, id: string): Promise<NextResponse | null> {
+  return (await manager(req, id)).denied;
+}
+
+async function manager(req: Request, id: string): Promise<{ denied: NextResponse | null; isOwner: boolean }> {
   const caller = await currentCaller({ session: await auth(), authHeader: req.headers.get("authorization"), db: sql });
-  if (!caller) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
-  if (!(await callerCanManageShow(sql, id, caller))) return NextResponse.json({ error: "We couldn't find that show." }, { status: 404 });
-  return null;
+  if (!caller) return { denied: NextResponse.json({ error: "Please sign in first." }, { status: 401 }), isOwner: false };
+  if (!(await callerCanManageShow(sql, id, caller))) return { denied: NextResponse.json({ error: "We couldn't find that show." }, { status: 404 }), isOwner: false };
+  return { denied: null, isOwner: caller.role === "owner" && caller.ownerApproved };
 }
 
 // Upload a cover picture (form field "file"). Owners, and members for their
@@ -33,7 +38,7 @@ async function mayManage(req: Request, id: string): Promise<NextResponse | null>
 export async function POST(req: Request, { params }: Params) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "We couldn't find that show." }, { status: 404 });
-  const denied = await mayManage(req, id);
+  const { denied, isOwner } = await manager(req, id);
   if (denied) return denied;
   const shows = (await sql`select id, title, description, style_guide, hosts from shows where id = ${id}`) as {
     id: string;
@@ -68,6 +73,13 @@ export async function POST(req: Request, { params }: Params) {
   const checked = fitCover(bytes);
   if ("error" in checked) return NextResponse.json({ error: checked.error }, { status: 400 });
   bytes = checked.bytes;
+  // Members' uploaded pictures are checked before they go public; owners skip
+  // it, and generated covers come from show text that was already checked.
+  const uploaded = !req.headers.get("content-type")?.includes("application/json");
+  if (uploaded && !isOwner) {
+    const allowed = await moderate({ image: { bytes, contentType: checked.contentType } });
+    if (!allowed.ok) return NextResponse.json({ error: allowed.reason }, { status: 422 });
+  }
   if (new URL(req.url).searchParams.get("episode") === "1") {
     const version = crypto.randomUUID().replaceAll("-", "");
     const imageUrl = `/art/${id}?episode=${version}`;
