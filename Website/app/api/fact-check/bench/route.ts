@@ -21,7 +21,7 @@ async function ownerOnly() {
   // Owner or staff, by browser session or by key (Rockefeller works by key).
   const caller = await currentCaller({ session: await auth(), authHeader: (await headers()).get("authorization"), db: sql });
   if (!caller) return { error: NextResponse.json({ error: "Please sign in first." }, { status: 401 }) };
-  if (!runsShows(caller)) return { error: NextResponse.json({ error: "Only the site owner can use the test bench." }, { status: 403 }) };
+  if (!runsShows(caller)) return { error: NextResponse.json({ error: "Only the site owner or staff can use the test bench." }, { status: 403 }) };
   return { caller };
 }
 
