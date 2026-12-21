@@ -75,10 +75,3 @@ test("UI components carry no hard-coded colors", () => {
   }
 });
 
-test("resolveTheme: stored choice wins, else the system preference", async () => {
-  const { resolveTheme } = await import("../lib/theme.ts");
-  assert.equal(resolveTheme("light", false), "light");
-  assert.equal(resolveTheme("dark", true), "dark");
-  assert.equal(resolveTheme(null, true), "light");
-  assert.equal(resolveTheme("bogus", false), "dark");
-});

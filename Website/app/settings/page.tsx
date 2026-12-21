@@ -8,7 +8,6 @@ import VoiceSettingsPanel from "@/components/VoiceSettingsPanel";
 import DevicesPanel from "@/components/DevicesPanel";
 import TokenAdmin from "@/components/TokenAdmin";
 import DeleteAccountPanel from "@/components/DeleteAccountPanel";
-import AppearanceSettings from "@/components/AppearanceSettings";
 import ProfileSettingsPanel from "@/components/ProfileSettingsPanel";
 import ViewAsSwitcher from "@/components/ViewAsSwitcher";
 import { auth } from "@/auth";
@@ -73,8 +72,6 @@ export default async function SettingsPage() {
           <p className="muted">Add your own voices from provider code, hear every voice, set each show’s narrator, and manage your keys.</p>
         </Link>
         {view.realRole === "owner" ? <ViewAsSwitcher current={view.viewAs} /> : null}
-
-        <AppearanceSettings />
 
         <DevicesPanel />
         {!isOwner ? <DeleteAccountPanel /> : null}
