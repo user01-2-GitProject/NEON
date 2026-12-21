@@ -1,3 +1,4 @@
+import { effectiveRole } from "@/lib/auth";
 import { bearerToken, tokenHash } from "@/lib/api-tokens";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
@@ -75,7 +76,7 @@ export async function currentCaller(opts: { session: SessionLike; authHeader: st
   return {
     userId: row.user_id,
     email: row.email.toLowerCase(),
-    role: row.role,
+    role: effectiveRole(row.role, row.email),
     ownerApproved: row.owner_approved === true,
     tokenId: row.token_id,
     tokenLabel: row.token_label,

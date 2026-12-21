@@ -14,6 +14,15 @@ export function roleForEmail(email: string): "owner" | "staff" | "member" {
   return emailList(process.env.STAFF_EMAILS).includes(e) ? "staff" : "member";
 }
 
+// The users table only allows 'owner' or 'member' (a check constraint), so
+// staff are stored as members and recognised by address, like owners are.
+export const storedRole = (role: string): "owner" | "member" => (role === "owner" ? "owner" : "member");
+
+/** The role a caller acts with: staff when their address is on STAFF_EMAILS. */
+export function effectiveRole(stored: string | null | undefined, email: string | null | undefined): string {
+  return email && roleForEmail(email) === "staff" ? "staff" : stored || "member";
+}
+
 /** An approved owner, or staff: may run shows and episodes for the network. */
 export function runsShows(caller: { role?: string | null; ownerApproved?: boolean | null }): boolean {
   return (caller.role === "owner" && caller.ownerApproved === true) || caller.role === "staff";

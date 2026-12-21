@@ -33,8 +33,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "That address isn't on the staff list." }, { status: 400 });
     }
     const users = (await sql`
-      insert into users (email, role) values (${email}, 'staff')
-      on conflict (email) do update set role = 'staff'
+      insert into users (email, role) values (${email}, 'member')
+      on conflict (email) do update set email = excluded.email
       returning id
     `) as { id: string }[];
     holder = users[0].id;

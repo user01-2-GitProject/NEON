@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import NextAuth from "next-auth";
 import authConfig from "@/auth.config";
 import { sql } from "@/lib/db";
+import { effectiveRole } from "@/lib/auth";
 import { GENRES } from "@/lib/genres";
 import { isLegacyPublicPath } from "@/lib/legacy-feeds";
 import { bearerForbiddenPath, bearerToken, bearerRequestAllowed, isCreatorPath, isSelfServicePath, isStaffPath, tokenHash, type ApiTokenScope } from "@/lib/api-tokens";
@@ -57,14 +58,15 @@ export default auth(async (req) => {
           and exists (select 1 from users u where u.id = api_tokens.created_by)
         returning scope,
           (select u.role from users u where u.id = api_tokens.created_by) as role,
+          (select u.email from users u where u.id = api_tokens.created_by) as email,
           (select u.owner_approved from users u where u.id = api_tokens.created_by) as owner_approved
-      `) as { scope: ApiTokenScope; role: string; owner_approved: boolean }[];
+      `) as { scope: ApiTokenScope; role: string; email: string | null; owner_approved: boolean }[];
       const row = rows[0];
       if (!row) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
       if (
         !bearerRequestAllowed({
           scope: row.scope,
-          role: row.role,
+          role: effectiveRole(row.role, row.email),
           ownerApproved: row.owner_approved,
           method: req.method,
           pathname,
