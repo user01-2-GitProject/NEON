@@ -3,7 +3,7 @@ import { auth } from "@/auth";
 import PlanButton from "@/components/PlanButton";
 import { currentCaller } from "@/lib/current-user";
 import { sql } from "@/lib/db";
-import { planOf } from "@/lib/limits";
+import { CLONED_EPISODES_PER_MONTH, planOf } from "@/lib/limits";
 import { PLAN_CAPS, PLAN_NAMES, planPrice, type Plan } from "@/lib/plans";
 import { canBuy, currentSubscription, stripeConfig } from "@/lib/stripe-billing";
 
@@ -16,9 +16,9 @@ export const metadata = { title: "Plans | NEON", description: "Make your own pod
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 const PLANS: Plan[] = ["free", "light", "glow"];
 const EXTRAS: Record<Plan, string> = {
-  free: "Free voices",
-  light: "Free voices plus a hand-picked set of premium ones",
-  glow: "Every voice, and you can post in Live chat",
+  free: "Free voices, or premium ones with your own key",
+  light: "Free voices, or premium ones with your own key",
+  glow: `Everything in Light, ${CLONED_EPISODES_PER_MONTH} episodes a month in your own cloned voice, and you can post in Live chat`,
 };
 
 export default async function PlansPage({ searchParams }: { searchParams: Promise<{ done?: string }> }) {

@@ -260,41 +260,6 @@ export function voiceSource(voiceId: string | null | undefined): VoiceSource | n
   return null; // a local cloned-voice name, or something we don't know
 }
 
-export type VoicePlan = "free" | "lights" | "glow";
-
-export const VOICE_PLAN_NAMES: Record<VoicePlan, string> = { free: "Free", lights: "NEON Light", glow: "NEON Glow" };
-
-// NEON Light voices: a hand-picked set of paid voices, half men and half
-// women. This is only the starting list; an owner can replace it without a
-// deploy by saving a JSON array of voice ids in app_settings under
-// LIGHTS_VOICES_SETTING (see lightsVoicesFrom). Every other paid voice needs
-// NEON Glow; free voices need no plan.
-export const LIGHTS_VOICES_SETTING = "lights_voices";
-// jimmy's rule (Dec 15): 3 men and 3 women from each paid provider, none
-// already used by a NEON show.
-export const DEFAULT_LIGHTS_VOICES: readonly string[] = [
-  // OpenAI
-  "onyx", "echo", "fable", "nova", "coral", "shimmer",
-  // AssemblyAI (Montgomery and Hipolito are already on shows)
-  "assemblyai:aai-peter", "assemblyai:aai-gregorio", "assemblyai:aai-brayden",
-  "assemblyai:aai-kyla", "assemblyai:aai-selena", "assemblyai:aai-darla",
-  // ElevenLabs
-  "elevenlabs:gOupLcAkjEnguROwi4oS", "elevenlabs:6WwXjDDEMyNmFG95zycZ", "elevenlabs:8dEUmyPMdDdK91vboYih",
-  "elevenlabs:OZ0L6eISlOejga3XjDFt", "elevenlabs:BFd5oBc2DDna33pSi4Gf", "elevenlabs:22N9cF8z0o7y23njdyaY",
-];
-
-/** Reads the owner's saved Lights list; falls back to the default when unset or unreadable. */
-export function lightsVoicesFrom(value: string | null | undefined): readonly string[] {
-  if (!value) return DEFAULT_LIGHTS_VOICES;
-  try {
-    const list = JSON.parse(value);
-    if (Array.isArray(list) && list.every((v) => typeof v === "string")) return list.map((v) => v.trim()).filter(Boolean);
-  } catch {
-    // fall through
-  }
-  return DEFAULT_LIGHTS_VOICES;
-}
-
 // One canonical form per voice, so "openai:onyx" and "onyx" match, and so do
 // "edge:en-GB-RyanNeural" and "en-GB-RyanNeural".
 function voiceKey(voiceId: string): string {
@@ -330,21 +295,13 @@ export function voiceAllowedForShow(voiceId: string | null | undefined, showId: 
 }
 
 /**
- * The cheapest plan that can use this voice. A personal key covers only its
- * own provider. Paid voices on the Lights list need NEON Lights; the rest
- * need NEON Glow.
+ * True when a member can only use this voice with their own key for its
+ * provider (jimmy, Dec 21: every plan starts that way). Free voices, and
+ * providers they saved a key for, need nothing.
  */
-export function voicePlanNeeded(
-  voiceId: string | null | undefined,
-  personal: Partial<Record<VoiceSource, boolean>> = {},
-  lightsVoices: readonly string[] = DEFAULT_LIGHTS_VOICES,
-): VoicePlan {
+export function needsOwnKey(voiceId: string | null | undefined, personal: Partial<Record<VoiceSource, boolean>> = {}): boolean {
   const source = voiceSource(voiceId);
-  if (source && personal[source]) return "free";
-  if (source === "fish" || source === "openai" || source === "assemblyai" || source === "elevenlabs") {
-    return lightsVoices.some((id) => sameVoice(id, voiceId)) ? "lights" : "glow";
-  }
-  return "free";
+  return (source === "fish" || source === "openai" || source === "assemblyai" || source === "elevenlabs") && !personal[source];
 }
 
 /** Men first, then women, for pickers that group voices by type. */
@@ -352,11 +309,6 @@ export const VOICE_GENDERS: { id: "man" | "woman"; label: string }[] = [
   { id: "man", label: "Men" },
   { id: "woman", label: "Women" },
 ];
-
-export function planCovers(plan: VoicePlan, needed: VoicePlan): boolean {
-  const rank: Record<VoicePlan, number> = { free: 0, lights: 1, glow: 2 };
-  return rank[plan] >= rank[needed];
-}
 
 /** The engine's own voice name: "edge:en-GB-RyanNeural" → "en-GB-RyanNeural". */
 export function voiceName(voiceId: string): string {

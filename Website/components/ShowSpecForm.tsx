@@ -7,7 +7,7 @@ import { useHearVoice } from "@/components/useHearVoice";
 import { useEffect, useRef, useState } from "react";
 import { CADENCES, CADENCE_LABELS, DAY_SHORT } from "@/lib/cadence";
 import { GENRES } from "@/lib/genres";
-import { TIMEZONE_OPTIONS, HOST_PRESETS, VOICE_CATALOG, VOICE_GENDERS, VOICE_PLAN_NAMES, DEFAULT_LIGHTS_VOICES, ELEVENLABS_SIGNUP_URL, planCovers, reservedFor, voicePlanNeeded, type CatalogVoice, type VoicePlan } from "@/lib/voices";
+import { TIMEZONE_OPTIONS, HOST_PRESETS, VOICE_CATALOG, VOICE_GENDERS, ELEVENLABS_SIGNUP_URL, needsOwnKey, reservedFor, type CatalogVoice } from "@/lib/voices";
 import {
   BODY_TEMPLATE,
   MAX_SHOW_GENRES,
@@ -74,8 +74,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
   const { sample, hear: hearVoice } = useHearVoice();
   const [personal, setPersonal] = useState<Record<string, boolean>>({});
   const [mine, setMine] = useState<{ id: string; label: string }[]>([]);
-  const [voicePlan, setVoicePlan] = useState<VoicePlan>("free");
-  const [lightsVoices, setLightsVoices] = useState<readonly string[]>(DEFAULT_LIGHTS_VOICES);
+  const [siteKeys, setSiteKeys] = useState(false);
   useEffect(() => {
     let live = true;
     fetch("/api/voices")
@@ -85,8 +84,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
         setPersonal(data.personal ?? {});
         if (Array.isArray(data.mine)) setMine(data.mine);
         setFishVoices((data.voices as CatalogVoice[]).filter((v) => v.source === "fish"));
-        if (data.plan === "lights" || data.plan === "glow") setVoicePlan(data.plan);
-        if (Array.isArray(data.lights_voices)) setLightsVoices(data.lights_voices);
+        setSiteKeys(data.site_keys === true);
       })
       .catch(() => {});
     return () => {
@@ -607,7 +605,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                           ))}
                         </optgroup>
                       ) : null}
-                      {/* Voices by plan (Free, NEON Light, NEON Glow), men then women within each. */}
+                      {/* Free voices, then premium ones, men then women within each. */}
                       {VOICE_GENDERS.map((g) => (
                         <optgroup key={`free-${g.id}`} label={`Free voices · ${g.label}`}>
                           {VOICE_CATALOG.filter((o) => o.source === "edge" && o.gender === g.id).map((o) => (
@@ -615,31 +613,18 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                           ))}
                         </optgroup>
                       ))}
-                      {(["lights", "glow"] as const).flatMap((tier) =>
-                        VOICE_GENDERS.map((g) => {
-                          const list = VOICE_CATALOG.filter(
-                            (o) =>
-                              (o.source === "openai" || o.source === "assemblyai" || o.source === "elevenlabs") &&
-                              o.gender === g.id &&
-                              !reservedFor(o.id) &&
-                              voicePlanNeeded(o.id, {}, lightsVoices) === tier,
-                          );
-                          if (!list.length) return null;
-                          return (
-                            <optgroup key={`${tier}-${g.id}`} label={`${VOICE_PLAN_NAMES[tier]} · ${g.label}${planCovers(voicePlan, tier) ? "" : " (locked unless you add your own key)"}`}>
-                              {list.map((o) => {
-                                const ownKey = Boolean(personal[o.source]);
-                                const locked = !ownKey && !planCovers(voicePlan, tier);
-                                return (
-                                  <option key={o.id} value={o.id} disabled={locked}>
-                                    {locked ? `🔒 ${o.label}` : ownKey && !planCovers(voicePlan, tier) ? `${o.label} (your key)` : o.label}
-                                  </option>
-                                );
-                              })}
-                            </optgroup>
-                          );
-                        }),
-                      )}
+                      {VOICE_GENDERS.map((g) => (
+                        <optgroup key={`premium-${g.id}`} label={`Premium voices${siteKeys ? "" : " (your own key)"} · ${g.label}`}>
+                          {VOICE_CATALOG.filter(
+                            (o) => (o.source === "openai" || o.source === "assemblyai" || o.source === "elevenlabs") && o.gender === g.id && !reservedFor(o.id),
+                          ).map((o) => {
+                            const locked = !siteKeys && needsOwnKey(o.id, personal);
+                            return (
+                              <option key={o.id} value={o.id} disabled={locked}>{locked ? `🔒 ${o.label}` : o.label}</option>
+                            );
+                          })}
+                        </optgroup>
+                      ))}
                       <optgroup label="Free, on your own computer (Kokoro)">
                         {VOICE_CATALOG.filter((o) => o.source === "kokoro").map((o) => (
                           <option key={o.id} value={o.id}>{o.label}</option>
@@ -684,8 +669,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                 );
               })()}
               <p className="muted" style={{ marginTop: 4, fontSize: 12 }}>
-                Free voices cost nothing. NEON Light adds a hand-picked set of premium voices, and NEON Glow unlocks all of them.
-                On any plan you can also bring your own ElevenLabs, OpenAI, AssemblyAI or Fish Audio key on the Voices page.
+                Free voices cost nothing. For premium voices, add your own ElevenLabs, OpenAI, AssemblyAI or Fish Audio key on the Voices page.
                 Want ElevenLabs for your own projects?{" "}
                 <a href={ELEVENLABS_SIGNUP_URL} target="_blank" rel="noreferrer sponsored">Try ElevenLabs</a> (affiliate link).
               </p>

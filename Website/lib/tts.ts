@@ -13,7 +13,7 @@ import { audioTools } from "@/lib/audio-tools";
 import { fishSpeech } from "@/lib/fish";
 import { joinMp3 } from "@/lib/mp3";
 import { pickOpenAiVoice, resolveTtsConfig, type TtsConfig, type TtsProvider } from "@/lib/settings";
-import { DEFAULT_EDGE_VOICE, planCovers, voiceAllowedForShow, voiceName, voicePlanNeeded, voiceSource } from "@/lib/voices";
+import { DEFAULT_EDGE_VOICE, voiceAllowedForShow, voiceName, voiceSource } from "@/lib/voices";
 import { fetchWithTimeout, withRequestTimeout } from "@/lib/request-timeout";
 import { cloneIdOf, isCloneVoice } from "@/lib/voice-clones";
 import { estimateSecondsFromWords } from "@/lib/script-length";
@@ -134,6 +134,9 @@ async function clonedTts(script: string, voiceId: string, opts: TtsOptions): Pro
   if (!cloneId) throw new Error("That cloned voice id isn't valid. Pick the voice again in the show's settings.");
   const [{ sql }, engine] = await Promise.all([import("@/lib/db"), import("@/lib/voice-clone-engine")]);
   const clone = await engine.cloneForShow(sql, cloneId, opts.showId);
+  const { cloneEpisodeRefusal } = await import("@/lib/limits");
+  const refusal = await cloneEpisodeRefusal(sql, clone.show_id);
+  if (refusal) throw new engine.CloneVoiceError(refusal);
   const buffers: Buffer[] = [];
   for (const chunk of chunkText(script, engine.CLONE_MAX_CHARS)) buffers.push(await engine.speakCloned(chunk, clone));
   return { audio: joinMp3(buffers), contentType: "audio/mpeg", provider: "clone" };
@@ -152,23 +155,9 @@ async function synthesizeText(script: string, voiceOverride?: string | null, opt
   const own = paid && opts.userId && source ? await personalVoiceKey(opts.userId, source) : null;
   // Never spend a creator's personal credits for an unspecified voice.
   if (paid && opts.userId && !own) {
-    const [{ sql }, { voicePlanOf }, { resolveLightsVoices }] = await Promise.all([
-      import("@/lib/db"),
-      import("@/lib/limits"),
-      import("@/lib/settings"),
-    ]);
-    const plan = await voicePlanOf(sql, opts.userId);
-    if (voiceOverride?.trim()) {
-      // An id we can't place (routed to the site's default paid engine) counts as Glow.
-      const needed = source ? voicePlanNeeded(voiceOverride, {}, await resolveLightsVoices()) : "glow";
-      if (!planCovers(plan, needed)) {
-        throw new Error(
-          needed === "lights"
-            ? "That voice comes with NEON Light. Add your own key in Settings or pick a free voice."
-            : "That voice comes with NEON Glow. Add your own key in Settings or pick a free voice.",
-        );
-      }
-    } else if (!planCovers(plan, "glow")) {
+    const [{ sql }, { usesNeonVoiceKeys }] = await Promise.all([import("@/lib/db"), import("@/lib/limits")]);
+    if (!(await usesNeonVoiceKeys(sql, opts.userId))) {
+      if (voiceOverride?.trim()) throw new Error("That voice needs your own key. Add it on the Voices page, or pick a free voice.");
       provider = "edge";
     }
   }

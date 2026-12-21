@@ -85,15 +85,10 @@ function isFlag(value: unknown): boolean {
   return value === true || value === 1 || value === "1";
 }
 
-/** Owners and NEON Glow members get every voice; other plans can bring personal provider keys. */
-export async function voicePlanOf(db: SqlFn, userId: string): Promise<"free" | "lights" | "glow"> {
-  const rows = (await db`select role, owner_approved, is_subscriber, is_lights from users where id = ${userId} limit 1`) as {
-    role: string; owner_approved: unknown; is_subscriber: unknown; is_lights: unknown;
-  }[];
-  const u = rows[0];
-  if (!u) return "free";
-  if ((u.role === "owner" && isFlag(u.owner_approved)) || isFlag(u.is_subscriber)) return "glow";
-  return isFlag(u.is_lights) ? "lights" : "free";
+/** Paid voices on NEON's own keys are for approved owners. Members on any plan bring their own key. */
+export async function usesNeonVoiceKeys(db: SqlFn, userId: string): Promise<boolean> {
+  const rows = (await db`select role, owner_approved from users where id = ${userId} limit 1`) as { role: string; owner_approved: unknown }[];
+  return rows[0]?.role === "owner" && isFlag(rows[0].owner_approved);
 }
 
 // users.is_subscriber means Glow and users.is_lights means Light.
@@ -308,4 +303,31 @@ export async function checkShowCreation(db: SqlFn, subject: LimitSubject): Promi
     };
   }
   return { allowed: true, unlimited: false };
+}
+
+/** Episodes a NEON Glow member can have read in cloned voices every 30 days. */
+export const CLONED_EPISODES_PER_MONTH = 4;
+
+const CLONES_NEED_GLOW = "Cloned voices come with NEON Glow. Get it at /plans, or pick a free voice.";
+
+/** Why this show's creator can't use cloned voices at all, or null when they can. */
+export async function clonePlanRefusal(db: SqlFn, showId: string): Promise<string | null> {
+  const subject = await showSubject(db, showId);
+  return !subject || subject.isOwner || subject.plan === "glow" ? null : CLONES_NEED_GLOW;
+}
+
+/** The same, for reading an episode: also stops once the month's cloned episodes are used. */
+export async function cloneEpisodeRefusal(db: SqlFn, showId: string): Promise<string | null> {
+  const subject = await showSubject(db, showId);
+  if (!subject || subject.isOwner) return null;
+  if (subject.plan !== "glow") return CLONES_NEED_GLOW;
+  const rows = (await db`
+    select count(*) as n from runs r join shows s on s.id = r.show_id
+    where s.user_id = ${subject.userId} and r.status = 'done'
+      and r.started_at > strftime('%Y-%m-%dT%H:%M:%fZ','now','-30 days')
+      and (s.voice_id like 'clone:%' or s.hosts like '%"clone:%')
+  `) as { n: string | number }[];
+  return Number(rows[0]?.n ?? 0) < CLONED_EPISODES_PER_MONTH
+    ? null
+    : `You've used all ${CLONED_EPISODES_PER_MONTH} cloned-voice episodes NEON Glow includes in 30 days. Pick a free voice, or wait for older ones to age out.`;
 }

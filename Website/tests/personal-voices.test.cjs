@@ -6,7 +6,7 @@ test("synthesis checks billing before contacting paid providers, including site 
   const { createSqliteClient } = require("../lib/db-sqlite.ts");
   const { synthesize } = require("../lib/tts.ts");
   useDriver(createSqliteClient(":memory:"));
-  await sql`insert into users(id,is_lights,is_subscriber) values ('free',0,0),('lights',1,0),('glow',0,1)`;
+  await sql`insert into users(id,is_lights,is_subscriber,role,owner_approved) values ('free',0,0,'member',0),('lights',1,0,'member',0),('glow',0,1,'member',0),('owner',0,0,'owner',1)`;
   await sql`insert into app_settings(key,value) values ('tts_provider','assemblyai'),
     ('assemblyai_api_key','test-network'),('fish_api_key','test-site-fish'),('fish_byok_required','0')`;
   const calls = [];
@@ -15,23 +15,17 @@ test("synthesis checks billing before contacting paid providers, including site 
     return new Response(new Uint8Array(4096));
   });
   const speak = (userId, id) => synthesize("Good morning.", id, null, { userId });
-  // Free: every paid voice is locked. Lights-list voices say Lights, the rest Glow.
-  for (const id of ["onyx", "assemblyai:aai-kyla"]) await assert.rejects(speak("free", id), /NEON Light\./);
-  for (const id of ["elevenlabs:test", "fish:sample", "unknown", "assemblyai:aai-arno"]) {
-    await assert.rejects(speak("free", id), /NEON Glow/);
-  }
-  // Lights: only voices on the Lights list.
-  for (const id of ["elevenlabs:test", "fish:sample", "unknown", "assemblyai:aai-arno"]) {
-    await assert.rejects(speak("lights", id), /NEON Glow/);
+  // No plan speaks on NEON's keys: every paid voice needs the member's own.
+  for (const user of ["free", "lights", "glow"]) {
+    for (const id of ["onyx", "assemblyai:aai-kyla", "elevenlabs:test", "fish:sample", "unknown"]) {
+      await assert.rejects(speak(user, id), /needs your own key/);
+    }
   }
   assert.deepEqual(calls, []);
-  await speak("lights", "assemblyai:aai-kyla");
-  assert.deepEqual(calls, ["test-network"]);
-  calls.length = 0;
   await sql`insert into app_settings(key,value) values ('fish_api_key:free','test-personal')`;
   await speak("free", "fish:sample");
-  await speak("glow", "assemblyai:aai-kyla");
-  await speak("glow", "fish:sample");
+  await speak("owner", "assemblyai:aai-kyla");
+  await speak("owner", "fish:sample");
   assert.deepEqual(calls, ["Bearer test-personal", "test-network", "Bearer test-site-fish"]);
 });
 
@@ -47,7 +41,7 @@ test("personal keys stay scoped and take priority without retrying against NEON"
   });
   process.env.LIVE_KEY_SECRET = "temporary-provider-secret-for-unit-test";
   useDriver(createSqliteClient(":memory:"));
-  await sql`insert into users(id,is_subscriber) values ('free',0),('glow',1)`;
+  await sql`insert into users(id,role,owner_approved) values ('free','member',0),('glow','owner',1)`;
   await sql`insert into app_settings(key,value) values ('assemblyai_api_key','network-test')`;
   const calls = [];
   t.mock.method(global, "fetch", async (_, opts) => {
@@ -68,7 +62,7 @@ test("personal keys stay scoped and take priority without retrying against NEON"
     await speak("free", voice);
     assert.equal(calls.at(-1), prefix + key);
     await saveVoiceKey("free", provider, null);
-    await assert.rejects(speak("free", voice), /NEON (Light|Glow)/);
+    await assert.rejects(speak("free", voice), /needs your own key/);
   }
   await saveVoiceKey("glow","assemblyai","invalid-test");
   await assert.rejects(speak("glow","assemblyai:aai-kyla"));
@@ -137,7 +131,7 @@ await openai.audio.speech.create({ model: "gpt-4o-mini-tts", voice: { id: "voice
   const { createSqliteClient } = require("../lib/db-sqlite.ts");
   const { synthesize } = require("../lib/tts.ts");
   useDriver(createSqliteClient(":memory:"));
-  await sql`insert into users(id,is_lights,is_subscriber) values ('glow',0,1)`;
+  await sql`insert into users(id,role,owner_approved) values ('glow','owner',1)`;
   await sql`insert into app_settings(key,value) values ('openai_tts_api_key','test-site-openai')`;
   const bodies = [];
   t.mock.method(global, "fetch", async (_, opts) => {
