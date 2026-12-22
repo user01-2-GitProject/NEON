@@ -1,13 +1,18 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
 import { PLAN_CAPS, PLAN_NAMES, planPrice } from "@/lib/plans";
+import { IDEA_START, savedIdea } from "@/lib/show-idea";
 
 // One form for both doors: signing in with Google makes the account the first
 // time, so "sign up" and "sign in" are the same click with different words.
 export default function LoginForm({ error, next, signup = false }: { error?: string; registered?: boolean; next?: string; signup?: boolean }) {
   const destination = next?.startsWith("/") && !next.startsWith("//") ? next : signup ? "/shows/new" : "/";
+  // They typed an idea on the home page: show it's safe while they sign up.
+  const [idea, setIdea] = useState("");
+  useEffect(() => { if (next === IDEA_START) setIdea(savedIdea().trim()); }, [next]);
   const message = error ? "Sign-in failed. Try again." : "";
 
   return (
@@ -23,6 +28,7 @@ export default function LoginForm({ error, next, signup = false }: { error?: str
             ? "Type an idea, get your own podcast. Free accounts get 1 show and 3 episodes a month."
             : "Welcome back. New here? Signing in makes your free account."}
         </p>
+        {idea ? <p className="login-idea"><strong>Your idea is saved:</strong> {idea.length > 140 ? `${idea.slice(0, 140)}…` : idea}</p> : null}
         {message ? <p className="error" role="alert">{message}</p> : null}
         <button type="button" autoFocus onClick={() => signIn("google", { redirectTo: destination })}>
           {signup ? "Sign up with Google" : "Sign in with Google"}

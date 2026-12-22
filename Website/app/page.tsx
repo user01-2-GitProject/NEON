@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { cadenceLabel } from "@/lib/cadence";
 import OfficialBadge from "@/components/OfficialBadge";
+import IdeaBox from "@/components/IdeaBox";
 import HomeSquareCarousel, { type HomeSquareTile } from "@/components/HomeSquareCarousel";
 import { auth } from "@/auth";
 import { sql } from "@/lib/db";
@@ -134,9 +135,9 @@ export default async function HomePage() {
             </div>
             <div className="home-video-info">
               <h2 className="home-video-title">Welcome to NEON</h2>
-              <p>Type any idea and NEON builds your own podcast: a sample in seconds, a new episode on your schedule.</p>
+              <p>Type an idea. NEON writes the episode, reads it aloud and gives you a podcast to share. Free accounts get 3 episodes a month.</p>
+              <IdeaBox />
               <div className="home-video-actions">
-                <Link href="/shows/new" className="home-btn">Make your show</Link>
                 <a href={YOUTUBE_CHANNEL_URL} className="home-video-yt" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>
               </div>
             </div>

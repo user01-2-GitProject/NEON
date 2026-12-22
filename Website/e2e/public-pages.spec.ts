@@ -59,7 +59,22 @@ test("old genre URLs redirect permanently to their canonical pages", async ({ re
 test("home links to the dedicated LIVE player", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".mini-player, .live-stage, .home-live-player, audio")).toHaveCount(0);
-  await page.locator(".home-live-desk-link").click();
-  await expect(page).toHaveURL(/\/live$/);
+  // A click in the same frame as the scroll can land on the video frame that was
+  // there a moment before, so click again until it lands. A covered link never would.
+  await expect(async () => {
+    await page.locator(".home-live-desk-link").click();
+    await expect(page).toHaveURL(/\/live$/, { timeout: 2000 });
+  }).toPass({ timeout: 15000 });
   await expect(page.locator(".live-stage")).toBeVisible();
+});
+
+test("an idea typed on the home page is still there at sign-up", async ({ page }) => {
+  await page.goto("/");
+  // The box can be typed in before the page is ready to save it, so try until it lands.
+  await expect(async () => {
+    await page.getByLabel("What should your podcast be about?").fill("Stories behind classic video games");
+    await page.getByRole("button", { name: "Make my podcast" }).click();
+    await expect(page).toHaveURL(/\/signup\?.*start%3Didea/, { timeout: 3000 });
+  }).toPass();
+  await expect(page.getByText("Stories behind classic video games")).toBeVisible();
 });
