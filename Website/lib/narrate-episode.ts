@@ -19,7 +19,8 @@ import type { Pronunciation } from "@/lib/types";
 // council and it has not passed this episode (the owner can still publish by
 // hand).
 
-export const NARRATE_LEASE_MINUTES = 15;
+/** Between two pieces it may wait its turn behind another episode. */
+export const NARRATE_LEASE_MINUTES = 30;
 const markerKey = (episodeId: string) => `narrate_job:${episodeId}`;
 
 export interface NarrateEpisodeRow {
