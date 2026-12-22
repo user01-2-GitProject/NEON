@@ -74,6 +74,18 @@ export function stripMp3Metadata(input: Uint8Array | ArrayBuffer): Uint8Array {
   return bytes.subarray(start, end);
 }
 
+/** Playing time in seconds, counted from the audio frames. 0 when there are none. */
+export function mp3Seconds(input: Uint8Array): number {
+  const bytes = stripMp3Metadata(input);
+  let seconds = 0;
+  for (let i = 0, len = 0; (len = frameLength(bytes, i)) > 0; i += len) {
+    const versionBits = (bytes[i + 1] >> 3) & 0x03;
+    const rate = SAMPLE_RATES_V1[(bytes[i + 2] >> 2) & 0x03] / (versionBits === 3 ? 1 : versionBits === 2 ? 2 : 4);
+    seconds += (versionBits === 3 ? 1152 : 576) / rate;
+  }
+  return seconds;
+}
+
 export function joinMp3(pieces: (Uint8Array | ArrayBuffer)[]): Buffer {
   if (pieces.length === 1) return Buffer.from(stripMp3Metadata(pieces[0]));
   return Buffer.concat(pieces.map((p) => stripMp3Metadata(p)));

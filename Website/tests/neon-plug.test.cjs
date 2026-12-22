@@ -93,9 +93,14 @@ test("empty folders, no bucket, a broken bucket, or an already plugged file stay
 });
 
 test("every way an episode gets audio adds the plug, and the writer leaves it out", () => {
-  for (const file of ["lib/generate.ts", "lib/generate-episode-audio.ts", "lib/narrate-episode.ts", "app/api/episodes/[id]/audio/route.ts"]) {
+  for (const file of ["lib/generate.ts", "app/api/episodes/[id]/audio/route.ts"]) {
     assert.match(readFileSync(file, "utf8"), /withPlugAudio\(/, file);
   }
+  // Recordings made in pieces get it when the pieces are joined.
+  for (const file of ["lib/generate-episode-audio.ts", "lib/narrate-episode.ts"]) {
+    assert.match(readFileSync(file, "utf8"), /joinPieces\(/, file);
+  }
+  assert.match(readFileSync("lib/episode-pieces.ts", "utf8"), /loadPlugs\(\)/);
   assert.match(readFileSync("app/api/episodes/[id]/splice/route.ts", "utf8"), /hasPlugMark\(/);
   assert.match(readFileSync("containers/audio/server.mjs", "utf8"), /req\.url === "\/join"/);
   assert.ok(readFileSync("lib/claude.ts", "utf8").includes(plug.PLUG_WRITER_RULE.slice(2, 60)));

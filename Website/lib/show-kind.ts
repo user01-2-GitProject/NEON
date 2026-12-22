@@ -33,6 +33,13 @@ export function isCurrentShow(styleGuide: string | null | undefined): boolean {
   return /^(news|markets)\b/i.test(format);
 }
 
+/** News and sports shows are about real, recent events, so their episodes
+ * can't be written or passed without sources. Sports history can. */
+export function needsSources(show: ShowKindInput): boolean {
+  const period = setupAnswer(show.style_guide || "", "What time period?");
+  return (show.genres ?? []).some((g) => g === "news" || g === "sports") && !/history|timeless/i.test(period);
+}
+
 // Genres whose episodes go stale fast (jimmy, Dec 14: "if it's not a news,
 // sports, or current events based podcast it should be able to" be made ahead).
 export const FRESH_GENRES = ["news", "sports", "global"];

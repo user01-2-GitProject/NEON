@@ -162,7 +162,7 @@ test("gradeScript: A for a clean pass, with deterministic tags and zero counts",
   assert.deepEqual(grade, gradeScript(s, []), "no clocks or randomness in a grade");
 });
 
-test("gradeScript: B for a pass after false positives are dismissed", async () => {
+test("gradeScript: A when every checker accepts its dismissal, B while one still disagrees", async () => {
   const { gradeScript } = await load();
   const s = await accepted({
     dismissed: [
@@ -174,10 +174,21 @@ test("gradeScript: B for a pass after false positives are dismissed", async () =
     ],
   });
   const grade = gradeScript(s, [note("outdated", "layer one", "old")]);
-  assert.equal(grade.score, "B");
+  assert.equal(grade.score, "A");
   assert.deepEqual(grade.error_types, [], "dismissed flags are not errors");
   assert.deepEqual(grade.caught_by, { quickdraw: 0, scholar: 0, lead: 0, free_models: 1 });
-  assert.match(grade.notes, /false positive dismissed/);
+  assert.match(grade.notes, /1 mistaken flag settled/);
+
+  // The disputed claim has a source, so the script passes, but it isn't settled.
+  const open = await accepted({
+    dismissed: [
+      { flag: flag("scholar", "unsupported", "No source for 40%"), reason: "It's in the briefing.", flagger_agrees: false, source: "https://apnews.com/x" },
+      { flag: flag("quickdraw", "wrong", "Wrong year"), reason: "The year is right.", flagger_agrees: true },
+    ],
+  });
+  const disputed = gradeScript(open, []);
+  assert.equal(disputed.score, "B");
+  assert.match(disputed.notes, /1 dismissed flag is still disputed/);
 });
 
 test("gradeScript: C for 1-2 minor flags, with error types and per-persona counts", async () => {

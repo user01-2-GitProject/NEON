@@ -16,7 +16,7 @@ import { withPlugAudio } from "@/lib/neon-plug";
 import { runFactCheck } from "@/lib/fact-check";
 import { runReputationCheck, type ReputationResult } from "@/lib/reputation-check";
 import { showSubject } from "@/lib/limits";
-import { needsFreshEpisodes } from "@/lib/show-kind";
+import { needsFreshEpisodes, needsSources } from "@/lib/show-kind";
 import { runCrewForEpisode } from "@/lib/council-runner";
 import { setCostRun, trackCosts } from "@/lib/cost-log";
 import { getStorage } from "@/lib/storage";
@@ -26,6 +26,8 @@ import type { Show, Briefing, Episode, NarrationMode, Pronunciation } from "@/li
 import { captureServerException } from "@/sentry.server.config";
 
 export const MAX_SCHEDULED_ATTEMPTS = 5;
+/** About 13 minutes of speech: the most this run reads aloud itself. */
+const INLINE_AUDIO_CHARS = 10_000;
 
 const SHOW_DELETED_MID_RUN = "This show was deleted while the episode was being made.";
 
@@ -54,6 +56,8 @@ const usesCloneVoice = (show: { voice_id?: string | null; hosts?: { voice: strin
   [show.voice_id, ...(Array.isArray(show.hosts) ? show.hosts.map((h) => h?.voice) : [])].some((v) => /^\s*clone:/i.test(v || ""));
 const startCloneRender = async (episodeId: string, runId: string) =>
   (await import("@/lib/clone-render")).startCloneRender(episodeId, runId);
+const startAudio = async (episodeId: string, runId: string) =>
+  (await import("@/lib/start-audio")).startAudio(episodeId, runId);
 
 // A regeneration reuses an existing episode row (and its id, so RSS listeners
 // keep getting the same URL) and an existing run row created by the API route.
@@ -154,9 +158,10 @@ async function writeEpisode(
     // Shows that ask for it get one web look-up first; what it found becomes
     // one more briefing (and the episode's sources). Shows about now (news,
     // markets, "this week") are looked up even without that section, from
-    // the rest of their setup, so they're never written from memory.
+    // the rest of their setup, so they're never written from memory. So is a
+    // news or sports show that was given no source material.
     const ownBrief = researchBrief(show.style_guide);
-    const brief = ownBrief ?? defaultResearchBrief(show.style_guide, show.description);
+    const brief = ownBrief ?? defaultResearchBrief(show.style_guide, show.description, !selection.docs.length && needsSources(show));
     let docs = selection.docs;
     let research: Awaited<ReturnType<typeof lookUp>> | null = null;
     if (brief) {
@@ -165,6 +170,7 @@ async function writeEpisode(
         showDescription: show.description,
         brief,
         today,
+        airDate,
         timezone: show.timezone,
         episodeTitle: selection.plan?.title || undefined,
         priority: mostImportant(show.style_guide),
@@ -219,6 +225,7 @@ async function writeEpisode(
       timezone: show.timezone,
       currentShow,
       freshFacts,
+      lookedUp: Boolean(research),
     };
     let { result, model, inputTokens, outputTokens } = await generateScript(scriptArgs);
 
@@ -229,7 +236,7 @@ async function writeEpisode(
     let issues = checkScript(result.script, show.target_minutes, dateCheck);
     if (needsRewrite(issues)) {
       console.warn(`[script-check] rewriting: ${issues.map((i) => i.kind).join(", ")}`);
-      const second = await generateScript({ ...scriptArgs, fixNotes: rewriteNotes(issues) });
+      const second = await generateScript({ ...scriptArgs, previous: result, fixNotes: rewriteNotes(issues) });
       inputTokens += second.inputTokens;
       outputTokens += second.outputTokens;
       const secondIssues = checkScript(second.result.script, show.target_minutes, dateCheck);
@@ -278,6 +285,7 @@ async function writeEpisode(
         console.warn(`[reputation] ${show.title}: grade ${reputationCheck.grade}, rewriting`);
         const revised = await generateScript({
           ...scriptArgs,
+          previous: result,
           fixNotes: `REPUTATION MANAGER NOTES (fix these issues):\n${reputationCheck.rewrite_guidance}`,
         });
         inputTokens += revised.inputTokens;
@@ -335,7 +343,11 @@ async function writeEpisode(
     let duration = estimateDurationSeconds(result.script);
     const costCents = estimateCostCents(inputTokens, outputTokens, model) + (research ? SEARCH_COST_CENTS : 0);
 
-    if (mode === "external" || queuedAudio) {
+    // No audio until the script is correct: when a check still has to pass (or
+    // already failed), the script is saved first and read aloud only after.
+    // So is a long one: its audio is made in pieces, which this run has no time for.
+    const checkFirst = mode === "auto" && !queuedAudio && (autoStatus === "draft" || result.script.length > INLINE_AUDIO_CHARS);
+    if (mode === "external" || queuedAudio || checkFirst) {
       if (scheduledRun) {
         const episodeId = randomUUID();
         const results = await getSql().transaction((tx) => [
@@ -363,6 +375,7 @@ async function writeEpisode(
         const draft = (results[0] as Episode[])[0];
         await runBuiltInCrew(show.fact_check_council, draft.id);
         if (queuedAudio) await startCloneRender(draft.id, runId);
+        if (checkFirst) await startAudio(draft.id, runId);
         return finish({ episode: draft, runId, scriptQa });
       }
 
@@ -409,6 +422,7 @@ async function writeEpisode(
       }
       if (saved[0]) await runBuiltInCrew(show.fact_check_council, episode.id);
       if (saved[0] && queuedAudio) await startCloneRender(episode.id, runId);
+      if (saved[0] && checkFirst) await startAudio(episode.id, runId);
 
       return finish({ episode, runId, scriptQa });
     }
@@ -588,13 +602,14 @@ async function writeEpisode(
   }
 }
 
-/** Opted-in shows get the built-in fact check crew as soon as audio exists.
- * A pass publishes the draft; any failure leaves it a draft for the owner. It
- * never fails the run: the episode and its audio are already saved. */
+/** Opted-in shows get the built-in fact check crew as soon as the script is
+ * saved. A pass lets it be read aloud and published; any failure leaves it a
+ * draft with no audio for the owner. It
+ * never fails the run: the script is already saved. */
 async function runBuiltInCrew(optedIn: boolean | null | undefined, episodeId: string): Promise<void> {
   if (!optedIn) return;
   try {
-    const outcome = await runCrewForEpisode(sql, episodeId, null, { decider: true });
+    const outcome = await runCrewForEpisode(sql, episodeId, null, { decider: true, correct: true });
     if (!outcome.ok) console.warn(`[fact-check-crew] ${episodeId}: ${outcome.reason}`);
   } catch (err) {
     console.error(`[fact-check-crew] ${episodeId}: ${err instanceof Error ? err.message : String(err)}`);

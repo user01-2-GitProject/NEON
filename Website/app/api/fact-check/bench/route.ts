@@ -101,6 +101,7 @@ export async function POST(req: Request) {
         timezone: ep.timezone,
         currentShow: isCurrentShow(ep.style_guide),
         freshFacts: true,
+        lookedUp: ep.sources.includes("looked-up-"),
         model,
       });
       return NextResponse.json({ script: out.result.script, sources: ep.sources, air_date: day, timezone: ep.timezone, model: out.model, input_tokens: out.inputTokens, output_tokens: out.outputTokens, seconds: Math.round((Date.now() - started) / 100) / 10 });

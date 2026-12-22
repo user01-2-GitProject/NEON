@@ -12,6 +12,8 @@ new Function("require", "exports", compiled)((name) => {
   if (name === "@/lib/request-timeout") return { withRequestTimeout: (_label, request) => request(new AbortController().signal) };
   if (name === "@anthropic-ai/sdk") return {};
   if (name === "@/lib/script-length") return require("../lib/script-length.ts");
+  if (name === "@/lib/long-script") return require("../lib/long-script.ts");
+  if (name === "@/lib/in-batches") return require("../lib/in-batches.ts");
   if (name === "@/lib/model-options") return require("../lib/model-options.ts");
   if (name === "@/lib/llm-router") return { llmFetch: async () => { throw new Error("no network in tests"); } };
   throw new Error(`unexpected require: ${name}`);
@@ -99,4 +101,20 @@ test("a show about now with no fresh facts is told not to state current numbers"
   const { system } = buildPrompt({ ...baseArgs, briefings: [], today: "2026-12-09", currentShow: true, freshFacts: false });
   assert.match(system, /No fresh facts could be found/);
   assert.doesNotMatch(buildPrompt({ ...baseArgs, today: "2026-12-09", currentShow: false, freshFacts: false }).system, /No fresh facts/);
+});
+
+test("a show that looks things up gets the first-try fact rules, and may run short instead of padding", () => {
+  const { system } = buildPrompt({ ...baseArgs, lookedUp: true });
+  // Each rule comes from a script the council held on Dec 22.
+  assert.match(system, /Never say or imply that nothing happened, or that nobody spoke/);
+  assert.match(system, /only names the topic/);
+  assert.match(system, /Never talk about the research/);
+  assert.match(system, /Count only what is in the script/);
+  assert.match(system, /stop early/);
+  assert.doesNotMatch(system, /Stay between/);
+  assert.match(system, /never more than 688 words/);
+  // Stories and other shows keep their length and aren't told to cite.
+  const plain = buildPrompt(baseArgs).system;
+  assert.doesNotMatch(plain, /Never talk about the research/);
+  assert.match(plain, /Stay between/);
 });

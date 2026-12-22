@@ -2,6 +2,7 @@ import { runsShows } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { requireCaller } from "@/lib/require-caller";
+import { getStorage } from "@/lib/storage";
 
 export const runtime = "nodejs";
 
@@ -39,7 +40,7 @@ export async function POST(req: Request, { params }: Params) {
   }
   const episodeId = rows[0].episode_id;
   if (episodeId) {
-    await sql`delete from episode_audio_chunks where run_id = ${id}`;
+    await getStorage().deletePieces(id);
     await sql`delete from episodes where id = ${episodeId} and status = 'draft'`;
   }
   return NextResponse.json({ status: "cancelled", cancelled: true });

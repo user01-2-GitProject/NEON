@@ -202,3 +202,13 @@ test("Make audio keeps a news episode a draft unless its pass is an A", async ()
     useDriver(null);
   }
 });
+
+test("a news episode with no sources stays a draft however clean the council is", async () => {
+  const { run, state } = await setup({ genres: '["news"]', briefing: "" });
+  const out = await run(fakeOpenRouter({ [PPLX]: answer(0.03, 0.05, [1, 0, 0, 0, 0]) }).fetchImpl);
+  assert.equal(out.published, false);
+  const ep = await state();
+  assert.equal(ep.status, "draft");
+  assert.equal(ep.fact_check.decider.decision, "council");
+  assert.equal(ep.fact_check.council.verdict, "fail");
+});

@@ -7,19 +7,18 @@ const source = ts.transpileModule(readFileSync("lib/run-job.ts", "utf8"), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
 
-function load({ runRows = [], finishAudio = async () => "done" } = {}) {
-  const log = { generated: [], leases: [], enqueued: [], captured: [], finished: [] };
+function load({ runRows = [], start = async () => true } = {}) {
+  const log = { generated: [], captured: [], started: [] };
   const modules = {
     "@/lib/db": { sql: async () => runRows },
     "@/lib/generate": { generateEpisode: async (...args) => void log.generated.push(args) },
-    "@/lib/audio-lease": { renewAudioLease: async (id) => void log.leases.push(id) },
-    "@/lib/finish-episode-audio": {
-      finishEpisodeAudio: async (id) => {
-        log.finished.push(id);
-        return finishAudio(id);
+    "@/lib/clone-render": {
+      startCloneRender: async (episodeId, runId, _db, lane) => {
+        log.started.push([episodeId, runId, lane]);
+        return start();
       },
     },
-    "@/lib/jobs": { enqueueJob: async (job, fallback) => void log.enqueued.push({ job, fallback }) },
+    "@/lib/narrate-episode": { narrateEpisode: async (...args) => void (log.narrated = args) },
     "@/lib/run-generation": {
       runGenerationInBackground: async (_runId, generate) => {
         await generate();
@@ -39,44 +38,40 @@ const generateJob = (extra = {}) => ({
   ...extra,
 });
 
-test("a finished script with finishAudio queues the audio job and takes the lease first", async () => {
+test("a finished script with finishAudio is recorded next, in the same lane", async () => {
   const { runJob, log } = load({ runRows: [{ episode_id: "ep-1" }] });
-  await runJob(generateJob({ finishAudio: true }));
+  await runJob(generateJob({ finishAudio: true, lane: 2 }));
   assert.equal(log.generated.length, 1);
-  assert.deepEqual(log.leases, ["run-1"]);
-  assert.equal(log.enqueued.length, 1);
-  assert.deepEqual(log.enqueued[0].job, { kind: "audio", runId: "run-1" });
+  assert.deepEqual(log.started, [["ep-1", "run-1", 2]]);
 });
 
-test("without a queue the fallback runs the audio job", async () => {
-  const { runJob, log } = load({ runRows: [{ episode_id: "ep-1" }] });
-  await runJob(generateJob({ finishAudio: true }));
-  await log.enqueued[0].fallback();
-  assert.deepEqual(log.finished, ["run-1"]);
-});
-
-test("a generate job without finishAudio does not queue audio", async () => {
+test("a generate job without finishAudio starts no recording", async () => {
   const { runJob, log } = load({ runRows: [{ episode_id: "ep-1" }] });
   await runJob(generateJob());
-  assert.equal(log.enqueued.length, 0);
-  assert.equal(log.leases.length, 0);
+  assert.deepEqual(log.started, []);
 });
 
-test("no audio job when the script step did not leave a finished draft", async () => {
+test("no recording when the script step did not leave a finished draft", async () => {
   const { runJob, log } = load({ runRows: [] });
   await runJob(generateJob({ finishAudio: true }));
-  assert.equal(log.enqueued.length, 0);
-  assert.equal(log.leases.length, 0);
+  assert.deepEqual(log.started, []);
 });
 
-test("an audio job runs the audio and never throws, so the queue does not replay paid work", async () => {
+test("an audio job queued before pieces existed still finds its episode, and never throws", async () => {
   const { runJob, log } = load({
-    finishAudio: async () => {
+    runRows: [{ episode_id: "ep-9" }],
+    start: async () => {
       throw new Error("tts exploded");
     },
   });
   await runJob({ kind: "audio", runId: "run-9" });
-  assert.deepEqual(log.finished, ["run-9"]);
+  assert.deepEqual(log.started, [["ep-9", "run-9", undefined]]);
   assert.equal(log.captured.length, 1);
   assert.equal(log.captured[0][1], "background audio");
+});
+
+test("a narrate job hands on its lane and how often the piece has failed", async () => {
+  const { runJob, log } = load();
+  await runJob({ kind: "narrate", episodeId: "ep-1", redo: true, lane: 2, tries: 1 });
+  assert.deepEqual(log.narrated, ["ep-1", true, { lane: 2, tries: 1 }]);
 });

@@ -17,7 +17,7 @@ pawating.com is jimmy's personal portfolio: it may show off or link to NEON, nev
 | Big files: audio, cover art, podcast feeds | Cloudflare R2 storage | `neon-audio` |
 | Nightly copy of the records (4 AM UTC) | Cloudflare R2 storage | `neon-backups` |
 | Site page cache | Cloudflare R2 storage | `neon-next-cache` |
-| Background work (episode making) | Cloudflare Queue | `neon-jobs` |
+| Background work (episode making) | Cloudflare Queues, two so two episodes are made at once | `neon-jobs`, `neon-jobs-2` |
 | Audio editing and free voices | Cloudflare Container, code in `Website/containers/audio` | `AudioTools` |
 | Email for the domain | Cloudflare Email Routing | NEON account |
 | Google sign-in | Google OAuth client "NEON web (Cloudflare)" | sign-in only, no hosting |

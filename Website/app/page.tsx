@@ -139,7 +139,7 @@ export default async function HomePage() {
             <div className="home-video-info">
               <h2 className="home-video-title">Welcome to NEON</h2>
               <p>Type an idea. NEON writes the episode, reads it aloud and gives you a podcast to share. Free accounts get 3 episodes a month.</p>
-              <IdeaBox />
+              <IdeaBox signedIn={Boolean(email)} />
               <div className="home-video-actions">
                 <a href={YOUTUBE_CHANNEL_URL} className="home-video-yt" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>
               </div>
