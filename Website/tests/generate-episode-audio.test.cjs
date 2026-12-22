@@ -67,6 +67,12 @@ test("audio runs one bounded TTS chunk per request, heartbeats, and publishes wh
   await db.all(save);
   assert.equal((await episode())[0].status, "draft");
   await db.all({ text: "update runs set error = null", params: [] });
+  // News needs grade A: a council pass at B stays a draft here too.
+  await db.all({ text: "update shows set genres = ?", params: ['["news"]'] });
+  await db.all({ text: "update runs set fact_check = ?", params: [JSON.stringify({ council: { verdict: "pass" }, grade: { score: "B" } })] });
+  await db.all(save);
+  assert.equal((await episode())[0].status, "draft");
+  await db.all({ text: "update runs set fact_check = ?", params: [JSON.stringify({ council: { verdict: "pass" }, grade: { score: "A" } })] });
   await db.all(save);
   assert.equal((await episode())[0].status, "published");
   assert.equal(stored.length, 1);

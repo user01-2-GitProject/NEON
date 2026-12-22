@@ -11,6 +11,8 @@
 import { resolveLlmConfig } from "@/lib/settings";
 import { DEFAULT_OPENROUTER_MODEL } from "@/lib/claude";
 import { fetchWithTimeout } from "@/lib/request-timeout";
+import { recordCall } from "@/lib/cost-log";
+import { modelOptions, modelTimeoutMs } from "@/lib/model-options";
 import { isCurrentShow, setupAnswer, setupSection } from "@/lib/show-kind";
 
 export const RESEARCH_HEADING = /^##\s+Look (?:things )?up before each episode\s*$/im;
@@ -214,7 +216,7 @@ export async function lookUp(a: ResearchArgs, fetchImpl: typeof fetch = fetch): 
   const model = cfg.openRouterModel || process.env.OPENROUTER_MODEL || DEFAULT_OPENROUTER_MODEL;
   const { system, userText } = buildResearchPrompt(a);
 
-  const res = await fetchWithTimeout("https://openrouter.ai/api/v1/chat/completions", {
+  const init = {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -224,14 +226,16 @@ export async function lookUp(a: ResearchArgs, fetchImpl: typeof fetch = fetch): 
     },
     body: JSON.stringify({
       model,
-      max_tokens: 3000,
+      ...modelOptions(model, 3000),
       plugins: [webPlugin(a.brief)],
       messages: [
         { role: "system", content: system },
         { role: "user", content: userText },
       ],
     }),
-  }, "Research request", fetchImpl);
+  };
+  const res = await fetchWithTimeout("https://openrouter.ai/api/v1/chat/completions", init, "Research request", fetchImpl, modelTimeoutMs(model));
+  await recordCall("research", init, res);
   if (!res.ok) {
     console.error(`[research] OpenRouter ${res.status}: ${(await res.text().catch(() => "")).slice(0, 300)}`);
     throw new Error(`Couldn't look things up for this episode (search service error ${res.status}).`);

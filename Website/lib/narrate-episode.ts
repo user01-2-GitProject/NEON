@@ -38,7 +38,10 @@ export async function loadNarrateEpisode(id: string): Promise<NarrateEpisodeRow 
     select e.id, e.show_id, e.script, e.audio_url, s.voice_id, s.hosts, s.user_id,
       coalesce((
         select (coalesce(r.error, '') like 'Held %'
-          or (s.fact_check_council and coalesce(r.fact_check->'council'->>'verdict', '') <> 'pass'))
+          or (s.fact_check_council and coalesce(r.fact_check->'council'->>'verdict', '') <> 'pass')
+          -- News and sports also need the A (same rule as publishIfReady).
+          or (coalesce(r.fact_check->'grade'->>'score', '') <> 'A'
+            and exists (select 1 from json_each(s.genres) g where g.value in ('news', 'sports'))))
         from runs r where r.episode_id = e.id order by r.started_at desc, r.id desc limit 1
       ), s.fact_check_council) as hold_for_council
     from episodes e join shows s on s.id = e.show_id

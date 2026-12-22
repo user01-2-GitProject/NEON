@@ -15,6 +15,7 @@ import { sanitizeError } from "@/lib/errors";
 import { resolveLlmConfig } from "@/lib/settings";
 import { FACT_CHECK_TRUSTED_SOURCES } from "@/lib/fact-check-trusted-sources";
 import { llmFetch } from "@/lib/llm-router";
+import type { DeciderRecord } from "@/lib/decider";
 
 export const FACT_CHECK_KINDS = ["wrong", "unsupported", "outdated", "missing-context"] as const;
 export type FactCheckKind = (typeof FACT_CHECK_KINDS)[number];
@@ -41,6 +42,8 @@ export interface FactCheck {
   council?: CouncilRecord;
   added_sources?: CouncilSubmission["added_sources"];
   dismissed?: CouncilDismissal[];
+  /** What the gate before the council decided, and how sure it was. */
+  decider?: DeciderRecord;
 }
 
 // Council personas. Only quickdraw and scholar check a script directly; the
@@ -122,6 +125,8 @@ export interface ScriptGrade {
 export interface CouncilRecord {
   verdict: "pass" | "fail";
   voted: CouncilPersona[];
+  /** Set when the decider gate passed the episode and the council never ran. */
+  by?: "decider";
   decided_at: string;
 }
 
@@ -651,5 +656,6 @@ export function mergeCouncilResult(
       voted: s.members.map((m) => m.persona),
       decided_at: decidedAt,
     },
+    ...(base.decider ? { decider: base.decider } : {}),
   };
 }

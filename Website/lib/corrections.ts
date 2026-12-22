@@ -1,7 +1,7 @@
 // Listener-facing correction flags. When the fact-check crew fails an
 // episode, the episode still goes out on its slot, and the flags the crew
 // upheld are stored on the episode (episodes.corrections, JSON) and shown
-// beside it on the website, in the mobile app and in the RSS notes.
+// beside it on the website and in the mobile app, never in the RSS feed.
 // Pure helpers only: no DB, no network.
 
 import type { EpisodeCorrection } from "../../shared/api-types";
@@ -77,13 +77,4 @@ export function parseCorrections(value: unknown): EpisodeCorrection[] | null {
     return [{ kind: c.kind as EpisodeCorrection["kind"], ...(said ? { said } : {}), note }];
   });
   return list.length ? list.slice(0, MAX_CORRECTIONS) : null;
-}
-
-/** Plain text for RSS notes and other text-only places. */
-export function correctionsText(list: EpisodeCorrection[] | null | undefined): string {
-  if (!list?.length) return "";
-  const lines = list.map((c) => {
-    return `- ${correctionLabel(c.kind)}: ${c.said ? `"${c.said}" ` : ""}${c.note}`;
-  });
-  return `FACT CHECK FLAGS\nOur fact checker flagged parts of this episode:\n${lines.join("\n")}`;
 }

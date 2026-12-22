@@ -111,6 +111,7 @@ interface FactCheckView {
   grade?: GradeView | null;
   dismissed?: CouncilDismissalView[];
   added_sources?: AddedSourceView[];
+  decider?: { decision: "publish" | "council" | "hold"; reason: string; facts?: number; publish?: number } | null;
 }
 export type FactCheckRunView = Pick<Run, "episode_id" | "script_qa"> & {
   fact_check?: FactCheckView | null;
@@ -165,7 +166,9 @@ function FactCheckNotes({
     ? verdict === "pass"
       ? "Pass"
       : "Fail"
-    : councilEnabled
+    : factCheck?.decider?.decision === "hold"
+      ? "Held"
+      : councilEnabled
       ? "Awaiting council"
       : "Pending";
   const notes = factCheck?.notes ?? [];
@@ -201,6 +204,15 @@ function FactCheckNotes({
               : factCheck.skipped === "no-key"
                 ? "add an OpenRouter key in Settings."
                 : "the checking models didn't answer."}
+          </p>
+        ) : null}
+        {factCheck?.decider ? (
+          <p style={{ margin: "0 0 6px" }}>
+            <strong>Quick check:</strong> {factCheck.decider.reason}
+            {factCheck.decider.facts != null && factCheck.decider.publish != null
+              ? ` Facts ${Math.round(factCheck.decider.facts * 100)}% sure, ready to air ${Math.round(factCheck.decider.publish * 100)}%.`
+              : ""}
+            {factCheck.decider.decision === "hold" ? " It stays a draft. Run the fact check below for a full review." : ""}
           </p>
         ) : null}
         {factCheck?.council?.decided_at ? (

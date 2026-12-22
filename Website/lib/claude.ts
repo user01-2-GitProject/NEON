@@ -3,6 +3,7 @@ import { resolveLlmConfig } from "@/lib/settings";
 import { WORDS_PER_MINUTE, targetWords } from "@/lib/script-length";
 import { fetchWithTimeout, withRequestTimeout } from "@/lib/request-timeout";
 import { llmFetch } from "@/lib/llm-router";
+import { modelOptions, modelTimeoutMs } from "@/lib/model-options";
 
 export interface GeneratedScript {
   title: string;
@@ -15,7 +16,7 @@ export interface GeneratedScript {
 export const DEFAULT_MODEL = "claude-haiku-5-5";
 // Default model slug used when routing through OpenRouter. Override with
 // OPENROUTER_MODEL (any slug from https://openrouter.ai/models, e.g. openai/gpt-4o).
-export const DEFAULT_OPENROUTER_MODEL = "anthropic/claude-sonnet-4.5";
+export const DEFAULT_OPENROUTER_MODEL = "openai/gpt-6-luna";
 
 interface GenerateArgs {
   showTitle: string;
@@ -212,6 +213,7 @@ export async function askModel(system: string, userText: string, maxTokens = 150
   if (cfg.provider === "openrouter") {
     const apiKey = cfg.openRouterApiKey;
     if (!apiKey) throw new Error("No AI key yet. Add your OpenRouter key in Settings.");
+    const model = cfg.openRouterModel || process.env.OPENROUTER_MODEL || DEFAULT_OPENROUTER_MODEL;
     const res = await llmFetch("helper", {
       method: "POST",
       headers: {
@@ -221,14 +223,14 @@ export async function askModel(system: string, userText: string, maxTokens = 150
         "X-Title": "NEON Podcasts",
       },
       body: JSON.stringify({
-        model: cfg.openRouterModel || process.env.OPENROUTER_MODEL || DEFAULT_OPENROUTER_MODEL,
-        max_tokens: maxTokens,
+        model,
+        ...modelOptions(model, maxTokens),
         messages: [
           { role: "system", content: system },
           { role: "user", content: userText },
         ],
       }),
-    }, { send: (u, i) => fetchWithTimeout(u, i, "AI request") });
+    }, { send: (u, i) => fetchWithTimeout(u, i, "AI request", fetch, modelTimeoutMs(model)) });
     if (!res.ok) throw new Error(`The AI didn't answer (error ${res.status}).`);
     const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
     return data.choices?.[0]?.message?.content || "";
@@ -297,16 +299,16 @@ async function viaOpenRouter(
     },
     body: JSON.stringify({
       model,
-      max_tokens: 8000,
       // Open models like Nemotron think by default and can spend the whole
       // budget on it, returning no script. Claude only thinks when asked.
       ...(model.startsWith("anthropic/") ? {} : { reasoning: { enabled: false } }),
+      ...modelOptions(model, 8000),
       messages: [
         { role: "system", content: system },
         { role: "user", content: userText },
       ],
     }),
-  }, { send: (u, i) => fetchWithTimeout(u, i, "AI request") });
+  }, { send: (u, i) => fetchWithTimeout(u, i, "AI request", fetch, modelTimeoutMs(model)) });
 
   if (!res.ok) {
     let detail = "";
@@ -407,6 +409,7 @@ function parseScriptJson(text: string): GeneratedScript {
 // US dollars per million tokens [input, output], matched by model name. An
 // unknown model is priced like Sonnet 4.x so the daily cost caps err high.
 const PRICES: [RegExp, number, number][] = [
+  [/gpt-6-luna(?!-pro)/, 0.1, 0.5],
   [/haiku-5[.-]5/, 0.1, 0.5],
   [/haiku/, 1, 5],
   [/sonnet-5/, 2, 10],
@@ -447,13 +450,13 @@ export async function completeText(opts: {
       },
       body: JSON.stringify({
         model,
-        max_tokens: opts.maxTokens,
+        ...modelOptions(model, opts.maxTokens),
         messages: [
           { role: "system", content: opts.system },
           { role: "user", content: opts.user },
         ],
         }),
-    }, { send: (u, i) => fetchWithTimeout(u, i, "AI request") });
+    }, { send: (u, i) => fetchWithTimeout(u, i, "AI request", fetch, modelTimeoutMs(model)) });
     if (!res.ok) {
       const detail = await res.text().catch(() => "<no body>");
       throw new Error(`OpenRouter request failed (${res.status}): ${detail.slice(0, 500)}`);

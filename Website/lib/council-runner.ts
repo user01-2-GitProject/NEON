@@ -6,7 +6,7 @@
 // Model output is untrusted data: it is parsed into a strict shape and any
 // failure holds the episode as a draft instead of passing it.
 
-import { parseResearchResponse, webPlugin } from "@/lib/research";
+import { needsGradeA, parseResearchResponse, webPlugin } from "@/lib/research";
 import { sanitizeError } from "@/lib/errors";
 import { resolveLlmConfig } from "@/lib/settings";
 import {
@@ -24,6 +24,8 @@ import {
 import { airDateIn, checkDates, type AirDate } from "@/lib/date-check";
 import { parseStoredFactCheck, publishIfReady, publishWithCorrections, saveCouncilFactCheck } from "@/lib/council";
 import { llmFetch } from "@/lib/llm-router";
+import { recordCall, trackCosts } from "@/lib/cost-log";
+import { askDecider, decide, likeliestGrade } from "@/lib/decider";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 
@@ -97,7 +99,7 @@ async function chat(
 }
 
 async function findIndependentEvidence(opts: CrewOptions, model: string) {
-  const res = await (opts.fetchImpl ?? fetch)("https://openrouter.ai/api/v1/chat/completions", {
+  const init = {
     method: "POST",
     headers: { Authorization: `Bearer ${opts.apiKey}`, "Content-Type": "application/json" },
     signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
@@ -117,7 +119,9 @@ async function findIndependentEvidence(opts: CrewOptions, model: string) {
         { role: "user", content: opts.script },
       ],
     }),
-  });
+  };
+  const res = await (opts.fetchImpl ?? fetch)("https://openrouter.ai/api/v1/chat/completions", init);
+  await recordCall("council", init, res);
   if (!res.ok) throw new Error("Independent source lookup did not finish");
   const evidence = parseResearchResponse(await res.json());
   if (!evidence.notes || !evidence.sources.length) throw new Error("Independent source lookup returned no cited evidence");
@@ -309,6 +313,7 @@ interface EpisodeForCrew {
   audio_url: string | null;
   fact_check_council: boolean;
   fact_check_strict?: boolean;
+  genres?: string[] | null;
   run_id: string;
   fact_check: unknown;
   briefing_snapshot: string | null;
@@ -321,17 +326,26 @@ export type CrewOutcome =
   | { ok: true; fact_check: FactCheck; published: boolean }
   | { ok: false; reason: "not-found" | "no-key" | "no-script" | "failed"; message: string };
 
+interface CrewDeps {
+  apiKey?: string | null;
+  fetchImpl?: typeof fetch;
+  now?: Date;
+  independentLookup?: boolean;
+  /** Ask the decider gate first (lib/decider.ts). */
+  decider?: boolean;
+}
+
 /** Load, check, save and (on a pass) publish one episode. `userId` scopes the
  * lookup to the owner; pass null only from trusted server code (generation). */
 export async function runCrewForEpisode(
   sql: SqlFn,
   episodeId: string,
   userId: string | null,
-  deps: { apiKey?: string | null; fetchImpl?: typeof fetch; now?: Date; independentLookup?: boolean } = {},
+  deps: CrewDeps = {},
 ): Promise<CrewOutcome> {
   const rows = (await sql`
     select e.id as episode_id, e.show_id, e.title, e.script, e.status, e.audio_url,
-           s.fact_check_council, s.fact_check_strict, s.timezone, e.scheduled_for, r.started_at,
+           s.fact_check_council, s.fact_check_strict, s.genres, s.timezone, e.scheduled_for, r.started_at,
            r.id as run_id, r.fact_check, r.briefing_snapshot
     from episodes e
     join shows s on s.id = e.show_id
@@ -343,38 +357,76 @@ export async function runCrewForEpisode(
   `) as EpisodeForCrew[];
   const ep = rows[0];
   if (!ep) return { ok: false, reason: "not-found", message: "We couldn't find that episode." };
-  if (!ep.script?.trim()) return { ok: false, reason: "no-script", message: "This episode has no script to check yet." };
+  const script = ep.script;
+  if (!script?.trim()) return { ok: false, reason: "no-script", message: "This episode has no script to check yet." };
 
   const apiKey = deps.apiKey !== undefined ? deps.apiKey : (await resolveLlmConfig()).openRouterApiKey;
   if (!apiKey) {
     return { ok: false, reason: "no-key", message: "The fact check crew needs an OpenRouter key in Settings." };
   }
 
+  return trackCosts(sql, ep.run_id, () => checkEpisode(sql, { ...ep, script }, apiKey, deps));
+}
+
+async function checkEpisode(
+  sql: SqlFn,
+  ep: EpisodeForCrew & { script: string },
+  apiKey: string,
+  deps: CrewDeps,
+): Promise<CrewOutcome> {
   try {
     const briefing = ep.briefing_snapshot ?? "";
     const airTime = ep.scheduled_for ?? ep.started_at;
-    const submission = await runCrew({
-      script: ep.script,
-      briefing,
-      title: ep.title,
-      airDate: airDateIn(ep.timezone, airTime ? new Date(airTime) : deps.now ?? new Date()),
-      apiKey,
-      fetchImpl: deps.fetchImpl,
-      independentLookup: deps.independentLookup ?? true,
-      strict: ep.fact_check_strict === true,
-    });
-    const merged = mergeCouncilResult(parseStoredFactCheck(ep.fact_check), submission, deps.now ?? new Date());
-    await saveCouncilFactCheck(sql, ep.run_id, ep.show_id, merged);
-    const published = await publishIfReady(sql, {
+    const airDate = airDateIn(ep.timezone, airTime ? new Date(airTime) : deps.now ?? new Date());
+    const publishInput = {
       episodeId: ep.episode_id,
       showId: ep.show_id,
       status: ep.status,
       audioUrl: ep.audio_url,
       useCurrentEpisode: true,
       optedIn: ep.fact_check_council === true,
-      verdict: submission.verdict,
       runId: ep.run_id,
-    }) || await publishWithCorrections(sql, {
+    };
+
+    let stored = parseStoredFactCheck(ep.fact_check);
+    if (deps.decider) {
+      const answer = await askDecider({ script: ep.script, briefing, airDate: airDate.label, apiKey, fetchImpl: deps.fetchImpl });
+      const decider = decide(answer, {
+        minGrade: needsGradeA(ep) ? "A" : "B",
+        council: ep.fact_check_strict ? "Strict shows always get the full council."
+          : !briefing.trim() ? "There are no sources to check against."
+          : checkDates(ep.script, airDate).length ? "The date check found a wrong date."
+          : null,
+      }, deps.now);
+      stored = { ...(stored ?? { notes: [], model: null, checked_at: decider.decided_at }), decider };
+      if (answer && decider.decision === "publish") {
+        stored = {
+          ...stored,
+          verdict: "pass",
+          grade: { score: likeliestGrade(answer.grades), tags: [], error_types: [], caught_by: {}, notes: "Pass: cleared by the decider gate." },
+          council: { verdict: "pass", voted: [], by: "decider", decided_at: decider.decided_at },
+        };
+      }
+      await saveCouncilFactCheck(sql, ep.run_id, ep.show_id, stored);
+      if (decider.decision !== "council") {
+        const published = decider.decision === "publish" && await publishIfReady(sql, { ...publishInput, verdict: "pass" });
+        return { ok: true, fact_check: stored, published };
+      }
+    }
+
+    const submission = await runCrew({
+      script: ep.script,
+      briefing,
+      title: ep.title,
+      airDate,
+      apiKey,
+      fetchImpl: deps.fetchImpl,
+      independentLookup: deps.independentLookup ?? true,
+      strict: ep.fact_check_strict === true,
+    });
+    const merged = mergeCouncilResult(stored, submission, deps.now ?? new Date());
+    await saveCouncilFactCheck(sql, ep.run_id, ep.show_id, merged);
+    const published = await publishIfReady(sql, { ...publishInput, verdict: submission.verdict }) || await publishWithCorrections(sql, {
       episodeId: ep.episode_id,
       showId: ep.show_id,
       optedIn: ep.fact_check_council === true,
