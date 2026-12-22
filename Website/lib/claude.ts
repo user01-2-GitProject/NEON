@@ -210,7 +210,7 @@ export function buildPrompt(args: GenerateArgs): { system: string; userText: str
 export async function askModel(system: string, userText: string, maxTokens = 1500): Promise<string> {
   const cfg = await resolveLlmConfig();
   if (cfg.provider === "openrouter") {
-    const apiKey = cfg.openRouterApiKey || process.env.OPENROUTER_API_KEY;
+    const apiKey = cfg.openRouterApiKey;
     if (!apiKey) throw new Error("No AI key yet. Add your OpenRouter key in Settings.");
     const res = await llmFetch("helper", {
       method: "POST",
@@ -280,9 +280,9 @@ async function viaOpenRouter(
   apiKeyIn?: string | null,
   modelIn?: string | null,
 ): Promise<LlmResult> {
-  const apiKey = apiKeyIn || process.env.OPENROUTER_API_KEY;
+  const apiKey = apiKeyIn;
   if (!apiKey) {
-    throw new Error("OpenRouter API key is not set — add it in Settings, or set OPENROUTER_API_KEY");
+    throw new Error("OpenRouter API key is not set for the active key track. Add it in Settings.");
   }
   const model = modelIn || process.env.OPENROUTER_MODEL || DEFAULT_OPENROUTER_MODEL;
 
@@ -434,8 +434,8 @@ export async function completeText(opts: {
 }): Promise<{ text: string; model: string; inputTokens: number; outputTokens: number }> {
   const cfg = await resolveLlmConfig();
   if (cfg.provider === "openrouter") {
-    const apiKey = cfg.openRouterApiKey || process.env.OPENROUTER_API_KEY;
-    if (!apiKey) throw new Error("OpenRouter API key is not set — add it in Settings, or set OPENROUTER_API_KEY");
+    const apiKey = cfg.openRouterApiKey;
+    if (!apiKey) throw new Error("OpenRouter API key is not set for the active key track. Add it in Settings.");
     const model = cfg.openRouterModel || process.env.OPENROUTER_MODEL || DEFAULT_OPENROUTER_MODEL;
     const res = await llmFetch("helper", {
       method: "POST",

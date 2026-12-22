@@ -21,7 +21,10 @@ export const CATALOG: KnownSecret[] = [
   { name: "CLOUDFLARE_API_TOKEN", dest: "github", hint: "Lets GitHub Actions push the audio image and deploy" },
 
   { name: "ANTHROPIC_API_KEY", dest: "site", hint: "Claude scripts", detect: /^sk-ant-/ },
-  { name: "OPENROUTER_API_KEY", dest: "site", hint: "OpenRouter scripts", detect: /^sk-or-/ },
+  // Neither OpenRouter entry guesses from the paste: both keys start sk-or-,
+  // so a guess could put the backup over the main key. Pick one by hand.
+  { name: "OPENROUTER_API_KEY", dest: "site", hint: "Main OpenRouter key (scripts, fact-checks, LIVE)" },
+  { name: "OPENROUTER_API_KEY_BACKUP", dest: "site", hint: "Locked backup OpenRouter key (only used after a manual swap in Settings)" },
   { name: "OPENAI_API_KEY", dest: "site", hint: "OpenAI TTS / models", detect: /^sk-(proj-|svcacct-)?[A-Za-z0-9_-]{20,}$/ },
   { name: "ELEVENLABS_API_KEY", dest: "site", hint: "ElevenLabs voices", detect: /^sk_[0-9a-f]{40,}$/ },
   { name: "GOOGLE_CLIENT_ID", dest: "site", hint: "Google sign-in (web client)", detect: /\.apps\.googleusercontent\.com$/ },

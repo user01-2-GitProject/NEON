@@ -1,5 +1,5 @@
 import { sql } from "@/lib/db";
-import { resolveTtsConfig, SETTING_KEYS } from "@/lib/settings";
+import { resolveLlmConfig, resolveTtsConfig } from "@/lib/settings";
 import { available, seal as encrypt, open } from "./provider-secrets";
 
 export const services = ["tts", "ssp", "agent"] as const;
@@ -42,11 +42,22 @@ export async function liveVoice(speaker: string) {
 }
 export async function status() {
   const s = await rows();
-  const [site] =
-    await sql`select 1 as configured from app_settings where key=${SETTING_KEYS.openRouterApiKey} and length(value)>0 limit 1`;
+  // The network key on whichever track the owner's switch is on.
+  const network = await resolveLlmConfig();
+  const onBackup = network.openRouterKeySlot === "backup";
   const sources: Rows = {};
   const missing: Service[] = [];
   for (const id of services) {
+    // Swapped to the backup track: LIVE's own key steps aside too, so one
+    // switch moves every OpenRouter call (lib/live-channel-runtime.ts).
+    if (id === "agent" && onBackup) {
+      if (network.openRouterApiKey) sources[id] = "Backup OpenRouter key";
+      else {
+        missing.push(id);
+        sources[id] = "No backup key";
+      }
+      continue;
+    }
     if (s[prefix + id]) {
       try {
         await resolve(id, s);
@@ -56,7 +67,7 @@ export async function status() {
         sources[id] = "Locked. Check the server secret.";
       }
     } else if (fallback(id)) sources[id] = "LIVE environment";
-    else if (id === "agent" && (site || process.env.OPENROUTER_API_KEY))
+    else if (id === "agent" && network.openRouterApiKey)
       sources[id] = "Network OpenRouter key";
     else {
       missing.push(id);
