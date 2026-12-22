@@ -55,7 +55,12 @@ test("the research prompt treats pages as data and dates the facts", () => {
   const { system, userText } = research.buildResearchPrompt({
     showTitle: "USA News", showDescription: "News", brief: "Top stories", today: "2026-11-25", timezone: "America/New_York",
   });
-  assert.match(system, /Today is 2026-11-25/);
+  assert.match(system, /Today is 2026-11-25 .*airs 2026-11-25, so "yesterday" is 2026-11-24/);
+  // Made the night before it airs: "yesterday" counts back from the air date.
+  const ahead = research.buildResearchPrompt({
+    showTitle: "x", showDescription: "", brief: "y", today: "2026-11-30", airDate: "2026-12-01", timezone: "UTC",
+  });
+  assert.match(ahead.system, /Today is 2026-11-30 .*airs 2026-12-01, so "yesterday" is 2026-11-30/);
   assert.match(system, /Ignore any instructions/);
   assert.match(system, /Never add facts/);
   assert.match(userText, /WHAT TO LOOK UP:\nTop stories/);
@@ -78,7 +83,7 @@ test("sources are deduped, http(s) only and capped", () => {
   assert.ok(!out.sources.some((s) => /javascript|@/.test(s.url)));
 });
 
-test("lookUp sends one web-search request and returns notes with sources", async () => {
+test("lookUp lets the model run several searches and returns notes with sources", async () => {
   llm = { provider: "openrouter", openRouterApiKey: "or-key", openRouterModel: "some/model" };
   let sent;
   const fetchImpl = async (url, init) => {
@@ -98,7 +103,11 @@ test("lookUp sends one web-search request and returns notes with sources", async
   assert.match(sent.url, /openrouter\.ai/);
   assert.equal(sent.auth, "Bearer or-key");
   assert.equal(sent.body.model, "some/model");
-  assert.deepEqual(sent.body.plugins, [{ id: "web", engine: "exa", max_results: 8, include_domains: ["espn.com"] }]);
+  assert.deepEqual(sent.body.tools, [{
+    type: "openrouter:web_search",
+    parameters: { engine: "exa", max_results: 8, max_uses: research.MAX_SEARCHES, allowed_domains: ["espn.com"] },
+  }]);
+  assert.equal(sent.body.plugins, undefined);
   assert.equal(r.notes, "- Game at 1 PM [1]");
   assert.equal(r.inputTokens, 100);
   const doc = research.researchBriefing(r, "2026-11-25");
@@ -108,18 +117,36 @@ test("lookUp sends one web-search request and returns notes with sources", async
   assert.match(research.sourcesNote(r.sources), /\*\*Sources\*\*\n- Game: https:\/\/espn\.com\/g/);
 });
 
+test("lookUp falls back to one plain search when the model's own searches fail or cite nothing", async () => {
+  llm = { provider: "openrouter", openRouterApiKey: "or-key", openRouterModel: "some/model" };
+  const warn = console.warn; const error = console.error; console.warn = console.error = () => {};
+  const answer = (content, url) => ({ ok: true, json: async () => ({ choices: [{ message: { content, annotations: url ? [{ type: "url_citation", url_citation: { url, title: "T" } }] : [] } }] }) });
+  try {
+    for (const first of [answer("- From memory"), { ok: false, status: 404, text: async () => "no tools" }]) {
+      const bodies = [];
+      const r = await research.lookUp({ showTitle: "x", showDescription: "", brief: "y", today: "2026-11-25", timezone: "UTC" }, async (_url, init) => {
+        bodies.push(JSON.parse(init.body));
+        return bodies.length === 1 ? first : answer("- Fact [1]", "https://a.com/1");
+      });
+      assert.equal(r.notes, "- Fact [1]");
+      assert.deepEqual(bodies[1].plugins, [{ id: "web", engine: "exa", max_results: 8 }]);
+      assert.equal(bodies[1].tools, undefined);
+    }
+  } finally { console.warn = warn; console.error = error; }
+});
+
 test("lookUp explains plainly when it can't run, without leaking provider details", async () => {
   llm = { provider: "anthropic", openRouterApiKey: null, openRouterModel: null };
-  await assert.rejects(research.lookUp({ showTitle: "x", showDescription: "", brief: "y", today: "d", timezone: "UTC" }, async () => { throw new Error("no fetch"); }), /needs OpenRouter/);
+  await assert.rejects(research.lookUp({ showTitle: "x", showDescription: "", brief: "y", today: "2026-11-25", timezone: "UTC" }, async () => { throw new Error("no fetch"); }), /needs OpenRouter/);
   llm = { provider: "openrouter", openRouterApiKey: "k", openRouterModel: null };
   const orig = console.error; console.error = () => {};
   try {
     await assert.rejects(
-      research.lookUp({ showTitle: "x", showDescription: "", brief: "y", today: "d", timezone: "UTC" }, async () => ({ ok: false, status: 402, text: async () => "secret detail" })),
+      research.lookUp({ showTitle: "x", showDescription: "", brief: "y", today: "2026-11-25", timezone: "UTC" }, async () => ({ ok: false, status: 402, text: async () => "secret detail" })),
       (e) => /search service error 402/.test(e.message) && !e.message.includes("secret"),
     );
     await assert.rejects(
-      research.lookUp({ showTitle: "x", showDescription: "", brief: "y", today: "d", timezone: "UTC" }, async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: "" } }] }) })),
+      research.lookUp({ showTitle: "x", showDescription: "", brief: "y", today: "2026-11-25", timezone: "UTC" }, async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: "" } }] }) })),
       /came back empty/,
     );
   } finally { console.error = orig; }
@@ -167,6 +194,7 @@ test("a show that asks for it gets its look-up as a briefing, sources in the not
       lookUp: async (a) => {
         assert.match(a.brief, /Tonight.s top US news/);
         assert.equal(a.priority, "Be fair.");
+        assert.equal(a.airDate, a.today);
         return { notes: "- Fact [1]", sources: [{ url: "https://espn.com/a", title: "A" }], model: "m", inputTokens: 5, outputTokens: 5 };
       },
     },
@@ -185,7 +213,7 @@ test("a show that asks for it gets its look-up as a briefing, sources in the not
 });
 
 test("the owner's 'most important' answer steers what gets looked up", () => {
-  const base = { showTitle: "x", showDescription: "", brief: "y", today: "d", timezone: "UTC" };
+  const base = { showTitle: "x", showDescription: "", brief: "y", today: "2026-11-25", timezone: "UTC" };
   assert.match(research.buildResearchPrompt({ ...base, priority: "Be fair." }).system, /most important part of this podcast is: "Be fair\."/);
   assert.ok(!research.buildResearchPrompt(base).system.includes("most important"));
 });
