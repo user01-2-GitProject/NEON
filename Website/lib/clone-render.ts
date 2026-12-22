@@ -9,6 +9,7 @@
 
 import { sql } from "@/lib/db";
 import { enqueueJob, type Lane } from "@/lib/jobs";
+import { retryWait } from "@/lib/retry-wait";
 import { scriptReview } from "@/lib/script-review";
 import { isCloneVoice } from "@/lib/voice-clones";
 import { captureServerException } from "@/sentry.server.config";
@@ -49,17 +50,13 @@ export async function startCloneRender(episodeId: string, runId: string, db: Sql
   return true;
 }
 
-/** How many times in a row one piece may fail before the recording stops. */
-const TRIES = 3;
-const RETRY_DELAY_SECONDS = 30;
-
 type Step = { lane?: Lane; tries?: number };
 
-async function queueStep(episodeId: string, runId: string, step: Step) {
+async function queueStep(episodeId: string, runId: string, step: Step, waitSeconds = 0) {
   await enqueueJob(
     { kind: "audio", episodeId, runId, ...step },
     () => cloneRenderStep(episodeId, runId, sql, step),
-    step.tries ? RETRY_DELAY_SECONDS : 0,
+    waitSeconds,
   );
 }
 
@@ -84,9 +81,12 @@ export async function cloneRenderStep(
     return result;
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
-    if (tries + 1 < TRIES) {
-      console.warn(`[audio] run ${runId}: a piece failed (${tries + 1}/${TRIES}), trying again: ${reason}`);
-      await queueStep(episodeId, runId, { lane, tries: tries + 1 });
+    const wait = retryWait(tries + 1, err);
+    if (wait) {
+      console.warn(`[audio] run ${runId}: a piece failed (try ${tries + 1}), trying again in ${wait}s: ${reason}`);
+      // Still at work: without this the stuck-run check could stop it mid-wait.
+      await db`update runs set heartbeat_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') where id = ${runId} and status = 'running'`;
+      await queueStep(episodeId, runId, { lane, tries: tries + 1 }, wait);
       return { complete: false };
     }
     // Finished pieces are kept: starting again carries on from them.

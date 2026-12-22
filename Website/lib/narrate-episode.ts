@@ -5,6 +5,7 @@ import { applyPronunciations } from "@/lib/pronounce";
 import { getStorage } from "@/lib/storage";
 import { joinPieces, planPieces, recordNextPiece } from "@/lib/episode-pieces";
 import { enqueueJob, type Lane } from "@/lib/jobs";
+import { retryWait } from "@/lib/retry-wait";
 import { estimateSecondsFromWords } from "@/lib/script-length";
 import type { Pronunciation } from "@/lib/types";
 
@@ -89,16 +90,13 @@ async function finish(episodeId: string, error: string | null): Promise<void> {
   }
 }
 
-const TRIES = 3;
-const RETRY_DELAY_SECONDS = 30;
-
 type Step = { lane?: Lane; tries?: number };
 export type NarrateResult = { ok: true; complete: boolean } | { ok: false; error: string };
 
 /** Records the next piece of the episode's script and queues the one after.
  * After the last piece it saves the audio. Never throws. */
 export async function narrateEpisode(id: string, redo: boolean, { lane, tries = 0 }: Step = {}): Promise<NarrateResult> {
-  const next = async (step: Step) => {
+  const next = async (step: Step, waitSeconds = 0) => {
     // Still working: keeps the claim fresh, so the page goes on waiting.
     await sql`
       update app_settings set updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') where key = ${markerKey(id)} and value = 'running'
@@ -106,7 +104,7 @@ export async function narrateEpisode(id: string, redo: boolean, { lane, tries = 
     await enqueueJob(
       { kind: "narrate", episodeId: id, redo, ...step },
       () => narrateEpisode(id, redo, step),
-      step.tries ? RETRY_DELAY_SECONDS : 0,
+      waitSeconds,
     );
     return { ok: true, complete: false } as const;
   };
@@ -125,9 +123,10 @@ export async function narrateEpisode(id: string, redo: boolean, { lane, tries = 
     try {
       recorded = await recordNextPiece(jobId, pieces, { userId: ep.user_id, showId: ep.show_id });
     } catch (err) {
-      if (tries + 1 < TRIES) {
-        console.warn(`[audio] ${id}: a piece failed (${tries + 1}/${TRIES}), trying again: ${err instanceof Error ? err.message : String(err)}`);
-        return await next({ lane, tries: tries + 1 });
+      const wait = retryWait(tries + 1, err);
+      if (wait) {
+        console.warn(`[audio] ${id}: a piece failed (try ${tries + 1}), trying again in ${wait}s: ${err instanceof Error ? err.message : String(err)}`);
+        return await next({ lane, tries: tries + 1 }, wait);
       }
       // Reported to Sentry here: the page only sees the friendly reason.
       sanitizeError(err, "episode narrate");

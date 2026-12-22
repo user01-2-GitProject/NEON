@@ -54,9 +54,10 @@ function harness({ failVoice = false, pieces = 1, claimTaken = false, episode = 
   const lib = load("lib/narrate-episode.ts", {
     "@/lib/db": { sql },
     "@/lib/jobs": { enqueueJob: async (job) => void calls.queued.push(job) },
+    "@/lib/retry-wait": require("../lib/retry-wait.ts"),
     "@/lib/script-length": require("../lib/script-length.ts"),
     "@/lib/episode-pieces": {
-      planPieces: async () => Array.from({ length: pieces }, (_, i) => ({ id: String(i), lines: [] })),
+      planPieces: async () => Array.from({ length: pieces }, (_, i) => ({ id: String(i), line: { text: "", voice: null } })),
       recordNextPiece: async () => {
         if (failVoice) throw new Error("no key");
         return ++recorded >= pieces;

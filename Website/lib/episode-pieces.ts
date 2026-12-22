@@ -1,15 +1,16 @@
 // Records an episode in pieces and joins them into one file, so its length
-// doesn't matter: each piece is a queue message of its own, and only one piece
-// is in memory at a time. An hour in one go would pass the 15 minutes a message
-// may run and the 128 MB a Worker has.
+// doesn't matter: each queue message records for about a minute, and only one
+// piece is in memory at a time. An hour in one go would pass the 15 minutes a
+// message may run and the 128 MB a Worker has.
 //
-// Pieces break between sentences or speakers, never inside one. The audio
+// A piece is one speaker's turn, saved as soon as it's done. The free voices can
+// drop half of what they're sent, so a drop must never cost the finished turns
+// around it. Long turns break between sentences. The audio
 // container brings every piece and plug to the same mp3 format, so they join
 // frame to frame.
 
 import { createHash } from "node:crypto";
 import { audioTools } from "@/lib/audio-tools";
-import { inBatches } from "@/lib/in-batches";
 import { detectAudioType, joinMp3, mp3Seconds, stripMp3Metadata } from "@/lib/mp3";
 import { loadPlugs, plugTag } from "@/lib/neon-plug";
 import { resolveTtsConfig } from "@/lib/settings";
@@ -20,13 +21,15 @@ import { chunkText, mergeSameVoiceRuns, speakerRuns, synthesize, type TtsHost, t
 const PIECE_CHARS = 2500;
 /** Cloned voices are slow: about 40 seconds of speech takes minutes to make. */
 const CLONE_PIECE_CHARS = 600;
+/** One queue message goes on to the next piece until this has passed. */
+const MESSAGE_MS = 60_000;
 const isClone = (voice: string | null | undefined) => /^\s*clone:/i.test(voice || "");
 
 export interface Piece {
   /** Position plus a fingerprint of the words and voices. A script or voice
    * changed half way gives new ids, so old pieces are never mixed in. */
   id: string;
-  lines: { text: string; voice: string | null }[];
+  line: { text: string; voice: string | null };
 }
 
 export async function planPieces(script: string, voiceId: string | null, hosts: TtsHost[] | null): Promise<Piece[]> {
@@ -40,21 +43,11 @@ export async function planPieces(script: string, voiceId: string | null, hosts: 
     chunkText(text, isClone(voice) ? CLONE_PIECE_CHARS : PIECE_CHARS).map((part) => ({ text: part, voice })),
   );
 
-  const groups: Piece["lines"][] = [];
-  let size = 0;
-  for (const line of lines) {
-    if (!groups.length || clone || size + line.text.length > PIECE_CHARS) {
-      groups.push([]);
-      size = 0;
-    }
-    groups[groups.length - 1].push(line);
-    size += line.text.length;
-  }
   // The site-wide voice settings pick the voice when the show has none.
   const { provider, openAiVoice, openAiModel } = await resolveTtsConfig();
-  return groups.map((group, i) => ({
-    id: `${i}-${createHash("sha256").update(JSON.stringify([group, provider, openAiVoice, openAiModel])).digest("hex").slice(0, 16)}`,
-    lines: group,
+  return lines.map((line, i) => ({
+    id: `${i}-${createHash("sha256").update(JSON.stringify([line, provider, openAiVoice, openAiModel])).digest("hex").slice(0, 16)}`,
+    line,
   }));
 }
 
@@ -77,21 +70,30 @@ const parseName = (name: string) => {
 };
 
 /**
- * Records the first piece that isn't saved yet. True once every piece is.
- * `jobId` keeps the pieces of one recording together, so a retry carries on
- * from the last finished piece.
+ * Records pieces that aren't saved yet, in order, for about a minute (one piece
+ * for a cloned voice, which is slow). True once every piece is saved. `jobId`
+ * keeps the pieces of one recording together, so a retry carries on from the
+ * last finished piece. Throws only when the first piece it tries fails: after
+ * that there is progress to keep, and the next message tries the failed one.
  */
 export async function recordNextPiece(jobId: string, pieces: Piece[], opts: TtsOptions): Promise<boolean> {
   const storage = getStorage();
   const saved = new Set((await storage.listPieces(jobId)).map((p) => parseName(p.name).id));
   const missing = pieces.filter((p) => !saved.has(p.id));
-  if (!missing.length) return true;
-  const [piece] = missing;
-  const atOnce = piece.lines.some((line) => isClone(line.voice)) ? 1 : 2;
-  const spoken = await inBatches(piece.lines, atOnce, (line) => synthesize(line.text, line.voice, null, opts));
-  const audio = await toMp3(spoken.map((s) => s.audio));
-  await storage.putPiece(jobId, `${piece.id}_${Math.round(mp3Seconds(audio) * 1000)}_${spoken[0].provider}`, audio);
-  return missing.length === 1;
+  const until = Date.now() + MESSAGE_MS;
+  for (const [i, { id, line }] of missing.entries()) {
+    if (i && (isClone(line.voice) || Date.now() > until)) return false;
+    try {
+      const spoken = await synthesize(line.text, line.voice, null, opts);
+      const audio = await toMp3([spoken.audio]);
+      await storage.putPiece(jobId, `${id}_${Math.round(mp3Seconds(audio) * 1000)}_${spoken.provider}`, audio);
+    } catch (err) {
+      if (!i) throw err;
+      console.warn(`[audio] ${jobId}: a piece failed, trying again: ${err instanceof Error ? err.message : String(err)}`);
+      return false;
+    }
+  }
+  return true;
 }
 
 export interface JoinedEpisode {

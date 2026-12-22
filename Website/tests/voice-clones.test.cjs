@@ -289,6 +289,7 @@ test("an episode in cloned voices records on the server, one short piece per que
   const render = load("lib/clone-render.ts", {
     "@/lib/db": { sql },
     "@/lib/jobs": { enqueueJob: async (job) => void queued.push(job) },
+    "@/lib/retry-wait": await import("../lib/retry-wait.ts"),
     "@/lib/script-review": await import("../lib/script-review.ts"),
     "@/lib/voice-clones": await import("../lib/voice-clones.ts"),
     "@/sentry.server.config": { captureServerException: () => {} },
@@ -332,6 +333,7 @@ test("a piece that fails three times stops the recording; asking again resumes f
   const render = load("lib/clone-render.ts", {
     "@/lib/db": { sql },
     "@/lib/jobs": { enqueueJob: async (job) => void queued.push(job) },
+    "@/lib/retry-wait": await import("../lib/retry-wait.ts"),
     "@/lib/script-review": await import("../lib/script-review.ts"),
     "@/lib/voice-clones": await import("../lib/voice-clones.ts"),
     "@/sentry.server.config": { captureServerException: () => {} },
