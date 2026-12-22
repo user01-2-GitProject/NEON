@@ -17,6 +17,7 @@ export async function generateEpisodeAudio(episodeId: string, runId: string): Pr
       from episodes e join shows s on s.id = e.show_id
       join runs r on r.show_id = e.show_id and r.episode_id = e.id
       where e.id = ${episodeId} and r.id = ${runId} and r.status = 'running'
+        and not exists (select 1 from runs n where n.episode_id = r.episode_id and (n.started_at, n.id) > (r.started_at, r.id))
     `) as { script: string; show_id: string; voice_id: string | null; hosts: TtsHost[] | null; user_id: string | null }[];
     const episode = rows[0];
     if (!episode) throw new Error("The draft or generation run could not be found.");
