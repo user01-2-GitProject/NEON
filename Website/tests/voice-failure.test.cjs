@@ -60,6 +60,7 @@ function generate(db, synthesize, generateScript = okScript) {
     "@/lib/research": { researchBrief: () => null, defaultResearchBrief: () => null, isCurrentShow: () => false, councilRequired: () => false, needsGradeA: () => false },
     // The voice catch reports to Sentry; record the calls instead of the SDK.
     "@/sentry.server.config": { captureServerException: (...args) => { captured.push(args); } },
+    "@/lib/cost-log": require("../lib/cost-log.ts"),
     "@/lib/council-runner": { runCrewForEpisode: async () => ({ ok: false, reason: "no-key", message: "" }) },
   });
   return { ...mod, captured };

@@ -95,7 +95,10 @@ export async function generateEpisodeAudio(episodeId: string, runId: string): Pr
               else strftime('%Y-%m-%dT%H:%M:%fZ','now') end
           from (
             select (coalesce(r.error, '') like 'Held %'
-              or (s.fact_check_council and coalesce(r.fact_check->'council'->>'verdict', '') <> 'pass')) as hold
+              or (s.fact_check_council and coalesce(r.fact_check->'council'->>'verdict', '') <> 'pass')
+          -- News and sports also need the A (same rule as publishIfReady).
+          or (coalesce(r.fact_check->'grade'->>'score', '') <> 'A'
+            and exists (select 1 from json_each(s.genres) g where g.value in ('news', 'sports')))) as hold
             from runs r join shows s on s.id = r.show_id where r.id = ${runId}
           ) as review
           where id = ${episodeId}

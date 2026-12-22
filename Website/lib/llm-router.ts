@@ -11,6 +11,7 @@
 // go to OpenRouter.
 
 import { getSettings, maskSecret } from "@/lib/settings";
+import { recordCall } from "@/lib/cost-log";
 import { available as canSeal, open, seal } from "@/lib/provider-secrets";
 
 export const OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions";
@@ -167,13 +168,18 @@ export async function llmFetch(job: LlmJob, init: RequestInit, opts: LlmFetchOpt
   if (route && viaHermes) {
     try {
       const res = await send(route.url, withTimeout(viaHermes, route.timeoutMs));
-      if (res.ok) return res;
+      if (res.ok) {
+        await recordCall(job, viaHermes, res);
+        return res;
+      }
       console.warn(`[llm-router] Hermes answered ${res.status} for ${job}; using OpenRouter`);
     } catch (err) {
       console.warn(`[llm-router] Hermes failed for ${job}; using OpenRouter`, err instanceof Error ? err.name : "");
     }
   }
-  return send(OPENROUTER_CHAT_URL, withTimeout(init, opts.timeoutMs));
+  const res = await send(OPENROUTER_CHAT_URL, withTimeout(init, opts.timeoutMs));
+  await recordCall(job, init, res);
+  return res;
 }
 
 // ---------- Settings view ----------

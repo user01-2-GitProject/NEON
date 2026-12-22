@@ -18,6 +18,7 @@ import { runReputationCheck, type ReputationResult } from "@/lib/reputation-chec
 import { showSubject } from "@/lib/limits";
 import { needsFreshEpisodes } from "@/lib/show-kind";
 import { runCrewForEpisode } from "@/lib/council-runner";
+import { setCostRun, trackCosts } from "@/lib/cost-log";
 import { getStorage } from "@/lib/storage";
 import { selectBriefings, todayIn } from "@/lib/episode-spec";
 import { researchBrief, defaultResearchBrief, isCurrentShow, councilRequired, needsGradeA, lookUp, researchBriefing, sourcesNote, SEARCH_COST_CENTS } from "@/lib/research";
@@ -67,7 +68,11 @@ export interface RegenerateTarget {
 //   - "external": skips TTS and saves a script-only draft. The user narrates it
 //                 externally (e.g. in Muse) and uploads the finished mp3 into the
 //                 episode via POST /api/episodes/[id]/audio (Pattern A).
-export async function generateEpisode(
+export function generateEpisode(...args: Parameters<typeof writeEpisode>): ReturnType<typeof writeEpisode> {
+  return trackCosts(sql, null, () => writeEpisode(...args));
+}
+
+async function writeEpisode(
   showId: string,
   modeOverride?: NarrationMode,
   scheduledRun?: ScheduledRunContext,
@@ -123,6 +128,7 @@ export async function generateEpisode(
     `) as { id: string }[];
     runId = runRows[0].id;
   }
+  setCostRun(runId);
 
   let pendingAudioEpisodeId: string | undefined;
   // What the run stores as its briefing_snapshot; the fact-check must see exactly this.
@@ -588,7 +594,7 @@ export async function generateEpisode(
 async function runBuiltInCrew(optedIn: boolean | null | undefined, episodeId: string): Promise<void> {
   if (!optedIn) return;
   try {
-    const outcome = await runCrewForEpisode(sql, episodeId, null);
+    const outcome = await runCrewForEpisode(sql, episodeId, null, { decider: true });
     if (!outcome.ok) console.warn(`[fact-check-crew] ${episodeId}: ${outcome.reason}`);
   } catch (err) {
     console.error(`[fact-check-crew] ${episodeId}: ${err instanceof Error ? err.message : String(err)}`);

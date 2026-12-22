@@ -35,7 +35,6 @@ function route(showRows = [show], episodeRows = [episode, olderEpisode], setting
     if (name === "@/lib/episode-art") return require("../lib/episode-art.ts");
     if (name === "@/lib/genres") return require("../lib/genres.ts");
     if (name === "@/lib/feed-cap") return require("../lib/feed-cap.ts");
-    if (name === "@/lib/corrections") return require("../lib/corrections.ts");
     assert.equal(name, "@/lib/db");
     return { sql };
   }, exports);
@@ -101,4 +100,10 @@ test("daily news feeds carry the latest 5 episodes, other feeds carry them all",
   const { feedEpisodeLimit } = require("../lib/feed-cap.ts");
   assert.equal(feedEpisodeLimit("77ca5686-7334-4202-bacd-028cd40be353"), 5);
   assert.equal(feedEpisodeLimit("11111111-1111-4111-8111-111111111111"), -1); // SQLite: no limit
+});
+
+test("fact-check flags never reach the feed", async () => {
+  const flagged = { ...episode, corrections: JSON.stringify([{ kind: "wrong", said: "in 1999", note: "It was 1998." }]) };
+  const xml = await (await route([show], [flagged])(new Request("https://podcasts.example/feed/secret"), { params: Promise.resolve({ token: "secret" }) })).text();
+  assert.doesNotMatch(xml, /fact check|It was 1998|in 1999/i);
 });
