@@ -57,7 +57,7 @@ test("the show page fires its independent reads in parallel, not one per round-t
   assert.match(page, /await Promise\.all\(\[/);
   assert.match(
     page,
-    /select \* from show_briefings[\s\S]*select \* from show_pronunciations[\s\S]*select \* from episodes[\s\S]*select \* from runs[\s\S]*select episode_id, script_qa/,
+    /select \* from show_briefings[\s\S]*select \* from show_pronunciations[\s\S]*select \* from episodes[\s\S]*from runs where show_id[\s\S]*select episode_id, script_qa/,
   );
   // No sequential top-level `await sql` read left outside the batch.
   assert.doesNotMatch(page, /const (briefings|pronunciations|episodes|runs|qaRunRows) = \(await sql/);

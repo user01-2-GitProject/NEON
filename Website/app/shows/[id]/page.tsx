@@ -98,9 +98,12 @@ export default async function ShowPage({
           and (${manager} or status = 'published')
         order by created_at desc
       `) as Episode[])(),
+    // Only what the run history shows: these rows reach the maker's browser, and
+    // the source snapshot and check notes are owner-only.
     (async () =>
       (await sql`
-        select * from runs where show_id = ${id} and ${manager} order by started_at desc limit 10
+        select id, show_id, episode_id, status, cost_cents, error, attempt_count, started_at
+        from runs where show_id = ${id} and ${manager} order by started_at desc limit 10
       `) as Run[])(),
     // QA and fact-check notes belong to the episode card, which outlives the
     // run-history limit. The briefing snapshot also feeds the copyable prompts.
@@ -168,8 +171,8 @@ export default async function ShowPage({
 
           {/* Make an episode now: always visible to owners and the show's maker; also shown when the
               show's cadence is manual, so a non-owner reading a manual show
-              sees the "generate now" option (jimmy, 2026-11-26). The API still
-              owner-gates the POST at middleware. */}
+              sees the "generate now" option (jimmy, 2026-11-26). The API only
+              lets owners and the show's maker POST. */}
           {manager || (!guest && show.cadence === "manual") ? <GeneratePanel
             showId={id}
             activeBriefings={activeBriefings}

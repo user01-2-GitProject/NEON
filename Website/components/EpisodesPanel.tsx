@@ -835,10 +835,10 @@ export default function EpisodesPanel({
                     </a>
                     {owner && ep.script ? <MakeAudioButton episodeId={ep.id} runId={runs.find((run) => run.episode_id === ep.id)?.id} redo /> : null}
                   </>
-                ) : owner ? (
+                ) : manager ? (
                   <>
                     {ep.script ? <MakeAudioButton episodeId={ep.id} runId={runs.find((run) => run.episode_id === ep.id)?.id} /> : null}
-                    <UploadAudio episodeId={ep.id} />
+                    {owner ? <UploadAudio episodeId={ep.id} /> : null}
                   </>
                 ) : null}
                 {owner ? <RegenerateButton episodeId={ep.id} /> : null}

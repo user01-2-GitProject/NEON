@@ -28,6 +28,8 @@ test("the public show page lists published episodes only, except to the owner an
   // Briefings and check notes are owner-only on the same page.
   assert.match(page, /from show_briefings where show_id = \$\{id\} and \$\{owner\}/);
   assert.match(page, /from runs where show_id = \$\{id\} and \$\{manager\}/);
+  // The run rows reach the maker's browser, so they carry no owner-only columns.
+  assert.doesNotMatch(page, /select \* from runs/);
   assert.match(page, /where show_id = \$\{id\} and episode_id is not null and \$\{owner\}/);
 });
 
