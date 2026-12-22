@@ -31,6 +31,15 @@ jobs:
         run: npx opennextjs-cloudflare build
         env:
           NEON_WORKER_BUILD: "1"
+      # Before the deploy, so new code never runs against an old database. If a
+      # migration fails, the deploy doesn't happen.
+      - name: Update the database
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: e67e83b7bfef8bed7cfb691b9c9421fc
+          workingDirectory: Website
+          command: d1 migrations apply neon --remote
       - name: Deploy
         uses: cloudflare/wrangler-action@v4
         with:
