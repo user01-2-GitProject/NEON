@@ -204,6 +204,7 @@ test("the RSS item carries <itunes:image> only for episodes with their own art",
     "@/lib/cover": require("../lib/cover.ts"),
     "@/lib/episode-art": require("../lib/episode-art.ts"),
     "@/lib/genres": require("../lib/genres.ts"),
+    "@/lib/feed-cap": require("../lib/feed-cap.ts"),
     "@/lib/corrections": require("../lib/corrections.ts"),
   });
   const body = await (await GET(new Request("https://pods.example/feed/tok"), { params: Promise.resolve({ token: "tok" }) })).text();

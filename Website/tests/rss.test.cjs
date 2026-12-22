@@ -34,6 +34,7 @@ function route(showRows = [show], episodeRows = [episode, olderEpisode], setting
     if (name === "@/lib/cover") return require("../lib/cover.ts");
     if (name === "@/lib/episode-art") return require("../lib/episode-art.ts");
     if (name === "@/lib/genres") return require("../lib/genres.ts");
+    if (name === "@/lib/feed-cap") return require("../lib/feed-cap.ts");
     if (name === "@/lib/corrections") return require("../lib/corrections.ts");
     assert.equal(name, "@/lib/db");
     return { sql };
@@ -94,4 +95,10 @@ test("RSS response is well-formed with complete enclosures, RFC-822 dates, and e
 test("unknown feed token returns 404", async () => {
   const response = await route([])(new Request("https://podcasts.example/feed/missing"), { params: Promise.resolve({ token: "missing" }) });
   assert.equal(response.status, 404);
+});
+
+test("daily news feeds carry the latest 5 episodes, other feeds carry them all", () => {
+  const { feedEpisodeLimit } = require("../lib/feed-cap.ts");
+  assert.equal(feedEpisodeLimit("77ca5686-7334-4202-bacd-028cd40be353"), 5);
+  assert.equal(feedEpisodeLimit("11111111-1111-4111-8111-111111111111"), -1); // SQLite: no limit
 });
