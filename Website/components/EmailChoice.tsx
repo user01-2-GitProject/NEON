@@ -87,6 +87,8 @@ export function EmailLinkOptOut({ token }: { token: string }) {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
+    // Keep their private link out of history and the site's measurement tools.
+    window.history.replaceState(null, "", window.location.pathname);
     void set(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -134,7 +136,7 @@ export function EmailAskCard() {
       ) : (
         <>
           <h2>Want to hear about our next big project?</h2>
-          <p>{CONSENT_TEXT} You can leave with one click. We also updated our <Link href="/privacy">Privacy Policy</Link> and <Link href="/terms">Terms</Link>.</p>
+          <p>{CONSENT_TEXT} You can leave with one click. We also updated our <Link href="/privacy">Privacy Policy</Link> and <Link href="/terms">Terms</Link>, including what happens to your shows if you delete your account.</p>
           <div className="email-ask-buttons">
             <button type="button" disabled={busy} onClick={() => void say(true)}>Yes, email me</button>
             <button type="button" className="secondary" disabled={busy} onClick={() => void say(false)}>No thanks</button>

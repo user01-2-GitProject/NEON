@@ -49,6 +49,11 @@ export async function DELETE(req: Request) {
     captureServerException(e, "cancel plan on account deletion");
     return NextResponse.json({ error: "We couldn't cancel your plan with Stripe, so your account wasn't deleted. Try again in a few minutes." }, { status: 502 });
   }
-  await deleteAccount(getSql(), caller.userId, caller.email);
+  try {
+    await deleteAccount(getSql(), caller.userId, caller.email);
+  } catch (e) {
+    captureServerException(e, "account deletion");
+    return NextResponse.json({ error: "We couldn't delete your account just now. Try again in a few minutes." }, { status: 502 });
+  }
   return NextResponse.json({ ok: true });
 }

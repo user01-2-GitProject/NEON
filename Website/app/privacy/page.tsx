@@ -20,7 +20,7 @@ export default function PrivacyPage() {
           <li>We use your email to run your account.</li>
           <li>We only email you about our next big project if you say yes. You can leave with one click, right below.</li>
           <li>We never sell your information.</li>
-          <li>You can delete your account yourself, anytime.</li>
+          <li>You can delete your account yourself, anytime. The shows you made stay with NEON, including any cloned voices in them.</li>
         </ul>
       </section>
 
@@ -61,8 +61,13 @@ export default function PrivacyPage() {
       <p>
         If you upload a recording to clone a voice, you confirm that the person speaking agreed. We keep the recording to
         make that show&apos;s audio, and a record of who confirmed the agreement and when. We don&apos;t use it to
-        identify anyone. Removing the voice from the show deletes the recording; the record of the agreement stays with
-        the show.
+        identify anyone. Removing the voice from the show deletes the recording. Episodes already made with it
+        stay, and so does the record of the agreement.
+      </p>
+      <p>
+        <strong>If you delete your account and leave a cloned voice in a show, the voice and its recording stay with NEON
+        along with the show</strong>, and NEON could use them for new episodes of it. Remove the voice first if you
+        don&apos;t want that. The person whose voice it is can write to us at any time to have it deleted.
       </p>
 
       <h2>Listening</h2>
@@ -75,7 +80,9 @@ export default function PrivacyPage() {
       <h2>Cookies and this browser</h2>
       <p>
         We use cookies to keep you signed in and to remember your choices. Your browser also keeps drafts, such as a show
-        idea you haven&apos;t finished. We don&apos;t use advertising cookies. The home page plays a video from YouTube,
+        idea you haven&apos;t finished. Every page loads Google Tag Manager, which can run Google&apos;s measurement tools to
+        show us how the site is used; Google may receive your internet address and the pages you visit, and may set
+        cookies. The home page plays a video from YouTube,
         so Google may receive your internet address and set its own storage when it loads.
       </p>
 
@@ -103,7 +110,7 @@ export default function PrivacyPage() {
       <h2>Companies that help us run NEON</h2>
       <ul>
         <li>Cloudflare hosts the website, the database, the audio files and our sign-in emails.</li>
-        <li>Google handles Google sign-in and the YouTube video on the home page.</li>
+        <li>Google handles Google sign-in, site measurement and the YouTube video on the home page.</li>
         <li>Stripe handles payments.</li>
         <li>Sentry receives crash reports.</li>
         <li>
@@ -116,8 +123,8 @@ export default function PrivacyPage() {
 
       <h2>Sharing and retention</h2>
       <p>
-        We do not sell your personal information. We retain account data and content until you delete your account,
-        unless a longer period is required to comply with law or resolve a security or abuse issue. Public shows and
+        We do not sell your personal information. We retain account data and content until you delete your account, and shows
+        after that (see &ldquo;Your choices&rdquo;), unless a longer period is required to comply with law or resolve a security or abuse issue. Public shows and
         feeds may be accessible to people who have their links while they remain public.
       </p>
 
@@ -126,13 +133,12 @@ export default function PrivacyPage() {
         You can get on or off the email list with one click on this page, in Settings, or
         on <Link href="/email-choices">Email choices</Link>. You can revoke API tokens in Settings. You can permanently
         delete your account from Settings on the website or from Settings in the mobile app. Account deletion removes your
-        account, tokens, subscriptions, shows, and your place on the email list. Owner accounts must transfer or delete
-        shared shows before deletion. Deleting your account also cancels a plan you bought on this website right away.
+        account, profile, tokens, saved keys, follows, Live chat messages, and your place on the email list. Deleting your account also cancels a plan you bought on this website right away.
       </p>
       <p>
-        Copies can stay in our nightly safety backups after you delete your account, and audio files are stored
-        separately from it. Delete your shows and cloned voices first to remove their audio and recordings, or write to us
-        and we&apos;ll do it.
+        <strong>The shows you made stay with NEON</strong>, with their episodes, scripts, art, audio and any cloned
+        voices still in them, but no longer linked to your account. If one has personal information in it that you want removed, write to us. Copies of your
+        data can also stay in our nightly safety backups after you delete your account.
       </p>
       <p>
         You can also ask us for a copy of your information, or to correct or delete it, by writing to the address below.

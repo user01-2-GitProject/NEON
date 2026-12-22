@@ -25,6 +25,17 @@ export default function TermsPage() {
         AI-generated scripts and audio before publishing or sharing them.
       </p>
 
+      <h2 id="your-shows">Your shows if you leave</h2>
+      <p>
+        If you delete your account, the shows you made stay with NEON and become NEON&apos;s: their names, descriptions,
+        art, scripts, episodes and audio. When you delete your account you transfer your rights in them to {OPERATOR}.
+        Where the law doesn&apos;t allow that transfer, you give NEON permanent permission, free of charge, to keep,
+        publish, change and use them. NEON may keep them up, carry them on, or take them down. You won&apos;t be able to
+        change or remove them afterwards. Cloned voices left in a
+        show stay with it, and NEON may use them for new episodes of that show. You can remove a cloned voice before you
+        delete your account, and the person whose voice it is can ask us to delete it at any time. We say this again before you delete.
+      </p>
+
       <h2>AI-generated audio</h2>
       <p>
         NEON may use AI to generate episode scripts and audio at your request. AI output can be incomplete or
@@ -81,8 +92,9 @@ export default function TermsPage() {
       <h2>Accounts and deletion</h2>
       <p>
         You sign in with Google, or with a code we email you in the mobile app. You may revoke tokens in Settings and delete your account from the website or mobile app.
-        Deletion is permanent and removes your account, tokens, subscriptions, and shows; the <Link href="/privacy">Privacy Policy</Link> says
-        what can stay in backups and storage. Owner accounts must transfer or delete shared shows before deletion.
+        Deletion is permanent and removes your account, tokens and follows, but not the shows you made: see
+        &ldquo;Your shows if you leave&rdquo; above. The <Link href="/privacy">Privacy Policy</Link> says what can stay in
+        backups.
       </p>
 
       <h2>Service changes</h2>

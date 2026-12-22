@@ -6,6 +6,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { SHOWS_STAY } from "@/lib/contact";
 import { readJson } from "@/components/generation-client";
 import { showCardProblems, showCardSpec } from "@/lib/show-card";
 import { IDEA_MAX, carryToFullForm, draftFromIdea, nameFromIdea, saveIdea, savedIdea } from "@/lib/show-idea";
@@ -78,6 +79,7 @@ export default function QuickShow() {
           </p>
         ) : null}
         <button type="submit">{progress ?? "Make my first episode"}</button>
+        <p className="muted">{SHOWS_STAY} See the <Link href="/terms#your-shows">Terms</Link>.</p>
       </fieldset>
       <p className="muted">
         Want to choose the hosts, tone and schedule first? <Link href="/shows/new" onClick={() => carryToFullForm(idea, title)}>Use the full form</Link>
