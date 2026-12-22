@@ -163,8 +163,8 @@ export function buildFactCheckPrompt(
         "A supplied briefing is a lead, not proof. Prefer original records and corroboration from independent reporting.",
         "Flag a material claim when credible evidence does not establish it, even if the supplied briefing repeats it.",
       ] : [
-        "A claim stated in the source material with a link to a credible outlet or an official page is supported. Do NOT flag it because the independent web evidence is silent or couldn't verify it: same-day news often isn't indexed yet.",
-        "Do flag a claim when evidence contradicts it or shows it is out of date, or when it appears in no source.",
+        "A claim stated in the source material with a link to a credible outlet or an official page is supported. Do NOT flag it because the web check doesn't mention it: same-day news often isn't indexed yet.",
+        "Before you flag a claim as unsupported, find the source line about it. Do flag a claim when evidence contradicts it or shows it is out of date, or when it appears in no source.",
       ]),
       "Separate estimates, allegations, projections and historical figures from confirmed current facts.",
       "Compare what the script says to what the evidence says. Report only concrete factual problems:",
