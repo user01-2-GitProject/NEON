@@ -8,6 +8,7 @@
 
 import { needsGradeA, parseResearchResponse, webPlugin } from "@/lib/research";
 import { sanitizeError } from "@/lib/errors";
+import { needsSources } from "@/lib/show-kind";
 import { resolveLlmConfig } from "@/lib/settings";
 import {
   buildCouncilPrompt,
@@ -39,6 +40,9 @@ export function crewModels(env: Record<string, string | undefined> = process.env
 }
 
 const CALL_TIMEOUT_MS = 60_000;
+/** Room for 16 flags with a reason and a link each. A reply that is cut off
+ * can't be read, and then every flag counts as upheld. */
+const LEAD_MAX_TOKENS = 8000;
 export const CREW_CONTEXT_LIMIT = 100_000;
 
 export interface CrewOptions {
@@ -55,6 +59,8 @@ export interface CrewOptions {
   trace?: CrewTrace;
   /** Strict mode: any flag the checker won't drop fails the episode. */
   strict?: boolean;
+  /** News and sports: with no source material the episode can't pass. */
+  needsSources?: boolean;
 }
 
 export interface CrewTrace {
@@ -252,7 +258,7 @@ export async function runCrew(opts: CrewOptions): Promise<CouncilSubmission> {
 
   const personas = ["quickdraw", "scholar"] as const;
   const answers = await Promise.all(
-    personas.map((p) => ask(models[p], buildCouncilPrompt(p, opts.script, briefing, true))),
+    personas.map((p) => ask(models[p], buildCouncilPrompt(p, opts.script, briefing, true, opts.strict === true))),
   );
   const members: CouncilMemberResult[] = personas.map((persona, i) => ({
     persona,
@@ -265,12 +271,15 @@ export async function runCrew(opts: CrewOptions): Promise<CouncilSubmission> {
   // Datekeeper flags are code, not opinion: upheld without a Lead vote, and
   // reported under Quickdraw (the clear-cut-errors seat) so the grade counts them.
   const upheld: CouncilFlag[] = datekeeper.map((n) => ({ ...n, message: `Date check: ${n.message}`.slice(0, 240), persona: "quickdraw" as const }));
+  if (opts.needsSources && !opts.briefing.trim()) {
+    upheld.push({ kind: "unsupported", message: "This episode was written with no sources, so its facts can't be traced.", persona: "quickdraw" });
+  }
   members[0].notes = [...upheld.map(({ persona: _p, ...n }) => n), ...members[0].notes];
   const dismissed: CouncilSubmission["dismissed"] = [];
   let tags: string[] = [];
 
   if (flags.length) {
-    const leadText = await ask(models.lead, leadPrompts(opts.title || "", flags, opts.script, briefing, opts.strict), 2000);
+    const leadText = await ask(models.lead, leadPrompts(opts.title || "", flags, opts.script, briefing, opts.strict), LEAD_MAX_TOKENS);
     if (trace) trace.lead = { model: models.lead, raw: leadText };
     const lead = parseLeadDecisions(leadText, flags.length);
     tags = lead.tags;
@@ -314,6 +323,7 @@ interface EpisodeForCrew {
   fact_check_council: boolean;
   fact_check_strict?: boolean;
   genres?: string[] | null;
+  style_guide?: string | null;
   run_id: string;
   fact_check: unknown;
   briefing_snapshot: string | null;
@@ -345,7 +355,7 @@ export async function runCrewForEpisode(
 ): Promise<CrewOutcome> {
   const rows = (await sql`
     select e.id as episode_id, e.show_id, e.title, e.script, e.status, e.audio_url,
-           s.fact_check_council, s.fact_check_strict, s.genres, s.timezone, e.scheduled_for, r.started_at,
+           s.fact_check_council, s.fact_check_strict, s.genres, s.style_guide, s.timezone, e.scheduled_for, r.started_at,
            r.id as run_id, r.fact_check, r.briefing_snapshot
     from episodes e
     join shows s on s.id = e.show_id
@@ -423,6 +433,7 @@ async function checkEpisode(
       fetchImpl: deps.fetchImpl,
       independentLookup: deps.independentLookup ?? true,
       strict: ep.fact_check_strict === true,
+      needsSources: needsSources(ep),
     });
     const merged = mergeCouncilResult(stored, submission, deps.now ?? new Date());
     await saveCouncilFactCheck(sql, ep.run_id, ep.show_id, merged);

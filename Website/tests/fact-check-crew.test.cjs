@@ -241,3 +241,35 @@ test("manual fact-check uses the signed-in email to resolve the show owner's ID"
   assert.equal(response.status, 200);
   assert.equal(called, true);
 });
+
+test("Lite checkers accept a claim the episode's sources state; Strict checkers still want outside proof", async () => {
+  const { runCrew } = await load();
+  const system = async (strict) => {
+    const f = fakeFetch({ "q-model": clean, "s-model": clean });
+    await runCrew({ script: "s", briefing: "b", apiKey: "k", fetchImpl: f, models, strict });
+    return f.calls.map((c) => c.messages[0].content);
+  };
+  for (const s of await system(false)) {
+    assert.match(s, /stated in the source material with a link.*is supported/);
+    assert.match(s, /evidence contradicts/);
+    assert.doesNotMatch(s, /even if the supplied briefing repeats it/);
+  }
+  for (const s of await system(true)) assert.match(s, /even if the supplied briefing repeats it/);
+});
+
+test("the Lead has room to answer sixteen flags", async () => {
+  const { runCrew } = await load();
+  const f = fakeFetch({ "q-model": wrong, "s-model": clean, "l-model": '{"decisions":[{"id":0,"uphold":true}]}' });
+  await runCrew({ script: "s", briefing: "b", apiKey: "k", fetchImpl: f, models });
+  assert.ok(f.calls.find((c) => c.model === "l-model").max_tokens >= 8000);
+});
+
+test("an episode that needs sources and has none fails even when both checkers are clean", async () => {
+  const { runCrew } = await load();
+  const run = (extra) => runCrew({ script: "s", briefing: " ", apiKey: "k", fetchImpl: fakeFetch({ "q-model": clean, "s-model": clean }), models, ...extra });
+  const s = await run({ needsSources: true });
+  assert.equal(s.verdict, "fail");
+  assert.match(s.upheld[0].message, /no sources/i);
+  assert.equal((await run({})).verdict, "pass", "other shows are unchanged");
+  assert.equal((await run({ needsSources: true, briefing: "b" })).verdict, "pass");
+});
