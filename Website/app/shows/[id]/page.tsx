@@ -198,6 +198,7 @@ export default async function ShowPage({
             showId={id}
             owner={owner}
             manager={manager}
+            guest={guest}
             rssToken={show.rss_token}
             currentShow={isCurrentShow(show.style_guide)}
           />

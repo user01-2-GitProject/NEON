@@ -3,6 +3,7 @@ import { CorrectionFlag } from "@/components/CorrectionFlag";
 import { parseCorrections } from "@/lib/corrections";
 
 import Link from "next/link";
+import { publicAudioPath } from "@/lib/catalog";
 import { episodeArtwork } from "@/lib/episode-art";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -755,6 +756,7 @@ export default function EpisodesPanel({
   showId,
   owner,
   manager = owner,
+  guest = false,
   rssToken,
   currentShow = false,
   showArt,
@@ -772,6 +774,8 @@ export default function EpisodesPanel({
   owner: boolean;
   /** Owners and the person who made the show: they see drafts and runs. */
   manager?: boolean;
+  /** Not signed in. Script files need an account, so guests get no download button. */
+  guest?: boolean;
   rssToken: string;
   /** Episodes of an "about today" show are deleted 48 hours after airing unless kept. */
   currentShow?: boolean;
@@ -795,6 +799,12 @@ export default function EpisodesPanel({
       ) : (
         initialEpisodes.map((ep) => {
           const cover = <img className="episode-row-art" src={episodeArtwork(ep) ?? defaultEpisodeArt ?? showArt} alt="" width={96} height={96} loading="lazy" />;
+          // Published audio plays for anyone through the show's feed token. The
+          // bare path needs an account, so guests got a player that never
+          // played. Drafts keep the bare path, which checks who is asking.
+          const feedAudio = ep.status === "published" ? publicAudioPath(ep.audio_url, rssToken) : null;
+          const audio = feedAudio ?? ep.audio_url;
+          const join = audio?.includes("?") ? "&" : "?";
           const qa = owner ? qaForEpisode(ep.id, qaRuns) : null;
           const factCheck = owner ? factCheckForEpisode(ep.id, qaRuns) : null;
           const showFactCheck = owner && (councilEnabled || factCheckHasInfo(factCheck));
@@ -820,9 +830,11 @@ export default function EpisodesPanel({
                 </div>
               </div>
               <div style={{ display: "flex", gap: 8, alignItems: "flex-start", flexWrap: "wrap" }}>
-                <a className="btn secondary" href={`/api/episodes/${ep.id}/script`}>
-                  Download script (.md)
-                </a>
+                {guest ? null : (
+                  <a className="btn secondary" href={`/api/episodes/${ep.id}/script`}>
+                    Download script (.md)
+                  </a>
+                )}
                 {owner && ep.audio_url && ep.script ? (
                   <Link href={`/episodes/${ep.id}/edit`} className="btn secondary">
                     ✏️ Fix a sentence
@@ -830,7 +842,7 @@ export default function EpisodesPanel({
                 ) : null}
                 {ep.audio_url ? (
                   <>
-                    <a className="btn" href={`${ep.audio_url}?download=1`}>
+                    <a className="btn" href={`${audio}${join}download=1`}>
                       Download mp3
                     </a>
                     {owner && ep.script ? <MakeAudioButton episodeId={ep.id} runId={runs.find((run) => run.episode_id === ep.id)?.id} redo /> : null}
@@ -874,7 +886,7 @@ export default function EpisodesPanel({
               </p>
             ) : null}
 
-            {ep.audio_url ? <audio controls preload="none" src={ep.audio_url} aria-label={`Audio player: ${ep.title}`} /> : null}
+            {audio ? <audio controls preload="none" src={feedAudio ? `${audio}${join}src=web` : audio} aria-label={`Audio player: ${ep.title}`} /> : null}
 
             {ep.show_notes ? (
               <details style={{ marginTop: 10 }}>
