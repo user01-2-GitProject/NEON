@@ -4,6 +4,7 @@ import { generateEpisode, MAX_SCHEDULED_ATTEMPTS } from "@/lib/generate";
 import { decideScheduledBatch, skipScheduledRun } from "@/lib/limits";
 import { SCHEDULED_CADENCES, advanceShowSlot, firstSlot } from "@/lib/cadence";
 import { reapStuckRuns } from "@/lib/reap-runs";
+import { resumeRecordings } from "@/lib/clone-render";
 import { purgeExpiredSignInCodes } from "@/lib/app-sign-in";
 import { sweepLapsedPlans } from "@/lib/entitlements";
 import { expireStaleEpisodes } from "@/lib/expire-episodes";
@@ -38,6 +39,7 @@ export async function GET(req: Request) {
   // the run started: a cloned-voice episode records one piece per queue
   // message (up to 15 minutes each) and marks heartbeat_at after every piece,
   // so a long recording that's still going must not be failed and restarted.
+  // Between pieces it may also wait its turn behind another episode: 30 minutes.
   const stale = (await sql`
     update runs set
       status = 'failed',
@@ -49,7 +51,8 @@ export async function GET(req: Request) {
       end
     where status = 'running'
       and scheduled_for is not null
-      and coalesce(heartbeat_at, started_at) < strftime('%Y-%m-%dT%H:%M:%fZ','now','-15 minutes')
+      and coalesce(heartbeat_at, started_at) < strftime('%Y-%m-%dT%H:%M:%fZ','now',
+        case when tts_provider = 'queued' then '-30 minutes' else '-15 minutes' end)
     returning show_id, scheduled_for, attempt_count
   `) as { show_id: string; scheduled_for: string; attempt_count: number }[];
   for (const run of stale) {
@@ -57,10 +60,12 @@ export async function GET(req: Request) {
     // no throw for the settled loop below to catch, so report the timeout
     // here or the failure is invisible in Sentry. The show and slot
     // identify the run in the log line and the runs row.
-    console.error(`[dispatch] scheduled run for show ${run.show_id} at ${run.scheduled_for} timed out (no progress for 15 minutes)`);
+    console.error(`[dispatch] scheduled run for show ${run.show_id} at ${run.scheduled_for} timed out (no progress)`);
     captureServerException(new Error("Generation attempt timed out"), "stale scheduled run");
     if (run.attempt_count >= MAX_SCHEDULED_ATTEMPTS) await advanceShowSlot(sql, run.show_id, run.scheduled_for);
   }
+
+  await resumeRecordings().catch((err) => captureServerException(err, "resume recordings"));
 
   // Shows without a slot yet (older shows, or ones just switched on) get their first future slot.
   const unscheduled = (await sql`

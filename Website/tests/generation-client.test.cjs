@@ -24,9 +24,11 @@ test('keeps requesting audio chunks until the endpoint reports complete', async 
   await makeEpisodeAudio('episode-1', 'run-1', fetcher, async () => {});
 
   assert.equal(requests.length, 2);
-  for (const request of requests) {
+  // Only the first ask may restart a recording that had stopped.
+  const bodies = [{ runId: 'run-1', resume: true }, { runId: 'run-1' }];
+  for (const [i, request] of requests.entries()) {
     assert.equal(request.url, '/api/episodes/episode-1/audio');
     assert.equal(request.options.method, 'POST');
-    assert.deepEqual(JSON.parse(request.options.body), { runId: 'run-1' });
+    assert.deepEqual(JSON.parse(request.options.body), bodies[i]);
   }
 });

@@ -17,6 +17,7 @@ import { DEFAULT_EDGE_VOICE, voiceAllowedForShow, voiceName, voiceSource } from 
 import { fetchWithTimeout, withRequestTimeout } from "@/lib/request-timeout";
 import { cloneIdOf, isCloneVoice } from "@/lib/voice-clones";
 import { estimateSecondsFromWords } from "@/lib/script-length";
+import { inBatches } from "@/lib/in-batches";
 
 const MAX_CHARS_PER_CHUNK = 3500;
 
@@ -82,27 +83,6 @@ export async function synthesize(
 
 // How many voice pieces of one episode are read at the same time.
 const VOICE_PIECES_AT_ONCE = 2;
-
-/** Runs fn over items, at most `limit` at a time, keeping the items' order. */
-export async function inBatches<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
-  const out: R[] = new Array(items.length);
-  let next = 0;
-  // Once any piece fails the episode has failed, so start no more pieces.
-  let failed = false;
-  const worker = async () => {
-    while (!failed && next < items.length) {
-      const index = next++;
-      try {
-        out[index] = await fn(items[index]);
-      } catch (err) {
-        failed = true;
-        throw err;
-      }
-    }
-  };
-  await Promise.all(Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, worker));
-  return out;
-}
 
 /**
  * Joins back-to-back speaker turns that are read in the same voice (a host

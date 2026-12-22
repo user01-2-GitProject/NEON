@@ -1,12 +1,12 @@
-import { withPlugAudio } from "@/lib/neon-plug";
 import { sql } from "@/lib/db";
 import { sanitizeError } from "@/lib/errors";
 import { friendlyVoiceError } from "@/lib/generate";
 import { applyPronunciations } from "@/lib/pronounce";
 import { getStorage } from "@/lib/storage";
-import { synthesize } from "@/lib/tts";
+import { joinPieces, planPieces, recordNextPiece } from "@/lib/episode-pieces";
+import { enqueueJob, type Lane } from "@/lib/jobs";
+import { estimateSecondsFromWords } from "@/lib/script-length";
 import type { Pronunciation } from "@/lib/types";
-import { recordingSeconds } from "@/lib/recording-length";
 
 // "Make audio" / "Redo audio" for an episode that already has a script. It
 // runs on the server (a JOBS queue message, see lib/jobs.ts), so closing the
@@ -19,7 +19,8 @@ import { recordingSeconds } from "@/lib/recording-length";
 // council and it has not passed this episode (the owner can still publish by
 // hand).
 
-export const NARRATE_LEASE_MINUTES = 15;
+/** Between two pieces it may wait its turn behind another episode. */
+export const NARRATE_LEASE_MINUTES = 30;
 const markerKey = (episodeId: string) => `narrate_job:${episodeId}`;
 
 export interface NarrateEpisodeRow {
@@ -88,8 +89,27 @@ async function finish(episodeId: string, error: string | null): Promise<void> {
   }
 }
 
-/** Voices the episode's script and saves the audio. Never throws. */
-export async function narrateEpisode(id: string, redo: boolean): Promise<{ ok: true } | { ok: false; error: string }> {
+const TRIES = 3;
+const RETRY_DELAY_SECONDS = 30;
+
+type Step = { lane?: Lane; tries?: number };
+export type NarrateResult = { ok: true; complete: boolean } | { ok: false; error: string };
+
+/** Records the next piece of the episode's script and queues the one after.
+ * After the last piece it saves the audio. Never throws. */
+export async function narrateEpisode(id: string, redo: boolean, { lane, tries = 0 }: Step = {}): Promise<NarrateResult> {
+  const next = async (step: Step) => {
+    // Still working: keeps the claim fresh, so the page goes on waiting.
+    await sql`
+      update app_settings set updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') where key = ${markerKey(id)} and value = 'running'
+    `;
+    await enqueueJob(
+      { kind: "narrate", episodeId: id, redo, ...step },
+      () => narrateEpisode(id, redo, step),
+      step.tries ? RETRY_DELAY_SECONDS : 0,
+    );
+    return { ok: true, complete: false } as const;
+  };
   try {
     const ep = await loadNarrateEpisode(id);
     if (!ep) throw new Error("We couldn't find that episode.");
@@ -98,27 +118,31 @@ export async function narrateEpisode(id: string, redo: boolean): Promise<{ ok: t
     const pronunciations = (await sql`
       select * from show_pronunciations where show_id = ${ep.show_id} order by created_at asc
     `) as Pronunciation[];
+    const jobId = `narrate-${id}`;
+    const pieces = await planPieces(applyPronunciations(ep.script, pronunciations), ep.voice_id, ep.hosts);
 
-    let tts: Awaited<ReturnType<typeof synthesize>>;
+    let recorded: boolean;
     try {
-      tts = await synthesize(applyPronunciations(ep.script, pronunciations), ep.voice_id, ep.hosts, { userId: ep.user_id, showId: ep.show_id });
+      recorded = await recordNextPiece(jobId, pieces, { userId: ep.user_id, showId: ep.show_id });
     } catch (err) {
+      if (tries + 1 < TRIES) {
+        console.warn(`[audio] ${id}: a piece failed (${tries + 1}/${TRIES}), trying again: ${err instanceof Error ? err.message : String(err)}`);
+        return await next({ lane, tries: tries + 1 });
+      }
       // Reported to Sentry here: the page only sees the friendly reason.
       sanitizeError(err, "episode narrate");
       const error = friendlyVoiceError(err);
       await finish(id, error);
       return { ok: false, error };
     }
+    if (!recorded) return await next({ lane });
 
-    // The NEON plug (plug-1 / plug-2 audio folders) opens and closes every episode.
-    tts = { ...tts, ...(await withPlugAudio(tts.audio, tts.contentType)) };
-    const storage = getStorage();
-    await storage.put(id, tts.audio, tts.contentType);
-    const seconds = await recordingSeconds(tts.audio, ep.script);
+    const audio = await joinPieces(jobId, id, pieces);
     await sql`
       update episodes set
-        audio_url = ${storage.url(id)}, byte_size = ${tts.audio.length}, duration_seconds = ${seconds},
-        audio_content_type = ${tts.contentType},
+        audio_url = ${getStorage().url(id)}, byte_size = ${audio.size},
+        duration_seconds = ${audio.seconds ?? estimateSecondsFromWords(ep.script)},
+        audio_content_type = ${audio.contentType},
         status = case when ${ep.hold_for_council} or status = 'published' then status
           when scheduled_for > strftime('%Y-%m-%dT%H:%M:%fZ','now') then 'scheduled'
           else 'published' end,
@@ -127,8 +151,9 @@ export async function narrateEpisode(id: string, redo: boolean): Promise<{ ok: t
           else strftime('%Y-%m-%dT%H:%M:%fZ','now') end
       where id = ${id} and (${redo} or audio_url is null)
     `;
+    await getStorage().deletePieces(jobId);
     await finish(id, null);
-    return { ok: true };
+    return { ok: true, complete: true };
   } catch (err) {
     sanitizeError(err, "episode narrate");
     const error = err instanceof Error ? err.message : String(err);

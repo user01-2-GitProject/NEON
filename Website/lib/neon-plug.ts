@@ -103,7 +103,7 @@ const containerJoin: Joiner = async (parts) => {
 // A tiny ID3v2.3 tag with one TSSE frame saying the plug is in. The sentence
 // fixer reads it to know the speech sits between plug-1 and plug-2.
 const PLUG_MARK = "NEON plug";
-function plugTag(): Buffer {
+export function plugTag(): Buffer {
   const text = Buffer.from(`\u0000${PLUG_MARK}`, "latin1");
   const frame = Buffer.concat([Buffer.from("TSSE", "latin1"), Buffer.from([0, 0, 0, text.length, 0, 0]), text]);
   const size = frame.length;

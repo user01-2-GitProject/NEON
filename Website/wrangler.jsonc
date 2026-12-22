@@ -19,8 +19,16 @@
     { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "neon-next-cache" }
   ],
   "queues": {
-    "producers": [{ "binding": "JOBS", "queue": "neon-jobs" }],
-    "consumers": [{ "queue": "neon-jobs", "max_batch_size": 1, "max_retries": 3 }]
+    // Two lanes, so two episodes are made at once (lib/jobs.ts). The deploy
+    // workflow creates neon-jobs-2 if it doesn't exist yet.
+    "producers": [
+      { "binding": "JOBS", "queue": "neon-jobs" },
+      { "binding": "JOBS_2", "queue": "neon-jobs-2" }
+    ],
+    "consumers": [
+      { "queue": "neon-jobs", "max_batch_size": 1, "max_retries": 3 },
+      { "queue": "neon-jobs-2", "max_batch_size": 1, "max_retries": 3 }
+    ]
   },
   // Rate limits counted by Cloudflare (lib/rate-limit.ts LIMITS mirrors these).
   // period must be 10 or 60 seconds; namespace_id is any account-unique integer.
@@ -45,7 +53,8 @@
     {
       "class_name": "AudioTools",
       "image": "registry.cloudflare.com/e67e83b7bfef8bed7cfb691b9c9421fc/neon-audio:v2",
-      "max_instances": 2,
+      // One per job lane, and one spare while a deploy swaps them.
+      "max_instances": 3,
       "instance_type": "basic"
     },
     {

@@ -12,6 +12,8 @@ new Function("require", "exports", compiled)((name) => {
   if (name === "@/lib/request-timeout") return { withRequestTimeout: (_label, request) => request(new AbortController().signal) };
   if (name === "@anthropic-ai/sdk") return {};
   if (name === "@/lib/script-length") return require("../lib/script-length.ts");
+  if (name === "@/lib/long-script") return require("../lib/long-script.ts");
+  if (name === "@/lib/in-batches") return require("../lib/in-batches.ts");
   if (name === "@/lib/model-options") return require("../lib/model-options.ts");
   if (name === "@/lib/llm-router") return { llmFetch: async () => { throw new Error("no network in tests"); } };
   throw new Error(`unexpected require: ${name}`);
