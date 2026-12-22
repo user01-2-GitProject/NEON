@@ -38,7 +38,7 @@ export function showUsesClone(show: { voice_id?: string | null; hosts?: { voice:
 export async function startCloneRender(episodeId: string, runId: string, db: SqlFn = sql): Promise<boolean> {
   const claimed = (await db`
     update runs set status = 'running',
-      error = case when error like 'Held as a draft:%' then error end, heartbeat_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), finished_at = null
+      error = case when error like 'Held %' then error end, heartbeat_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), finished_at = null
     where id = ${runId} and episode_id = ${episodeId} and status in ('done', 'failed')
       and exists (select 1 from episodes where id = ${episodeId} and status not in ('published', 'scheduled'))
     returning id

@@ -1990,6 +1990,7 @@
   grid-template-rows: auto auto;
   gap: 12px;
   max-width: 960px;
+  margin-inline: auto; /* lines up under the main player on wide screens */
 }
 .home-featured-card {
   position: relative; display: block; overflow: hidden; border-radius: 8px;
