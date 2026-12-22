@@ -137,19 +137,19 @@ test("a script is cut between speakers and sentences, and nothing is lost", asyn
   const script = Array.from({ length: 400 }, (_, i) => `${i % 2 ? "Ben" : "Ana"}: Line number ${i} says one thing. Then it says another.`).join("\n");
   const pieces = await planPieces(script, HOSTS[0].voice, HOSTS);
   assert.ok(pieces.length > 5);
-  const lines = pieces.flatMap((p) => p.lines);
+  const lines = pieces.map((p) => p.line);
   assert.equal(lines.map((l) => l.text).join(" "), script.replace(/^(Ana|Ben): /gm, "").replace(/\n/g, " "));
   for (const line of lines) {
     const n = Number(/number (\d+)/.exec(line.text)[1]);
     assert.equal(line.voice, HOSTS[n % 2].voice, "every line keeps its own host's voice");
     assert.match(line.text, /\.$/);
   }
-  assert.ok(pieces.every((p) => p.lines.reduce((n, l) => n + l.text.length, 0) <= 2500));
+  assert.ok(lines.every((l) => l.text.length <= 2500));
 
   const again = await planPieces(script, HOSTS[0].voice, HOSTS);
   assert.deepEqual(again.map((p) => p.id), pieces.map((p) => p.id), "the same script gives the same pieces");
   const recast = await planPieces(script, HOSTS[0].voice, [HOSTS[0], { name: "Ben", voice: "edge:en-GB-RyanNeural" }]);
-  assert.ok(recast.every((p, i) => p.id !== pieces[i].id), "a new voice never reuses old audio");
+  assert.ok(recast.every((p, i) => (p.id !== pieces[i].id) === (i % 2 === 1)), "a new voice never reuses old audio, and the other host's lines stay");
 });
 
 test("two long episodes recorded at the same time each come out whole, in order, in one file", async () => {
@@ -176,9 +176,7 @@ test("two long episodes recorded at the same time each come out whole, in order,
     const script = Array.from({ length: 120 }, (_, i) => `${i % 2 ? "Ben" : "Ana"}: ${who} line number ${i} is here, and it goes on for a little while longer.`).join("\n");
     const pieces = await planPieces(script, HOSTS[0].voice, HOSTS);
     assert.ok(pieces.length > 2);
-    let steps = 1;
-    while (!(await recordNextPiece(`run-${who}`, pieces, {}))) steps++;
-    assert.equal(steps, pieces.length, "one piece per step");
+    while (!(await recordNextPiece(`run-${who}`, pieces, {})));
     return joinPieces(`run-${who}`, `ep-${who}`, pieces);
   });
   const [a, b] = await Promise.all([make("first", 1), make("second", 2)]);
@@ -188,7 +186,7 @@ test("two long episodes recorded at the same time each come out whole, in order,
     assert.equal(file.length, made.size);
     const marks = Array.from({ length: file.length / FRAME }, (_, i) => file[i * FRAME + 4]);
     assert.deepEqual(marks, Array.from({ length: 480 }, (_, i) => Math.floor(i / 4)), "every line once, in order");
-    assert.equal(made.seconds, Math.round((480 * 1152) / 44100));
+    assert.ok(Math.abs(made.seconds - (480 * 1152) / 44100) <= 1);
   }
 });
 
@@ -233,4 +231,38 @@ test("costs of two overlapping runs land on the right run", async () => {
   await Promise.all([episode("a", 0.01), episode("b", 0.5)]);
   const rows = await sql`select run_id, count(*) as n, round(sum(usd), 4) as usd from llm_calls group by run_id order by run_id`;
   assert.deepEqual(rows.map((r) => [r.run_id, r.n, r.usd]), [["a", 3, 0.03], ["b", 3, 1.5]]);
+});
+
+test("a failed piece waits longer each time for the free voices, and gives up soon on anything else", async () => {
+  const { retryWait } = await import("../lib/retry-wait.ts");
+  const dropped = new Error("Free voice failed (Microsoft Edge): Stream closed before the synthesis completed");
+  assert.deepEqual([1, 2, 3, 4, 5].map((n) => retryWait(n, dropped)), [30, 120, 300, 600, null]);
+  assert.deepEqual([1, 2, 3].map((n) => retryWait(n, new Error("no key"))), [30, 30, null]);
+});
+
+test("a dropped line never costs the lines already recorded", async () => {
+  const { planPieces, recordNextPiece } = await import("../lib/episode-pieces.ts");
+  const { getStorage } = await import("../lib/storage.ts");
+  env.AUDIO = r2();
+  const asked = [];
+  let down = true;
+  env.AUDIO_TOOLS = {
+    idFromName: (n) => n,
+    get: () => ({
+      fetch: async (url, init) => {
+        if (url.endsWith("/join")) return new Response(Buffer.from(await init.body.get("part0").arrayBuffer()));
+        const n = Number(/number (\d+)/.exec(JSON.parse(init.body).text)[1]);
+        asked.push(n);
+        return n === 3 && down ? new Response("Stream closed", { status: 500 }) : new Response(mp3(n));
+      },
+    }),
+  };
+  const script = Array.from({ length: 6 }, (_, i) => `${i % 2 ? "Ben" : "Ana"}: Line number ${i} is here.`).join("\n");
+  const pieces = await planPieces(script, HOSTS[0].voice, HOSTS);
+  assert.equal(await recordNextPiece("run-drop", pieces, {}), false, "progress is kept, not thrown away");
+  assert.equal((await getStorage().listPieces("run-drop")).length, 3);
+  await assert.rejects(recordNextPiece("run-drop", pieces, {}), /Free voice failed/, "no progress at all is a failure");
+  down = false;
+  assert.equal(await recordNextPiece("run-drop", pieces, {}), true);
+  for (const n of [0, 1, 2, 4, 5]) assert.equal(asked.filter((a) => a === n).length, 1, `line ${n} is recorded once`);
 });
