@@ -48,31 +48,36 @@ test("a pass from before a rewrite doesn't cover the newer script", async () => 
   assert.equal(await scriptReview("r1", sql), "held");
 });
 
-test("startAudio queues one audio job for a passed script and nothing otherwise", async () => {
+test("startAudio starts one recording for a passed script and nothing otherwise", async () => {
   const ts = require("typescript");
   const { readFileSync } = require("node:fs");
   const review = await import("../lib/script-review.ts");
-  const code = ts.transpileModule(readFileSync("lib/start-audio.ts", "utf8"), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText;
+  const load = (file, modules) => {
+    const code = ts.transpileModule(readFileSync(file, "utf8"), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    }).outputText;
+    const exports = {};
+    new Function("require", "exports", code)((name) => modules[name], exports);
+    return exports;
+  };
   const start = async (opts, prepare = async () => {}) => {
     const { sql, check } = await setup(opts);
     await prepare({ sql, check });
     const jobs = [];
-    const modules = {
+    const render = load("lib/clone-render.ts", {
       "@/lib/db": { sql },
-      "@/lib/audio-lease": { renewAudioLease: async () => {} },
-      "@/lib/clone-render": { showUsesClone: () => false, startCloneRender: async () => assert.fail("not a clone") },
       "@/lib/jobs": { enqueueJob: async (job) => void jobs.push(job) },
-      "@/lib/script-review": { scriptReview: (id) => review.scriptReview(id, sql) },
-    };
-    const exports = {};
-    new Function("require", "exports", code)((name) => modules[name], exports);
-    await exports.startAudio("e1", "r1");
-    return jobs;
+      "@/lib/script-review": review,
+      "@/lib/voice-clones": {},
+      "@/sentry.server.config": {},
+    });
+    const { startAudio } = load("lib/start-audio.ts", { "@/lib/db": { sql }, "@/lib/clone-render": render });
+    await startAudio("e1", "r1");
+    await startAudio("e1", "r1");
+    return jobs.map(({ kind, episodeId, runId }) => [kind, episodeId, runId]);
   };
   const passed = ({ check }) => check("pass", "A");
-  assert.deepEqual(await start({}, passed), [{ kind: "audio", runId: "r1" }]);
+  assert.deepEqual(await start({}, passed), [["audio", "e1", "r1"]]);
   assert.deepEqual(await start({}, ({ check }) => check("fail", "D")), []);
   assert.deepEqual(await start({ narration: "external" }, passed), [], "the owner records this show");
   assert.deepEqual(await start({}, async (t) => { await passed(t); await t.sql`update episodes set audio_url = '/a'`; }), [], "already has audio");

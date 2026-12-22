@@ -4,6 +4,8 @@ import { WORDS_PER_MINUTE, targetWords } from "@/lib/script-length";
 import { fetchWithTimeout, withRequestTimeout } from "@/lib/request-timeout";
 import { llmFetch } from "@/lib/llm-router";
 import { modelOptions, modelTimeoutMs } from "@/lib/model-options";
+import { inBatches } from "@/lib/in-batches";
+import * as long from "@/lib/long-script";
 
 export interface GeneratedScript {
   title: string;
@@ -45,6 +47,9 @@ interface GenerateArgs {
   currentShow?: boolean;
   /** False when nothing was looked up and no briefing was given. */
   freshFacts?: boolean;
+  /** The draft fixNotes is about. A long episode keeps it and fixes only the
+   * parts with a problem, instead of writing an hour again. */
+  previous?: GeneratedScript;
   /** OpenRouter model to write with, overriding Settings (test bench only). */
   model?: string;
 }
@@ -95,17 +100,93 @@ interface LlmResult {
   outputTokens: number;
 }
 
+interface LlmAnswer {
+  text: string;
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+}
+
 // Script generation. Routes to Anthropic (default) or OpenRouter based on
 // LLM_PROVIDER. OpenRouter lets one key reach Claude *and* OpenAI (and others).
 export async function generateScript(args: GenerateArgs): Promise<LlmResult> {
-  const { system, userText } = buildPrompt(args);
   // In-app Settings (DB) override the env vars when present.
   const cfg = await resolveLlmConfig();
+  const ask: Ask = (system, userText) =>
+    cfg.provider === "openrouter"
+      ? viaOpenRouter(system, userText, cfg.openRouterApiKey, args.model || cfg.openRouterModel)
+      : viaAnthropic(system, userText);
 
-  if (cfg.provider === "openrouter") {
-    return viaOpenRouter(system, userText, cfg.openRouterApiKey, args.model || cfg.openRouterModel);
+  if (long.partCount(args.targetMinutes) > 1) return writeInParts(args, ask);
+  const { system, userText } = buildPrompt(args);
+  const { text, ...used } = await ask(system, userText);
+  return { result: parseScriptJson(text), ...used };
+}
+
+type Ask = (system: string, userText: string) => Promise<LlmAnswer>;
+
+/** Parts written at the same time. A Worker may have six requests open. */
+const PARTS_AT_ONCE = 5;
+
+/** Writes a long episode part by part (lib/long-script.ts) as one script. */
+async function writeInParts(args: GenerateArgs, ask: Ask): Promise<LlmResult> {
+  const total = { model: "", inputTokens: 0, outputTokens: 0 };
+  // One slow or garbled answer shouldn't lose the other parts: ask twice.
+  const request = async <T>(system: string, userText: string, read: (text: string) => T): Promise<T> => {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const { text, model, inputTokens, outputTokens } = await ask(system, userText);
+        total.model = model;
+        total.inputTokens += inputTokens;
+        total.outputTokens += outputTokens;
+        return read(text);
+      } catch (err) {
+        if (attempt === 2) throw err;
+        console.warn(`[long-script] asking again: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
+  };
+
+  const previous = args.fixNotes?.trim() ? args.previous : undefined;
+  const drafts = previous && long.splitScript(previous.script, long.partCount(args.targetMinutes));
+  const count = drafts?.length ?? long.partCount(args.targetMinutes);
+
+  const writePart = async (i: number, wanted: string): Promise<string> => {
+    const { system, userText } = buildPrompt(args, {
+      edges: long.edgeRule(i, count),
+      length: long.partLengthRule(args.targetMinutes, count),
+      request: wanted,
+    });
+    const read = (text: string) => parseScriptJson(text).script.trim();
+    let script = await request(system, userText, read);
+    if (drafts && long.isUnchanged(script)) return drafts[i];
+    const seam = long.seamNotes(script, i, count);
+    if (seam) script = await request(system, `${userText}\n\n${seam}`, read);
+    if (drafts && long.isUnchanged(script)) return drafts[i];
+    return long.trimSeams(script, i, count);
+  };
+  const indexes = Array.from({ length: count }, (_, i) => i);
+
+  if (previous && drafts) {
+    const notes = args.fixNotes!.trim();
+    const parts = await inBatches(indexes, PARTS_AT_ONCE, (i) => writePart(i, long.fixRequest(drafts, i, notes)));
+    const { system } = buildPrompt(args);
+    const about = await request(system, long.fixNotesRequest(previous.title, previous.show_notes, notes), parseJsonObject);
+    return {
+      result: {
+        title: String(about.title || previous.title),
+        script: parts.join("\n"),
+        show_notes: String(about.show_notes || previous.show_notes),
+      },
+      ...total,
+    };
   }
-  return viaAnthropic(system, userText);
+
+  const plan = buildPrompt(args, { request: long.outlineRequest(count, args.targetMinutes) });
+  const outline = await request(plan.system, plan.userText, (text) => long.parseOutline(parseJsonObject(text), count));
+  if (args.episodeTitle?.trim()) outline.title = args.episodeTitle.trim();
+  const parts = await inBatches(indexes, PARTS_AT_ONCE, (i) => writePart(i, long.partRequest(outline, i)));
+  return { result: { title: outline.title, script: parts.join("\n"), show_notes: outline.show_notes }, ...total };
 }
 
 // The "## What matters most" section of a show's setup (the wizard's "What is
@@ -121,7 +202,14 @@ export function mostImportant(styleGuide: string | null | undefined): string | n
   return body ? body.slice(0, 600) : null;
 }
 
-export function buildPrompt(args: GenerateArgs): { system: string; userText: string } {
+/** What changes in the prompt when only part of an episode is asked for. */
+interface PartPrompt {
+  edges?: string;
+  length?: string;
+  request: string;
+}
+
+export function buildPrompt(args: GenerateArgs, part?: PartPrompt): { system: string; userText: string } {
   const briefingBlock = args.briefings.length
     ? args.briefings
         .map((b) => `--- BRIEFING: ${b.filename} ---\n${b.content_md}`)
@@ -150,10 +238,11 @@ export function buildPrompt(args: GenerateArgs): { system: string; userText: str
       ];
   systemLines.push(
     ...dateLines(args),
-    "- Open with a brief intro to this episode, cover the briefing material as the body, and close with a short outro.",
+    part?.edges ??
+      "- Open with a brief intro to this episode, cover the briefing material as the body, and close with a short outro.",
     // The NEON plug is added in code after writing (lib/neon-plug.ts).
     "- NEON adds the network open and close lines to every episode automatically. Don't write them yourself: don't mention NEON or the Needlessly Engineered Online Network, and don't open with \"This is [show] on...\" or end with \"This has been [show]...\". Start right in with the episode's own intro and end on its own last line.",
-    (() => {
+    part?.length ?? (() => {
       const w = targetWords(args.targetMinutes);
       return `- Length: ${args.targetMinutes} minute(s) of speech. At ${WORDS_PER_MINUTE} spoken words a minute that is about ${w.target} words in the script field. Stay between ${w.min} and ${w.max} words; count them before you answer.`;
     })(),
@@ -198,9 +287,13 @@ export function buildPrompt(args: GenerateArgs): { system: string; userText: str
     briefingBlock,
     "",
     ...recentBlock(args.recentEpisodes),
-    ...(args.fixNotes?.trim() ? [args.fixNotes.trim(), ""] : []),
-    "Return ONLY a JSON object with exactly these string keys: title, script, show_notes.",
-    "Do not wrap it in markdown fences. Do not add any other keys or commentary.",
+    ...(part
+      ? [part.request]
+      : [
+          ...(args.fixNotes?.trim() ? [args.fixNotes.trim(), ""] : []),
+          "Return ONLY a JSON object with exactly these string keys: title, script, show_notes.",
+          "Do not wrap it in markdown fences. Do not add any other keys or commentary.",
+        ]),
   ].join("\n");
 
   return { system, userText };
@@ -250,7 +343,7 @@ export async function askModel(system: string, userText: string, maxTokens = 150
     .join("");
 }
 
-async function viaAnthropic(system: string, userText: string): Promise<LlmResult> {
+async function viaAnthropic(system: string, userText: string): Promise<LlmAnswer> {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) throw new Error("ANTHROPIC_API_KEY is not set — set it as an environment variable (Settings only stores an OpenRouter key).");
   const model = process.env.ANTHROPIC_MODEL || DEFAULT_MODEL;
@@ -269,7 +362,7 @@ async function viaAnthropic(system: string, userText: string): Promise<LlmResult
     .join("");
 
   return {
-    result: parseScriptJson(text),
+    text,
     model,
     inputTokens: message.usage.input_tokens,
     outputTokens: message.usage.output_tokens,
@@ -281,7 +374,7 @@ async function viaOpenRouter(
   userText: string,
   apiKeyIn?: string | null,
   modelIn?: string | null,
-): Promise<LlmResult> {
+): Promise<LlmAnswer> {
   const apiKey = apiKeyIn;
   if (!apiKey) {
     throw new Error("OpenRouter API key is not set for the active key track. Add it in Settings.");
@@ -328,7 +421,7 @@ async function viaOpenRouter(
   if (!text) throw new Error("OpenRouter returned no content");
 
   return {
-    result: parseScriptJson(text),
+    text,
     model,
     inputTokens: data.usage?.prompt_tokens ?? 0,
     outputTokens: data.usage?.completion_tokens ?? 0,
@@ -377,7 +470,7 @@ function repairJsonString(raw: string): string {
   return cleaned;
 }
 
-function parseScriptJson(text: string): GeneratedScript {
+function parseJsonObject(text: string): Record<string, unknown> {
   let raw = text.trim();
   // Tolerate accidental code fences.
   const fence = raw.match(/```(?:json)?\s*([\s\S]*?)```/);
@@ -388,12 +481,15 @@ function parseScriptJson(text: string): GeneratedScript {
     const end = raw.lastIndexOf("}");
     if (start !== -1 && end !== -1) raw = raw.slice(start, end + 1);
   }
-  let obj: Partial<GeneratedScript>;
   try {
-    obj = JSON.parse(raw) as Partial<GeneratedScript>;
+    return JSON.parse(raw) as Record<string, unknown>;
   } catch {
-    obj = JSON.parse(repairJsonString(raw)) as Partial<GeneratedScript>;
+    return JSON.parse(repairJsonString(raw)) as Record<string, unknown>;
   }
+}
+
+function parseScriptJson(text: string): GeneratedScript {
+  const obj = parseJsonObject(text);
   if (!obj.script || typeof obj.script !== "string") {
     throw new Error("The model did not return a usable script");
   }

@@ -291,6 +291,7 @@ test("an episode in cloned voices records on the server, one short piece per que
     "@/lib/jobs": { enqueueJob: async (job) => void queued.push(job) },
     "@/lib/script-review": await import("../lib/script-review.ts"),
     "@/lib/voice-clones": await import("../lib/voice-clones.ts"),
+    "@/sentry.server.config": { captureServerException: () => {} },
     "@/lib/generate-episode-audio": await import("../lib/generate-episode-audio.ts"),
   });
   assert.equal(render.showUsesClone({ voice_id: null, hosts: [{ name: "Cleo", voice: cleo.voice }] }), true);
@@ -318,7 +319,7 @@ test("an episode in cloned voices records on the server, one short piece per que
   assert.equal(await render.startCloneRender(episodeId, runId), false);
 });
 
-test("a failed piece stops the recording; asking again resumes from the last finished piece", async () => {
+test("a piece that fails three times stops the recording; asking again resumes from the last finished piece", async () => {
   const owner = await user("jimmy@example.com");
   const showId = await show(owner);
   const r = await routes(caller(owner));
@@ -333,22 +334,28 @@ test("a failed piece stops the recording; asking again resumes from the last fin
     "@/lib/jobs": { enqueueJob: async (job) => void queued.push(job) },
     "@/lib/script-review": await import("../lib/script-review.ts"),
     "@/lib/voice-clones": await import("../lib/voice-clones.ts"),
+    "@/sentry.server.config": { captureServerException: () => {} },
     "@/lib/generate-episode-audio": await import("../lib/generate-episode-audio.ts"),
   });
   const engine = await import("../lib/voice-clone-engine.ts");
   let calls = 0;
   engine.useVoiceEngine({
-    fetch: async () => (++calls === 2 ? new Response("boom", { status: 500 }) : new Response(new Uint8Array([0xff, 0xfb, calls]))),
+    fetch: async () => (++calls >= 2 && calls <= 4 ? new Response("boom", { status: 500 }) : new Response(new Uint8Array([0xff, 0xfb, calls]))),
   });
   await render.startCloneRender(episodeId, runId);
   await render.cloneRenderStep(episodeId, runId); // piece 1 ok
-  await assert.rejects(() => render.cloneRenderStep(episodeId, runId), /Cloned voice failed \(500\)/);
+  for (const tries of [0, 1]) {
+    await render.cloneRenderStep(episodeId, runId, sql, { tries });
+    assert.equal(queued.at(-1).tries, tries + 1);
+    assert.equal((await sql`select status from runs where id = ${runId}`)[0].status, "running", "nobody sees a failure that is being retried");
+  }
+  await assert.rejects(() => render.cloneRenderStep(episodeId, runId, sql, { tries: 2 }), /Cloned voice failed \(500\)/);
   assert.equal((await sql`select status from runs where id = ${runId}`)[0].status, "failed");
   queued.length = 0;
   assert.equal(await render.startCloneRender(episodeId, runId), true, "retry re-claims the failed run");
   await render.cloneRenderStep(episodeId, runId);
   assert.equal((await sql`select status from episodes where id = ${episodeId}`)[0].status, "published");
-  assert.equal(calls, 3, "the finished first piece wasn't recorded again");
+  assert.equal(calls, 5, "the finished first piece wasn't recorded again");
 });
 
 test("the engine retries while the container is still starting, then speaks", async () => {

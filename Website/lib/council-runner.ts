@@ -43,7 +43,12 @@ const CALL_TIMEOUT_MS = 60_000;
 /** Room for 16 flags with a reason and a link each. A reply that is cut off
  * can't be read, and then every flag counts as upheld. */
 const LEAD_MAX_TOKENS = 8000;
-export const CREW_CONTEXT_LIMIT = 100_000;
+/** Two hours of script plus its sources: about 65,000 tokens, half of what the
+ * smallest council model can read. */
+export const CREW_CONTEXT_LIMIT = 250_000;
+/** A long script can have more flags than 1,500 tokens hold, and a cut-off
+ * answer can't be read. */
+const CHECKER_MAX_TOKENS = 4000;
 
 export interface CrewOptions {
   script: string;
@@ -77,7 +82,7 @@ async function chat(
   model: string,
   system: string,
   user: string,
-  maxTokens = 1500,
+  maxTokens = CHECKER_MAX_TOKENS,
 ): Promise<string> {
   const res = await llmFetch("council", {
     method: "POST",

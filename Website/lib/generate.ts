@@ -26,6 +26,8 @@ import type { Show, Briefing, Episode, NarrationMode, Pronunciation } from "@/li
 import { captureServerException } from "@/sentry.server.config";
 
 export const MAX_SCHEDULED_ATTEMPTS = 5;
+/** About 13 minutes of speech: the most this run reads aloud itself. */
+const INLINE_AUDIO_CHARS = 10_000;
 
 const SHOW_DELETED_MID_RUN = "This show was deleted while the episode was being made.";
 
@@ -232,7 +234,7 @@ async function writeEpisode(
     let issues = checkScript(result.script, show.target_minutes, dateCheck);
     if (needsRewrite(issues)) {
       console.warn(`[script-check] rewriting: ${issues.map((i) => i.kind).join(", ")}`);
-      const second = await generateScript({ ...scriptArgs, fixNotes: rewriteNotes(issues) });
+      const second = await generateScript({ ...scriptArgs, previous: result, fixNotes: rewriteNotes(issues) });
       inputTokens += second.inputTokens;
       outputTokens += second.outputTokens;
       const secondIssues = checkScript(second.result.script, show.target_minutes, dateCheck);
@@ -281,6 +283,7 @@ async function writeEpisode(
         console.warn(`[reputation] ${show.title}: grade ${reputationCheck.grade}, rewriting`);
         const revised = await generateScript({
           ...scriptArgs,
+          previous: result,
           fixNotes: `REPUTATION MANAGER NOTES (fix these issues):\n${reputationCheck.rewrite_guidance}`,
         });
         inputTokens += revised.inputTokens;
@@ -340,7 +343,8 @@ async function writeEpisode(
 
     // No audio until the script is correct: when a check still has to pass (or
     // already failed), the script is saved first and read aloud only after.
-    const checkFirst = mode === "auto" && !queuedAudio && autoStatus === "draft";
+    // So is a long one: its audio is made in pieces, which this run has no time for.
+    const checkFirst = mode === "auto" && !queuedAudio && (autoStatus === "draft" || result.script.length > INLINE_AUDIO_CHARS);
     if (mode === "external" || queuedAudio || checkFirst) {
       if (scheduledRun) {
         const episodeId = randomUUID();

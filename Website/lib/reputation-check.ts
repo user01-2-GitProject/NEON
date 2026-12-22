@@ -30,7 +30,8 @@ export interface ReputationResult {
 }
 
 const MAX_NOTES = 10;
-const MAX_SCRIPT_CHARS = 12_000;
+// Two hours of speech: the longest episode is read whole.
+const MAX_SCRIPT_CHARS = 100_000;
 const MAX_BRIEFING_CHARS = 8_000;
 const MAX_MESSAGE = 300;
 const MAX_EXCERPT = 160;
