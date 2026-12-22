@@ -311,6 +311,22 @@ test("a show about now whose look-up fails is held as a draft, not written from 
   } finally { console.warn = orig; }
 });
 
+test("a news show with no source material is looked up even when its setup doesn't say it's news", async () => {
+  const lookedUp = async (extra) => {
+    let brief = null;
+    const show = { id: "s5", title: "Coffee Break", description: "What officials said yesterday", style_guide: "## Format\nAirs weekdays, 15 minutes.", genres: ["news"], target_minutes: 1, narration_mode: "external", timezone: "UTC", ...extra };
+    const { gen } = loadGenerate(show, async (a) => {
+      brief = a.brief;
+      return { notes: "- Fact [1]", sources: [], model: "m", inputTokens: 1, outputTokens: 1 };
+    }, () => {});
+    await gen.generateEpisode("s5");
+    return brief;
+  };
+  assert.match(await lookedUp({}), /What officials said yesterday/);
+  assert.equal(await lookedUp({ genres: ["comedy"] }), null);
+  assert.equal(await lookedUp({ genres: ["sports"], style_guide: "## Setting\n- What time period? History" }), null, "sports history isn't news");
+});
+
 test("explicit auto narration queues audio even for a show configured as script-only", async () => {
   const show = { id: "s4", title: "Desk", style_guide: "", target_minutes: 1, narration_mode: "external", timezone: "UTC" };
   const { gen, calls } = loadGenerate(show, async () => { throw new Error("unexpected look-up"); }, () => {});

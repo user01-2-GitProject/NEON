@@ -16,7 +16,7 @@ import { withPlugAudio } from "@/lib/neon-plug";
 import { runFactCheck } from "@/lib/fact-check";
 import { runReputationCheck, type ReputationResult } from "@/lib/reputation-check";
 import { showSubject } from "@/lib/limits";
-import { needsFreshEpisodes } from "@/lib/show-kind";
+import { needsFreshEpisodes, needsSources } from "@/lib/show-kind";
 import { runCrewForEpisode } from "@/lib/council-runner";
 import { setCostRun, trackCosts } from "@/lib/cost-log";
 import { getStorage } from "@/lib/storage";
@@ -154,9 +154,10 @@ async function writeEpisode(
     // Shows that ask for it get one web look-up first; what it found becomes
     // one more briefing (and the episode's sources). Shows about now (news,
     // markets, "this week") are looked up even without that section, from
-    // the rest of their setup, so they're never written from memory.
+    // the rest of their setup, so they're never written from memory. So is a
+    // news or sports show that was given no source material.
     const ownBrief = researchBrief(show.style_guide);
-    const brief = ownBrief ?? defaultResearchBrief(show.style_guide, show.description);
+    const brief = ownBrief ?? defaultResearchBrief(show.style_guide, show.description, !selection.docs.length && needsSources(show));
     let docs = selection.docs;
     let research: Awaited<ReturnType<typeof lookUp>> | null = null;
     if (brief) {

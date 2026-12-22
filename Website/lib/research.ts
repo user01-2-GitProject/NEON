@@ -72,10 +72,10 @@ const cap = (s: string, max: number) => (s.length > max ? `${s.slice(0, max - 1)
 // What to look up for a current show whose owner didn't write a
 // "## Look up before each episode" section: built from the rest of its setup,
 // so every news or markets show gets live facts without extra setup. Null for
-// shows that aren't about now.
-export function defaultResearchBrief(styleGuide: string | null | undefined, showDescription?: string | null): string | null {
+// shows that aren't about now, unless `always`.
+export function defaultResearchBrief(styleGuide: string | null | undefined, showDescription?: string | null, always = false): string | null {
   const text = styleGuide || "";
-  if (!isCurrentShow(text)) return null;
+  if (!always && !isCurrentShow(text)) return null;
   const about = setupSection(text, "About the show") || (showDescription || "").trim();
   const important = setupSection(text, "What matters most");
   const topics = setupAnswer(text, "Topics to include");
