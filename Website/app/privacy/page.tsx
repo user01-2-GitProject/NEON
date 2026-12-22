@@ -7,7 +7,7 @@ export default function PrivacyPage() {
     <main className="container">
       <p><Link href="/">← NEON Podcasts</Link></p>
       <h1>Privacy Policy</h1>
-      <p>Last updated: December 7, 2026</p>
+      <p>Last updated: December 21, 2026</p>
 
       <h2>What we collect</h2>
       <p>
@@ -19,10 +19,9 @@ export default function PrivacyPage() {
 
       <h2>Purchases</h2>
       <p>
-        If you subscribe to NEON Glow in the Android app, Google Play handles the payment. We never see your card or
-        billing details. Google Play gives us a purchase token, the product, and the subscription&apos;s status and
-        renewal date, which we check with Google and store with your account so we can turn Glow on and off. We pass
-        Google Play a one-way hash of your account id, not your email, so a purchase can be matched to your account.
+        If you buy NEON Light or NEON Glow, Stripe handles the payment on its own pages. We never see your full card
+        number. We give Stripe your email address and account id so a payment can be matched to your account, and Stripe
+        gives us your plan, its status and its renewal date, which we store with your account.
       </p>
 
       <h2>Crash reports</h2>
@@ -50,7 +49,7 @@ export default function PrivacyPage() {
         You can revoke API tokens in Settings. You can permanently delete your account from Settings on the website
         or from Settings in the mobile app. Account deletion removes your account, tokens, subscriptions, shows, and
         related content. Owner accounts must transfer or delete shared shows before deletion. Deleting your account
-        doesn&apos;t cancel a NEON Glow subscription: cancel it in Google Play under Payments &amp; subscriptions.
+        also cancels a plan you bought on this website right away.
       </p>
 
       <h2>Contact</h2>

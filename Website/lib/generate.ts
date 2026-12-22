@@ -32,6 +32,7 @@ const SHOW_DELETED_MID_RUN = "This show was deleted while the episode was being 
 // details stay in the server log and the runs table.
 export function friendlyVoiceError(err: unknown): string {
   const message = err instanceof Error ? err.message : String(err);
+  if (/^That voice needs your own key|^Cloned voices come with|^You've used all/.test(message)) return `The script is saved. ${message}`;
   if (/^Free voice failed/.test(message)) {
     return "The script is saved, but the free voice didn't answer. Press Make audio on the episode to try again, or pick another voice in Edit show.";
   }

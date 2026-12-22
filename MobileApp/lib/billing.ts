@@ -15,7 +15,7 @@ export type PlusStatus = {
   productId: string;
   accountId: string;
   plus: { active: boolean; source: "play" | "granted" | null; expiresAt: string | null; autoRenewing: boolean };
-  perks: { shows: number; episodesPerDay: number };
+  perks: { shows: number; episodesPerMonth: number };
 };
 
 export const PACKAGE_NAME = "com.needlesslyengineeredonlinenetwork.neon";

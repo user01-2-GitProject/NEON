@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { signIn } from "next-auth/react";
+import { PLAN_CAPS, PLAN_NAMES, planPrice } from "@/lib/plans";
 
 // One form for both doors: signing in with Google makes the account the first
 // time, so "sign up" and "sign in" are the same click with different words.
@@ -19,7 +20,7 @@ export default function LoginForm({ error, next, signup = false }: { error?: str
         <h2>{signup ? "Make your free NEON account" : "Sign in to NEON"}</h2>
         <p className="muted">
           {signup
-            ? "Type an idea, get your own podcast. Free accounts get 1 show and 3 episodes."
+            ? "Type an idea, get your own podcast. Free accounts get 1 show and 3 episodes a month."
             : "Welcome back. New here? Signing in makes your free account."}
         </p>
         {message ? <p className="error" role="alert">{message}</p> : null}
@@ -28,14 +29,12 @@ export default function LoginForm({ error, next, signup = false }: { error?: str
         </button>
         {signup ? (
           <div className="signup-plans">
-            <div className="signup-plan">
-              <strong>Free</strong>
-              <span>1 show, 3 episodes</span>
-            </div>
-            <div className="signup-plan">
-              <strong>NEON Glow, $4.99/mo</strong>
-              <span>3 shows, 2 new episodes a day. In the Android app now; on the web soon.</span>
-            </div>
+            {(["free", "light", "glow"] as const).map((plan) => (
+              <div key={plan} className="signup-plan">
+                <strong>{PLAN_NAMES[plan]}{plan === "free" ? "" : `, ${planPrice(plan)}`}</strong>
+                <span>{PLAN_CAPS[plan].shows} show{PLAN_CAPS[plan].shows === 1 ? "" : "s"}, {PLAN_CAPS[plan].episodesPerMonth} new episodes a month</span>
+              </div>
+            ))}
           </div>
         ) : null}
         <p className="muted login-switch">

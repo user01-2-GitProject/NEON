@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 
 type Params = { params: Promise<{ action: string }> };
 
-// POST /api/staff/moderation/hide|restore  { type: show|episode|cover|chat, id, reason }
+// POST /api/staff/moderation/hide|restore  { type: show|episode|cover|default_episode_cover|episode_cover|chat, id, reason }
 // POST /api/staff/moderation/mute          { user_id, hours, reason }  (hours 0 lifts it)
 // Every action is logged with what it replaced, so a hide can always be undone.
 export async function POST(req: Request, { params }: Params) {

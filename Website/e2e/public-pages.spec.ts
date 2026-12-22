@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 const publicPages = [
   { path: "/privacy", heading: "Privacy Policy", text: /We do not sell your personal information/ },
+  { path: "/plans", heading: "Plans", text: /cancel here anytime/ },
   { path: "/terms", heading: "Terms of Service", text: /You are responsible for the content/ },
 ];
 

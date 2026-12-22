@@ -5,7 +5,7 @@
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 
-export const HIDE_TYPES = ["show", "episode", "cover", "chat"] as const;
+export const HIDE_TYPES = ["show", "episode", "cover", "default_episode_cover", "episode_cover", "chat"] as const;
 export type HideType = (typeof HIDE_TYPES)[number];
 
 const DAY_MS = 86_400_000;
@@ -75,17 +75,18 @@ function flags(text: string, authorCreated: string | null, now: number, extra: s
   return out;
 }
 
-/** Member-made content since a time: shows (with covers), episodes, LIVE chat. */
+/** Member-made content since a time: shows (new ones, and older ones with a new cover), episodes, LIVE chat. */
 export async function moderationQueue(db: SqlFn, since: string, now = Date.now()) {
   const shows = (await db`
-    select s.id, s.title, s.description, s.image_url, s.is_active, s.created_at,
+    select s.id, s.title, s.description, s.image_url, s.default_episode_art_url, s.is_active, s.created_at,
+           case when a.updated_at >= ${since} then a.updated_at end as cover_at,
            s.user_id as author_id, u.username as author, u.created_at as author_created
-    from shows s join users u on u.id = s.user_id
-    where u.role <> 'owner' and s.created_at >= ${since}
-    order by s.created_at desc limit 200
+    from shows s join users u on u.id = s.user_id left join show_artwork a on a.show_id = s.id
+    where u.role <> 'owner' and (s.created_at >= ${since} or a.updated_at >= ${since})
+    order by max(s.created_at, coalesce(a.updated_at, '')) desc limit 200
   `) as Record<string, string | null>[];
   const episodes = (await db`
-    select e.id, e.title, e.show_notes, e.status, e.created_at, s.id as show_id, s.title as show,
+    select e.id, e.title, e.show_notes, e.image_url, e.status, e.created_at, s.id as show_id, s.title as show,
            s.user_id as author_id, u.username as author, u.created_at as author_created
     from episodes e join shows s on s.id = e.show_id join users u on u.id = s.user_id
     where u.role <> 'owner' and e.created_at >= ${since}
@@ -101,13 +102,14 @@ export async function moderationQueue(db: SqlFn, since: string, now = Date.now()
   const items = [
     ...shows.map((s) => ({
       type: "show" as const, id: s.id, title: s.title, text: s.description, image_url: s.image_url,
-      hidden: !s.is_active, author_id: s.author_id, author: s.author, at: s.created_at,
-      reasons: flags(`${s.title} ${s.description}`, s.author_created, now, s.image_url ? ["has cover"] : []),
+      default_episode_cover_url: s.default_episode_art_url,
+      hidden: !s.is_active, author_id: s.author_id, author: s.author, at: s.cover_at ?? s.created_at,
+      reasons: flags(`${s.title} ${s.description}`, s.author_created, now, [...(s.image_url || s.default_episode_art_url ? ["has cover"] : []), ...(s.cover_at ? ["new cover"] : [])]),
     })),
     ...episodes.map((e) => ({
-      type: "episode" as const, id: e.id, title: e.title, text: e.show_notes, show_id: e.show_id, show: e.show,
+      type: "episode" as const, id: e.id, title: e.title, text: e.show_notes, image_url: e.image_url, show_id: e.show_id, show: e.show,
       hidden: e.status !== "published", author_id: e.author_id, author: e.author, at: e.created_at,
-      reasons: flags(`${e.title} ${e.show_notes}`, e.author_created, now),
+      reasons: flags(`${e.title} ${e.show_notes}`, e.author_created, now, e.image_url ? ["has cover"] : []),
     })),
     ...chat.map((c) => ({
       type: "chat" as const, id: String(c.id), text: c.body, author_id: c.author_id, author: c.display_name,
@@ -119,7 +121,7 @@ export async function moderationQueue(db: SqlFn, since: string, now = Date.now()
   items.sort((a, b) => b.reasons.length - a.reasons.length || String(b.at).localeCompare(String(a.at)));
   return {
     since, checked_at: new Date().toISOString(), count: items.length, flagged: items.filter((i) => i.reasons.length).length, items,
-    not_covered: "Edits to older shows (no last-changed date is stored) and listener reports (none are collected yet).",
+    not_covered: "Text edits to older shows, and episode covers changed on older shows or episodes (no last-changed date is stored), and listener reports (none are collected yet).",
   };
 }
 
@@ -161,6 +163,16 @@ export async function hide(db: TxDb, actor: string, type: HideType, id: string, 
     if (!r[0]) return false;
     if (!r[0].image_url) return true;
     await together(db, rec({ image_url: r[0].image_url }), (q) => q`update shows set image_url = null where id = ${id}`);
+  } else if (type === "default_episode_cover") {
+    const r = (await db`select default_episode_art_url as url from shows where id = ${id}`) as { url: string | null }[];
+    if (!r[0]) return false;
+    if (!r[0].url) return true;
+    await together(db, rec({ image_url: r[0].url }), (q) => q`update shows set default_episode_art_url = null where id = ${id}`);
+  } else if (type === "episode_cover") {
+    const r = (await db`select image_url from episodes where id = ${id}`) as { image_url: string | null }[];
+    if (!r[0]) return false;
+    if (!r[0].image_url) return true;
+    await together(db, rec({ image_url: r[0].image_url }), (q) => q`update episodes set image_url = null where id = ${id}`);
   } else {
     const r = (await db`select hidden from live_chat_messages where id = ${Number(id)}`) as { hidden: unknown }[];
     if (!r[0]) return false;
@@ -183,6 +195,8 @@ export async function restore(db: TxDb, actor: string, type: HideType, id: strin
     type === "show" ? (q) => q`update shows set is_active = ${prior.is_active !== false} where id = ${id}`
     : type === "episode" ? (q) => q`update episodes set status = ${String(prior.status || "published")} where id = ${id}`
     : type === "cover" ? (q) => q`update shows set image_url = ${(prior.image_url as string | null) ?? null} where id = ${id}`
+    : type === "default_episode_cover" ? (q) => q`update shows set default_episode_art_url = ${(prior.image_url as string | null) ?? null} where id = ${id}`
+    : type === "episode_cover" ? (q) => q`update episodes set image_url = ${(prior.image_url as string | null) ?? null} where id = ${id}`
     : (q) => q`update live_chat_messages set hidden = ${prior.hidden ? 1 : 0} where id = ${Number(id)}`;
   await together(db, logStep(actor, "restore", type, id, reason, undefined), change);
   return true;

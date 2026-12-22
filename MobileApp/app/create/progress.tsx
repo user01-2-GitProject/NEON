@@ -116,7 +116,7 @@ export default function Progress() {
           : stage === "review"
             ? "Recording finished. This episode is a draft pending review. See Fact-check notes on the NEON website."
             : stage === "cancelled"
-            ? "Cancelled. Nothing was published and it doesn't count toward today's episodes."
+            ? "Cancelled. Nothing was published and it doesn't count toward your episodes."
             : stage === "failed"
               ? "This one didn't work."
               : "NEON is making your episode. You can keep browsing while it works."}

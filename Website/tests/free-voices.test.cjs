@@ -90,42 +90,14 @@ test("wizard host: one-tap pick, custom name, preview voice, and format fallback
   assert.equal(wizardHost({ ...base, host_count: 2 }, 2).name, "");
 });
 
-test("voice plans: paid voices need Lights or Glow except personal provider keys", () => {
-  const { voicePlanNeeded, planCovers } = require("../lib/voices.ts");
-  assert.equal(voicePlanNeeded("edge:en-US-AndrewNeural"), "free");
-  assert.equal(voicePlanNeeded("alloy"), "glow");
-  assert.equal(voicePlanNeeded("assemblyai:aai-irwin"), "glow");
-  assert.equal(voicePlanNeeded("fish:sample"), "glow");
-  assert.equal(voicePlanNeeded("fish:sample", { fish: true }), "free");
-  assert.equal(voicePlanNeeded("alloy", { fish: true }), "glow");
-  assert.equal(voicePlanNeeded("elevenlabs:JBFqnCBsd6RMkjVDRZzb"), "glow");
-  assert.equal(planCovers("free", "lights"), false);
-  assert.equal(planCovers("lights", "lights"), true);
-  assert.equal(planCovers("lights", "glow"), false);
-  assert.equal(planCovers("glow", "glow"), true);
-});
-
-test("plan tiers: free voices free, Lights list needs Lights, other paid voices need Glow", async () => {
-  const { voicePlanNeeded, planCovers, DEFAULT_LIGHTS_VOICES, VOICE_CATALOG, lightsVoicesFrom } = await import("../lib/voices.ts");
-  assert.equal(voicePlanNeeded("edge:en-GB-RyanNeural"), "free");
-  assert.equal(voicePlanNeeded("onyx"), "lights");
-  assert.equal(voicePlanNeeded("openai:onyx"), "lights");
-  assert.equal(voicePlanNeeded("assemblyai:aai-kyla"), "lights");
-  assert.equal(voicePlanNeeded("assemblyai:aai-arno"), "glow");
-  assert.equal(voicePlanNeeded("elevenlabs:JBFqnCBsd6RMkjVDRZzb"), "glow");
-  // A personal key makes its own provider's voices free for that user.
-  assert.equal(voicePlanNeeded("elevenlabs:JBFqnCBsd6RMkjVDRZzb", { elevenlabs: true }), "free");
-  // The owner's saved list replaces the default.
-  assert.equal(voicePlanNeeded("assemblyai:aai-arno", {}, ["assemblyai:aai-arno"]), "lights");
-  assert.equal(voicePlanNeeded("onyx", {}, ["assemblyai:aai-arno"]), "glow");
-  assert.deepEqual(lightsVoicesFrom(null), DEFAULT_LIGHTS_VOICES);
-  assert.deepEqual(lightsVoicesFrom("not json"), DEFAULT_LIGHTS_VOICES);
-  assert.deepEqual(lightsVoicesFrom('["nova"]'), ["nova"]);
-  assert.ok(planCovers("glow", "lights") && planCovers("lights", "lights") && !planCovers("free", "lights"));
-  // Default Lights list: every voice is a real catalog voice, half men, half women.
-  const picked = DEFAULT_LIGHTS_VOICES.map((id) => VOICE_CATALOG.find((v) => v.id === id));
-  assert.ok(picked.every(Boolean));
-  assert.equal(picked.filter((v) => v.gender === "man").length, picked.filter((v) => v.gender === "woman").length);
+test("paid voices need the member's own key for that provider", () => {
+  const { needsOwnKey } = require("../lib/voices.ts");
+  assert.equal(needsOwnKey("edge:en-US-AndrewNeural"), false);
+  for (const id of ["alloy", "openai:onyx", "assemblyai:aai-kyla", "elevenlabs:JBFqnCBsd6RMkjVDRZzb", "fish:sample"]) {
+    assert.equal(needsOwnKey(id), true, id);
+  }
+  assert.equal(needsOwnKey("fish:sample", { fish: true }), false);
+  assert.equal(needsOwnKey("alloy", { fish: true }), true);
 });
 
 test("every catalog voice is tagged man or woman", async () => {

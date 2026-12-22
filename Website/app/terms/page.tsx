@@ -7,7 +7,7 @@ export default function TermsPage() {
     <main className="container">
       <p><Link href="/">← NEON Podcasts</Link></p>
       <h1>Terms of Service</h1>
-      <p>Last updated: December 5, 2026</p>
+      <p>Last updated: December 21, 2026</p>
 
       <h2>Using NEON Podcasts</h2>
       <p>
@@ -58,14 +58,14 @@ export default function TermsPage() {
         months before the claim, or $100 if you paid nothing.
       </p>
 
-      <h2>NEON Glow subscriptions</h2>
+      <h2>NEON Light and NEON Glow subscriptions</h2>
       <p>
-        NEON Glow is a monthly subscription sold through Google Play at the price shown in the app before you buy. It
-        renews automatically each month until you cancel, and you can cancel anytime in Google Play under Payments
-        &amp; subscriptions; Glow stays on until the end of the period you paid for. Refunds follow Google Play&apos;s
-        refund policy. Glow raises your show and daily episode limits and lets you post in Live chat; we may change
-        what Glow includes or its price, and we&apos;ll tell subscribers before a price change takes effect, as Google
-        Play requires.
+        NEON Light and NEON Glow are monthly subscriptions sold on this website at the price shown before you pay, plus
+        any tax. Stripe processes the payment. A plan renews automatically each month until you cancel, and you can
+        cancel anytime from the <Link href="/plans">Plans</Link> page; it stays on until the end of the month you paid
+        for. Paid plans raise how many shows you can have and how many episodes you can make in 30 days, and add
+        voices. We may change what a plan includes or its price, and we&apos;ll tell subscribers before a price change
+        takes effect.
       </p>
 
       <h2>Accounts and deletion</h2>

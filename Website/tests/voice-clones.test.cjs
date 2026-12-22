@@ -39,7 +39,7 @@ beforeEach(async () => {
 });
 
 async function user(email, role = "member") {
-  return (await sql`insert into users (email, role) values (${email}, ${role}) returning id`)[0].id;
+  return (await sql`insert into users (email, role, owner_approved, is_subscriber) values (${email}, ${role}, ${role === "owner"}, 1) returning id`)[0].id;
 }
 async function show(userId, title = "Rarely Make History") {
   return (await sql`insert into shows (user_id, title) values (${userId}, ${title}) returning id`)[0].id;
@@ -61,6 +61,7 @@ async function routes(who) {
   const common = {
     "next/server": require("next/server"),
     "@/lib/db": { sql },
+    "@/lib/limits": await import("../lib/limits.ts"),
     "@/auth": { auth: async () => null },
     "@/lib/current-user": { currentCaller: async () => who },
     "@/lib/show-access": require("../lib/show-access.ts"),
@@ -219,6 +220,31 @@ test("a voice a host still uses can't be removed; an unused one can, and the con
 
   const { synthesize } = await import("../lib/tts.ts");
   await assert.rejects(() => synthesize("Hello.", voice.voice, null, { showId }), /was removed/);
+});
+
+test("cloned voices are for NEON Glow, 4 episodes in 30 days", async () => {
+  const { synthesize } = await import("../lib/tts.ts");
+  const uid = await user("a@example.com");
+  const sid = await show(uid);
+  const { list, preview } = await routes(caller(uid));
+  const added = await (await list.POST(upload(sid, { speaker: "Cleo", consent: "yes" }), params(sid))).json();
+  const voice = `clone:${added.voice.id}`;
+  await sql`update shows set voice_id = ${voice} where id = ${sid}`;
+  const read = () => synthesize("Hello there.", voice, null, { userId: uid, showId: sid });
+
+  await sql`insert into runs (show_id, status) values (${sid}, 'done'), (${sid}, 'done'), (${sid}, 'done')`;
+  await read(); // the 4th
+  await sql`insert into runs (show_id, status) values (${sid}, 'done')`;
+  await assert.rejects(read(), /all 4 cloned-voice episodes/);
+  await sql`update users set role = 'owner', owner_approved = 1 where id = ${uid}`;
+  await read(); // owners have no limit
+
+  for (const light of [0, 1]) {
+    await sql`update users set role = 'member', is_subscriber = 0, is_lights = ${light} where id = ${uid}`;
+    await assert.rejects(read(), /come with NEON Glow/);
+    assert.equal((await list.POST(upload(sid, { speaker: "Pat", consent: "yes" }), params(sid))).status, 403);
+    assert.equal((await preview.POST(new Request("https://x", { method: "POST", body: "{}" }), params(sid, added.voice.id))).status, 403);
+  }
 });
 
 test("the open preview route refuses cloned voices", () => {

@@ -5,7 +5,7 @@ import { decideScheduledBatch, skipScheduledRun } from "@/lib/limits";
 import { SCHEDULED_CADENCES, advanceShowSlot, firstSlot } from "@/lib/cadence";
 import { reapStuckRuns } from "@/lib/reap-runs";
 import { purgeExpiredSignInCodes } from "@/lib/app-sign-in";
-import { sweepLapsedPlus } from "@/lib/play-billing";
+import { sweepLapsedPlans } from "@/lib/entitlements";
 import { expireStaleEpisodes } from "@/lib/expire-episodes";
 import { captureServerException } from "@/sentry.server.config";
 import { AHEAD_MAX_HOURS, shouldStartEpisode, type UpcomingShow } from "@/lib/make-ahead";
@@ -30,7 +30,7 @@ export async function GET(req: Request) {
 
   await reapStuckRuns();
   await purgeExpiredSignInCodes(sql).catch(() => {});
-  await sweepLapsedPlus(sql).catch(() => {});
+  await sweepLapsedPlans(sql).catch(() => {});
   await expireStaleEpisodes(sql).catch((err) => captureServerException(err, "expire stale episodes"));
 
   // A worker can die mid-run. Release abandoned claims after a safe buffer.
@@ -129,7 +129,7 @@ export async function GET(req: Request) {
     returning id, show_id, scheduled_for
   `) as ScheduledRun[];
 
-  // Cost guardrail: runs whose show owner is over the daily cap are recorded as
+  // Cost guardrail: runs whose show owner is over the monthly cap are recorded as
   // skipped (with the reason) and the show moves to its next slot.
   const plan = await decideScheduledBatch(sql, claimed);
   for (const skip of plan.skipped) {

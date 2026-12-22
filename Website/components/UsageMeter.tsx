@@ -3,14 +3,14 @@
 import { useEffect, useState } from "react";
 
 type Usage = {
-  episodes_today: number;
-  cost_cents_today: number;
+  episodes_used: number;
+  cost_cents_used: number;
   episode_limit: number | null;
   cost_limit: number | null;
   role: "owner" | "member";
 };
 
-// Today's generation usage against the daily caps (owners: unlimited).
+// The last 30 days of generation against the plan's caps (owners: unlimited).
 export default function UsageMeter() {
   const [usage, setUsage] = useState<Usage | null>(null);
 
@@ -22,7 +22,7 @@ export default function UsageMeter() {
   }, []);
 
   if (!usage) return null;
-  const episodes = `${usage.episodes_today} episode${usage.episodes_today === 1 ? "" : "s"}`;
+  const episodes = `${usage.episodes_used} episode${usage.episodes_used === 1 ? "" : "s"}`;
   return (
     <p
       style={{
@@ -35,13 +35,13 @@ export default function UsageMeter() {
         border: "1px solid var(--hairline)",
       }}
     >
-      Generated in the last 24 hours: {episodes}
+      Generated in the last 30 days: {episodes}
       {usage.episode_limit === null
         ? " · unlimited"
-        : ` · ${Math.max(0, usage.episode_limit - usage.episodes_today)} of ${usage.episode_limit} left` +
+        : ` · ${Math.max(0, usage.episode_limit - usage.episodes_used)} of ${usage.episode_limit} left` +
           (usage.cost_limit === null
             ? ""
-            : ` · $${(usage.cost_cents_today / 100).toFixed(2)} of $${(usage.cost_limit / 100).toFixed(2)} spent`)}
+            : ` · $${(usage.cost_cents_used / 100).toFixed(2)} of $${(usage.cost_limit / 100).toFixed(2)} spent`)}
     </p>
   );
 }

@@ -33,7 +33,8 @@ async function manager(req: Request, id: string): Promise<{ denied: NextResponse
 }
 
 // Upload a cover picture (form field "file"). Owners, and members for their
-// own shows (the app's show settings). The picture is fitted to Apple's rules
+// own shows (the app's show settings). A JSON body draws one with AI: owners
+// only. The picture is fitted to Apple's rules
 // before it's stored, then served from /art/[id].
 export async function POST(req: Request, { params }: Params) {
   const { id } = await params;
@@ -52,6 +53,8 @@ export async function POST(req: Request, { params }: Params) {
 
   let bytes: Buffer;
   if (req.headers.get("content-type")?.includes("application/json")) {
+    // Each drawn cover costs NEON money, so members upload their own.
+    if (!isOwner) return NextResponse.json({ error: "Upload your own picture for the cover." }, { status: 403 });
     const limit = await coverArtLimiter.hit("cover-art:show:" + id);
     if (!limit.ok) {
       return NextResponse.json({ error: "That's a lot of covers at once. Wait a minute and try again." }, tooManyResponseInit(limit.retryAfterSeconds));

@@ -1,0 +1,278 @@
+// NEON Light and NEON Glow on the website, paid through Stripe.
+//
+// Buying happens on Stripe's own checkout page and everything after that
+// (new card, switch plan, cancel, invoices) on Stripe's customer portal, so
+// card details never touch NEON. Stripe tells us what changed at POST
+// /api/billing/stripe/webhook. The event is only a hint: we always read the
+// subscription back from Stripe and store that, so repeated or late events
+// can't leave a stale plan behind.
+//
+// Off until STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET are set as Worker
+// secrets (scripts/stripe-setup.ts does it). With a sandbox key only owners can
+// buy, because anyone can pay with Stripe's public test cards.
+//
+// Plain fetch instead of the Stripe SDK: the Worker is close to Cloudflare's
+// startup limit and we only make a handful of calls.
+import { refreshUserPlan } from "@/lib/entitlements";
+import { bytesToHex } from "@/lib/hex";
+import { STRIPE_PLANS, type PaidPlan } from "@/lib/plans";
+
+type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
+type FetchFn = typeof fetch;
+type Env = Record<string, string | undefined>;
+
+export const STRIPE_API_VERSION = "2026-12-16.endive";
+/** Everything that can change a plan. Renewals and failed payments arrive as subscription.updated. */
+export const WEBHOOK_EVENTS = [
+  "checkout.session.completed",
+  "checkout.session.async_payment_succeeded",
+  "customer.subscription.created",
+  "customer.subscription.updated",
+  "customer.subscription.deleted",
+] as const;
+
+export type StripeConfig = { secretKey: string; webhookSecret: string; livemode: boolean; tax: boolean };
+
+/** Stripe settings from Worker secrets, or null when Stripe isn't set up here. */
+export function stripeConfig(env: Env = process.env): StripeConfig | null {
+  const secretKey = env.STRIPE_SECRET_KEY?.trim();
+  const webhookSecret = env.STRIPE_WEBHOOK_SECRET?.trim();
+  if (!secretKey || !webhookSecret) return null;
+  return { secretKey, webhookSecret, livemode: /^[sr]k_live_/.test(secretKey), tax: env.STRIPE_TAX_ENABLED === "1" };
+}
+
+/** Whether this user can buy: Stripe is live, or it's a sandbox and they're an owner. */
+export function canBuy(cfg: StripeConfig | null, isOwner: boolean): cfg is StripeConfig {
+  return cfg !== null && (cfg.livemode || isOwner);
+}
+
+export class StripeApiError extends Error {
+  constructor(message: string, readonly status: number, readonly code: string | null) {
+    super(message);
+  }
+}
+
+/** A refusal the user should see. */
+export class PurchaseError extends Error {}
+
+type Params = { [key: string]: string | number | boolean | Params | Params[] | undefined };
+
+/** Stripe's form encoding: nested keys as a[b][0][c]=v. */
+export function encodeParams(params: Params): URLSearchParams {
+  const out = new URLSearchParams();
+  const add = (key: string, value: Params[string]) => {
+    if (value === undefined) return;
+    if (Array.isArray(value)) value.forEach((v, i) => add(`${key}[${i}]`, v));
+    else if (typeof value === "object") for (const [k, v] of Object.entries(value)) add(`${key}[${k}]`, v);
+    else out.append(key, String(value));
+  };
+  for (const [k, v] of Object.entries(params)) add(k, v);
+  return out;
+}
+
+export async function stripeRequest<T>(
+  secretKey: string,
+  method: "GET" | "POST" | "DELETE",
+  path: string,
+  params: Params = {},
+  opts: { fetchFn?: FetchFn; idempotencyKey?: string } = {},
+): Promise<T> {
+  const body = encodeParams(params).toString();
+  const query = method !== "POST" && body ? `?${body}` : "";
+  const res = await (opts.fetchFn ?? fetch)(`https://api.stripe.com/v1/${path}${query}`, {
+    method,
+    headers: {
+      authorization: `Bearer ${secretKey}`,
+      "stripe-version": STRIPE_API_VERSION,
+      ...(method === "POST" ? { "content-type": "application/x-www-form-urlencoded" } : {}),
+      ...(opts.idempotencyKey ? { "idempotency-key": opts.idempotencyKey } : {}),
+    },
+    ...(method === "POST" ? { body } : {}),
+  });
+  const json = (await res.json().catch(() => null)) as (T & { error?: { message?: string; code?: string } }) | null;
+  if (!res.ok || !json) {
+    throw new StripeApiError(json?.error?.message ?? `Stripe answered ${res.status}`, res.status, json?.error?.code ?? null);
+  }
+  return json;
+}
+
+type Deps = { fetchFn?: FetchFn };
+
+async function customerId(db: SqlFn, cfg: StripeConfig, userId: string): Promise<string | null> {
+  const rows = (await db`
+    select customer_id from stripe_customers where user_id = ${userId} and livemode = ${cfg.livemode} limit 1
+  `) as { customer_id: string }[];
+  return rows[0]?.customer_id ?? null;
+}
+
+async function ensureCustomer(db: SqlFn, cfg: StripeConfig, user: { id: string; email: string }, deps: Deps): Promise<string> {
+  const known = await customerId(db, cfg, user.id);
+  if (known) return known;
+  const customer = await stripeRequest<{ id: string }>(
+    cfg.secretKey,
+    "POST",
+    "customers",
+    { email: user.email, metadata: { neon_user_id: user.id } },
+    { ...deps, idempotencyKey: `neon-customer-${user.id}` },
+  );
+  await db`
+    insert into stripe_customers (customer_id, user_id, livemode) values (${customer.id}, ${user.id}, ${cfg.livemode})
+    on conflict do nothing
+  `;
+  // Two clicks at once: both use whichever customer was saved.
+  return (await customerId(db, cfg, user.id)) ?? customer.id;
+}
+
+export type StripeStatus = { plan: PaidPlan; status: string; periodEnd: string | null; endsAt: string | null };
+
+/** The user's running Stripe subscription, if any. Anything not finished counts, so nobody buys twice. */
+export async function currentSubscription(db: SqlFn, cfg: StripeConfig, userId: string): Promise<StripeStatus | null> {
+  const rows = (await db`
+    select plan, status, period_end, ends_at from stripe_subscriptions
+    where user_id = ${userId} and livemode = ${cfg.livemode}
+      and status not in ('canceled', 'incomplete', 'incomplete_expired')
+    order by plan limit 1
+  `) as { plan: PaidPlan; status: string; period_end: string | null; ends_at: string | null }[];
+  const row = rows[0];
+  return row ? { plan: row.plan, status: row.status, periodEnd: row.period_end, endsAt: row.ends_at } : null;
+}
+
+/** Starts a purchase. Returns the address of Stripe's checkout page. */
+export async function startCheckout(
+  db: SqlFn,
+  cfg: StripeConfig,
+  user: { id: string; email: string },
+  plan: PaidPlan,
+  origin: string,
+  deps: Deps = {},
+): Promise<string> {
+  if (await currentSubscription(db, cfg, user.id)) {
+    throw new PurchaseError("You already have a plan. Use Manage plan to switch or cancel it.");
+  }
+  const { lookupKey, productId } = STRIPE_PLANS[plan];
+  const prices = await stripeRequest<{ data: { id: string; product: string }[] }>(
+    cfg.secretKey, "GET", "prices", { lookup_keys: { 0: lookupKey }, active: true }, deps,
+  );
+  const price = prices.data.find((p) => p.product === productId);
+  if (!price) throw new Error(`Stripe has no active price ${lookupKey}. Run scripts/stripe-setup.ts.`);
+
+  const customer = await ensureCustomer(db, cfg, user, deps);
+  // A checkout left open in another tab could be paid as well: close it first.
+  const open = await stripeRequest<{ data: { id: string }[] }>(
+    cfg.secretKey, "GET", "checkout/sessions", { customer, status: "open", limit: 10 }, deps,
+  );
+  for (const old of open.data) {
+    await stripeRequest(cfg.secretKey, "POST", `checkout/sessions/${old.id}/expire`, {}, deps);
+  }
+  const session = await stripeRequest<{ url: string | null }>(
+    cfg.secretKey,
+    "POST",
+    "checkout/sessions",
+    {
+      mode: "subscription",
+      customer,
+      client_reference_id: user.id,
+      line_items: [{ price: price.id, quantity: 1 }],
+      success_url: `${origin}/plans?done=1`,
+      cancel_url: `${origin}/plans`,
+      integration_identifier: "hosted_web_0001",
+      origin_context: "web",
+      ...(cfg.tax ? { automatic_tax: { enabled: true }, customer_update: { address: "auto" } } : {}),
+    },
+    deps,
+  );
+  if (!session.url) throw new Error("Stripe returned no checkout address");
+  return session.url;
+}
+
+/** Stripe's page for changing card, switching plan, cancelling and invoices. Null if they never bought. */
+export async function openPortal(db: SqlFn, cfg: StripeConfig, userId: string, origin: string, deps: Deps = {}): Promise<string | null> {
+  const customer = await customerId(db, cfg, userId);
+  if (!customer) return null;
+  const session = await stripeRequest<{ url: string }>(
+    cfg.secretKey, "POST", "billing_portal/sessions", { customer, return_url: `${origin}/plans` }, deps,
+  );
+  return session.url;
+}
+
+type StripeSubscription = {
+  id: string;
+  customer: string;
+  status: string;
+  livemode: boolean;
+  cancel_at: number | null;
+  items: { data: { current_period_end: number; price: { product: string } }[] };
+};
+
+const iso = (seconds: number | null | undefined) => (seconds ? new Date(seconds * 1000).toISOString() : null);
+
+/** Reads a subscription from Stripe, stores it and updates the user's plan. False when it isn't ours. */
+export async function syncSubscription(db: SqlFn, cfg: StripeConfig, subscriptionId: string, deps: Deps = {}): Promise<boolean> {
+  const sub = await stripeRequest<StripeSubscription>(
+    cfg.secretKey, "GET", `subscriptions/${encodeURIComponent(subscriptionId)}`, {}, deps,
+  );
+  const item = sub.items.data[0];
+  const plan = (Object.keys(STRIPE_PLANS) as PaidPlan[]).find((p) => STRIPE_PLANS[p].productId === item?.price.product);
+  const owners = (await db`select user_id from stripe_customers where customer_id = ${sub.customer} limit 1`) as { user_id: string }[];
+  const userId = owners[0]?.user_id;
+  if (!plan || !userId) return false;
+
+  // Two webhooks handled at once can finish out of order. A subscription never
+  // goes back to incomplete and never leaves canceled, so those writes lose.
+  await db`
+    insert into stripe_subscriptions (subscription_id, user_id, customer_id, plan, status, period_end, ends_at, livemode)
+    values (${sub.id}, ${userId}, ${sub.customer}, ${plan}, ${sub.status}, ${iso(item.current_period_end)}, ${iso(sub.cancel_at)}, ${sub.livemode})
+    on conflict (subscription_id) do update set
+      plan = excluded.plan, status = excluded.status, period_end = excluded.period_end, ends_at = excluded.ends_at,
+      updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+    where stripe_subscriptions.status <> 'canceled' and excluded.status <> 'incomplete'
+  `;
+  await refreshUserPlan(db, userId);
+  return true;
+}
+
+const SIGNATURE_TOLERANCE_SECONDS = 300;
+
+/** Checks Stripe's signature over the raw body (https://docs.stripe.com/webhooks#verify-manually). */
+export async function verifySignature(raw: string, header: string | null, secret: string, now: number = Date.now()): Promise<boolean> {
+  const parts = (header ?? "").split(",").map((p) => p.trim().split("=", 2));
+  const t = parts.find(([k]) => k === "t")?.[1];
+  if (!t || !/^\d+$/.test(t) || Math.abs(now / 1000 - Number(t)) > SIGNATURE_TOLERANCE_SECONDS) return false;
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const expected = bytesToHex(new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(`${t}.${raw}`))));
+  return parts.some(([k, v]) => {
+    if (k !== "v1" || !v || v.length !== expected.length) return false;
+    let diff = 0;
+    for (let i = 0; i < v.length; i++) diff |= v.charCodeAt(i) ^ expected.charCodeAt(i);
+    return diff === 0;
+  });
+}
+
+/** The subscription an event is about, or null when it doesn't concern a plan. */
+export function subscriptionInEvent(event: unknown): string | null {
+  const e = event as { type?: unknown; data?: { object?: { id?: unknown; subscription?: unknown } } } | null;
+  if (!(WEBHOOK_EVENTS as readonly unknown[]).includes(e?.type)) return null;
+  const id = String(e?.type).startsWith("customer.subscription.") ? e?.data?.object?.id : e?.data?.object?.subscription;
+  return typeof id === "string" ? id : null;
+}
+
+/**
+ * Before an account is deleted: deleting the Stripe customer cancels their
+ * subscription at once and closes any open checkout, so nobody is charged for
+ * an account that's gone. Throws if Stripe can't confirm it.
+ */
+export async function deleteStripeCustomer(db: SqlFn, cfg: StripeConfig | null, userId: string, deps: Deps = {}): Promise<void> {
+  const rows = (await db`select customer_id, livemode from stripe_customers where user_id = ${userId}`) as { customer_id: string; livemode: unknown }[];
+  for (const row of rows) {
+    const live = Boolean(Number(row.livemode));
+    // A leftover sandbox customer can't be charged and the live key can't see it.
+    if (!live && cfg?.livemode !== false) continue;
+    if (cfg?.livemode !== live) throw new Error("Stripe isn't set up here, so the subscription can't be cancelled");
+    try {
+      await stripeRequest(cfg.secretKey, "DELETE", `customers/${row.customer_id}`, {}, deps);
+    } catch (e) {
+      if (!(e instanceof StripeApiError && e.code === "resource_missing")) throw e;
+    }
+  }
+}
