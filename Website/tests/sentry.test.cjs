@@ -171,3 +171,8 @@ test("live channel pass failures reach Sentry from the runtime funnel, not the r
   assert.doesNotMatch(job, /captureServerException/, "job route: no direct capture");
   assert.match(job, /runChannel\(/, "job route: hands off to the funnel");
 });
+
+test("the Worker upload stays minified, so startup stays under Cloudflare's CPU limit", () => {
+  // Without it wrangler uploads the server code re-expanded, and deploys fail now and then with error 10021.
+  assert.match(read("wrangler.jsonc"), /^\s*"minify": true,$/m);
+});
