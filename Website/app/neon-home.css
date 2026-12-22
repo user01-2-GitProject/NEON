@@ -2072,7 +2072,7 @@
 
 /* The idea box: type an idea, get a show. */
 .idea-box label { margin: 0 0 6px; font-size: 15px; font-weight: 700; color: #F9F2E2; }
-.idea-account { margin: 10px 0 0; font-size: 14px; line-height: 1.45; }
+.home-video-info .idea-account { margin: 10px 0 0; font-size: 14px; line-height: 1.45; }
 .idea-account a { color: #D9C79A; text-decoration: underline; }
 .idea-examples { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; }
 .idea-examples button { padding: 10px 14px; min-height: 44px; border: 1px solid #A8895E; border-radius: 999px; background: transparent; color: #D9C79A; font-size: 13px; font-weight: 500; text-align: left; }
