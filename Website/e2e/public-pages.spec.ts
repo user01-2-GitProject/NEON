@@ -68,6 +68,16 @@ test("home links to the dedicated LIVE player", async ({ page }) => {
   await expect(page.locator(".live-stage")).toBeVisible();
 });
 
+test("making a podcast needs an account, and the home page says so", async ({ page, request }) => {
+  await page.goto("/");
+  await expect(page.getByText("You need a free account to make a podcast.")).toBeVisible();
+  // Not just the button: the server refuses to make or write anything for a visitor.
+  const show = "00000000-0000-4000-8000-000000000000";
+  for (const path of ["/api/shows/spec", `/api/shows/${show}/generate`]) {
+    expect((await request.post(path, { data: {} })).status(), path).toBe(401);
+  }
+});
+
 test("an idea typed on the home page is still there at sign-up", async ({ page }) => {
   await page.goto("/");
   // The box can be typed in before the page is ready to save it, so try until it lands.
