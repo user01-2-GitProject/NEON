@@ -180,7 +180,7 @@ export default async function ShowPage({
             showId={id}
             title={show.title}
             rssToken={show.rss_token}
-            run={runs[0] ? { id: runs[0].id, status: runs[0].status, episode_id: runs[0].episode_id } : null}
+            run={runs[0] ? { id: runs[0].id, status: runs[0].status, episode_id: runs[0].episode_id, error: runs[0].error } : null}
             episode={only ? { id: only.id, title: only.title, status: only.status, audio_url: only.audio_url } : null}
           />
         ) : null}

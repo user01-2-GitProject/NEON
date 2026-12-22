@@ -33,14 +33,14 @@ export default function FirstEpisode({ showId, title, rssToken, run, episode }: 
   title: string;
   rssToken: string;
   /** The newest run, if any. */
-  run: Pick<Run, "id" | "status" | "episode_id"> | null;
+  run: Pick<Run, "id" | "status" | "episode_id" | "error"> | null;
   /** The show's only episode, if it has one. */
   episode: Pick<Episode, "id" | "title" | "status" | "audio_url"> | null;
 }) {
   const router = useRouter();
   const ready = Boolean(episode?.audio_url);
   const [stage, setStage] = useState<Stage>(!run ? "idle" : run.status === "failed" ? "failed" : run.episode_id ? "recording" : "writing");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(run?.status === "failed" ? run.error : null);
   const live = useRef(true);
   const watching = useRef<string | null>(null);
   // The run a retry should pick up, so a script that exists isn't written (and counted) twice.

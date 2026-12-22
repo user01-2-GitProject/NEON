@@ -22,6 +22,9 @@ export default function QuickShow() {
   useEffect(() => { setIdea(savedIdea()); setLoaded(true); }, []);
   useEffect(() => { if (loaded) saveIdea(idea); }, [idea, loaded]);
 
+  // They already have a show by this name, maybe from a first try whose answer got lost.
+  const [existing, setExisting] = useState<string | null>(null);
+
   const title = name ?? nameFromIdea(idea);
 
   async function create() {
@@ -29,6 +32,7 @@ export default function QuickShow() {
     const problem = idea.trim() ? showCardProblems(draft)[0] : "Tell us what it's about first.";
     if (problem) return setError(problem);
     setError(null);
+    setExisting(null);
     setProgress("Making your show…");
     try {
       const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York";
@@ -37,6 +41,10 @@ export default function QuickShow() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ spec: showCardSpec(draft, timezone) }),
       });
+      if (res.status === 409) {
+        const same = (await res.clone().json().catch(() => null)) as { show?: { id: string } } | null;
+        setExisting(same?.show?.id ?? null);
+      }
       const { show } = await readJson<{ show: { id: string } }>(res, "quick-show-create");
       saveIdea("");
       setProgress("Starting your first episode…");
@@ -66,6 +74,7 @@ export default function QuickShow() {
         {error ? (
           <p className="error" role="alert">
             {error} {error.includes("/plans") ? <Link href="/plans">See plans</Link> : null}
+            {existing ? <Link href={`/shows/${existing}`}>Open that show</Link> : null}
           </p>
         ) : null}
         <button type="submit">{progress ?? "Make my first episode"}</button>
