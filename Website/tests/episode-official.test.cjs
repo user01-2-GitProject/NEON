@@ -136,6 +136,7 @@ const EpisodesPanel = compile("components/EpisodesPanel.tsx", {
   "next/navigation": { useRouter: () => ({ refresh() {} }) },
   "@/components/OfficialBadge": { default: badge },
   "@/lib/episode-art": require("../lib/episode-art.ts"),
+  "@/lib/catalog": require("../lib/catalog.ts"),
   "./generation-client": { readJson: async () => ({}) },
   "@/components/CorrectionFlag": { CorrectionFlag: () => null },
   "@/lib/corrections": { parseCorrections: () => null },
@@ -209,4 +210,22 @@ test("owners get episode-specific toggle wording, posted to the episode", () => 
   assert.match(source, /JSON\.stringify\(\{ \[field\]: next \}\)/);
   assert.match(source, /field = "is_official"/);
   assert.match(source, /owner \? <OfficialToggle/);
+});
+
+test("visitors who aren't signed in can play published episodes on the show page", () => {
+  const path = `/api/episodes/${EPISODE_ID}/audio`;
+  const row = (props, over) => renderToStaticMarkup(React.createElement(EpisodesPanel, {
+    initialEpisodes: [{ ...episode, audio_url: path, ...over }],
+    runs: [], owner: false, rssToken: "feed-token", showArt: "/art/show", ...props,
+  }));
+  // The bare path needs an account; the feed token makes published audio public.
+  const guest = row({ guest: true }, { status: "published" });
+  assert.ok(guest.includes(`src="${path}?feed=feed-token&amp;src=web"`));
+  assert.ok(guest.includes(`href="${path}?feed=feed-token&amp;download=1"`));
+  assert.doesNotMatch(guest, /Download script/);
+  assert.match(row({}, { status: "published" }), /Download script/);
+  // A draft keeps the path that checks who is asking.
+  const draft = row({ manager: true }, { status: "draft" });
+  assert.ok(draft.includes(`src="${path}"`));
+  assert.ok(draft.includes(`href="${path}?download=1"`));
 });
