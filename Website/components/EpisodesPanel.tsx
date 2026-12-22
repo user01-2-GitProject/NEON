@@ -554,6 +554,7 @@ function MakeAudioButton({ episodeId, runId, redo = false }: { episodeId: string
         }
         await new Promise((r) => setTimeout(r, 5000));
       }
+      throw new Error("The audio is taking longer than expected. Check back in a few minutes.");
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
