@@ -37,7 +37,8 @@ export async function makeEpisodeAudio(
     const res = await fetcher(`/api/episodes/${episodeId}/audio`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ runId }),
+      // The first ask restarts a recording that had stopped; the rest only watch.
+      body: JSON.stringify(i ? { runId } : { runId, resume: true }),
     });
     const result = await readJson<{ complete: boolean; held?: boolean }>(res, "make-episode-audio");
     if (typeof result.complete !== "boolean") throw new Error("Audio generation didn't finish — try again");

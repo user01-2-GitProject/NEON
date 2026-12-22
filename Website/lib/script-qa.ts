@@ -39,7 +39,8 @@ export interface QaConfig {
 export const DEFAULT_QA_MODEL = "openai/gpt-4o-mini";
 export const MAX_QA_LINE = 400;
 const MAX_NOTES = 10;
-const MAX_MODEL_CHARS = 14_000;
+// Two hours of speech: the longest episode is read whole.
+const MAX_MODEL_CHARS = 100_000;
 const MAX_MESSAGE = 240;
 const MAX_EXCERPT = 160;
 

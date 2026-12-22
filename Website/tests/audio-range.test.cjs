@@ -12,7 +12,8 @@ function route() {
   const exports = {};
   const sql = () => [{ title: "Range test episode", status: episodeStatus }];
   const storage = {
-    get: async () => ({ bytes: Buffer.from("0123456789"), contentType: "audio/mpeg" }),
+    info: async () => ({ size: 10, contentType: "audio/mpeg" }),
+    read: async (_key, offset, length) => Buffer.from("0123456789").subarray(offset, offset + length),
   };
   // The route's mp3 import is real: the GET clamps the stored type through it.
   const mp3 = {};
@@ -34,9 +35,8 @@ function route() {
     if (name === "@/lib/mp3") return mp3;
     if (name === "@/lib/plays") return { recordPlay: async () => {}, startsPlayback: () => false };
     if (name === "next/server") return { NextResponse: { json: Response.json }, after: () => {} };
-    if (name === "@/lib/generate-episode-audio") return { generateEpisodeAudio: async () => {} };
+    if (name === "@/lib/clone-render") return { startCloneRender: async () => true };
     if (name === "@/lib/script-review") return { scriptReview: async () => "passed" };
-    if (name === "@/lib/audio-lease") return { audioLeaseActive: async () => false };
     if (name === "@/lib/run-generation") return { runGenerationInBackground: async () => {} };
     if (name === "@/auth") return { auth: async () => null };
     if (name === "@/lib/current-user") return { currentCaller: async () => caller };

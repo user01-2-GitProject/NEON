@@ -150,7 +150,7 @@ test("reaped stuck runs reach Sentry from the reaper and the dispatch route", ()
   const reaper = read("lib/reap-runs.ts");
   assert.match(reaper, /import \{ captureServerException \} from "@\/sentry\.server\.config"/);
   assert.match(reaper, /returning id/);
-  assert.match(reaper, /captureServerException\(new Error\("Generation timed out after 10 minutes"\), "stuck run reaped"\)/);
+  assert.match(reaper, /captureServerException\(new Error\("Generation timed out"\), "stuck run reaped"\)/);
   assert.doesNotMatch(reaper, /captureServerException\([^)]*\$\{/);
   const dispatch = read("app/api/cron/dispatch/route.ts");
   assert.match(dispatch, /captureServerException\(new Error\("Generation attempt timed out"\), "stale scheduled run"\)/);

@@ -114,14 +114,14 @@ function audioRoute({ putCalls, storedType = "audio/mpeg" } = {}) {
     "@/lib/storage": {
       getStorage: () => ({
         put: async (key, bytes, contentType) => putCalls.push({ key, bytes, contentType }),
-        get: async () => ({ bytes: Buffer.from("0123456789"), contentType: storedType }),
+        info: async () => ({ size: 10, contentType: storedType }),
+        read: async () => Buffer.from("0123456789"),
         url: (key) => `/api/episodes/${key}/audio`,
       }),
     },
     "@/lib/errors": { sanitizeError: () => "x" },
-    "@/lib/generate-episode-audio": { generateEpisodeAudio: async () => ({ complete: true }) },
+    "@/lib/clone-render": { startCloneRender: async () => true },
     "@/lib/script-review": { scriptReview: async () => "passed" },
-    "@/lib/audio-lease": { audioLeaseActive: async () => false },
     "@/lib/mp3": realMp3Module(),
     "@/lib/plays": { recordPlay: async () => {}, startsPlayback: () => true },
   });

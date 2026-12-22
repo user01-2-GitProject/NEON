@@ -543,7 +543,8 @@ function MakeAudioButton({ episodeId, runId, redo = false }: { episodeId: string
     watching.current = true;
     setBusy(true);
     try {
-      for (let i = 0; i < 180; i++) {
+      // Up to two hours: a long episode is recorded in many pieces.
+      for (let i = 0; i < 1440; i++) {
         const res = await fetch(`/api/episodes/${episodeId}/narrate`, { cache: "no-store" });
         const state = (await readJson(res, "narrate-state")) as { state: string; error?: string };
         if (state.state === "failed") throw new Error(state.error || "The audio couldn't be made. Try again.");
