@@ -9,6 +9,7 @@
 // queue once a message has finished, and one message can write a whole script.
 // New episodes take turns between the lanes and then stay in theirs.
 import { after } from "next/server";
+import { currentLane } from "@/lib/audio-tools";
 
 export type Lane = 1 | 2;
 
@@ -65,6 +66,6 @@ export async function enqueueJob(job: Job, fallback: () => Promise<unknown>, del
     after(fallback);
     return;
   }
-  const lane = !JOBS_2 || job.kind === "live-channel" ? 1 : job.lane ?? (await nextLane());
+  const lane = !JOBS_2 || job.kind === "live-channel" ? 1 : job.lane ?? currentLane() ?? (await nextLane());
   await (lane === 2 ? JOBS_2! : JOBS).send({ ...job, lane }, delaySeconds ? { delaySeconds } : undefined);
 }

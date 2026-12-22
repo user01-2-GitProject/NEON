@@ -40,6 +40,10 @@ test("new episodes take turns between the two lanes and stay in theirs", async (
 
   await enqueueJob({ kind: "audio", runId: "a", episodeId: "e", lane: 2, tries: 1 }, async () => {}, 30);
   assert.deepEqual(env.JOBS_2.sent.at(-1), { job: { kind: "audio", runId: "a", episodeId: "e", lane: 2, tries: 1 }, opts: { delaySeconds: 30 } });
+  // A script that starts its own recording keeps it in the lane it was written in.
+  const { inLane } = await import("../lib/audio-tools.ts");
+  for (const n of [2, 2, 2]) await inLane(n, () => enqueueJob({ kind: "audio", runId: "b", episodeId: "e" }, async () => {}));
+  assert.equal(env.JOBS_2.sent.length, 6);
   // The live channel keeps to its own lane, and doesn't use up a turn.
   await enqueueJob({ kind: "live-channel", wake: true, force: false }, async () => {});
   assert.equal(env.JOBS.sent.at(-1).job.kind, "live-channel");

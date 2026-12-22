@@ -19,7 +19,7 @@ export async function readJson<T>(res: Response, context: string): Promise<T> {
 }
 
 export async function pollRun(runId: string, fetcher = fetch, delay = (ms: number) => new Promise((r) => setTimeout(r, ms))) {
-  for (let i = 0; i < 600; i++) {
+  for (let i = 0; i < 2400; i++) {
     const run = await readJson<{ status: string; error?: string | null; episodeId?: string | null }>(await fetcher(`/api/runs/${runId}`), "run-status");
     if (run.status !== "running") return run;
     await delay(3000);
@@ -33,7 +33,7 @@ export async function makeEpisodeAudio(
   fetcher = fetch,
   delay = (ms: number) => new Promise((r) => setTimeout(r, ms)),
 ): Promise<{ held: boolean }> {
-  for (let i = 0; i < 600; i++) {
+  for (let i = 0; i < 2400; i++) {
     const res = await fetcher(`/api/episodes/${episodeId}/audio`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },

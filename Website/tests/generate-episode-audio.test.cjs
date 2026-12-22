@@ -72,5 +72,12 @@ test("each step records one piece and heartbeats; the last one joins and publish
   await db.all({ text: "update runs set fact_check = ?", params: [JSON.stringify({ council: { verdict: "pass" }, grade: { score: "A" } })] });
   await db.all(save);
   assert.equal((await episode())[0].status, "published");
+
+  // A rewrite that starts while audio is being made stops the older run.
+  const load = calls.find((call) => /select e\.script/.test(call.text));
+  await db.all({ text: "update runs set status = 'running'", params: [] });
+  assert.equal((await db.all(toQuery(load.strings, load.values))).length, 1);
+  await db.all({ text: "insert into runs (id, show_id, episode_id, started_at) values ('run-2', 'show-1', 'episode-1', '2999-01-01T00:00:00.000Z')", params: [] });
+  assert.equal((await db.all(toQuery(load.strings, load.values))).length, 0);
   assert.equal(joined, 1);
 });

@@ -11,6 +11,8 @@ const lane = new AsyncLocalStorage<number>();
 export function inLane<T>(n: number | undefined, work: () => Promise<T>): Promise<T> {
   return lane.run(n ?? 1, work);
 }
+/** The lane this work is running in, if it came from a queue. */
+export const currentLane = () => lane.getStore() as 1 | 2 | undefined;
 
 export type AudioTools = { fetch(input: string, init?: RequestInit): Promise<Response> };
 

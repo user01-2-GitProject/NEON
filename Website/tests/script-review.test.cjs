@@ -39,6 +39,15 @@ test("news needs an A before it is read aloud; a show without the council isn't 
   assert.equal(await scriptReview("r1", plain.sql), "passed");
 });
 
+test("a pass from before a rewrite doesn't cover the newer script", async () => {
+  const { scriptReview } = await import("../lib/script-review.ts");
+  const { sql, check } = await setup();
+  await check("pass", "A");
+  assert.equal(await scriptReview("r1", sql), "passed");
+  await sql`insert into runs (id, show_id, episode_id, status, started_at) values ('r2', 's1', 'e1', 'running', '2999-01-01T00:00:00.000Z')`;
+  assert.equal(await scriptReview("r1", sql), "held");
+});
+
 test("startAudio starts one recording for a passed script and nothing otherwise", async () => {
   const ts = require("typescript");
   const { readFileSync } = require("node:fs");
