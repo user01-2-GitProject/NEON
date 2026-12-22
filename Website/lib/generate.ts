@@ -168,6 +168,7 @@ async function writeEpisode(
         showDescription: show.description,
         brief,
         today,
+        airDate,
         timezone: show.timezone,
         episodeTitle: selection.plan?.title || undefined,
         priority: mostImportant(show.style_guide),

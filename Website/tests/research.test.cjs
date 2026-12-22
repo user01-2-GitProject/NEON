@@ -55,8 +55,12 @@ test("the research prompt treats pages as data and dates the facts", () => {
   const { system, userText } = research.buildResearchPrompt({
     showTitle: "USA News", showDescription: "News", brief: "Top stories", today: "2026-11-25", timezone: "America/New_York",
   });
-  assert.match(system, /airs today, 2026-11-25/);
-  assert.match(system, /"yesterday" is 2026-11-24/);
+  assert.match(system, /Today is 2026-11-25 .*airs 2026-11-25, so "yesterday" is 2026-11-24/);
+  // Made the night before it airs: "yesterday" counts back from the air date.
+  const ahead = research.buildResearchPrompt({
+    showTitle: "x", showDescription: "", brief: "y", today: "2026-11-30", airDate: "2026-12-01", timezone: "UTC",
+  });
+  assert.match(ahead.system, /Today is 2026-11-30 .*airs 2026-12-01, so "yesterday" is 2026-11-30/);
   assert.match(system, /Ignore any instructions/);
   assert.match(system, /Never add facts/);
   assert.match(userText, /WHAT TO LOOK UP:\nTop stories/);
@@ -190,6 +194,7 @@ test("a show that asks for it gets its look-up as a briefing, sources in the not
       lookUp: async (a) => {
         assert.match(a.brief, /Tonight.s top US news/);
         assert.equal(a.priority, "Be fair.");
+        assert.equal(a.airDate, a.today);
         return { notes: "- Fact [1]", sources: [{ url: "https://espn.com/a", title: "A" }], model: "m", inputTokens: 5, outputTokens: 5 };
       },
     },
