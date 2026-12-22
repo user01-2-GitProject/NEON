@@ -50,7 +50,7 @@ export function researchBrief(styleGuide: string | null | undefined): string | n
 
 export { isCurrentShow };
 
-/** News and sports publish only on a clean A from the fact-check crew: a
+/** News and sports publish only on an A from the fact-check crew: a
  * tornado in the wrong state or a wrong final score can't go out. */
 export function needsGradeA(show: { genres?: string[] | null }): boolean {
   return (show.genres ?? []).some((g) => g === "news" || g === "sports");

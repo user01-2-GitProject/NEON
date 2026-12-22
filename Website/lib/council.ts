@@ -183,7 +183,7 @@ export async function publishIfReady(sql: SqlFn, input: PublishInput): Promise<b
           and (${input.runId ?? null} is null or r.id = ${input.runId ?? null})
           and coalesce(r.error, '') not like 'Held %'
           and r.fact_check->'council'->>'verdict' = 'pass'
-          -- News and sports publish only on a clean A (no flags at all).
+          -- News and sports publish only on an A (no flag left unsettled).
           and (r.fact_check->'grade'->>'score' = 'A' or not exists (
             select 1 from shows s, json_each(s.genres) g
             where s.id = ${input.showId} and g.value in ('news', 'sports')
