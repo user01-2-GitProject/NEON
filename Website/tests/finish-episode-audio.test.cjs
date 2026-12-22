@@ -18,6 +18,7 @@ function load({ run }) {
   };
   const modules = {
     "@/lib/db": { sql },
+    "@/lib/script-review": { scriptReview: async () => "passed" },
     "@/lib/generate-episode-audio": { generateEpisodeAudio: async () => ({ complete: true }) },
     "@/lib/audio-lease": {
       renewAudioLease: async () => void (log.renewed += 1),
@@ -101,16 +102,18 @@ test("a success between failures resets the count", async () => {
   assert.equal(i, 6);
 });
 
-test("starting the audio keeps a check's hold note and clears an old failure", async () => {
+test("a script a check is holding is never read aloud; an old voice failure is cleared", async () => {
   const { createSqliteClient } = await import("../lib/db-sqlite.ts");
   const { toQuery } = await import("../lib/db.ts");
   const db = createSqliteClient(":memory:");
   const sql = (strings, ...values) => db.all(toQuery(strings, values));
   await sql`insert into shows (id, title) values ('s1', 'Show')`;
   await sql`insert into episodes (id, show_id, title) values ('ep-1', 's1', 'One')`;
+  const review = await import("../lib/script-review.ts");
   const modules = {
     "@/lib/db": { sql },
     "@/lib/generate-episode-audio": {},
+    "@/lib/script-review": { scriptReview: (id) => review.scriptReview(id, sql) },
     "@/lib/audio-lease": { renewAudioLease: async () => {}, clearAudioLease: async () => {} },
   };
   const exports = {};
@@ -126,9 +129,5 @@ test("starting the audio keeps a check's hold note and clears an old failure", a
       },
     });
   }
-  assert.deepEqual(seen, {
-    "Held by reputation manager: no": { status: "running", error: "Held by reputation manager: no" },
-    "Held as a draft: no facts": { status: "running", error: "Held as a draft: no facts" },
-    "voice hiccup": { status: "running", error: null },
-  });
+  assert.deepEqual(seen, { "voice hiccup": { status: "running", error: null } });
 });

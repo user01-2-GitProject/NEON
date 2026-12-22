@@ -35,6 +35,7 @@ function route() {
     if (name === "@/lib/plays") return { recordPlay: async () => {}, startsPlayback: () => false };
     if (name === "next/server") return { NextResponse: { json: Response.json }, after: () => {} };
     if (name === "@/lib/generate-episode-audio") return { generateEpisodeAudio: async () => {} };
+    if (name === "@/lib/script-review") return { scriptReview: async () => "passed" };
     if (name === "@/lib/audio-lease") return { audioLeaseActive: async () => false };
     if (name === "@/lib/run-generation") return { runGenerationInBackground: async () => {} };
     if (name === "@/auth") return { auth: async () => null };

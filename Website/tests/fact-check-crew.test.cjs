@@ -213,6 +213,7 @@ test("manual fact-check uses the signed-in email to resolve the show owner's ID"
   const { currentCaller } = await import("../lib/current-user.ts");
   const session = { user: { email: "owner@example.test" } };
   const sql = async (_query, email) => {
+    if (/select id from runs/.test(_query.join("?"))) return [];
     assert.equal(email, "owner@example.test");
     return [{ user_id: "owner-id", email, role: "owner", owner_approved: true }];
   };
@@ -222,6 +223,7 @@ test("manual fact-check uses the signed-in email to resolve the show owner's ID"
     "@/auth": { auth: async () => session },
     "@/lib/current-user": { currentCaller },
     "@/lib/db": { sql },
+    "@/lib/start-audio": { startAudio: async () => false },
     "@/lib/council-runner": {
       runCrewForEpisode: async (db, id, owner) => {
         called = true;

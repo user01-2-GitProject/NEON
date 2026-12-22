@@ -27,6 +27,7 @@ test("audio runs one bounded TTS chunk per request, heartbeats, and publishes wh
   const stored = [];
   let ttsCalls = 0;
   const modules = {
+    "@/lib/pronounce": { applyPronunciations: (s) => s },
     "@/lib/db": { sql },
     "@/lib/neon-plug": require("./helpers/neon-plug.cjs"),
     "@/lib/recording-length": require("./helpers/recording-length.cjs"),

@@ -32,16 +32,17 @@ export async function makeEpisodeAudio(
   runId: string,
   fetcher = fetch,
   delay = (ms: number) => new Promise((r) => setTimeout(r, ms)),
-) {
+): Promise<{ held: boolean }> {
   for (let i = 0; i < 600; i++) {
     const res = await fetcher(`/api/episodes/${episodeId}/audio`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ runId }),
     });
-    const result = await readJson<{ complete: boolean }>(res, "make-episode-audio");
+    const result = await readJson<{ complete: boolean; held?: boolean }>(res, "make-episode-audio");
     if (typeof result.complete !== "boolean") throw new Error("Audio generation didn't finish — try again");
-    if (result.complete) return;
+    // held: the script did not pass its checks, so it was not read aloud.
+    if (result.complete) return { held: result.held === true };
     await delay(3000);
   }
   throw new Error("Audio is taking longer than expected. Check back in a few minutes.");
