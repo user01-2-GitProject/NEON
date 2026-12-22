@@ -225,6 +225,7 @@ async function writeEpisode(
       timezone: show.timezone,
       currentShow,
       freshFacts,
+      lookedUp: Boolean(research),
     };
     let { result, model, inputTokens, outputTokens } = await generateScript(scriptArgs);
 
@@ -608,7 +609,7 @@ async function writeEpisode(
 async function runBuiltInCrew(optedIn: boolean | null | undefined, episodeId: string): Promise<void> {
   if (!optedIn) return;
   try {
-    const outcome = await runCrewForEpisode(sql, episodeId, null, { decider: true });
+    const outcome = await runCrewForEpisode(sql, episodeId, null, { decider: true, correct: true });
     if (!outcome.ok) console.warn(`[fact-check-crew] ${episodeId}: ${outcome.reason}`);
   } catch (err) {
     console.error(`[fact-check-crew] ${episodeId}: ${err instanceof Error ? err.message : String(err)}`);

@@ -26,6 +26,7 @@ import { airDateIn, checkDates, type AirDate } from "@/lib/date-check";
 import { parseStoredFactCheck, publishIfReady, publishWithCorrections, saveCouncilFactCheck } from "@/lib/council";
 import { llmFetch } from "@/lib/llm-router";
 import { recordCall, trackCosts } from "@/lib/cost-log";
+import { applyEdits, correctionPrompts, parseEdits } from "@/lib/script-correction";
 import { askDecider, decide, likeliestGrade } from "@/lib/decider";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
@@ -70,6 +71,8 @@ export interface CrewOptions {
 
 export interface CrewTrace {
   air_date?: string;
+  /** What the crew's own web search found. */
+  web_check?: string;
   datekeeper: FactCheckNote[];
   members: { persona: string; model: string; raw: string; notes: FactCheckNote[] }[];
   lead?: { model: string; raw: string };
@@ -274,6 +277,7 @@ export async function runCrew(opts: CrewOptions): Promise<CouncilSubmission> {
   const datekeeper = air ? checkDates(opts.script, air) : [];
   if (trace) {
     trace.air_date = air?.label;
+    trace.web_check = evidence?.notes;
     trace.datekeeper = datekeeper;
   }
 
@@ -339,6 +343,7 @@ interface EpisodeForCrew {
   show_id: string;
   title: string;
   script: string | null;
+  show_notes: string | null;
   status: string;
   audio_url: string | null;
   fact_check_council: boolean;
@@ -364,6 +369,8 @@ interface CrewDeps {
   independentLookup?: boolean;
   /** Ask the decider gate first (lib/decider.ts). */
   decider?: boolean;
+  /** Correct flagged sentences once and check again, before any audio exists. */
+  correct?: boolean;
 }
 
 /** Load, check, save and (on a pass) publish one episode. `userId` scopes the
@@ -375,7 +382,7 @@ export async function runCrewForEpisode(
   deps: CrewDeps = {},
 ): Promise<CrewOutcome> {
   const rows = (await sql`
-    select e.id as episode_id, e.show_id, e.title, e.script, e.status, e.audio_url,
+    select e.id as episode_id, e.show_id, e.title, e.script, e.show_notes, e.status, e.audio_url,
            s.fact_check_council, s.fact_check_strict, s.genres, s.style_guide, s.timezone, e.scheduled_for, r.started_at,
            r.id as run_id, r.fact_check, r.briefing_snapshot
     from episodes e
@@ -397,6 +404,28 @@ export async function runCrewForEpisode(
   }
 
   return trackCosts(sql, ep.run_id, () => checkEpisode(sql, { ...ep, script }, apiKey, deps));
+}
+
+/** Save the script with its flagged sentences corrected. Null when nothing
+ * usable came back, or the episode changed while we were asking. */
+async function correctEpisode(
+  sql: SqlFn,
+  ep: EpisodeForCrew & { script: string },
+  about: { briefing: string; webCheck: string; flags: CouncilFlag[]; airDate: string },
+  apiKey: string,
+  doFetch: typeof fetch,
+) {
+  const showNotes = ep.show_notes ?? "";
+  const p = correctionPrompts({ script: ep.script, showNotes, ...about });
+  const edits = parseEdits(extractJson(await chat(doFetch, apiKey, crewModels().lead, p.system, p.user, CHECKER_MAX_TOKENS)));
+  const { text: script, applied } = applyEdits(ep.script, edits);
+  if (!applied.length || !script.trim()) return null;
+  const saved = (await sql`
+    update episodes set script = ${script}, show_notes = ${applyEdits(showNotes, edits).text}
+    where id = ${ep.episode_id} and script = ${ep.script} and status = 'draft' and audio_url is null
+    returning id
+  `) as { id: string }[];
+  return saved[0] ? { script, edits: applied } : null;
 }
 
 async function checkEpisode(
@@ -445,8 +474,10 @@ async function checkEpisode(
       }
     }
 
-    const submission = await runCrew({
-      script: ep.script,
+    const trace: CrewTrace = { datekeeper: [], members: [], rebuttals: [] };
+    const check = (script: string) => runCrew({
+      script,
+      trace,
       briefing,
       title: ep.title,
       airDate,
@@ -456,7 +487,19 @@ async function checkEpisode(
       strict: ep.fact_check_strict === true,
       needsSources: needsSources(ep),
     });
-    const merged = mergeCouncilResult(stored, submission, deps.now ?? new Date());
+    let submission = await check(ep.script);
+    let merged = mergeCouncilResult(stored, submission, deps.now ?? new Date());
+    const flags = [...submission.upheld, ...submission.dismissed.filter((d) => !d.flagger_agrees).map((d) => d.flag)];
+    const good = submission.verdict === "pass" && (merged.grade?.score === "A" || !needsGradeA(ep));
+    if (deps.correct && !good && !ep.audio_url && briefing.trim() && flags.length) {
+      // Saved first, so a correction that breaks off leaves the failed check.
+      await saveCouncilFactCheck(sql, ep.run_id, ep.show_id, merged);
+      const fixed = await correctEpisode(sql, ep, { briefing, webCheck: trace.web_check ?? "", flags, airDate: airDate.label }, apiKey, deps.fetchImpl ?? fetch);
+      if (fixed) {
+        submission = await check(fixed.script);
+        merged = { ...mergeCouncilResult(stored, submission, deps.now ?? new Date()), corrected: fixed.edits };
+      }
+    }
     await saveCouncilFactCheck(sql, ep.run_id, ep.show_id, merged);
     const published = await publishIfReady(sql, { ...publishInput, verdict: submission.verdict }) || await publishWithCorrections(sql, {
       episodeId: ep.episode_id,

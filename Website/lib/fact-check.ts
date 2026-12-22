@@ -44,6 +44,8 @@ export interface FactCheck {
   dismissed?: CouncilDismissal[];
   /** What the gate before the council decided, and how sure it was. */
   decider?: DeciderRecord;
+  /** Sentences corrected after the council flagged them, before it passed or failed the result. */
+  corrected?: { find: string; replace: string }[];
 }
 
 // Council personas. Only quickdraw and scholar check a script directly; the

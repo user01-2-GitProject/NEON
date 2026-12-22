@@ -111,6 +111,7 @@ interface FactCheckView {
   grade?: GradeView | null;
   dismissed?: CouncilDismissalView[];
   added_sources?: AddedSourceView[];
+  corrected?: { find: string; replace: string }[];
   decider?: { decision: "publish" | "council" | "hold"; reason: string; facts?: number; publish?: number } | null;
 }
 export type FactCheckRunView = Pick<Run, "episode_id" | "script_qa"> & {
@@ -214,6 +215,16 @@ function FactCheckNotes({
               : ""}
             {factCheck.decider.decision === "hold" ? " It stays a draft. Run the fact check below for a full review." : ""}
           </p>
+        ) : null}
+        {factCheck?.corrected?.length ? (
+          <div style={{ margin: "0 0 6px" }}>
+            <strong>Corrected, then checked again:</strong>
+            <ul style={{ margin: "4px 0", paddingLeft: 18 }}>
+              {factCheck.corrected.map((c, i) => (
+                <li key={i}>“{c.find}” {c.replace ? <>now reads “{c.replace}”</> : "was removed"}</li>
+              ))}
+            </ul>
+          </div>
         ) : null}
         {factCheck?.council?.decided_at ? (
           <p className="muted" style={{ margin: "0 0 6px" }}>
