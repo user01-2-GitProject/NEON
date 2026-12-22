@@ -46,7 +46,7 @@ export function decodeImageDataUrl(url: string | undefined): Uint8Array | null {
 
 async function drawImage(prompt: string): Promise<Uint8Array> {
   const cfg = await resolveLlmConfig();
-  const apiKey = cfg.openRouterApiKey || process.env.OPENROUTER_API_KEY;
+  const apiKey = cfg.openRouterApiKey;
   if (!apiKey) throw new Error("Cover art isn't switched on yet. Ask NEON to add its OpenRouter key.");
   const res = await fetchWithTimeout("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
