@@ -289,6 +289,7 @@ test("an episode in cloned voices records on the server, one short piece per que
   const render = load("lib/clone-render.ts", {
     "@/lib/db": { sql },
     "@/lib/jobs": { enqueueJob: async (job) => void queued.push(job) },
+    "@/lib/script-review": await import("../lib/script-review.ts"),
     "@/lib/voice-clones": await import("../lib/voice-clones.ts"),
     "@/lib/generate-episode-audio": await import("../lib/generate-episode-audio.ts"),
   });
@@ -330,6 +331,7 @@ test("a failed piece stops the recording; asking again resumes from the last fin
   const render = load("lib/clone-render.ts", {
     "@/lib/db": { sql },
     "@/lib/jobs": { enqueueJob: async (job) => void queued.push(job) },
+    "@/lib/script-review": await import("../lib/script-review.ts"),
     "@/lib/voice-clones": await import("../lib/voice-clones.ts"),
     "@/lib/generate-episode-audio": await import("../lib/generate-episode-audio.ts"),
   });

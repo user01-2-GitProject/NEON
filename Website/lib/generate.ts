@@ -54,6 +54,8 @@ const usesCloneVoice = (show: { voice_id?: string | null; hosts?: { voice: strin
   [show.voice_id, ...(Array.isArray(show.hosts) ? show.hosts.map((h) => h?.voice) : [])].some((v) => /^\s*clone:/i.test(v || ""));
 const startCloneRender = async (episodeId: string, runId: string) =>
   (await import("@/lib/clone-render")).startCloneRender(episodeId, runId);
+const startAudio = async (episodeId: string, runId: string) =>
+  (await import("@/lib/start-audio")).startAudio(episodeId, runId);
 
 // A regeneration reuses an existing episode row (and its id, so RSS listeners
 // keep getting the same URL) and an existing run row created by the API route.
@@ -336,7 +338,10 @@ async function writeEpisode(
     let duration = estimateDurationSeconds(result.script);
     const costCents = estimateCostCents(inputTokens, outputTokens, model) + (research ? SEARCH_COST_CENTS : 0);
 
-    if (mode === "external" || queuedAudio) {
+    // No audio until the script is correct: when a check still has to pass (or
+    // already failed), the script is saved first and read aloud only after.
+    const checkFirst = mode === "auto" && !queuedAudio && autoStatus === "draft";
+    if (mode === "external" || queuedAudio || checkFirst) {
       if (scheduledRun) {
         const episodeId = randomUUID();
         const results = await getSql().transaction((tx) => [
@@ -364,6 +369,7 @@ async function writeEpisode(
         const draft = (results[0] as Episode[])[0];
         await runBuiltInCrew(show.fact_check_council, draft.id);
         if (queuedAudio) await startCloneRender(draft.id, runId);
+        if (checkFirst) await startAudio(draft.id, runId);
         return finish({ episode: draft, runId, scriptQa });
       }
 
@@ -410,6 +416,7 @@ async function writeEpisode(
       }
       if (saved[0]) await runBuiltInCrew(show.fact_check_council, episode.id);
       if (saved[0] && queuedAudio) await startCloneRender(episode.id, runId);
+      if (saved[0] && checkFirst) await startAudio(episode.id, runId);
 
       return finish({ episode, runId, scriptQa });
     }
@@ -589,9 +596,10 @@ async function writeEpisode(
   }
 }
 
-/** Opted-in shows get the built-in fact check crew as soon as audio exists.
- * A pass publishes the draft; any failure leaves it a draft for the owner. It
- * never fails the run: the episode and its audio are already saved. */
+/** Opted-in shows get the built-in fact check crew as soon as the script is
+ * saved. A pass lets it be read aloud and published; any failure leaves it a
+ * draft with no audio for the owner. It
+ * never fails the run: the script is already saved. */
 async function runBuiltInCrew(optedIn: boolean | null | undefined, episodeId: string): Promise<void> {
   if (!optedIn) return;
   try {

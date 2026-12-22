@@ -181,6 +181,7 @@ test("making audio checks the episode belongs to the caller before any work", as
   let worked = 0;
   const mod = (caller, sql) =>
     load("app/api/episodes/[id]/audio/route.ts", {
+      "@/lib/script-review": { scriptReview: async () => "passed" },
       "@/lib/audio-lease": { audioLeaseActive: async () => false },
       "@/lib/plays": { recordPlay: async () => {}, startsPlayback: () => false },
       "@/auth": { auth: async () => null },
@@ -249,6 +250,7 @@ test("while the server is making the audio, the page is told 'not done yet' and 
     "@/lib/errors": { sanitizeError: () => "x" },
     "@/lib/generate-episode-audio": { generateEpisodeAudio: async () => { worked++; return { complete: false }; } },
     "@/lib/mp3": { checkAudioUpload: () => ({ error: "not audio" }), safeAudioContentType: (t) => t },
+    "@/lib/script-review": { scriptReview: async () => "passed" },
     "@/lib/audio-lease": { audioLeaseActive: async () => true },
     "@/lib/plays": { recordPlay: async () => {}, startsPlayback: () => false },
   });

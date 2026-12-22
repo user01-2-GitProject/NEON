@@ -1,5 +1,6 @@
 import { sql } from "@/lib/db";
 import { generateEpisodeAudio } from "@/lib/generate-episode-audio";
+import { scriptReview } from "@/lib/script-review";
 import { clearAudioLease, renewAudioLease } from "@/lib/audio-lease";
 
 // Makes an episode's audio from start to finish on the server, so a phone that
@@ -28,6 +29,12 @@ export async function finishEpisodeAudio(
   const run = rows[0];
   if (!run) return "skipped";
   if (run.run_status === "done" && (run.episode_status === "published" || run.episode_status === "scheduled")) return "done";
+
+  // No audio until the script is correct.
+  if ((await scriptReview(runId)) !== "passed") {
+    await clearAudioLease(runId);
+    return "skipped";
+  }
 
   // The script step leaves the run "done"; audio work needs it "running".
   // A "Held ..." note stays: generateEpisodeAudio reads it to keep the episode

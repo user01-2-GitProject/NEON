@@ -367,10 +367,10 @@ function RunCrewButton({ episodeId, rerun }: { episodeId: string; rerun: boolean
     setMessage("");
     try {
       const res = await fetch(`/api/episodes/${episodeId}/fact-check/run`, { method: "POST" });
-      const data = (await res.json().catch(() => ({}))) as { error?: string; published?: boolean; fact_check?: { council?: { verdict?: string } } };
+      const data = (await res.json().catch(() => ({}))) as { error?: string; published?: boolean; making_audio?: boolean; fact_check?: { council?: { verdict?: string } } };
       if (!res.ok) setMessage(data.error || "The fact check crew couldn't finish. Try again.");
       else {
-        setMessage(data.published ? "Passed and published." : data.fact_check?.council?.verdict === "pass" ? "Passed." : "Done. See the flags above.");
+        setMessage(data.published ? "Passed and published." : data.making_audio ? "Passed. Making the audio now." : data.fact_check?.council?.verdict === "pass" ? "Passed." : "Done. See the flags above.");
         router.refresh();
       }
     } catch {
@@ -585,8 +585,16 @@ function MakeAudioButton({ episodeId, runId, redo = false }: { episodeId: string
     setBusy(true);
     setError(null);
     try {
-      if (!redo && runId) {
-        await makeEpisodeAudio(episodeId, runId);
+      // The second tap on a held script is the owner's own call, so it goes
+      // straight to the server job. The episode still stays a draft.
+      if (!redo && runId && !armed) {
+        const { held } = await makeEpisodeAudio(episodeId, runId);
+        if (held) {
+          setError("This script hasn't passed its checks, so it wasn't read aloud.");
+          setBusy(false);
+          setArmed(true);
+          return;
+        }
         router.refresh();
         setBusy(false);
         return;
@@ -602,7 +610,6 @@ function MakeAudioButton({ episodeId, runId, redo = false }: { episodeId: string
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
       setBusy(false);
-    } finally {
       setArmed(false);
     }
   }
@@ -613,7 +620,9 @@ function MakeAudioButton({ episodeId, runId, redo = false }: { episodeId: string
       ? armed
         ? "Tap again to replace the audio"
         : "Redo audio"
-      : "Make audio";
+      : armed
+        ? "Make audio anyway"
+        : "Make audio";
   return (
     <span>
       <button className={redo && !armed ? "btn secondary" : "btn"} disabled={busy} onClick={makeAudio}>
@@ -887,14 +896,14 @@ export default function EpisodesPanel({
               <p className="muted" style={{ marginTop: 8 }}>
                 {ep.audio_url
                   ? "Only you can see this one. NEON is holding it for a check before it goes public."
-                  : "Only you can see this one until its audio is ready."}
+                  : "Only you can see this one until it passes its checks and its audio is ready."}
               </p>
             ) : null}
 
             {owner && !ep.audio_url ? (
               <p className="muted" style={{ marginTop: 8 }}>
-                No audio yet. Press Make audio to have the app read it, or narrate it yourself
-                (e.g. in Muse) and upload the file, then publish.
+                No audio yet. A script is read aloud once it passes its checks. You can also narrate it yourself
+                (e.g. in Muse), upload the file, then publish.
               </p>
             ) : null}
 

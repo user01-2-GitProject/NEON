@@ -12,6 +12,7 @@
 
 import { sql } from "@/lib/db";
 import { enqueueJob } from "@/lib/jobs";
+import { scriptReview } from "@/lib/script-review";
 import { isCloneVoice } from "@/lib/voice-clones";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
@@ -33,9 +34,11 @@ export function showUsesClone(show: { voice_id?: string | null; hosts?: { voice:
 /**
  * Start recording a draft on the server. Claims the run (done or failed ->
  * running) in one statement, so only one caller starts it; anyone else
- * asking while it's under way gets false and nothing is queued twice.
+ * asking while it's under way gets false and nothing is queued twice. A script
+ * that hasn't passed its checks isn't recorded.
  */
 export async function startCloneRender(episodeId: string, runId: string, db: SqlFn = sql): Promise<boolean> {
+  if ((await scriptReview(runId, db)) !== "passed") return false;
   const claimed = (await db`
     update runs set status = 'running',
       error = case when error like 'Held %' then error end, heartbeat_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), finished_at = null

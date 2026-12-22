@@ -197,7 +197,9 @@ test("the crew looks up independent evidence without copying the supplied briefi
   });
   assert.equal(submission.verdict, "pass");
   assert.equal(calls[0].messages[1].content, "The event took place in 1998.");
-  assert.match(calls[1].messages[1].content, /INDEPENDENT WEB EVIDENCE/);
+  assert.match(calls[0].messages[0].content, /ONLY claims that a result contradicts/);
+  // The web check sits after the source material, not inside it.
+  assert.match(calls[1].messages[1].content, /Provided material\n---[\s\S]*WEB CHECK[\s\S]*The archive confirms/);
   assert.match(calls[2].messages[1].content, /archives\.gov/);
   assert.equal(submission.added_sources[0].url, "https://www.archives.gov/example");
 
@@ -207,12 +209,40 @@ test("the crew looks up independent evidence without copying the supplied briefi
   }), /no cited evidence/);
 });
 
+test("Strict shows and scripts with no sources still get every claim verified", async () => {
+  const { runCrew } = await load();
+  for (const opts of [{ strict: true, briefing: "b" }, { briefing: "" }]) {
+    const calls = [];
+    const fetchImpl = async (_url, init) => {
+      const body = JSON.parse(init.body);
+      calls.push(body);
+      return { ok: true, json: async () => ({ choices: [{ message: body.plugins
+        ? { content: "Verified.", annotations: [{ type: "url_citation", url_citation: { url: "https://apnews.com/x", title: "AP" } }] }
+        : { content: clean } }] }) };
+    };
+    await runCrew({ script: "s", independentLookup: true, apiKey: "k", fetchImpl, models, ...opts });
+    assert.match(calls[0].messages[0].content, /Independently verify/);
+    assert.match(calls[1].messages[1].content, /INDEPENDENT WEB EVIDENCE/);
+  }
+});
+
+test("a web check that finds no contradictions needs no links; any other answer without links holds the episode", async () => {
+  const { runCrew } = await load();
+  const run = (content) => runCrew({
+    script: "s", briefing: "b", independentLookup: true, apiKey: "k", models,
+    fetchImpl: async (_url, init) => ({ ok: true, json: async () => ({ choices: [{ message: { content: JSON.parse(init.body).plugins ? content : clean } }] }) }),
+  });
+  assert.equal((await run("No contradictions found.")).verdict, "pass");
+  await assert.rejects(run("The vote was 51 to 49."), /no cited evidence/);
+});
+
 test("manual fact-check uses the signed-in email to resolve the show owner's ID", async () => {
   const ts = require("typescript");
   const { readFileSync } = require("node:fs");
   const { currentCaller } = await import("../lib/current-user.ts");
   const session = { user: { email: "owner@example.test" } };
   const sql = async (_query, email) => {
+    if (/select id from runs/.test(_query.join("?"))) return [];
     assert.equal(email, "owner@example.test");
     return [{ user_id: "owner-id", email, role: "owner", owner_approved: true }];
   };
@@ -222,6 +252,7 @@ test("manual fact-check uses the signed-in email to resolve the show owner's ID"
     "@/auth": { auth: async () => session },
     "@/lib/current-user": { currentCaller },
     "@/lib/db": { sql },
+    "@/lib/start-audio": { startAudio: async () => false },
     "@/lib/council-runner": {
       runCrewForEpisode: async (db, id, owner) => {
         called = true;

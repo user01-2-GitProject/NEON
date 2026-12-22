@@ -235,6 +235,7 @@ function pendingRoute(activeCaller, items = []) {
       },
     },
     "@/lib/db": { sql: {} },
+    "@/lib/start-audio": { startAudio: async () => false },
     "@/lib/council": {
       listPendingCouncil: async (sql, userId) => {
         seen.listArgs = [sql, userId];
@@ -278,6 +279,7 @@ function postRoute(activeCaller, found = episode) {
         activeCaller ?? require("next/server").NextResponse.json({ error: "Please sign in first." }, { status: 401 }),
     },
     "@/lib/db": { sql: state.publishSql },
+    "@/lib/start-audio": { startAudio: async () => false },
     "@/lib/council": {
       findCouncilEpisode: async () => currentEpisode,
       parseStoredFactCheck: council.parseStoredFactCheck,

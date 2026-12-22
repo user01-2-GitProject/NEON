@@ -37,13 +37,14 @@ export default function GeneratePanel({
         const run = await pollRun(runId);
         if (!active) return;
         if (run.status === "failed") throw new Error(run.error || "Generation didn't finish — try again");
+        let held = false;
         if (runMode === "auto") {
           if (!run.episodeId) throw new Error("The episode didn't come through. Check the show page — if it's not there, try generating it again.");
-          setProgress("Making audio…");
-          await makeEpisodeAudio(run.episodeId, runId);
+          setProgress("Checking the script, then making audio…");
+          ({ held } = await makeEpisodeAudio(run.episodeId, runId));
         }
         if (!active) return;
-        setDone(runMode === "auto" ? "Episode generated with audio" : "Episode script generated");
+        setDone(held ? "Script saved without audio: it hasn't passed its checks yet" : runMode === "auto" ? "Episode generated with audio" : "Episode script generated");
         router.refresh();
       } catch (e) {
         if (active) setError(e instanceof Error ? e.message : String(e));

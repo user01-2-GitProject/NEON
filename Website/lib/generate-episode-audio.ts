@@ -1,5 +1,7 @@
 import { withPlugAudio } from "@/lib/neon-plug";
 import { sql } from "@/lib/db";
+import { applyPronunciations } from "@/lib/pronounce";
+import type { Pronunciation } from "@/lib/types";
 import { joinMp3 } from "@/lib/mp3";
 import { synthesize, chunkText, speakerRuns, type TtsHost } from "@/lib/tts";
 import { getStorage } from "@/lib/storage";
@@ -15,9 +17,16 @@ export async function generateEpisodeAudio(episodeId: string, runId: string): Pr
       from episodes e join shows s on s.id = e.show_id
       join runs r on r.show_id = e.show_id and r.episode_id = e.id
       where e.id = ${episodeId} and r.id = ${runId} and r.status = 'running'
+        and not exists (select 1 from runs n where n.episode_id = r.episode_id and (n.started_at, n.id) > (r.started_at, r.id))
     `) as { script: string; show_id: string; voice_id: string | null; hosts: TtsHost[] | null; user_id: string | null }[];
     const episode = rows[0];
     if (!episode) throw new Error("The draft or generation run could not be found.");
+
+    // Tricky words change only what the voice reads, never the saved script.
+    const pronunciations = (await sql`
+      select * from show_pronunciations where show_id = ${episode.show_id} order by created_at asc
+    `) as Pronunciation[];
+    const spoken = applyPronunciations(episode.script, pronunciations);
 
     // Multi-host shows read each speaker's lines in that host's own voice, so
     // the per-POST unit must be a speaker run (not a raw text slice) or both
@@ -27,13 +36,13 @@ export async function generateEpisodeAudio(episodeId: string, runId: string): Pr
     const hosts = episode.hosts ?? [];
     let units: { text: string; voice: string | null }[] =
       hosts.length > 1
-        ? speakerRuns(episode.script, hosts)
-        : chunkText(episode.script, 2500).map((text) => ({ text, voice: null }));
+        ? speakerRuns(spoken, hosts)
+        : chunkText(spoken, 2500).map((text) => ({ text, voice: null }));
     // A multi-host script with no "Name:" labels yields no speaker runs. Rather
     // than crash on an empty array below, fall back to single-voice chunking so
     // the episode still renders (in the show's default voice).
     if (units.length === 0) {
-      units = chunkText(episode.script, 2500).map((text) => ({ text, voice: null }));
+      units = chunkText(spoken, 2500).map((text) => ({ text, voice: null }));
     }
     // A cloned voice records each piece in a queue message of its own (at
     // most 15 minutes), so its pieces stay short: ~40 seconds of speech.

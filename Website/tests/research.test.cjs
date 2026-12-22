@@ -238,13 +238,14 @@ test("a show about now gets a look-up brief built from its setup", () => {
   assert.match(research.defaultResearchBrief("## Format\nNews\n- What time period? Daily (today's news)", "Local news"), /last 24 hours[\s\S]*Local news/);
 });
 
-function loadGenerate(show, lookUp, onWrite) {
+function loadGenerate(show, lookUp, onWrite, onStep = () => {}) {
   const calls = [];
   const sql = async (strings, ...values) => {
     const text = strings.join("?");
     calls.push({ text, values });
     if (/select \* from shows/.test(text)) return [show];
     if (/insert into runs/.test(text)) return [{ id: "run-1" }];
+    if (/status = 'running'\s+returning id/.test(text)) return [{ id: "run-1" }];
     if (/insert into episodes/.test(text)) return [{ id: "ep-1", show_notes: values[3] }];
     return [];
   };
@@ -267,7 +268,9 @@ function loadGenerate(show, lookUp, onWrite) {
     "@/lib/recording-length": require("./helpers/recording-length.cjs"),
     "@/lib/script-qa": { runScriptQa: async () => ({ notes: [], model: null, checked_at: "2026-01-01T00:00:00.000Z" }) },
     "@/lib/cost-log": require("../lib/cost-log.ts"),
-    "@/lib/council-runner": { runCrewForEpisode: async () => ({ ok: false, reason: "no-key", message: "" }) },
+    "@/lib/council-runner": { runCrewForEpisode: async () => { onStep("check"); return { ok: false, reason: "no-key", message: "" }; } },
+    "@/lib/clone-render": { startCloneRender: async () => true },
+    "@/lib/start-audio": { startAudio: async () => { onStep("audio"); return true; } },
     "@/lib/fact-check": { runFactCheck: async () => ({ notes: [], model: null, checked_at: "2026-01-01T00:00:00.000Z" }) },
     "@/lib/reputation-check": { runReputationCheck: async () => ({ grade: "A", verdict: "pass", notes: [], rewrite_guidance: null }) },
     "@/lib/limits": { showSubject: async () => null },
@@ -332,6 +335,15 @@ test("explicit auto narration queues audio even for a show configured as script-
   const { gen, calls } = loadGenerate(show, async () => { throw new Error("unexpected look-up"); }, () => {});
   await gen.generateEpisode(show.id, "auto", undefined, undefined, "run-1");
   assert.ok(calls.some(({ text, values }) => text.includes("tts_provider =") && values.includes("queued")));
+});
+
+test("a show that needs the fact check saves its script and checks it before any voice runs", async () => {
+  const show = { id: "s6", title: "Desk", style_guide: "", fact_check_council: true, target_minutes: 1, narration_mode: "auto", timezone: "UTC" };
+  const steps = [];
+  // The fake voice throws, so reading the script aloud here would fail the run.
+  const { gen } = loadGenerate(show, async () => assert.fail("no look-up"), () => {}, (s) => steps.push(s));
+  await gen.generateEpisode("s6");
+  assert.deepEqual(steps, ["check", "audio"]);
 });
 
 test("news and sports need a clean A and always get the fact-check crew", async () => {

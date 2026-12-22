@@ -9,6 +9,7 @@ import { getStorage } from "@/lib/storage";
 import { sanitizeError } from "@/lib/errors";
 import { generateEpisodeAudio } from "@/lib/generate-episode-audio";
 import { audioLeaseActive } from "@/lib/audio-lease";
+import { scriptReview } from "@/lib/script-review";
 import { checkAudioUpload, safeAudioContentType } from "@/lib/mp3";
 import { recordPlay, startsPlayback } from "@/lib/plays";
 import { measuredSeconds } from "@/lib/recording-length";
@@ -149,6 +150,11 @@ export async function POST(req: Request, { params }: Params) {
     if (state[0].run_status === "done" && (state[0].episode_status === "published" || state[0].audio_url)) {
       return NextResponse.json({ runId, complete: true, published: state[0].episode_status === "published" });
     }
+    // No audio until the script is correct. An open page keeps asking while
+    // the check runs, and stops when the script didn't pass.
+    const review = await scriptReview(runId);
+    if (review === "pending") return NextResponse.json({ runId, complete: false }, { status: 202 });
+    if (review === "held") return NextResponse.json({ runId, complete: true, published: false, held: true });
     // Cloned voices record on the server (lib/clone-render.ts): this call
     // starts that once, then just reports it's under way.
     if (state[0].tts_provider === "queued" || usesCloneVoice(mine[0])) {
