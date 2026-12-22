@@ -7,6 +7,10 @@
   "account_id": "e67e83b7bfef8bed7cfb691b9c9421fc",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // Cloudflare reads the whole script at startup and refuses it past a CPU limit
+  // (error 10021). Without this, wrangler re-expands the already minified server
+  // code: 18.0 MB uploaded instead of 11.8, and about a third more startup time.
+  "minify": true,
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true },
   "preview_urls": true,
