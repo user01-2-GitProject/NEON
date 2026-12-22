@@ -2,6 +2,7 @@ import { sql } from "@/lib/db";
 import { artworkPath } from "@/lib/cover";
 import { episodeArtwork } from "@/lib/episode-art";
 import { findGenre, genreIncludesShow } from "@/lib/genres";
+import { feedEpisodeLimit } from "@/lib/feed-cap";
 import { correctionsText, parseCorrections } from "@/lib/corrections";
 import type { Show } from "@/lib/types";
 
@@ -65,6 +66,7 @@ export async function GET(req: Request, { params }: Params) {
       where e.show_id = ${show.id} and e.status = 'published'
         and e.audio_url is not null and e.byte_size > 0 and e.published_at is not null
       order by e.published_at desc, e.created_at desc
+      limit ${feedEpisodeLimit(show.id)}
     `,
     sql`
       select key, value from app_settings
