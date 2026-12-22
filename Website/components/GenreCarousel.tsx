@@ -10,6 +10,7 @@ const links = [
   { label: "All", href: "/browse", style: " genre-chip-all" },
   { label: news.label, href: `/${news.slug}`, style: "" },
   { label: "LIVE", href: "/live", style: " genre-chip-live" },
+  { label: "Forum", href: "/forum", style: "" },
   ...otherGenres.map(({ label, slug }) => ({ label, href: `/${slug}`, style: "" })),
 ];
 
