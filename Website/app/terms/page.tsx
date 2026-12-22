@@ -1,17 +1,19 @@
 import Link from "next/link";
+import { CONTACT_EMAIL, OPERATOR } from "@/lib/contact";
 
 export const runtime = "nodejs";
+export const metadata = { title: "Terms of Service | NEON", alternates: { canonical: "/terms" } };
 
 export default function TermsPage() {
   return (
     <main className="container">
       <p><Link href="/">← NEON Podcasts</Link></p>
       <h1>Terms of Service</h1>
-      <p>Last updated: December 21, 2026</p>
+      <p>Last updated: December 22, 2026</p>
 
       <h2>Using NEON Podcasts</h2>
       <p>
-        NEON Podcasts lets signed-in users create and manage podcast shows, briefings, episodes, follows, and API
+        NEON Podcasts is run by {OPERATOR}. NEON Podcasts lets signed-in users create and manage podcast shows, briefings, episodes, follows, and API
         tokens for apps or agents. You must use the service lawfully, keep your account and tokens secure, and not
         use the service to abuse, disrupt, or gain unauthorized access to anyone else's data.
       </p>
@@ -68,11 +70,19 @@ export default function TermsPage() {
         takes effect.
       </p>
 
+      <h2>Emails about our next project</h2>
+      <p>
+        Agreeing to these terms does not sign you up for marketing email. We email you about the next big project from
+        the people behind NEON only if you separately say yes. Saying no changes nothing about your account, and you can
+        leave with one click from any of those emails or on <Link href="/email-choices">Email choices</Link>. The details
+        are in the <Link href="/privacy#emails">Privacy Policy</Link>.
+      </p>
+
       <h2>Accounts and deletion</h2>
       <p>
-        Sign-in uses Google. You may revoke tokens in Settings and delete your account from the website or mobile app.
-        Deletion is permanent and removes your account, tokens, subscriptions, shows, and related content. Owner
-        accounts must transfer or delete shared shows before deletion.
+        You sign in with Google, or with a code we email you in the mobile app. You may revoke tokens in Settings and delete your account from the website or mobile app.
+        Deletion is permanent and removes your account, tokens, subscriptions, and shows; the <Link href="/privacy">Privacy Policy</Link> says
+        what can stay in backups and storage. Owner accounts must transfer or delete shared shows before deletion.
       </p>
 
       <h2>Service changes</h2>
@@ -83,7 +93,7 @@ export default function TermsPage() {
       </p>
 
       <h2>Contact</h2>
-      <p>For questions about these terms, contact the NEON Podcasts team through the support contact published with the app listing.</p>
+      <p>For questions about these terms, write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
     </main>
   );
 }

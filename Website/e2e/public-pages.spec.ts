@@ -78,3 +78,20 @@ test("an idea typed on the home page is still there at sign-up", async ({ page }
   }).toPass();
   await expect(page.getByText("Stories behind classic video games")).toBeVisible();
 });
+
+test("anyone can come off the email list without signing in", async ({ page }) => {
+  await page.goto("/about");
+  await page.getByRole("link", { name: "Email choices" }).click();
+  await expect(page).toHaveURL(/\/email-choices$/);
+  await expect(async () => {
+    await page.getByLabel("Take an address off the list").fill("nobody@example.com");
+    await page.getByRole("button", { name: "Take me off" }).click();
+    await expect(page.getByText(/it's off now/)).toBeVisible({ timeout: 3000 });
+  }).toPass();
+});
+
+test("the email box at sign-up is separate from the terms and starts empty", async ({ page }) => {
+  await page.goto("/signup");
+  await expect(page.getByRole("checkbox", { name: /Email me about the next big project/ })).not.toBeChecked();
+  await expect(page.getByRole("main").or(page.locator(".login-wrap")).getByRole("link", { name: "Privacy Policy" })).toBeVisible();
+});
