@@ -9,6 +9,7 @@ import { isCurrentShow } from "@/lib/show-kind";
 import { sql } from "@/lib/db";
 import type { Show, Briefing, Episode, Run, Pronunciation } from "@/lib/types";
 import BriefingsPanel from "@/components/BriefingsPanel";
+import FirstEpisode from "@/components/FirstEpisode";
 import GeneratePanel from "@/components/GeneratePanel";
 import SteeringPanel from "@/components/SteeringPanel";
 import EpisodesPanel, { type FactCheckRunView } from "@/components/EpisodesPanel";
@@ -149,6 +150,14 @@ export default async function ShowPage({
   const councilEnabled = !!show.fact_check_council;
   const councilStrict = !!show.fact_check_strict;
 
+  // A maker's brand-new show leads with its first episode: being made, then
+  // ready to play for its first day. NEON's own admins keep the workbench.
+  const only = episodes.length === 1 ? episodes[0] : null;
+  const firstReady = Boolean(only?.audio_url);
+  const showFirst = manager && !owner && show.narration_mode !== "external" && (firstReady
+    ? Date.now() - Date.parse(only!.created_at) < 86_400_000
+    : episodes.length === 0 || only !== null);
+
   const activeBriefings = briefings.filter((b) => b.is_active).length;
 
   return (
@@ -165,6 +174,16 @@ export default async function ShowPage({
       <div className="container">
         {manager && query.showCoverFailed === "1" && !show.image_url && <p role="alert" className="error">Your show was created, but its cover failed to upload. Retry below.</p>}
         {manager && query.episodeCoverFailed === "1" && !show.default_episode_art_url && <p role="alert" className="error">The episode cover failed to upload. Retry below with Upload episode cover.</p>}
+        {showFirst ? (
+          <FirstEpisode
+            key={firstReady ? "ready" : "making"}
+            showId={id}
+            title={show.title}
+            rssToken={show.rss_token}
+            run={runs[0] ? { id: runs[0].id, status: runs[0].status, episode_id: runs[0].episode_id, error: runs[0].error } : null}
+            episode={only ? { id: only.id, title: only.title, status: only.status, audio_url: only.audio_url } : null}
+          />
+        ) : null}
         <ShowHero show={show} owner={owner} manager={manager} justSaved={justSaved} plays={plays}>
           <ShareButton rssToken={show.rss_token} title={show.title} />
           {owner ? <BriefingsPanel showId={id} initialBriefings={briefings} owner={owner} /> : null}
@@ -173,7 +192,7 @@ export default async function ShowPage({
               show's cadence is manual, so a non-owner reading a manual show
               sees the "generate now" option (jimmy, 2026-11-26). The API only
               lets owners and the show's maker POST. */}
-          {manager || (!guest && show.cadence === "manual") ? <GeneratePanel
+          {(manager && (!showFirst || firstReady)) || (!manager && !guest && show.cadence === "manual") ? <GeneratePanel
             showId={id}
             activeBriefings={activeBriefings}
             canAddSource={owner}

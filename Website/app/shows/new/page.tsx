@@ -1,9 +1,11 @@
 import Link from "next/link";
 import ShowWizard from "@/components/ShowWizard";
+import QuickShow from "@/components/QuickShow";
 import ShowCard from "@/components/ShowCard";
 // The card is a blank show page, so it borrows the show page layout.
 import "../[id]/show-detail.css";
 import { auth } from "@/auth";
+import { IDEA_START } from "@/lib/show-idea";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,8 +14,11 @@ export const dynamic = "force-dynamic";
 // the one-question-per-page wizard is optional, at /shows/new?guided=1.
 // Any signed-in user may make a show (custom shows are the product); the API
 // holds non-owners to the free-tier show and generation caps.
-export default async function NewShowPage({ searchParams }: { searchParams: Promise<{ guided?: string }> }) {
-  const guided = (await searchParams)?.guided === "1";
+export default async function NewShowPage({ searchParams }: { searchParams: Promise<{ guided?: string; start?: string }> }) {
+  const query = await searchParams;
+  const guided = query?.guided === "1";
+  // From the idea box on the home page: two boxes and one button.
+  const fromIdea = query?.start === "idea";
   const session = await auth();
   if (!session?.user) {
     // The middleware normally sends guests to sign in first; this is the fallback.
@@ -30,7 +35,7 @@ export default async function NewShowPage({ searchParams }: { searchParams: Prom
             <h2>Make your own show</h2>
             <p className="muted">Sign in and NEON builds a show around what you want to hear.</p>
             <p style={{ marginTop: 16 }}>
-              <Link href={`/login?next=${encodeURIComponent(guided ? "/shows/new?guided=1" : "/shows/new")}`} className="btn primary">Sign in</Link>
+              <Link href={`/login?next=${encodeURIComponent(guided ? "/shows/new?guided=1" : fromIdea ? IDEA_START : "/shows/new")}`} className="btn primary">Sign in</Link>
             </p>
           </div>
         </div>
@@ -49,7 +54,7 @@ export default async function NewShowPage({ searchParams }: { searchParams: Prom
         </>
       ) : (
         <div className="container">
-          <ShowCard />
+          {fromIdea ? <QuickShow /> : <ShowCard />}
         </div>
       )}
     </>
