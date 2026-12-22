@@ -105,7 +105,12 @@ export default function OpenRouterKeyTrack<T extends KeyTrackView>({
           type="button"
           className="btn secondary"
           disabled={busy || backupKey.trim() === ""}
-          onClick={() => post({ openrouter_api_key_backup: backupKey.trim() }, "Backup key saved. It stays locked.")}
+          onClick={() =>
+            post(
+              { openrouter_api_key_backup: backupKey.trim() },
+              onBackup ? "Backup key saved. The site is on the backup track, so it's in use now." : "Backup key saved. It stays locked.",
+            )
+          }
         >
           Save backup key
         </button>
