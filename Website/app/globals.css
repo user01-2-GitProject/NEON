@@ -627,6 +627,10 @@ body::before {
 .site-brand-words .bw-a { color: var(--cream); }
 .site-brand-words .bw-b { color: var(--brand-gold); }
 .site-brand-words .bw-line { font-size: 5.7cqw; }
+/* Phones: keep the logo small so the name and the Sign up button both fit. */
+@media (max-width: 719px) {
+  .site-header .site-brand-mark { width: 44px; height: 44px; flex: 0 0 auto; margin-right: 8px; }
+}
 @media (min-width: 720px) {
   .site-header-row { width: min(100% - 48px, 960px); padding-inline: 0; gap: 16px; }
   .site-brand-words { flex-direction: row; align-items: center; gap: 0.3em; font-size: 3.45cqw; }
