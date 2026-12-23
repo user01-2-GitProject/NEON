@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { requireCaller } from "@/lib/require-caller";
-import { getPlusCaps } from "@/lib/limits";
+import { getPaidCaps } from "@/lib/limits";
 import { BillingError, PlayApiError, playConfig, plusStatus, syncPurchase } from "@/lib/play-billing";
 import { createLimiter } from "@/lib/rate-limit";
 
@@ -35,8 +35,8 @@ export async function POST(req: Request) {
     }
     throw e;
   }
-  const caps = await getPlusCaps(sql);
-  return NextResponse.json(await plusStatus(sql, caller.userId, { shows: caps.shows, episodesPerDay: caps.episodesPerDay }), {
+  const caps = await getPaidCaps(sql, "glow");
+  return NextResponse.json(await plusStatus(sql, caller.userId, { shows: caps.shows, episodesPerMonth: caps.episodesPerMonth }), {
     headers: { "Cache-Control": "no-store" },
   });
 }

@@ -167,11 +167,12 @@ describe("saving", () => {
 describe("guess", () => {
   it.each([
     ["sk-ant-api03-abc", "ANTHROPIC_API_KEY"],
-    ["sk-or-v1-abc", "OPENROUTER_API_KEY"],
     ["sk-proj-abcdefghijklmnopqrstuvwxyz", "OPENAI_API_KEY"],
     ["GOCSPX-abc", "GOOGLE_CLIENT_SECRET"],
     ["123-abc.apps.googleusercontent.com", "GOOGLE_CLIENT_ID"],
     ["github_pat_11ABC", "GITHUB_TOKEN"],
   ])("%s -> %s", (v, name) => expect(guess(v)?.name).toBe(name));
   it("doesn't guess random strings", () => expect(guess("hello")).toBeUndefined());
+  // Main and backup OpenRouter keys look alike, so neither is picked for you.
+  it("never guesses an OpenRouter key", () => expect(guess("sk-or-v1-abc")).toBeUndefined());
 });

@@ -11,6 +11,7 @@
 // row whose expiry passed without a notification.
 //
 // Nothing here runs until PLAY_SERVICE_ACCOUNT_JSON is set as a Worker secret.
+import { refreshUserPlan } from "@/lib/entitlements";
 import { bytesToHex } from "@/lib/hex";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
@@ -202,24 +203,6 @@ export class BillingError extends Error {
   }
 }
 
-/** Sets users.is_subscriber from the user's Play rows. Returns whether Plus is live. */
-export async function refreshUserPlus(db: SqlFn, userId: string): Promise<boolean> {
-  const live = (await db`
-    select 1 as ok from play_subscriptions
-    where user_id = ${userId}
-      and state in ('SUBSCRIPTION_STATE_ACTIVE', 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD', 'SUBSCRIPTION_STATE_CANCELED')
-      and expires_at > strftime('%Y-%m-%dT%H:%M:%fZ','now')
-    limit 1
-  `) as unknown[];
-  if (live.length > 0) {
-    await db`update users set is_subscriber = 1, plus_source = 'play' where id = ${userId}`;
-    return true;
-  }
-  // Only clear a flag Play set; a hand-granted subscriber keeps theirs.
-  await db`update users set is_subscriber = 0, plus_source = null where id = ${userId} and plus_source = 'play'`;
-  return false;
-}
-
 export type SyncDeps = { fetchFn?: FetchFn; now?: Date };
 
 /**
@@ -270,32 +253,16 @@ export async function syncPurchase(
   }
   // Unacknowledged purchases are refunded by Google after 3 days.
   if (ent.active && ent.needsAck) await acknowledgeSubscription(cfg, ent.productId, purchaseToken, fetchFn);
-  await refreshUserPlus(db, owner);
+  await refreshUserPlan(db, owner);
   return { userId: owner, entitlement: ent };
-}
-
-/** Hourly: clear Plus for users whose last Play period ended without a notification reaching us. */
-export async function sweepLapsedPlus(db: SqlFn): Promise<number> {
-  const rows = (await db`
-    update users set is_subscriber = 0, plus_source = null
-    where plus_source = 'play'
-      and not exists (
-        select 1 from play_subscriptions p
-        where p.user_id = users.id
-          and p.state in ('SUBSCRIPTION_STATE_ACTIVE', 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD', 'SUBSCRIPTION_STATE_CANCELED')
-          and p.expires_at > strftime('%Y-%m-%dT%H:%M:%fZ','now')
-      )
-    returning id
-  `) as unknown[];
-  return rows.length;
 }
 
 export type PlusStatus = {
   enabled: boolean;
   productId: string;
   accountId: string;
-  plus: { active: boolean; source: "play" | "granted" | null; expiresAt: string | null; autoRenewing: boolean };
-  perks: { shows: number; episodesPerDay: number };
+  plus: { active: boolean; source: "play" | "stripe" | "granted" | null; expiresAt: string | null; autoRenewing: boolean };
+  perks: { shows: number; episodesPerMonth: number };
 };
 
 /** What the app's NEON Glow screen shows. */
@@ -317,7 +284,7 @@ export async function plusStatus(db: SqlFn, userId: string, perks: PlusStatus["p
     accountId: await obfuscatedAccountId(userId),
     plus: {
       active,
-      source: active ? (u?.plus_source === "play" ? "play" : "granted") : null,
+      source: active ? (u?.plus_source === "play" || u?.plus_source === "stripe" ? u.plus_source : "granted") : null,
       expiresAt: active && u?.plus_source === "play" ? sub?.expires_at ?? null : null,
       autoRenewing: Boolean(Number(sub?.auto_renewing ?? 0)) || sub?.auto_renewing === true,
     },

@@ -33,7 +33,7 @@ test("turns in different voices stay separate, and a piece never passes the limi
 });
 
 test("pieces are read a few at a time, in order", async () => {
-  const { inBatches } = await import("../lib/tts.ts");
+  const { inBatches } = await import("../lib/in-batches.ts");
   let running = 0;
   let most = 0;
   const out = await inBatches([1, 2, 3, 4, 5, 6, 7], 2, async (n) => {
@@ -48,7 +48,7 @@ test("pieces are read a few at a time, in order", async () => {
 });
 
 test("no new pieces start once one has failed", async () => {
-  const { inBatches } = await import("../lib/tts.ts");
+  const { inBatches } = await import("../lib/in-batches.ts");
   const started = [];
   await assert.rejects(
     inBatches([1, 2, 3, 4, 5, 6], 2, async (n) => {
@@ -87,6 +87,6 @@ test("a dropped voice stream is tried again before the episode fails", async () 
 
 test("the hourly check only fails a scheduled run that has stopped making progress", () => {
   const route = readFileSync(join(__dirname, "../app/api/cron/dispatch/route.ts"), "utf8");
-  assert.match(route, /coalesce\(heartbeat_at, started_at\) < strftime\('%Y-%m-%dT%H:%M:%fZ','now','-15 minutes'\)/);
+  assert.match(route, /coalesce\(heartbeat_at, started_at\) < strftime\('%Y-%m-%dT%H:%M:%fZ','now',\s+case when tts_provider = 'queued' then '-30 minutes' else '-15 minutes' end\)/);
   assert.doesNotMatch(route, /and started_at < strftime/);
 });

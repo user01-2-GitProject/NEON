@@ -46,6 +46,9 @@ export function isSelfServicePath(pathname: string): boolean {
     pathname === "/api/me" ||
     // NEON Glow: confirming your own Google Play purchase.
     pathname === "/api/billing/play/verify" ||
+    // Buying and managing your own plan on the website (the routes refuse app keys).
+    pathname === "/api/billing/stripe/checkout" ||
+    pathname === "/api/billing/stripe/portal" ||
     LIVE_SELF_SERVICE.test(pathname)
   );
 }

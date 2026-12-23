@@ -53,12 +53,14 @@ test("nightly cleanup only removes unchanged artwork unused for a full week", as
   const objects = keys.map(key => ({ key: "episode-art/" + key, version: "1", uploaded: new Date(0) }));
   objects.push({ key: "episodes/audio", version: "1", uploaded: new Date(0) });
   const refs = [{ id: "ep", url: "/episode-art/ep?u=" + attached }, { id: null, url: "/art/show?episode=" + reusable }];
+  // Pieces of a recording that was never finished go after a week too.
+  const pieces = [{ key: "episode-pieces/old/0", uploaded: new Date(19 * day) }, { key: "episode-pieces/new/0", uploaded: new Date(26 * day) }];
   const removed = [];
   const files = new Map();
   const env = {
     DB: { prepare: sql => ({ all: async () => ({ results: sql.includes("union all") ? refs : [] }) }) },
     AUDIO: {
-      list: async ({ cursor }) => cursor ? { objects: objects.slice(2), truncated: false } : { objects: objects.slice(0, 2), cursor: "more", truncated: true },
+      list: async ({ cursor, prefix }) => prefix === "episode-pieces/" ? { objects: pieces, truncated: false } : cursor ? { objects: objects.slice(2), truncated: false } : { objects: objects.slice(0, 2), cursor: "more", truncated: true },
       delete: async batch => removed.push(...batch),
     },
     BACKUPS: {
@@ -73,5 +75,5 @@ test("nightly cleanup only removes unchanged artwork unused for a full week", as
   objects.find(o => o.key.endsWith(changed)).version = "2";
   refs.push({ id: "other", url: "/episode-art/other?u=" + reused });
   await run(7);
-  assert.deepEqual(removed, ["episode-art/" + orphan]);
+  assert.deepEqual(removed, ["episode-art/" + orphan, "episode-pieces/old/0"]);
 });

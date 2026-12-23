@@ -3,12 +3,12 @@
 import { useEffect, useState } from "react";
 
 type LimitsView = {
-  episodes_per_day: number;
-  cost_cents_per_day: number;
-  defaults: { episodes_per_day: number; cost_cents_per_day: number };
+  episodes_per_month: number;
+  cost_cents_per_month: number;
+  defaults: { episodes_per_month: number; cost_cents_per_month: number };
 };
 
-// Owner-only editor for the daily generation caps that apply to non-owners.
+// Owner-only editor for the free plan's monthly generation caps.
 export default function LimitsPanel() {
   const [view, setView] = useState<LimitsView | null>(null);
   const [episodes, setEpisodes] = useState("");
@@ -19,8 +19,8 @@ export default function LimitsPanel() {
 
   function apply(data: LimitsView) {
     setView(data);
-    setEpisodes(String(data.episodes_per_day));
-    setCostCents(String(data.cost_cents_per_day));
+    setEpisodes(String(data.episodes_per_month));
+    setCostCents(String(data.cost_cents_per_month));
   }
 
   async function request(init?: RequestInit) {
@@ -44,7 +44,7 @@ export default function LimitsPanel() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         // Number("") is 0 and Number("1.5") is 1.5; the API rejects non-integers.
-        body: JSON.stringify({ episodes_per_day: Number(episodes), cost_cents_per_day: Number(costCents) }),
+        body: JSON.stringify({ episodes_per_month: Number(episodes), cost_cents_per_month: Number(costCents) }),
       });
       setSaved(true);
     } catch (err) {
@@ -58,14 +58,14 @@ export default function LimitsPanel() {
     <div className="panel">
       <h2>Generation limits</h2>
       <p className="muted">
-        Daily caps for members and their agents, counted over a rolling 24 hours. Owners are unlimited. Set a cap to
-        0 to stop non-owners generating.
+        Free plan caps, counted over a rolling 30 days. NEON Light and NEON Glow members get more, and owners are
+        unlimited. Set a cap to 0 to stop free accounts generating.
       </p>
       {view === null && !error ? <p className="muted">Loading…</p> : null}
       <form onSubmit={save}>
         <div className="row">
           <div>
-            <label htmlFor="limit-episodes">Episodes per day</label>
+            <label htmlFor="limit-episodes">Episodes per month</label>
             <input
               id="limit-episodes"
               type="number"
@@ -77,7 +77,7 @@ export default function LimitsPanel() {
             />
           </div>
           <div>
-            <label htmlFor="limit-cost">Cost per day (cents)</label>
+            <label htmlFor="limit-cost">Cost per month (cents)</label>
             <input
               id="limit-cost"
               type="number"
@@ -91,8 +91,8 @@ export default function LimitsPanel() {
         </div>
         {view ? (
           <p className="muted" style={{ marginTop: 6 }}>
-            Currently {view.episodes_per_day} episodes and ${(view.cost_cents_per_day / 100).toFixed(2)} per day.
-            Defaults: {view.defaults.episodes_per_day} episodes, ${(view.defaults.cost_cents_per_day / 100).toFixed(2)}.
+            Currently {view.episodes_per_month} episodes and ${(view.cost_cents_per_month / 100).toFixed(2)} per month.
+            Defaults: {view.defaults.episodes_per_month} episodes, ${(view.defaults.cost_cents_per_month / 100).toFixed(2)}.
           </p>
         ) : null}
         {error ? <p className="error">{error}</p> : null}

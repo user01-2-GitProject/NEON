@@ -3,6 +3,7 @@ import { CorrectionFlag } from "@/components/CorrectionFlag";
 import { parseCorrections } from "@/lib/corrections";
 
 import Link from "next/link";
+import { publicAudioPath } from "@/lib/catalog";
 import { episodeArtwork } from "@/lib/episode-art";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -110,6 +111,8 @@ interface FactCheckView {
   grade?: GradeView | null;
   dismissed?: CouncilDismissalView[];
   added_sources?: AddedSourceView[];
+  corrected?: { find: string; replace: string }[];
+  decider?: { decision: "publish" | "council" | "hold"; reason: string; facts?: number; publish?: number } | null;
 }
 export type FactCheckRunView = Pick<Run, "episode_id" | "script_qa"> & {
   fact_check?: FactCheckView | null;
@@ -164,7 +167,9 @@ function FactCheckNotes({
     ? verdict === "pass"
       ? "Pass"
       : "Fail"
-    : councilEnabled
+    : factCheck?.decider?.decision === "hold"
+      ? "Held"
+      : councilEnabled
       ? "Awaiting council"
       : "Pending";
   const notes = factCheck?.notes ?? [];
@@ -201,6 +206,25 @@ function FactCheckNotes({
                 ? "add an OpenRouter key in Settings."
                 : "the checking models didn't answer."}
           </p>
+        ) : null}
+        {factCheck?.decider ? (
+          <p style={{ margin: "0 0 6px" }}>
+            <strong>Quick check:</strong> {factCheck.decider.reason}
+            {factCheck.decider.facts != null && factCheck.decider.publish != null
+              ? ` Facts ${Math.round(factCheck.decider.facts * 100)}% sure, ready to air ${Math.round(factCheck.decider.publish * 100)}%.`
+              : ""}
+            {factCheck.decider.decision === "hold" ? " It stays a draft. Run the fact check below for a full review." : ""}
+          </p>
+        ) : null}
+        {factCheck?.corrected?.length ? (
+          <div style={{ margin: "0 0 6px" }}>
+            <strong>Corrected, then checked again:</strong>
+            <ul style={{ margin: "4px 0", paddingLeft: 18 }}>
+              {factCheck.corrected.map((c, i) => (
+                <li key={i}>“{c.find}” {c.replace ? <>now reads “{c.replace}”</> : "was removed"}</li>
+              ))}
+            </ul>
+          </div>
         ) : null}
         {factCheck?.council?.decided_at ? (
           <p className="muted" style={{ margin: "0 0 6px" }}>
@@ -354,10 +378,10 @@ function RunCrewButton({ episodeId, rerun }: { episodeId: string; rerun: boolean
     setMessage("");
     try {
       const res = await fetch(`/api/episodes/${episodeId}/fact-check/run`, { method: "POST" });
-      const data = (await res.json().catch(() => ({}))) as { error?: string; published?: boolean; fact_check?: { council?: { verdict?: string } } };
+      const data = (await res.json().catch(() => ({}))) as { error?: string; published?: boolean; making_audio?: boolean; fact_check?: { council?: { verdict?: string } } };
       if (!res.ok) setMessage(data.error || "The fact check crew couldn't finish. Try again.");
       else {
-        setMessage(data.published ? "Passed and published." : data.fact_check?.council?.verdict === "pass" ? "Passed." : "Done. See the flags above.");
+        setMessage(data.published ? "Passed and published." : data.making_audio ? "Passed. Making the audio now." : data.fact_check?.council?.verdict === "pass" ? "Passed." : "Done. See the flags above.");
         router.refresh();
       }
     } catch {
@@ -530,7 +554,8 @@ function MakeAudioButton({ episodeId, runId, redo = false }: { episodeId: string
     watching.current = true;
     setBusy(true);
     try {
-      for (let i = 0; i < 180; i++) {
+      // Up to two hours: a long episode is recorded in many pieces.
+      for (let i = 0; i < 1440; i++) {
         const res = await fetch(`/api/episodes/${episodeId}/narrate`, { cache: "no-store" });
         const state = (await readJson(res, "narrate-state")) as { state: string; error?: string };
         if (state.state === "failed") throw new Error(state.error || "The audio couldn't be made. Try again.");
@@ -540,6 +565,7 @@ function MakeAudioButton({ episodeId, runId, redo = false }: { episodeId: string
         }
         await new Promise((r) => setTimeout(r, 5000));
       }
+      throw new Error("The audio is taking longer than expected. Check back in a few minutes.");
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -572,8 +598,16 @@ function MakeAudioButton({ episodeId, runId, redo = false }: { episodeId: string
     setBusy(true);
     setError(null);
     try {
-      if (!redo && runId) {
-        await makeEpisodeAudio(episodeId, runId);
+      // The second tap on a held script is the owner's own call, so it goes
+      // straight to the server job. The episode still stays a draft.
+      if (!redo && runId && !armed) {
+        const { held } = await makeEpisodeAudio(episodeId, runId);
+        if (held) {
+          setError("This script hasn't passed its checks, so it wasn't read aloud.");
+          setBusy(false);
+          setArmed(true);
+          return;
+        }
         router.refresh();
         setBusy(false);
         return;
@@ -589,7 +623,6 @@ function MakeAudioButton({ episodeId, runId, redo = false }: { episodeId: string
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
       setBusy(false);
-    } finally {
       setArmed(false);
     }
   }
@@ -600,7 +633,9 @@ function MakeAudioButton({ episodeId, runId, redo = false }: { episodeId: string
       ? armed
         ? "Tap again to replace the audio"
         : "Redo audio"
-      : "Make audio";
+      : armed
+        ? "Make audio anyway"
+        : "Make audio";
   return (
     <span>
       <button className={redo && !armed ? "btn secondary" : "btn"} disabled={busy} onClick={makeAudio}>
@@ -754,6 +789,8 @@ export default function EpisodesPanel({
   councilStrict = false,
   showId,
   owner,
+  manager = owner,
+  guest = false,
   rssToken,
   currentShow = false,
   showArt,
@@ -769,6 +806,10 @@ export default function EpisodesPanel({
   /** Needed for the owner's council opt-in toggle. */
   showId?: string;
   owner: boolean;
+  /** Owners and the person who made the show: they see drafts and runs. */
+  manager?: boolean;
+  /** Not signed in. Script files need an account, so guests get no download button. */
+  guest?: boolean;
   rssToken: string;
   /** Episodes of an "about today" show are deleted 48 hours after airing unless kept. */
   currentShow?: boolean;
@@ -778,7 +819,7 @@ export default function EpisodesPanel({
   return (
     <div className="panel episodes-panel">
       <h2>Episodes</h2>
-      {owner ? (
+      {manager ? (
         <p className="muted" style={{ overflowWrap: "anywhere" }}>
           RSS feed: <a href={`/feed/${rssToken}`}>{`/feed/${rssToken}`}</a>. Submit this URL once
           to Apple Podcasts Connect and Spotify for Podcasters; newly published episodes then
@@ -788,10 +829,16 @@ export default function EpisodesPanel({
       {owner && showId ? <CouncilToggle showId={showId} initialEnabled={councilEnabled} initialStrict={councilStrict} /> : null}
 
       {initialEpisodes.length === 0 ? (
-        <p className="muted">No episodes yet. Generate one above.</p>
+        <p className="muted">No episodes yet.{manager ? " Generate one above." : ""}</p>
       ) : (
         initialEpisodes.map((ep) => {
           const cover = <img className="episode-row-art" src={episodeArtwork(ep) ?? defaultEpisodeArt ?? showArt} alt="" width={96} height={96} loading="lazy" />;
+          // Published audio plays for anyone through the show's feed token. The
+          // bare path needs an account, so guests got a player that never
+          // played. Drafts keep the bare path, which checks who is asking.
+          const feedAudio = ep.status === "published" ? publicAudioPath(ep.audio_url, rssToken) : null;
+          const audio = feedAudio ?? ep.audio_url;
+          const join = audio?.includes("?") ? "&" : "?";
           const qa = owner ? qaForEpisode(ep.id, qaRuns) : null;
           const factCheck = owner ? factCheckForEpisode(ep.id, qaRuns) : null;
           const showFactCheck = owner && (councilEnabled || factCheckHasInfo(factCheck));
@@ -817,9 +864,11 @@ export default function EpisodesPanel({
                 </div>
               </div>
               <div style={{ display: "flex", gap: 8, alignItems: "flex-start", flexWrap: "wrap" }}>
-                <a className="btn secondary" href={`/api/episodes/${ep.id}/script`}>
-                  Download script (.md)
-                </a>
+                {guest ? null : (
+                  <a className="btn secondary" href={`/api/episodes/${ep.id}/script`}>
+                    Download script (.md)
+                  </a>
+                )}
                 {owner && ep.audio_url && ep.script ? (
                   <Link href={`/episodes/${ep.id}/edit`} className="btn secondary">
                     ✏️ Fix a sentence
@@ -827,15 +876,15 @@ export default function EpisodesPanel({
                 ) : null}
                 {ep.audio_url ? (
                   <>
-                    <a className="btn" href={`${ep.audio_url}?download=1`}>
+                    <a className="btn" href={`${audio}${join}download=1`}>
                       Download mp3
                     </a>
                     {owner && ep.script ? <MakeAudioButton episodeId={ep.id} runId={runs.find((run) => run.episode_id === ep.id)?.id} redo /> : null}
                   </>
-                ) : owner ? (
+                ) : manager ? (
                   <>
                     {ep.script ? <MakeAudioButton episodeId={ep.id} runId={runs.find((run) => run.episode_id === ep.id)?.id} /> : null}
-                    <UploadAudio episodeId={ep.id} />
+                    {owner ? <UploadAudio episodeId={ep.id} /> : null}
                   </>
                 ) : null}
                 {owner ? <RegenerateButton episodeId={ep.id} /> : null}
@@ -856,14 +905,22 @@ export default function EpisodesPanel({
               </div>
             </div>
 
-            {!ep.audio_url ? (
+            {manager && !owner && ep.status === "draft" ? (
               <p className="muted" style={{ marginTop: 8 }}>
-                No audio yet. Press Make audio to have the app read it, or narrate it yourself
-                (e.g. in Muse) and upload the file, then publish.
+                {ep.audio_url
+                  ? "Only you can see this one. NEON is holding it for a check before it goes public."
+                  : "Only you can see this one until it passes its checks and its audio is ready."}
               </p>
             ) : null}
 
-            {ep.audio_url ? <audio controls preload="none" src={ep.audio_url} aria-label={`Audio player: ${ep.title}`} /> : null}
+            {owner && !ep.audio_url ? (
+              <p className="muted" style={{ marginTop: 8 }}>
+                No audio yet. A script is read aloud once it passes its checks. You can also narrate it yourself
+                (e.g. in Muse), upload the file, then publish.
+              </p>
+            ) : null}
+
+            {audio ? <audio controls preload="none" src={feedAudio ? `${audio}${join}src=web` : audio} aria-label={`Audio player: ${ep.title}`} /> : null}
 
             {ep.show_notes ? (
               <details style={{ marginTop: 10 }}>
@@ -881,8 +938,8 @@ export default function EpisodesPanel({
         })
       )}
 
-      <h3 style={{ marginTop: 24 }}>Run history</h3>
-      {runs.length === 0 ? (
+      {manager ? <h3 style={{ marginTop: 24 }}>Run history</h3> : null}
+      {!manager ? null : runs.length === 0 ? (
         <p className="muted">No generation runs yet.</p>
       ) : (
         runs.map((run) => {

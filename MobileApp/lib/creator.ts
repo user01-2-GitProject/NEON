@@ -175,18 +175,18 @@ export function buildSpec(d: CreatorDraft, timezone: string): ShowSpecBody {
 
 // --- Generate now -----------------------------------------------------------
 
-export type Usage = { episodes_today: number; episode_limit: number | null; role: string };
+export type Usage = { episodes_used: number; episode_limit: number | null; role: string };
 
 /** The line on the "Generate now?" confirmation. */
 export function confirmText(usage: Usage | null): string {
   if (!usage || usage.episode_limit == null) return "NEON will write and record a new episode. It takes a few minutes.";
-  const left = Math.max(0, usage.episode_limit - usage.episodes_today);
-  if (left === 0) return `You've made today's ${usage.episode_limit} episodes. More tomorrow.`;
-  return `This uses 1 of your ${left} episode${left === 1 ? "" : "s"} left today. It takes a few minutes.`;
+  const left = Math.max(0, usage.episode_limit - usage.episodes_used);
+  if (left === 0) return `You've made all ${usage.episode_limit} episodes your plan includes in 30 days.`;
+  return `This uses 1 of your ${left} episode${left === 1 ? "" : "s"} left on your plan. It takes a few minutes.`;
 }
 
 export function outOfEpisodes(usage: Usage | null): boolean {
-  return Boolean(usage && usage.episode_limit != null && usage.episodes_today >= usage.episode_limit);
+  return Boolean(usage && usage.episode_limit != null && usage.episodes_used >= usage.episode_limit);
 }
 
 export type RunStatus = { status: string; error?: string | null; episodeId?: string | null };

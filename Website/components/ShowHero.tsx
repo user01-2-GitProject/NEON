@@ -26,12 +26,15 @@ export function friendlyTime(hhmm: string): string {
 export default function ShowHero({
   show,
   owner,
+  manager = owner,
   justSaved,
   plays,
   children,
 }: {
   show: Show;
   owner: boolean;
+  /** Owners and the person who made the show. */
+  manager?: boolean;
   justSaved: boolean;
   /** Plays counted by NEON across every app (lib/plays.ts). */
   plays?: PlayStats;
@@ -58,16 +61,16 @@ export default function ShowHero({
           unoptimized
           priority
         />
-        {owner ? (
+        {manager ? (
           <div className="show-detail-actions">
             <Link href={`/shows/${show.id}/edit`} className="btn primary">✏️ Edit show</Link>
             <Link href={`/shows/${show.id}/edit#schedule`} className="btn secondary">🗓️ Edit schedule</Link>
             <Link href={`/shows/${show.id}/edit#genres`} className="btn secondary">🏷️ Edit genres</Link>
-            <OfficialToggle showId={show.id} initialOfficial={!!show.is_official} />
+            {owner ? <OfficialToggle showId={show.id} initialOfficial={!!show.is_official} /> : null}
             <ShowArtworkForm showId={show.id} initialImageUrl={show.image_url ?? null} />
             <ShowArtworkForm episode showId={show.id} initialImageUrl={show.default_episode_art_url ?? null} />
-            <ListenLinksForm showId={show.id} initialApple={show.apple_podcasts_url ?? null} initialSpotify={show.spotify_url ?? null} />
-            <DeleteShowButton showId={show.id} showTitle={show.title} />
+            {owner ? <ListenLinksForm showId={show.id} initialApple={show.apple_podcasts_url ?? null} initialSpotify={show.spotify_url ?? null} /> : null}
+            {owner ? <DeleteShowButton showId={show.id} showTitle={show.title} /> : null}
           </div>
         ) : null}
       </div>
@@ -84,20 +87,20 @@ export default function ShowHero({
               <li key={genre.slug}><Link className="genre-tag" href={`/${genre.slug}`}>{genre.heading ?? genre.label}</Link></li>
             ))}
           </ul>
-        ) : owner ? (
+        ) : manager ? (
           <p className="muted"><Link href={`/shows/${show.id}/edit#genres`}>Add genres</Link> so listeners find this show on the genre pages.</p>
         ) : null}
         <p className="show-detail-description">{show.description || "No description."}</p>
         <p className="muted show-detail-meta">{[...meta, plays && plays.total > 0 ? playsLabel(plays.total) : null].filter(Boolean).join(" · ")}</p>
-        {owner && plays && plays.total > 0 ? (
+        {manager && plays && plays.total > 0 ? (
           <p className="muted play-sources">Where people listen: {plays.bySource.map((row) => `${row.label} ${row.plays.toLocaleString("en-US")}`).join(" · ")}</p>
         ) : null}
-        {owner && justSaved ? (
+        {manager && justSaved ? (
           <div className="notice-safe" role="status">
             <strong>Saved.</strong> Your episodes are all still here. New episodes will use your changes.
           </div>
         ) : null}
-        {owner ? (
+        {manager ? (
           <p className="muted">Editing is safe. You won&apos;t start over, and your episodes stay put.</p>
         ) : null}
         <a className="btn secondary show-detail-listen" href={`/listen/${show.rss_token}`}>Listen to this show →</a>

@@ -8,7 +8,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import GenreCarousel from "@/components/GenreCarousel";
 
-const BARE = ["/login", "/mobile-connect"];
+const BARE = ["/login", "/signup", "/mobile-connect"];
 
 type Me = { avatar_url: string | null; initial: string };
 
@@ -59,6 +59,10 @@ export default function SiteHeader() {
             <span className="bw-line"><span className="bw-b">ONLINE</span> <span className="bw-a">NETWORK</span></span>
           </span>
         </Link>
+        {loaded && !signedIn ? (
+          // Visitors get a plain, visible way in (Jimmy, 2026-12-21).
+          <Link href="/signup" className="site-signup">Sign up</Link>
+        ) : (
         <Link href={profileHref} className="site-circle site-circle-profile" aria-label={profileLabel}>
           {me?.avatar_url ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -69,6 +73,7 @@ export default function SiteHeader() {
             personIcon
           )}
         </Link>
+        )}
       </div>
       <GenreCarousel />
     </header>

@@ -14,9 +14,11 @@ test("episode cost is priced by model and never rounds a real call to zero", asy
   assert.equal(Number.isInteger(estimateCostCents(1234, 567, "anthropic/claude-haiku-5.5")), true);
 });
 
-test("Glow caps stay profitable at $4.99", async () => {
-  const { DEFAULT_PLUS_CAPS, DEFAULT_LIMITS } = await import("../lib/limits.ts");
-  const keptCents = 499 * 0.85;
-  assert.ok(DEFAULT_PLUS_CAPS.costCentsPerDay * 30 < keptCents, "a maxed-out Glow month must cost less than Glow earns");
-  assert.ok(DEFAULT_LIMITS.costCentsPerDay < DEFAULT_PLUS_CAPS.costCentsPerDay);
+test("a maxed-out month of script writing costs less than the plan earns", async () => {
+  const { PLAN_CAPS, STRIPE_PLANS } = await import("../lib/plans.ts");
+  for (const plan of ["light", "glow"]) {
+    // Stripe's US card fee: 2.9% + 30 cents, plus 0.7% for Billing.
+    const keptCents = STRIPE_PLANS[plan].cents * (1 - 0.036) - 30;
+    assert.ok(PLAN_CAPS[plan].costCentsPerMonth < keptCents, plan);
+  }
 });

@@ -49,7 +49,7 @@ export default function Settings() {
   function deleteAccount() {
     Alert.alert(
       "Delete account",
-      "This permanently deletes your account, tokens, and your content. This cannot be undone.",
+      "This permanently deletes your account, keys and follows. If you delete your account, the shows you made stay with NEON, including any cloned voices in them. You won't be able to change or remove them. If you don't want a cloned voice to stay, remove it from its show first. This cannot be undone.",
       [
         { text: "Cancel", style: "cancel" },
         {

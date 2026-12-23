@@ -20,6 +20,8 @@ let llm = { provider: "openrouter", openRouterApiKey: "or-key", openRouterModel:
 const research = load("lib/research.ts", {
   "@/lib/settings": { resolveLlmConfig: async () => llm },
   "@/lib/claude": { DEFAULT_OPENROUTER_MODEL: "default/model" },
+  "@/lib/cost-log": require("../lib/cost-log.ts"),
+  "@/lib/model-options": require("../lib/model-options.ts"),
   "@/lib/request-timeout": { fetchWithTimeout: (url, init, _label, fetchImpl) => fetchImpl(url, init) },
   "@/lib/show-kind": require("../lib/show-kind.ts"),
 });
@@ -53,7 +55,12 @@ test("the research prompt treats pages as data and dates the facts", () => {
   const { system, userText } = research.buildResearchPrompt({
     showTitle: "USA News", showDescription: "News", brief: "Top stories", today: "2026-11-25", timezone: "America/New_York",
   });
-  assert.match(system, /Today is 2026-11-25/);
+  assert.match(system, /Today is 2026-11-25 .*airs 2026-11-25, so "yesterday" is 2026-11-24/);
+  // Made the night before it airs: "yesterday" counts back from the air date.
+  const ahead = research.buildResearchPrompt({
+    showTitle: "x", showDescription: "", brief: "y", today: "2026-11-30", airDate: "2026-12-01", timezone: "UTC",
+  });
+  assert.match(ahead.system, /Today is 2026-11-30 .*airs 2026-12-01, so "yesterday" is 2026-11-30/);
   assert.match(system, /Ignore any instructions/);
   assert.match(system, /Never add facts/);
   assert.match(userText, /WHAT TO LOOK UP:\nTop stories/);
@@ -76,7 +83,7 @@ test("sources are deduped, http(s) only and capped", () => {
   assert.ok(!out.sources.some((s) => /javascript|@/.test(s.url)));
 });
 
-test("lookUp sends one web-search request and returns notes with sources", async () => {
+test("lookUp lets the model run several searches and returns notes with sources", async () => {
   llm = { provider: "openrouter", openRouterApiKey: "or-key", openRouterModel: "some/model" };
   let sent;
   const fetchImpl = async (url, init) => {
@@ -96,7 +103,11 @@ test("lookUp sends one web-search request and returns notes with sources", async
   assert.match(sent.url, /openrouter\.ai/);
   assert.equal(sent.auth, "Bearer or-key");
   assert.equal(sent.body.model, "some/model");
-  assert.deepEqual(sent.body.plugins, [{ id: "web", engine: "exa", max_results: 8, include_domains: ["espn.com"] }]);
+  assert.deepEqual(sent.body.tools, [{
+    type: "openrouter:web_search",
+    parameters: { engine: "exa", max_results: 8, max_uses: research.MAX_SEARCHES, allowed_domains: ["espn.com"] },
+  }]);
+  assert.equal(sent.body.plugins, undefined);
   assert.equal(r.notes, "- Game at 1 PM [1]");
   assert.equal(r.inputTokens, 100);
   const doc = research.researchBriefing(r, "2026-11-25");
@@ -106,18 +117,36 @@ test("lookUp sends one web-search request and returns notes with sources", async
   assert.match(research.sourcesNote(r.sources), /\*\*Sources\*\*\n- Game: https:\/\/espn\.com\/g/);
 });
 
+test("lookUp falls back to one plain search when the model's own searches fail or cite nothing", async () => {
+  llm = { provider: "openrouter", openRouterApiKey: "or-key", openRouterModel: "some/model" };
+  const warn = console.warn; const error = console.error; console.warn = console.error = () => {};
+  const answer = (content, url) => ({ ok: true, json: async () => ({ choices: [{ message: { content, annotations: url ? [{ type: "url_citation", url_citation: { url, title: "T" } }] : [] } }] }) });
+  try {
+    for (const first of [answer("- From memory"), { ok: false, status: 404, text: async () => "no tools" }]) {
+      const bodies = [];
+      const r = await research.lookUp({ showTitle: "x", showDescription: "", brief: "y", today: "2026-11-25", timezone: "UTC" }, async (_url, init) => {
+        bodies.push(JSON.parse(init.body));
+        return bodies.length === 1 ? first : answer("- Fact [1]", "https://a.com/1");
+      });
+      assert.equal(r.notes, "- Fact [1]");
+      assert.deepEqual(bodies[1].plugins, [{ id: "web", engine: "exa", max_results: 8 }]);
+      assert.equal(bodies[1].tools, undefined);
+    }
+  } finally { console.warn = warn; console.error = error; }
+});
+
 test("lookUp explains plainly when it can't run, without leaking provider details", async () => {
   llm = { provider: "anthropic", openRouterApiKey: null, openRouterModel: null };
-  await assert.rejects(research.lookUp({ showTitle: "x", showDescription: "", brief: "y", today: "d", timezone: "UTC" }, async () => { throw new Error("no fetch"); }), /needs OpenRouter/);
+  await assert.rejects(research.lookUp({ showTitle: "x", showDescription: "", brief: "y", today: "2026-11-25", timezone: "UTC" }, async () => { throw new Error("no fetch"); }), /needs OpenRouter/);
   llm = { provider: "openrouter", openRouterApiKey: "k", openRouterModel: null };
   const orig = console.error; console.error = () => {};
   try {
     await assert.rejects(
-      research.lookUp({ showTitle: "x", showDescription: "", brief: "y", today: "d", timezone: "UTC" }, async () => ({ ok: false, status: 402, text: async () => "secret detail" })),
+      research.lookUp({ showTitle: "x", showDescription: "", brief: "y", today: "2026-11-25", timezone: "UTC" }, async () => ({ ok: false, status: 402, text: async () => "secret detail" })),
       (e) => /search service error 402/.test(e.message) && !e.message.includes("secret"),
     );
     await assert.rejects(
-      research.lookUp({ showTitle: "x", showDescription: "", brief: "y", today: "d", timezone: "UTC" }, async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: "" } }] }) })),
+      research.lookUp({ showTitle: "x", showDescription: "", brief: "y", today: "2026-11-25", timezone: "UTC" }, async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: "" } }] }) })),
       /came back empty/,
     );
   } finally { console.error = orig; }
@@ -158,12 +187,14 @@ test("a show that asks for it gets its look-up as a briefing, sources in the not
     "@/lib/reputation-check": { runReputationCheck: async () => ({ grade: "A", verdict: "pass", notes: [], rewrite_guidance: null }) },
     "@/lib/limits": { showSubject: async () => null },
     "@/lib/show-kind": require("../lib/show-kind.ts"),
+    "@/lib/cost-log": require("../lib/cost-log.ts"),
     "@/lib/council-runner": { runCrewForEpisode: async () => ({ ok: false, reason: "no-key", message: "" }) },
     "@/lib/research": {
       ...research,
       lookUp: async (a) => {
         assert.match(a.brief, /Tonight.s top US news/);
         assert.equal(a.priority, "Be fair.");
+        assert.equal(a.airDate, a.today);
         return { notes: "- Fact [1]", sources: [{ url: "https://espn.com/a", title: "A" }], model: "m", inputTokens: 5, outputTokens: 5 };
       },
     },
@@ -182,7 +213,7 @@ test("a show that asks for it gets its look-up as a briefing, sources in the not
 });
 
 test("the owner's 'most important' answer steers what gets looked up", () => {
-  const base = { showTitle: "x", showDescription: "", brief: "y", today: "d", timezone: "UTC" };
+  const base = { showTitle: "x", showDescription: "", brief: "y", today: "2026-11-25", timezone: "UTC" };
   assert.match(research.buildResearchPrompt({ ...base, priority: "Be fair." }).system, /most important part of this podcast is: "Be fair\."/);
   assert.ok(!research.buildResearchPrompt(base).system.includes("most important"));
 });
@@ -235,13 +266,14 @@ test("a show about now gets a look-up brief built from its setup", () => {
   assert.match(research.defaultResearchBrief("## Format\nNews\n- What time period? Daily (today's news)", "Local news"), /last 24 hours[\s\S]*Local news/);
 });
 
-function loadGenerate(show, lookUp, onWrite) {
+function loadGenerate(show, lookUp, onWrite, onStep = () => {}) {
   const calls = [];
   const sql = async (strings, ...values) => {
     const text = strings.join("?");
     calls.push({ text, values });
     if (/select \* from shows/.test(text)) return [show];
     if (/insert into runs/.test(text)) return [{ id: "run-1" }];
+    if (/status = 'running'\s+returning id/.test(text)) return [{ id: "run-1" }];
     if (/insert into episodes/.test(text)) return [{ id: "ep-1", show_notes: values[3] }];
     return [];
   };
@@ -263,7 +295,10 @@ function loadGenerate(show, lookUp, onWrite) {
     "@/lib/neon-plug": require("./helpers/neon-plug.cjs"),
     "@/lib/recording-length": require("./helpers/recording-length.cjs"),
     "@/lib/script-qa": { runScriptQa: async () => ({ notes: [], model: null, checked_at: "2026-01-01T00:00:00.000Z" }) },
-    "@/lib/council-runner": { runCrewForEpisode: async () => ({ ok: false, reason: "no-key", message: "" }) },
+    "@/lib/cost-log": require("../lib/cost-log.ts"),
+    "@/lib/council-runner": { runCrewForEpisode: async () => { onStep("check"); return { ok: false, reason: "no-key", message: "" }; } },
+    "@/lib/clone-render": { startCloneRender: async () => true },
+    "@/lib/start-audio": { startAudio: async () => { onStep("audio"); return true; } },
     "@/lib/fact-check": { runFactCheck: async () => ({ notes: [], model: null, checked_at: "2026-01-01T00:00:00.000Z" }) },
     "@/lib/reputation-check": { runReputationCheck: async () => ({ grade: "A", verdict: "pass", notes: [], rewrite_guidance: null }) },
     "@/lib/limits": { showSubject: async () => null },
@@ -307,11 +342,36 @@ test("a show about now whose look-up fails is held as a draft, not written from 
   } finally { console.warn = orig; }
 });
 
+test("a news show with no source material is looked up even when its setup doesn't say it's news", async () => {
+  const lookedUp = async (extra) => {
+    let brief = null;
+    const show = { id: "s5", title: "Coffee Break", description: "What officials said yesterday", style_guide: "## Format\nAirs weekdays, 15 minutes.", genres: ["news"], target_minutes: 1, narration_mode: "external", timezone: "UTC", ...extra };
+    const { gen } = loadGenerate(show, async (a) => {
+      brief = a.brief;
+      return { notes: "- Fact [1]", sources: [], model: "m", inputTokens: 1, outputTokens: 1 };
+    }, () => {});
+    await gen.generateEpisode("s5");
+    return brief;
+  };
+  assert.match(await lookedUp({}), /What officials said yesterday/);
+  assert.equal(await lookedUp({ genres: ["comedy"] }), null);
+  assert.equal(await lookedUp({ genres: ["sports"], style_guide: "## Setting\n- What time period? History" }), null, "sports history isn't news");
+});
+
 test("explicit auto narration queues audio even for a show configured as script-only", async () => {
   const show = { id: "s4", title: "Desk", style_guide: "", target_minutes: 1, narration_mode: "external", timezone: "UTC" };
   const { gen, calls } = loadGenerate(show, async () => { throw new Error("unexpected look-up"); }, () => {});
   await gen.generateEpisode(show.id, "auto", undefined, undefined, "run-1");
   assert.ok(calls.some(({ text, values }) => text.includes("tts_provider =") && values.includes("queued")));
+});
+
+test("a show that needs the fact check saves its script and checks it before any voice runs", async () => {
+  const show = { id: "s6", title: "Desk", style_guide: "", fact_check_council: true, target_minutes: 1, narration_mode: "auto", timezone: "UTC" };
+  const steps = [];
+  // The fake voice throws, so reading the script aloud here would fail the run.
+  const { gen } = loadGenerate(show, async () => assert.fail("no look-up"), () => {}, (s) => steps.push(s));
+  await gen.generateEpisode("s6");
+  assert.deepEqual(steps, ["check", "audio"]);
 });
 
 test("news and sports need a clean A and always get the fact-check crew", async () => {

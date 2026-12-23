@@ -1990,6 +1990,7 @@
   grid-template-rows: auto auto;
   gap: 12px;
   max-width: 960px;
+  margin-inline: auto; /* lines up under the main player on wide screens */
 }
 .home-featured-card {
   position: relative; display: block; overflow: hidden; border-radius: 8px;
@@ -2054,3 +2055,28 @@
 
 /* The catalogue band runs edge to edge for the carousel; its heading keeps the page margin. */
 .home-newest-band .home-section-head { padding-inline: 20px; }
+
+/* Sign up: a visible gold button for visitors in the header. */
+.site-signup {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  min-height: 40px; padding: 0 16px; border-radius: 999px;
+  background: #D9C79A; color: #183341 !important; font-weight: 700; font-size: 15px;
+  text-decoration: none; border: 2px solid #A8895E; white-space: nowrap;
+}
+.site-signup:hover { background: #F9F2E2; }
+.login-home { display: inline-block; margin-bottom: 8px; }
+.signup-plans { display: grid; gap: 8px; margin: 18px 0 4px; }
+.signup-plan { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid #A8895E; border-radius: 10px; text-align: left; }
+.signup-plan span { font-size: 14px; opacity: .85; }
+.login-switch { margin-top: 14px; }
+
+/* The idea box: type an idea, get a show. */
+.idea-box label { margin: 0 0 6px; font-size: 15px; font-weight: 700; color: #F9F2E2; }
+.home-video-info .idea-account { margin: 10px 0 0; font-size: 14px; line-height: 1.45; }
+.idea-account a { color: #D9C79A; text-decoration: underline; }
+.idea-examples { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; }
+.idea-examples button { padding: 10px 14px; min-height: 44px; border: 1px solid #A8895E; border-radius: 999px; background: transparent; color: #D9C79A; font-size: 13px; font-weight: 500; text-align: left; }
+/* Wide screens: the idea box sits beside the video, so both show without scrolling. */
+@media (min-width: 960px) {
+  .home-video { grid-template-columns: 3fr 2fr; align-items: center; max-width: 1240px; padding-top: 16px; }
+}

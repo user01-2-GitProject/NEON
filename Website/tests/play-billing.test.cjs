@@ -111,15 +111,15 @@ test("verify binds the token to the caller, acknowledges it and turns Plus on", 
   const accountId = await pb.obfuscatedAccountId(USER);
   assert.match(accountId, /^[0-9a-f]{64}$/);
   const google = fakeGoogle(playSub({ externalAccountIdentifiers: { obfuscatedExternalAccountId: accountId } }));
-  const db = fakeSql([[/select user_id from play_subscriptions/, []], [/select 1 as ok/, [{ ok: 1 }]]]);
+  const db = fakeSql([[/select user_id from play_subscriptions/, []], [/from play_subscriptions\s+where user_id/, [{ plan: "glow", source: "play" }]]]);
   const out = await pb.syncPurchase(db, cfg(), TOKEN, USER, { fetchFn: google });
   assert.equal(out.userId, USER);
   assert.equal(out.entitlement.active, true);
   const insert = db.calls.find((c) => /insert into play_subscriptions/.test(c.text));
   assert.deepEqual(insert.values.slice(0, 4), [TOKEN, USER, "neon_glow", "SUBSCRIPTION_STATE_ACTIVE"]);
   assert.ok(google.calls.some((c) => c.url.endsWith(`/purchases/subscriptions/neon_glow/tokens/${TOKEN}:acknowledge`)));
-  const on = db.calls.find((c) => /update users set is_subscriber = 1/.test(c.text));
-  assert.deepEqual(on.values, [USER]);
+  const on = db.calls.find((c) => /update users set is_subscriber = \?/.test(c.text));
+  assert.deepEqual(on.values, [1, 0, "play", USER]);
 });
 
 test("a token can't be moved to another account", async () => {
@@ -151,12 +151,12 @@ test("notifications update the bound user; a resubscribe inherits the old token'
   await pb.syncPurchase(db, cfg(), TOKEN, null, { fetchFn: google });
   assert.equal(google.calls.filter((c) => c.url.endsWith(":acknowledge")).length, 0);
   const off = db.calls.find((c) => /is_subscriber = 0/.test(c.text));
-  assert.match(off.text, /plus_source = 'play'/);
+  assert.match(off.text, /plus_source is not null/);
 
   // New token linked to an old one.
   db = fakeSql([
     [/where purchase_token = \? limit 1/, (values) => (values[0] === "old-token-1234567890" ? [{ user_id: USER }] : [])],
-    [/select 1 as ok/, [{ ok: 1 }]],
+    [/from play_subscriptions\s+where user_id/, [{ plan: "glow", source: "play" }]],
   ]);
   google = fakeGoogle(playSub({ linkedPurchaseToken: "old-token-1234567890" }));
   const out = await pb.syncPurchase(db, cfg(), TOKEN, null, { fetchFn: google });
@@ -184,42 +184,37 @@ test("RTDN parsing and the shared secret", async () => {
   assert.equal(sameSecret(null, null), false);
 });
 
-test("Plus raises the show and episode caps; free stays as it was", async () => {
-  const { checkShowCreation, checkGeneration, DEFAULT_PLUS_CAPS, withPlus, planScheduledRuns } = await import("../lib/limits.ts");
-  const showsDb = (n, plus) =>
+test("each plan has its own show and monthly episode caps", async () => {
+  const { checkShowCreation, checkGeneration, withPaid, planScheduledRuns } = await import("../lib/limits.ts");
+  const { PLAN_CAPS } = await import("../lib/plans.ts");
+  const flags = { free: {}, light: { is_lights: 1 }, glow: { is_subscriber: 1 } };
+  const dbFor = (plan, count) =>
     fakeSql([
-      [/is_subscriber from users/, [{ is_subscriber: plus }]],
-      [/plus_limit/, []],
+      [/is_lights from users/, [flags[plan]]],
       [/app_settings/, []],
-      [/count\(\*\)/, [{ n }]],
+      [/from runs r/, [{ episodes: count, cost_cents: 0 }]],
+      [/count\(\*\)/, [{ n: count }]],
     ]);
-  assert.equal((await checkShowCreation(showsDb(1, false), { userId: USER, isOwner: false })).allowed, false);
-  assert.equal((await checkShowCreation(showsDb(2, true), { userId: USER, isOwner: false })).allowed, true);
-  const full = await checkShowCreation(showsDb(DEFAULT_PLUS_CAPS.shows, true), { userId: USER, isOwner: false });
-  assert.equal(full.allowed, false);
-  assert.match(full.reason, /NEON Glow accounts can have 3 shows/);
+  for (const [plan, shows, episodes] of [["free", 1, 3], ["light", 3, 12], ["glow", 5, 30]]) {
+    const subject = { userId: USER, isOwner: false };
+    assert.equal((await checkShowCreation(dbFor(plan, shows - 1), subject)).allowed, true, plan);
+    assert.equal((await checkShowCreation(dbFor(plan, shows), subject)).allowed, false, plan);
+    assert.equal((await checkGeneration(dbFor(plan, episodes - 1), subject)).allowed, true, plan);
+    assert.equal((await checkGeneration(dbFor(plan, episodes), subject)).allowed, false, plan);
+  }
+  const full = await checkShowCreation(dbFor("glow", 5), { userId: USER, isOwner: false });
+  assert.match(full.reason, /NEON Glow accounts can have 5 shows/);
 
-  const genDb = (episodes, plus) =>
-    fakeSql([
-      [/from runs r/, [{ episodes, cost_cents: 0 }]],
-      [/is_subscriber from users/, [{ is_subscriber: plus }]],
-      [/app_settings/, []],
-    ]);
-  assert.equal((await checkGeneration(genDb(1, false), { userId: USER, isOwner: false })).allowed, false);
-  assert.equal((await checkGeneration(genDb(1, true), { userId: USER, isOwner: false })).allowed, true);
-  assert.equal((await checkGeneration(genDb(2, true), { userId: USER, isOwner: false })).allowed, false);
-
-  // A Plus cap never lowers a free cap someone raised.
-  assert.deepEqual(withPlus({ episodesPerDay: 50, costCentsPerDay: 10 }, DEFAULT_PLUS_CAPS), { episodesPerDay: 50, costCentsPerDay: 10 });
+  // A paid cap never lowers a free cap someone raised.
+  assert.equal(withPaid({ episodesPerMonth: 50, costCentsPerMonth: 10 }, PLAN_CAPS.glow).episodesPerMonth, 50);
 
   const plan = planScheduledRuns(
     [
-      { runId: "a", subject: { userId: USER, isOwner: false, isSubscriber: true } },
-      { runId: "b", subject: { userId: OTHER, isOwner: false, isSubscriber: false } },
+      { runId: "a", subject: { userId: USER, isOwner: false, plan: "light" } },
+      { runId: "b", subject: { userId: OTHER, isOwner: false, plan: "free" } },
     ],
-    new Map([[USER, { episodes: 1, costCents: 0 }], [OTHER, { episodes: 1, costCents: 0 }]]),
-    { episodesPerDay: 1, costCentsPerDay: 5 },
-    { episodesPerDay: 2, costCentsPerDay: 10 },
+    new Map([[USER, { episodes: 3, costCents: 0 }], [OTHER, { episodes: 3, costCents: 0 }]]),
+    PLAN_CAPS,
   );
   assert.deepEqual(plan.allowed, ["a"]);
 });
@@ -238,5 +233,5 @@ test("routes: verify is self-service for members, RTDN is public but secret-chec
   const rtdn = fs.readFileSync("app/api/billing/play/rtdn/route.ts", "utf8");
   assert.match(rtdn, /sameSecret\(new URL\(req\.url\)\.searchParams\.get\("token"\), secret\)/);
   const cron = fs.readFileSync("app/api/cron/dispatch/route.ts", "utf8");
-  assert.match(cron, /sweepLapsedPlus\(sql\)/);
+  assert.match(cron, /sweepLapsedPlans\(sql\)/);
 });

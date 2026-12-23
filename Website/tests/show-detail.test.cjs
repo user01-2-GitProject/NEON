@@ -10,7 +10,7 @@ const episodes = readFileSync("components/EpisodesPanel.tsx", "utf8");
 test("the show page delegates its product-page layout to ShowHero", () => {
   assert.match(page, /import ShowHero from "@\/components\/ShowHero"/);
   assert.match(page, /import "\.\/show-detail\.css"/);
-  assert.match(page, /<ShowHero show=\{show\} owner=\{owner\} justSaved=\{justSaved\} plays=\{plays\}>/);
+  assert.match(page, /<ShowHero show=\{show\} owner=\{owner\} manager=\{manager\} justSaved=\{justSaved\} plays=\{plays\}>/);
   assert.match(page, /<EpisodesPanel[\s\S]*<\/ShowHero>/);
   // No second copy of the old hero panel left behind.
   assert.doesNotMatch(page, /<img className="show-art"/);
@@ -22,7 +22,7 @@ test("the hero puts artwork + owner actions in a sticky column beside the conten
   assert.match(hero, /<div className="show-detail-aside">/);
   assert.match(hero, /<div className="show-detail-main">/);
   assert.match(hero, /\{children\}/);
-  assert.match(hero, /owner \? \([\s\S]*Edit show[\s\S]*Edit schedule[\s\S]*OfficialToggle[\s\S]*ShowArtworkForm[\s\S]*DeleteShowButton/);
+  assert.match(hero, /manager \? \([\s\S]*Edit show[\s\S]*Edit schedule[\s\S]*owner[\s\S]*OfficialToggle[\s\S]*ShowArtworkForm[\s\S]*DeleteShowButton/);
   assert.match(hero, /show\.is_official \? <OfficialBadge size=\{40\}/);
   assert.match(css, /\.show-detail \{[\s\S]*grid-template-columns: minmax\(260px, 360px\) minmax\(0, 1fr\)/);
   assert.match(css, /\.show-detail-aside \{[\s\S]*position: sticky/);
@@ -57,7 +57,7 @@ test("the show page fires its independent reads in parallel, not one per round-t
   assert.match(page, /await Promise\.all\(\[/);
   assert.match(
     page,
-    /select \* from show_briefings[\s\S]*select \* from show_pronunciations[\s\S]*select \* from episodes[\s\S]*select \* from runs[\s\S]*select episode_id, script_qa/,
+    /select \* from show_briefings[\s\S]*select \* from show_pronunciations[\s\S]*select \* from episodes[\s\S]*from runs where show_id[\s\S]*select episode_id, script_qa/,
   );
   // No sequential top-level `await sql` read left outside the batch.
   assert.doesNotMatch(page, /const (briefings|pronunciations|episodes|runs|qaRunRows) = \(await sql/);

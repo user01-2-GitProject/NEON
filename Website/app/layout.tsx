@@ -8,6 +8,7 @@ import "./neon-home.css";
 import "./genre-tags.css";
 import "./browse-grid.css";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
+import { GoogleTagManagerNoScript, GoogleTagManagerScript } from "@/components/GoogleTagManager";
 
 const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-playfair" });
 const newsreader = Newsreader({ subsets: ["latin"], variable: "--font-newsreader", axes: ["opsz"] });
@@ -59,6 +60,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     // One look: the navy theme with cream and gold accents.
     <html lang="en" data-theme="dark" className={`${playfair.variable} ${newsreader.variable}`}>
       <body>
+        <GoogleTagManagerNoScript />
+        <GoogleTagManagerScript />
         <ServiceWorkerRegister />
         <SiteHeader />
         {children}

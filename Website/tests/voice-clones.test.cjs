@@ -39,7 +39,7 @@ beforeEach(async () => {
 });
 
 async function user(email, role = "member") {
-  return (await sql`insert into users (email, role) values (${email}, ${role}) returning id`)[0].id;
+  return (await sql`insert into users (email, role, owner_approved, is_subscriber) values (${email}, ${role}, ${role === "owner"}, 1) returning id`)[0].id;
 }
 async function show(userId, title = "Rarely Make History") {
   return (await sql`insert into shows (user_id, title) values (${userId}, ${title}) returning id`)[0].id;
@@ -61,6 +61,7 @@ async function routes(who) {
   const common = {
     "next/server": require("next/server"),
     "@/lib/db": { sql },
+    "@/lib/limits": await import("../lib/limits.ts"),
     "@/auth": { auth: async () => null },
     "@/lib/current-user": { currentCaller: async () => who },
     "@/lib/show-access": require("../lib/show-access.ts"),
@@ -221,6 +222,31 @@ test("a voice a host still uses can't be removed; an unused one can, and the con
   await assert.rejects(() => synthesize("Hello.", voice.voice, null, { showId }), /was removed/);
 });
 
+test("cloned voices are for NEON Glow, 4 episodes in 30 days", async () => {
+  const { synthesize } = await import("../lib/tts.ts");
+  const uid = await user("a@example.com");
+  const sid = await show(uid);
+  const { list, preview } = await routes(caller(uid));
+  const added = await (await list.POST(upload(sid, { speaker: "Cleo", consent: "yes" }), params(sid))).json();
+  const voice = `clone:${added.voice.id}`;
+  await sql`update shows set voice_id = ${voice} where id = ${sid}`;
+  const read = () => synthesize("Hello there.", voice, null, { userId: uid, showId: sid });
+
+  await sql`insert into runs (show_id, status) values (${sid}, 'done'), (${sid}, 'done'), (${sid}, 'done')`;
+  await read(); // the 4th
+  await sql`insert into runs (show_id, status) values (${sid}, 'done')`;
+  await assert.rejects(read(), /all 4 cloned-voice episodes/);
+  await sql`update users set role = 'owner', owner_approved = 1 where id = ${uid}`;
+  await read(); // owners have no limit
+
+  for (const light of [0, 1]) {
+    await sql`update users set role = 'member', is_subscriber = 0, is_lights = ${light} where id = ${uid}`;
+    await assert.rejects(read(), /come with NEON Glow/);
+    assert.equal((await list.POST(upload(sid, { speaker: "Pat", consent: "yes" }), params(sid))).status, 403);
+    assert.equal((await preview.POST(new Request("https://x", { method: "POST", body: "{}" }), params(sid, added.voice.id))).status, 403);
+  }
+});
+
 test("the open preview route refuses cloned voices", () => {
   const src = readFileSync("app/api/preview/route.ts", "utf8");
   assert.match(src, /if \(isCloneVoice\(voice\)\)/);
@@ -263,7 +289,10 @@ test("an episode in cloned voices records on the server, one short piece per que
   const render = load("lib/clone-render.ts", {
     "@/lib/db": { sql },
     "@/lib/jobs": { enqueueJob: async (job) => void queued.push(job) },
+    "@/lib/retry-wait": await import("../lib/retry-wait.ts"),
+    "@/lib/script-review": await import("../lib/script-review.ts"),
     "@/lib/voice-clones": await import("../lib/voice-clones.ts"),
+    "@/sentry.server.config": { captureServerException: () => {} },
     "@/lib/generate-episode-audio": await import("../lib/generate-episode-audio.ts"),
   });
   assert.equal(render.showUsesClone({ voice_id: null, hosts: [{ name: "Cleo", voice: cleo.voice }] }), true);
@@ -291,7 +320,7 @@ test("an episode in cloned voices records on the server, one short piece per que
   assert.equal(await render.startCloneRender(episodeId, runId), false);
 });
 
-test("a failed piece stops the recording; asking again resumes from the last finished piece", async () => {
+test("a piece that fails three times stops the recording; asking again resumes from the last finished piece", async () => {
   const owner = await user("jimmy@example.com");
   const showId = await show(owner);
   const r = await routes(caller(owner));
@@ -304,23 +333,31 @@ test("a failed piece stops the recording; asking again resumes from the last fin
   const render = load("lib/clone-render.ts", {
     "@/lib/db": { sql },
     "@/lib/jobs": { enqueueJob: async (job) => void queued.push(job) },
+    "@/lib/retry-wait": await import("../lib/retry-wait.ts"),
+    "@/lib/script-review": await import("../lib/script-review.ts"),
     "@/lib/voice-clones": await import("../lib/voice-clones.ts"),
+    "@/sentry.server.config": { captureServerException: () => {} },
     "@/lib/generate-episode-audio": await import("../lib/generate-episode-audio.ts"),
   });
   const engine = await import("../lib/voice-clone-engine.ts");
   let calls = 0;
   engine.useVoiceEngine({
-    fetch: async () => (++calls === 2 ? new Response("boom", { status: 500 }) : new Response(new Uint8Array([0xff, 0xfb, calls]))),
+    fetch: async () => (++calls >= 2 && calls <= 4 ? new Response("boom", { status: 500 }) : new Response(new Uint8Array([0xff, 0xfb, calls]))),
   });
   await render.startCloneRender(episodeId, runId);
   await render.cloneRenderStep(episodeId, runId); // piece 1 ok
-  await assert.rejects(() => render.cloneRenderStep(episodeId, runId), /Cloned voice failed \(500\)/);
+  for (const tries of [0, 1]) {
+    await render.cloneRenderStep(episodeId, runId, sql, { tries });
+    assert.equal(queued.at(-1).tries, tries + 1);
+    assert.equal((await sql`select status from runs where id = ${runId}`)[0].status, "running", "nobody sees a failure that is being retried");
+  }
+  await assert.rejects(() => render.cloneRenderStep(episodeId, runId, sql, { tries: 2 }), /Cloned voice failed \(500\)/);
   assert.equal((await sql`select status from runs where id = ${runId}`)[0].status, "failed");
   queued.length = 0;
   assert.equal(await render.startCloneRender(episodeId, runId), true, "retry re-claims the failed run");
   await render.cloneRenderStep(episodeId, runId);
   assert.equal((await sql`select status from episodes where id = ${episodeId}`)[0].status, "published");
-  assert.equal(calls, 3, "the finished first piece wasn't recorded again");
+  assert.equal(calls, 5, "the finished first piece wasn't recorded again");
 });
 
 test("the engine retries while the container is still starting, then speaks", async () => {

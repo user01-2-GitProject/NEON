@@ -1,0 +1,256 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { createHmac } = require("node:crypto");
+const { readFileSync } = require("node:fs");
+const ts = require("typescript");
+
+const WHSEC = "whsec_test";
+const CFG = { secretKey: "rk_test_x", webhookSecret: WHSEC, livemode: false, tax: false };
+const USER = { id: "u1", email: "buyer@example.com" };
+const soon = () => Math.floor(Date.now() / 1000) + 30 * 86400;
+
+async function freshDb() {
+  const { sql, useDriver } = require("../lib/db.ts");
+  const { createSqliteClient } = require("../lib/db-sqlite.ts");
+  useDriver(createSqliteClient(":memory:"));
+  await sql`insert into users (id, email) values ('u1', 'buyer@example.com'), ('u2', 'other@example.com')`;
+  return sql;
+}
+
+// The parts of a real sandbox subscription (API 2026-12-16.endive) we read.
+function subscription(over = {}, item = {}) {
+  return {
+    id: "sub_1", object: "subscription", customer: "cus_1", status: "active", livemode: false, cancel_at: null,
+    items: { data: [{ current_period_end: soon(), price: { product: "neon_glow" }, ...item }] },
+    ...over,
+  };
+}
+
+// A stand-in for api.stripe.com that keeps the subscription it's given.
+function fakeStripe(state = {}) {
+  const calls = [];
+  const fetchFn = async (url, init = {}) => {
+    const u = new URL(url);
+    const path = u.pathname.replace("/v1/", "");
+    const method = init.method ?? "GET";
+    calls.push({ method, path, query: u.searchParams, body: new URLSearchParams(init.body), headers: init.headers });
+    const ok = (body) => new Response(JSON.stringify(body));
+    if (state.down) return new Response(JSON.stringify({ error: { message: "down" } }), { status: 500 });
+    if (path === "prices") {
+      const key = u.searchParams.get("lookup_keys[0]");
+      return ok({ data: [{ id: `price_${key}`, product: key.replace("_monthly", "") }] });
+    }
+    if (path === "customers" && method === "POST") return ok({ id: "cus_1" });
+    if (path.startsWith("customers/") && method === "DELETE") {
+      return state.customerGone
+        ? new Response(JSON.stringify({ error: { code: "resource_missing" } }), { status: 404 })
+        : ok({ id: "cus_1", deleted: true });
+    }
+    if (path === "checkout/sessions" && method === "GET") return ok({ data: state.open ?? [] });
+    if (path === "checkout/sessions") return ok({ url: "https://checkout.stripe.com/c/1" });
+    if (path.endsWith("/expire")) return ok({});
+    if (path === "billing_portal/sessions") return ok({ url: "https://billing.stripe.com/p/1" });
+    if (path.startsWith("subscriptions/")) {
+      return state.sub ? ok(state.sub) : new Response(JSON.stringify({ error: { code: "resource_missing" } }), { status: 404 });
+    }
+    throw new Error(`unexpected ${method} ${path}`);
+  };
+  return { fetchFn, calls, state };
+}
+
+const flags = async (sql, id = "u1") => (await sql`select is_subscriber, is_lights, plus_source from users where id = ${id}`)[0];
+
+test("Stripe is off without both secrets, and a sandbox key only sells to owners", () => {
+  const { stripeConfig, canBuy } = require("../lib/stripe-billing.ts");
+  assert.equal(stripeConfig({}), null);
+  assert.equal(stripeConfig({ STRIPE_SECRET_KEY: "rk_live_x" }), null);
+  const sandbox = stripeConfig({ STRIPE_SECRET_KEY: "rk_test_x", STRIPE_WEBHOOK_SECRET: "w" });
+  const live = stripeConfig({ STRIPE_SECRET_KEY: "rk_live_x", STRIPE_WEBHOOK_SECRET: "w" });
+  assert.equal(canBuy(null, true), false);
+  assert.equal(canBuy(sandbox, false), false);
+  assert.equal(canBuy(sandbox, true), true);
+  assert.equal(canBuy(live, false), true);
+});
+
+test("checkout sells the right price to a remembered customer and closes older checkouts", async () => {
+  const { startCheckout } = require("../lib/stripe-billing.ts");
+  const sql = await freshDb();
+  const stripe = fakeStripe({ open: [{ id: "cs_old" }] });
+  assert.equal(await startCheckout(sql, CFG, USER, "light", "https://neon.test", stripe), "https://checkout.stripe.com/c/1");
+  const paths = stripe.calls.map((c) => `${c.method} ${c.path}`);
+  assert.deepEqual(paths, ["GET prices", "POST customers", "GET checkout/sessions", "POST checkout/sessions/cs_old/expire", "POST checkout/sessions"]);
+  const body = Object.fromEntries(stripe.calls.at(-1).body);
+  assert.equal(body.mode, "subscription");
+  assert.equal(body.customer, "cus_1");
+  assert.equal(body["line_items[0][price]"], "price_neon_light_monthly");
+  assert.equal(body.success_url, "https://neon.test/plans?done=1");
+  assert.equal(body["automatic_tax[enabled]"], undefined);
+  assert.ok(!Object.keys(body).some((k) => k.startsWith("payment_method_types")));
+
+  await startCheckout(sql, { ...CFG, tax: true }, USER, "glow", "https://neon.test", stripe);
+  assert.equal(stripe.calls.filter((c) => c.path === "customers").length, 1, "the customer is reused");
+  assert.equal(stripe.calls.at(-1).body.get("automatic_tax[enabled]"), "true");
+  assert.equal(stripe.calls.at(-1).body.get("customer_update[address]"), "auto");
+});
+
+test("a sandbox customer is never reused with a live key", async () => {
+  const { startCheckout, openPortal } = require("../lib/stripe-billing.ts");
+  const sql = await freshDb();
+  await startCheckout(sql, CFG, USER, "light", "https://neon.test", fakeStripe());
+  const stripe = fakeStripe();
+  assert.equal(await openPortal(sql, { ...CFG, livemode: true }, "u1", "https://neon.test", stripe), null);
+  assert.equal(stripe.calls.length, 0);
+});
+
+test("buy, switch, fail a payment, cancel: the plan follows Stripe, and nobody buys twice", async () => {
+  const { startCheckout, syncSubscription, currentSubscription, PurchaseError } = require("../lib/stripe-billing.ts");
+  const { planOf } = require("../lib/limits.ts");
+  const sql = await freshDb();
+  const stripe = fakeStripe();
+  await startCheckout(sql, CFG, USER, "light", "https://neon.test", stripe);
+
+  stripe.state.sub = subscription({}, { price: { product: "neon_light" } });
+  assert.equal(await syncSubscription(sql, CFG, "sub_1", stripe), true);
+  assert.equal(await syncSubscription(sql, CFG, "sub_1", stripe), true, "a repeated webhook changes nothing");
+  assert.deepEqual({ ...(await flags(sql)) }, { is_subscriber: false, is_lights: true, plus_source: "stripe" });
+  assert.equal(await planOf(sql, "u1"), "light");
+  assert.equal(await planOf(sql, "u2"), "free");
+  await assert.rejects(startCheckout(sql, CFG, USER, "glow", "https://neon.test", stripe), PurchaseError);
+
+  stripe.state.sub = subscription();
+  await syncSubscription(sql, CFG, "sub_1", stripe);
+  assert.equal(await planOf(sql, "u1"), "glow");
+  assert.equal((await flags(sql)).is_lights, false);
+
+  stripe.state.sub = subscription({ status: "past_due", cancel_at: soon() });
+  await syncSubscription(sql, CFG, "sub_1", stripe);
+  assert.equal(await planOf(sql, "u1"), "glow", "keeps the plan while Stripe retries the card");
+  assert.ok((await currentSubscription(sql, CFG, "u1")).endsAt);
+
+  stripe.state.sub = subscription({ status: "canceled" });
+  await syncSubscription(sql, CFG, "sub_1", stripe);
+  assert.equal(await planOf(sql, "u1"), "free");
+  assert.equal(await currentSubscription(sql, CFG, "u1"), null);
+  await startCheckout(sql, CFG, USER, "glow", "https://neon.test", stripe); // can come back
+});
+
+test("webhooks that finish out of order can't undo a payment or a cancellation", async () => {
+  const { startCheckout, syncSubscription } = require("../lib/stripe-billing.ts");
+  const { planOf } = require("../lib/limits.ts");
+  const sql = await freshDb();
+  const stripe = fakeStripe();
+  await startCheckout(sql, CFG, USER, "glow", "https://neon.test", stripe);
+  for (const [status, plan] of [["incomplete", "free"], ["active", "glow"], ["incomplete", "glow"], ["canceled", "free"], ["active", "free"]]) {
+    stripe.state.sub = subscription({ status });
+    await syncSubscription(sql, CFG, "sub_1", stripe);
+    assert.equal(await planOf(sql, "u1"), plan, `after ${status}`);
+  }
+});
+
+test("subscriptions for unknown customers or products are ignored", async () => {
+  const { startCheckout, syncSubscription } = require("../lib/stripe-billing.ts");
+  const sql = await freshDb();
+  const stripe = fakeStripe({ sub: subscription({ customer: "cus_stranger" }) });
+  await startCheckout(sql, CFG, USER, "glow", "https://neon.test", stripe);
+  assert.equal(await syncSubscription(sql, CFG, "sub_1", stripe), false);
+  stripe.state.sub = subscription({}, { price: { product: "prod_mug" } });
+  assert.equal(await syncSubscription(sql, CFG, "sub_1", stripe), false);
+  assert.equal((await flags(sql)).is_subscriber, false);
+});
+
+test("Stripe and Google Play plans coexist, and the hourly sweep only ends lapsed bought plans", async () => {
+  const { refreshUserPlan, sweepLapsedPlans } = require("../lib/entitlements.ts");
+  const sql = await freshDb();
+  const at = (days) => new Date(Date.now() + days * 864e5).toISOString();
+  await sql`insert into play_subscriptions (purchase_token, user_id, product_id, state, expires_at) values ('t', 'u1', 'neon_glow', 'SUBSCRIPTION_STATE_ACTIVE', ${at(5)})`;
+  await sql`insert into stripe_subscriptions (subscription_id, user_id, customer_id, plan, status, period_end, livemode) values ('s', 'u1', 'c', 'light', 'active', ${at(5)}, 1)`;
+  await refreshUserPlan(sql, "u1");
+  assert.deepEqual({ ...(await flags(sql)) }, { is_subscriber: true, is_lights: false, plus_source: "play" });
+  await sql`update play_subscriptions set state = 'SUBSCRIPTION_STATE_EXPIRED'`;
+  await refreshUserPlan(sql, "u1");
+  assert.deepEqual({ ...(await flags(sql)) }, { is_subscriber: false, is_lights: true, plus_source: "stripe" });
+
+  await sql`update users set is_subscriber = 1 where id = 'u2'`; // granted by hand
+  await sql`update stripe_subscriptions set period_end = ${at(-1)}`;
+  assert.equal(await sweepLapsedPlans(sql), 0, "a late renewal gets 3 days");
+  await sql`update stripe_subscriptions set period_end = ${at(-4)}`;
+  assert.equal(await sweepLapsedPlans(sql), 1);
+  assert.deepEqual({ ...(await flags(sql)) }, { is_subscriber: false, is_lights: false, plus_source: null });
+  assert.equal((await flags(sql, "u2")).is_subscriber, true);
+});
+
+test("deleting an account cancels its plan first, and stops if Stripe can't confirm", async () => {
+  const { startCheckout, deleteStripeCustomer } = require("../lib/stripe-billing.ts");
+  const sql = await freshDb();
+  const live = { ...CFG, livemode: true };
+  await deleteStripeCustomer(sql, null, "u2"); // never bought anything
+  await startCheckout(sql, live, USER, "glow", "https://neon.test", fakeStripe());
+  const stripe = fakeStripe();
+  await deleteStripeCustomer(sql, live, "u1", stripe);
+  assert.deepEqual(stripe.calls.map((c) => `${c.method} ${c.path}`), ["DELETE customers/cus_1"]);
+  await deleteStripeCustomer(sql, live, "u1", fakeStripe({ customerGone: true }));
+  await assert.rejects(deleteStripeCustomer(sql, live, "u1", fakeStripe({ down: true })));
+  await assert.rejects(deleteStripeCustomer(sql, null, "u1"), /isn't set up/);
+  const route = readFileSync("app/api/me/route.ts", "utf8");
+  assert.ok(route.indexOf("await deleteStripeCustomer(") < route.indexOf("await deleteAccount("));
+});
+
+// --- the webhook route -------------------------------------------------------
+
+function sign(raw, { secret = WHSEC, t = Math.floor(Date.now() / 1000) } = {}) {
+  return `t=${t},v1=${createHmac("sha256", secret).update(`${t}.${raw}`).digest("hex")}`;
+}
+
+function webhookRoute(sql, stripe) {
+  const compiled = ts.transpileModule(readFileSync("app/api/billing/stripe/webhook/route.ts", "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS },
+  }).outputText;
+  const lib = require("../lib/stripe-billing.ts");
+  const modules = {
+    "next/server": require("next/server"),
+    "@/lib/db": { sql },
+    "@/lib/stripe-billing": { ...lib, stripeConfig: () => CFG, syncSubscription: (db, cfg, id) => lib.syncSubscription(db, cfg, id, stripe) },
+    "@/sentry.server.config": { captureServerException() {} },
+  };
+  const exports = {};
+  new Function("require", "exports", compiled)((name) => modules[name], exports);
+  return (event, opts) => {
+    const raw = JSON.stringify(event);
+    return exports.POST(new Request("https://neon.test/api/billing/stripe/webhook", { method: "POST", body: raw, headers: { "stripe-signature": sign(raw, opts) } }));
+  };
+}
+
+test("webhook: signed events switch the plan on; forged, old and unrelated ones do nothing", async () => {
+  const { startCheckout } = require("../lib/stripe-billing.ts");
+  const { planOf } = require("../lib/limits.ts");
+  const sql = await freshDb();
+  const stripe = fakeStripe({ sub: subscription() });
+  await startCheckout(sql, CFG, USER, "glow", "https://neon.test", stripe);
+  const post = webhookRoute(sql, stripe);
+  const paid = { type: "checkout.session.completed", data: { object: { id: "cs_1", subscription: "sub_1" } } };
+
+  assert.equal((await post(paid, { secret: "whsec_wrong" })).status, 400);
+  assert.equal((await post(paid, { t: Math.floor(Date.now() / 1000) - 3600 })).status, 400);
+  assert.equal(await planOf(sql, "u1"), "free");
+  assert.equal((await post({ type: "invoice.created", data: { object: { id: "in_1" } } })).status, 200);
+  assert.equal(await planOf(sql, "u1"), "free");
+
+  assert.equal((await post(paid)).status, 200);
+  assert.equal(await planOf(sql, "u1"), "glow");
+
+  stripe.state.sub = null; // Stripe doesn't know it: don't retry forever
+  assert.equal((await post({ type: "customer.subscription.updated", data: { object: { id: "sub_x" } } })).status, 200);
+  stripe.state.down = true; // Stripe is down: ask for a retry
+  assert.equal((await post(paid)).status, 503);
+});
+
+test("routes: the webhook is public, buying needs a website sign-in", () => {
+  const { isSelfServicePath } = require("../lib/api-tokens.ts");
+  assert.equal(isSelfServicePath("/api/billing/stripe/checkout"), true);
+  assert.equal(isSelfServicePath("/api/billing/stripe/portal"), true);
+  assert.equal(isSelfServicePath("/api/billing/stripe/webhook"), false);
+  assert.match(readFileSync("middleware.ts", "utf8"), /pathname === "\/api\/billing\/stripe\/webhook" && req.method === "POST"/);
+  for (const r of ["checkout", "portal"]) {
+    assert.match(readFileSync(`app/api/billing/stripe/${r}/route.ts`, "utf8"), /if \(caller\.tokenId\) return/);
+  }
+});

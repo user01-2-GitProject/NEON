@@ -138,8 +138,9 @@ test("generate: members only for their own shows, one run at a time, capped per 
   assert.equal((await mod.POST(req(), params(SHOW))).status, 401);
 });
 
-function cancelRoute(sql, caller = MEMBER) {
+function cancelRoute(sql, caller = MEMBER, dropped = []) {
   return load("app/api/runs/[id]/cancel/route.ts", {
+    "@/lib/storage": { getStorage: () => ({ deletePieces: async (id) => void dropped.push(id) }) },
     "@/lib/db": { sql },
     "@/lib/auth": { runsShows: (c) => (c.role === "owner" && c.ownerApproved === true) || c.role === "staff" },
     "@/lib/neon-plug": require("./helpers/neon-plug.cjs"),
@@ -154,13 +155,14 @@ test("cancel stops a running run, removes its draft, and never touches other peo
   const req = () => new Request(`https://x/api/runs/${RUN}/cancel`, { method: "POST" });
 
   let sql = fakeSql([[/update runs set status = 'cancelled'/, [{ episode_id: EP }]]]);
-  let res = await cancelRoute(sql).POST(req(), params(RUN));
+  const dropped = [];
+  let res = await cancelRoute(sql, MEMBER, dropped).POST(req(), params(RUN));
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { status: "cancelled", cancelled: true });
   const update = sql.calls[0];
   assert.match(update.text, /s\.user_id = \?/);
   assert.ok(update.values.includes("user-1"));
-  assert.ok(sql.calls.some((c) => /delete from episode_audio_chunks/.test(c.text)));
+  assert.deepEqual(dropped, [RUN], "its finished pieces go too");
   assert.ok(sql.calls.some((c) => /delete from episodes where id = \? and status = 'draft'/.test(c.text) && c.values[0] === EP));
 
   // Someone else's run: no update matched and no row visible -> 404.
@@ -181,7 +183,7 @@ test("making audio checks the episode belongs to the caller before any work", as
   let worked = 0;
   const mod = (caller, sql) =>
     load("app/api/episodes/[id]/audio/route.ts", {
-      "@/lib/audio-lease": { audioLeaseActive: async () => false },
+      "@/lib/script-review": { scriptReview: async () => "passed" },
       "@/lib/plays": { recordPlay: async () => {}, startsPlayback: () => false },
       "@/auth": { auth: async () => null },
       "@/lib/current-user": { currentCaller: async () => caller },
@@ -194,7 +196,7 @@ test("making audio checks the episode belongs to the caller before any work", as
       "@/lib/recording-length": require("./helpers/recording-length.cjs"),
       "@/lib/storage": { getStorage: () => ({}) },
       "@/lib/errors": { sanitizeError: () => "x" },
-      "@/lib/generate-episode-audio": { generateEpisodeAudio: async () => { worked++; return { complete: false }; } },
+      "@/lib/clone-render": { startCloneRender: async () => { worked++; return true; } },
       "@/lib/mp3": (() => {
         const e = {};
         new Function(
@@ -231,38 +233,41 @@ test("making audio checks the episode belongs to the caller before any work", as
   assert.equal(worked, 1);
 });
 
-test("while the server is making the audio, the page is told 'not done yet' and nothing is voiced twice", async () => {
-  let worked = 0;
-  const sql = fakeSql([
-    [/select 1 as ok/, [{ ok: 1 }]],
-    [/select r\.status as run_status/, [{ run_status: "running", episode_status: "draft" }]],
-  ]);
+test("a recording that stopped starts again when someone asks, not because a page is polling", async () => {
+  let started = 0;
   const mod = load("app/api/episodes/[id]/audio/route.ts", {
     "@/auth": { auth: async () => null },
     "@/lib/current-user": { currentCaller: async () => MEMBER },
-    "@/lib/auth": { runsShows: (c) => (c.role === "owner" && c.ownerApproved === true) || c.role === "staff" },
+    "@/lib/auth": { runsShows: () => false },
     "@/lib/require-caller": { requireCaller: async () => MEMBER },
-    "@/lib/db": { sql },
+    "@/lib/db": {
+      sql: fakeSql([
+        [/select 1 as ok/, [{ ok: 1 }]],
+        [/select r\.status as run_status/, [{ run_status: "failed", episode_status: "draft" }]],
+      ]),
+    },
     "@/lib/neon-plug": require("./helpers/neon-plug.cjs"),
     "@/lib/recording-length": require("./helpers/recording-length.cjs"),
     "@/lib/storage": { getStorage: () => ({}) },
     "@/lib/errors": { sanitizeError: () => "x" },
-    "@/lib/generate-episode-audio": { generateEpisodeAudio: async () => { worked++; return { complete: false }; } },
+    "@/lib/clone-render": { startCloneRender: async () => { started++; return true; } },
     "@/lib/mp3": { checkAudioUpload: () => ({ error: "not audio" }), safeAudioContentType: (t) => t },
-    "@/lib/audio-lease": { audioLeaseActive: async () => true },
+    "@/lib/script-review": { scriptReview: async () => "passed" },
     "@/lib/plays": { recordPlay: async () => {}, startsPlayback: () => false },
   });
-  const res = await mod.POST(
-    new Request(`https://x/api/episodes/${EP}/audio`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ runId: RUN }),
-    }),
-    params(EP),
-  );
-  assert.equal(res.status, 202);
-  assert.deepEqual(await res.json(), { runId: RUN, complete: false });
-  assert.equal(worked, 0);
-  // It must not even re-claim the run: no update ran.
-  assert.ok(!sql.calls.some((c) => /update runs/.test(c.text)));
+  const post = (body) =>
+    mod.POST(
+      new Request(`https://x/api/episodes/${EP}/audio`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ runId: RUN, ...body }),
+      }),
+      params(EP),
+    );
+  const polled = await post({});
+  assert.equal(polled.status, 502);
+  assert.match((await polled.json()).error, /Make audio/);
+  assert.equal(started, 0);
+  assert.equal((await post({ resume: true })).status, 202);
+  assert.equal(started, 1);
 });

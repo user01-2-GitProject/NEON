@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import OpenRouterKeyTrack, { type KeyTrackView } from "@/components/OpenRouterKeyTrack";
 
-type SettingsView = {
+type SettingsView = KeyTrackView & {
   provider: "anthropic" | "openrouter";
   openrouter_model: string;
   openrouter_key_set: boolean;
@@ -171,6 +172,8 @@ export default function SettingsForm() {
           </button>
         </div>
       </form>
+
+      {view && view.provider === "openrouter" ? <OpenRouterKeyTrack view={view} onChange={setView} /> : null}
     </div>
   );
 }
