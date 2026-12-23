@@ -50,6 +50,8 @@ export default function SiteFooter() {
           <Link href="/terms" className="site-footer-link">Terms</Link>
           <span className="site-footer-sep" aria-hidden="true">·</span>
           <Link href="/privacy" className="site-footer-link">Privacy</Link>
+          <span className="site-footer-sep" aria-hidden="true">·</span>
+          <Link href="/email-choices" className="site-footer-link">Email choices</Link>
         </nav>
         <p className="site-footer-copy">© {new Date().getFullYear()} Needlessly Engineered Online Network</p>
       </div>

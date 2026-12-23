@@ -8,6 +8,7 @@ import VoiceSettingsPanel from "@/components/VoiceSettingsPanel";
 import DevicesPanel from "@/components/DevicesPanel";
 import TokenAdmin from "@/components/TokenAdmin";
 import DeleteAccountPanel from "@/components/DeleteAccountPanel";
+import { EmailChoicePanel } from "@/components/EmailChoicePanel";
 import ProfileSettingsPanel from "@/components/ProfileSettingsPanel";
 import ViewAsSwitcher from "@/components/ViewAsSwitcher";
 import { auth } from "@/auth";
@@ -80,6 +81,10 @@ export default async function SettingsPage() {
         </Link>
         {view.realRole === "owner" ? <ViewAsSwitcher current={view.viewAs} /> : null}
 
+        <section className="panel" id="emails">
+          <h2>Emails about our next project</h2>
+          <EmailChoicePanel source="settings" />
+        </section>
         <DevicesPanel />
         {!isOwner ? <DeleteAccountPanel /> : null}
         {isOwner ? <LiveProviderSettings /> : null}

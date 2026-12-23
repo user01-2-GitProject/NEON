@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { CONTACT_EMAIL } from "@/lib/contact";
 
 export const runtime = "nodejs";
 
@@ -64,7 +65,7 @@ export default function AboutPage() {
       <h2>Contact us</h2>
       <p>
         Business inquiries, press, and listener mail:{" "}
-        <a href="mailto:jimmy@needlesslyengineeredonlinenetwork.com">jimmy@needlesslyengineeredonlinenetwork.com</a>.
+        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
       </p>
       <p><Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link></p>
     </main>

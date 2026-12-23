@@ -22,6 +22,7 @@ test("header genres open their own pages for guests", async ({ page }) => {
     ["All", "/browse", null],
     ["News", "/news", "News"],
     ["LIVE", "/live", null],
+    ["Forum", "/forum", null],
     ["Sports", "/sports", "Sports"],
     ["Comedy", "/comedy", "Comedy"],
     ["Sci-Tech", "/tech", "Science, Tech & Space"],
@@ -68,6 +69,16 @@ test("home links to the dedicated LIVE player", async ({ page }) => {
   await expect(page.locator(".live-stage")).toBeVisible();
 });
 
+test("making a podcast needs an account, and the home page says so", async ({ page, request }) => {
+  await page.goto("/");
+  await expect(page.getByText("You need a free account to make a podcast.")).toBeVisible();
+  // Not just the button: the server refuses to make or write anything for a visitor.
+  const show = "00000000-0000-4000-8000-000000000000";
+  for (const path of ["/api/shows/spec", `/api/shows/${show}/generate`]) {
+    expect((await request.post(path, { data: {} })).status(), path).toBe(401);
+  }
+});
+
 test("an idea typed on the home page is still there at sign-up", async ({ page }) => {
   await page.goto("/");
   // The box can be typed in before the page is ready to save it, so try until it lands.
@@ -77,4 +88,21 @@ test("an idea typed on the home page is still there at sign-up", async ({ page }
     await expect(page).toHaveURL(/\/signup\?.*start%3Didea/, { timeout: 3000 });
   }).toPass();
   await expect(page.getByText("Stories behind classic video games")).toBeVisible();
+});
+
+test("anyone can come off the email list without signing in", async ({ page }) => {
+  await page.goto("/about");
+  await page.getByRole("link", { name: "Email choices" }).click();
+  await expect(page).toHaveURL(/\/email-choices$/);
+  await expect(async () => {
+    await page.getByLabel("Take an address off the list").fill("nobody@example.com");
+    await page.getByRole("button", { name: "Take me off" }).click();
+    await expect(page.getByText(/it's off now/)).toBeVisible({ timeout: 3000 });
+  }).toPass();
+});
+
+test("the email box at sign-up is separate from the terms and starts empty", async ({ page }) => {
+  await page.goto("/signup");
+  await expect(page.getByRole("checkbox", { name: /Email me about the next big project/ })).not.toBeChecked();
+  await expect(page.getByRole("main").or(page.locator(".login-wrap")).getByRole("link", { name: "Privacy Policy" })).toBeVisible();
 });

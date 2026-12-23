@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
+import { CONSENT_TEXT, signupCookie } from "@/lib/email-list";
 import { PLAN_CAPS, PLAN_NAMES, planPrice } from "@/lib/plans";
 import { IDEA_START, savedIdea } from "@/lib/show-idea";
 
@@ -13,6 +14,8 @@ export default function LoginForm({ error, next, signup = false }: { error?: str
   // They typed an idea on the home page: show it's safe while they sign up.
   const [idea, setIdea] = useState("");
   useEffect(() => { if (next === IDEA_START) setIdea(savedIdea().trim()); }, [next]);
+  // Starts empty on purpose: a yes only counts if they tick it themselves.
+  const [emailMe, setEmailMe] = useState(false);
   const message = error ? "Sign-in failed. Try again." : "";
 
   return (
@@ -30,9 +33,21 @@ export default function LoginForm({ error, next, signup = false }: { error?: str
         </p>
         {idea ? <p className="login-idea"><strong>Your idea is saved:</strong> {idea.length > 140 ? `${idea.slice(0, 140)}…` : idea}</p> : null}
         {message ? <p className="error" role="alert">{message}</p> : null}
-        <button type="button" autoFocus onClick={() => signIn("google", { redirectTo: destination })}>
+        {signup ? (
+          <label className="signup-email">
+            <input type="checkbox" checked={emailMe} onChange={(e) => setEmailMe(e.target.checked)} />
+            <span>{CONSENT_TEXT} <span className="muted">Optional. You can leave with one click.</span></span>
+          </label>
+        ) : null}
+        <button type="button" autoFocus onClick={() => {
+          document.cookie = signupCookie(signup ? emailMe : null);
+          void signIn("google", { redirectTo: destination });
+        }}>
           {signup ? "Sign up with Google" : "Sign in with Google"}
         </button>
+        <p className="muted login-legal">
+          By continuing you agree to the <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>.
+        </p>
         {signup ? (
           <div className="signup-plans">
             {(["free", "light", "glow"] as const).map((plan) => (

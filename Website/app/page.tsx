@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { cadenceLabel } from "@/lib/cadence";
 import OfficialBadge from "@/components/OfficialBadge";
+import { EmailAsk } from "@/components/EmailChoicePanel";
 import IdeaBox from "@/components/IdeaBox";
 import HomeSquareCarousel, { type HomeSquareTile } from "@/components/HomeSquareCarousel";
 import { auth } from "@/auth";
@@ -112,6 +113,8 @@ export default async function HomePage() {
           </div>
         ) : null}
 
+        {email ? <EmailAsk email={email} /> : null}
+
         {/* Live lives on /live; the home page only flags it while people are listening. */}
         {listening > 0 ? (
           <Link href="/live" className="live-strip">
@@ -136,7 +139,7 @@ export default async function HomePage() {
             <div className="home-video-info">
               <h2 className="home-video-title">Welcome to NEON</h2>
               <p>Type an idea. NEON writes the episode, reads it aloud and gives you a podcast to share. Free accounts get 3 episodes a month.</p>
-              <IdeaBox />
+              <IdeaBox signedIn={Boolean(email)} />
               <div className="home-video-actions">
                 <a href={YOUTUBE_CHANNEL_URL} className="home-video-yt" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>
               </div>
