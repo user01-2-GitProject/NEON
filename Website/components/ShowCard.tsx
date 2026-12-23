@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { HOST_PRESETS } from "@/lib/voices";
 import { readJson } from "@/components/generation-client";
+import { SHOWS_STAY } from "@/lib/contact";
 import {
   CARD_DAYS,
   CARD_TIMES,
@@ -304,6 +305,7 @@ export default function ShowCard() {
           <button type="submit" disabled={busy}>
             {busy ? "Working on it…" : "Create show"}
           </button>
+          <p className="muted">{SHOWS_STAY} See the <Link href="/terms#your-shows">Terms</Link>.</p>
         </div>
         <h2>Customize your show</h2>
         <div className="show-card-options">

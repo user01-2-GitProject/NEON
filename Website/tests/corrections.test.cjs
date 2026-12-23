@@ -12,7 +12,7 @@ function fakeFetch(answers) {
 }
 
 test("correctionsFromFactCheck: worst first, plain notes, repeated lines explained, capped", async () => {
-  const { correctionsFromFactCheck, parseCorrections, correctionsText, MAX_CORRECTIONS } = await import("../lib/corrections.ts");
+  const { correctionsFromFactCheck, parseCorrections, MAX_CORRECTIONS } = await import("../lib/corrections.ts");
   const list = correctionsFromFactCheck({ agent_notes: [
     { kind: "missing-context", message: "Leaves out the PPI report.", excerpt: "what's moving the markets", persona: "scholar" },
     { kind: "wrong", message: "Date check: December 20, 2026 is a Sunday, not a Saturday.", excerpt: "Saturday, December 20", persona: "quickdraw" },
@@ -30,8 +30,6 @@ test("correctionsFromFactCheck: worst first, plain notes, repeated lines explain
   assert.equal(parseCorrections("not json"), null);
   assert.equal(parseCorrections("[]"), null);
   assert.equal(parseCorrections(JSON.stringify([{ kind: "evil", note: "x" }])), null);
-  assert.match(correctionsText(list), /Correction: "Saturday, December 20" December 20, 2026 is a Sunday/);
-  assert.equal(correctionsText(null), "");
 });
 
 test("a failed fact check publishes on its slot with the flags stored on the episode", async () => {

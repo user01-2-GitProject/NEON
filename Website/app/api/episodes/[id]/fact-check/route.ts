@@ -7,6 +7,7 @@ import {
   publishIfReady,
   saveCouncilFactCheck,
 } from "@/lib/council";
+import { startAudio } from "@/lib/start-audio";
 import { mergeCouncilResult, overrideScriptGrade, validateCouncilSubmission } from "@/lib/fact-check";
 
 export const runtime = "nodejs";
@@ -44,6 +45,9 @@ export async function POST(req: Request, { params }: Params) {
     runId: episode.run_id,
     verdict: checked.value.verdict,
   });
+
+  // A script that just passed and was never read aloud gets its audio now.
+  if (!published && !episode.audio_url) await startAudio(episode.episode_id, episode.run_id);
 
   return NextResponse.json({ ok: true, fact_check: merged, published });
 }

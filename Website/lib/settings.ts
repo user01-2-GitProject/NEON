@@ -1,4 +1,5 @@
 import { sql } from "@/lib/db";
+import { BACKUP_KEY_SETTING, KEY_SLOT_SETTING, pickOpenRouterKey, type KeySlot } from "@/lib/openrouter-key";
 
 export type LlmProvider = "anthropic" | "openrouter";
 
@@ -6,6 +7,9 @@ export type LlmProvider = "anthropic" | "openrouter";
 export const SETTING_KEYS = {
   llmProvider: "llm_provider",
   openRouterApiKey: "openrouter_api_key",
+  // Locked backup key and the manual switch between the two (lib/openrouter-key.ts).
+  openRouterApiKeyBackup: BACKUP_KEY_SETTING,
+  openRouterKeySlot: KEY_SLOT_SETTING,
   openRouterModel: "openrouter_model",
   ttsProvider: "tts_provider",
   openAiTtsApiKey: "openai_tts_api_key",
@@ -77,20 +81,31 @@ export async function setSettings(entries: Record<string, string | null>): Promi
   }
 }
 
-// Effective LLM config: in-app settings override the matching env vars.
-export async function resolveLlmConfig(): Promise<{
+export interface LlmConfig {
   provider: LlmProvider;
+  /** The key on the active track only (main or locked backup). See lib/openrouter-key.ts. */
   openRouterApiKey: string | null;
   openRouterModel: string | null;
-}> {
-  const s = await getSettings();
-  const rawProvider = (s[SETTING_KEYS.llmProvider] || process.env.LLM_PROVIDER || "anthropic").toLowerCase();
+  openRouterKeySlot: KeySlot;
+}
+
+export function llmConfigFrom(s: Record<string, string>, env: Record<string, string | undefined>): LlmConfig {
+  const rawProvider = (s[SETTING_KEYS.llmProvider] || env.LLM_PROVIDER || "anthropic").toLowerCase();
   const provider: LlmProvider = rawProvider === "openrouter" ? "openrouter" : "anthropic";
+  const key = pickOpenRouterKey(s, env);
   return {
     provider,
-    openRouterApiKey: s[SETTING_KEYS.openRouterApiKey] || process.env.OPENROUTER_API_KEY || null,
-    openRouterModel: s[SETTING_KEYS.openRouterModel] || process.env.OPENROUTER_MODEL || null,
+    openRouterApiKey: key.apiKey,
+    openRouterModel: s[SETTING_KEYS.openRouterModel] || env.OPENROUTER_MODEL || null,
+    openRouterKeySlot: key.slot,
   };
+}
+
+// Effective LLM config: in-app settings override the matching env vars. Every
+// OpenRouter caller takes its key from here, so the key-track switch moves
+// them all at once.
+export async function resolveLlmConfig(): Promise<LlmConfig> {
+  return llmConfigFrom(await getSettings(), process.env);
 }
 
 export interface TtsConfig {
@@ -186,11 +201,4 @@ export function maskSecret(value: string | null | undefined): string | null {
   if (!value) return null;
   if (value.length <= 8) return "••••";
   return `${value.slice(0, 4)}…${value.slice(-4)}`;
-}
-
-/** The paid voices NEON Lights includes: the owner's saved list, or the default in lib/voices.ts. */
-export async function resolveLightsVoices(): Promise<readonly string[]> {
-  const { LIGHTS_VOICES_SETTING, lightsVoicesFrom } = await import("@/lib/voices");
-  const s = await getSettings();
-  return lightsVoicesFrom(s[LIGHTS_VOICES_SETTING]);
 }

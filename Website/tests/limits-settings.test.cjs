@@ -3,8 +3,8 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const ts = require("typescript");
 
-const EPISODES = "gen_limit_episodes_per_day";
-const COST = "gen_limit_cost_cents_per_day";
+const EPISODES = "gen_limit_episodes_per_month";
+const COST = "gen_limit_cost_cents_per_month";
 
 function recordingSql(respond = () => []) {
   const calls = [];
@@ -42,32 +42,32 @@ const post = (body) =>
 
 test("caps must be non-negative integers; 0 and positives are accepted", async () => {
   const { parseLimitsInput } = await import("../lib/limits.ts");
-  assert.deepEqual(parseLimitsInput({ episodes_per_day: 0, cost_cents_per_day: 0 }), {
-    limits: { episodesPerDay: 0, costCentsPerDay: 0 },
+  assert.deepEqual(parseLimitsInput({ episodes_per_month: 0, cost_cents_per_month: 0 }), {
+    limits: { episodesPerMonth: 0, costCentsPerMonth: 0 },
   });
-  assert.deepEqual(parseLimitsInput({ episodes_per_day: 12, cost_cents_per_day: 250 }), {
-    limits: { episodesPerDay: 12, costCentsPerDay: 250 },
+  assert.deepEqual(parseLimitsInput({ episodes_per_month: 12, cost_cents_per_month: 250 }), {
+    limits: { episodesPerMonth: 12, costCentsPerMonth: 250 },
   });
   const bad = [
-    { episodes_per_day: -1, cost_cents_per_day: 5 },
-    { episodes_per_day: 5, cost_cents_per_day: -0.5 },
-    { episodes_per_day: 1.5, cost_cents_per_day: 5 },
-    { episodes_per_day: NaN, cost_cents_per_day: 5 },
-    { episodes_per_day: Infinity, cost_cents_per_day: 5 },
-    { episodes_per_day: "5", cost_cents_per_day: 5 },
-    { episodes_per_day: null, cost_cents_per_day: 5 },
-    { episodes_per_day: 5 },
-    { episodes_per_day: 5, cost_cents_per_day: 1_000_001 },
+    { episodes_per_month: -1, cost_cents_per_month: 5 },
+    { episodes_per_month: 5, cost_cents_per_month: -0.5 },
+    { episodes_per_month: 1.5, cost_cents_per_month: 5 },
+    { episodes_per_month: NaN, cost_cents_per_month: 5 },
+    { episodes_per_month: Infinity, cost_cents_per_month: 5 },
+    { episodes_per_month: "5", cost_cents_per_month: 5 },
+    { episodes_per_month: null, cost_cents_per_month: 5 },
+    { episodes_per_month: 5 },
+    { episodes_per_month: 5, cost_cents_per_month: 1_000_001 },
   ];
   for (const body of bad) assert.ok("error" in parseLimitsInput(body), JSON.stringify(body));
   assert.ok("error" in parseLimitsInput(null));
-  assert.match(parseLimitsInput({ episodes_per_day: -1, cost_cents_per_day: 5 }).error, /episodes_per_day needs to be a whole number, 0 or more/);
+  assert.match(parseLimitsInput({ episodes_per_month: -1, cost_cents_per_month: 5 }).error, /episodes_per_month needs to be a whole number, 0 or more/);
 });
 
 test("saveLimits upserts exactly the two limit keys", async () => {
   const { saveLimits } = await import("../lib/limits.ts");
   const db = recordingSql();
-  await saveLimits(db, { episodesPerDay: 7, costCentsPerDay: 300 });
+  await saveLimits(db, { episodesPerMonth: 7, costCentsPerMonth: 300 });
   assert.equal(db.calls.length, 1);
   assert.match(db.calls[0].text, /insert into app_settings \(key, value, updated_at\)/);
   assert.match(db.calls[0].text, /on conflict \(key\) do update set value = excluded\.value/);
@@ -84,9 +84,9 @@ test("GET /api/limits is owner-only and returns current caps with defaults", asy
   const res = await limitsRoute(db, "owner-1").GET();
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), {
-    episodes_per_day: 9,
-    cost_cents_per_day: 5, // unset → default
-    defaults: { episodes_per_day: 1, cost_cents_per_day: 5 },
+    episodes_per_month: 9,
+    cost_cents_per_month: 15, // unset → default
+    defaults: { episodes_per_month: 3, cost_cents_per_month: 15 },
   });
   assert.match(db.calls[0].text, /from app_settings/);
   assert.deepEqual(db.calls[0].values, [EPISODES, COST]);
@@ -94,10 +94,10 @@ test("GET /api/limits is owner-only and returns current caps with defaults", asy
 
 test("POST /api/limits is owner-only, validates, then writes the limit keys", async () => {
   const denied = recordingSql();
-  assert.equal((await limitsRoute(denied, null).POST(post({ episodes_per_day: 1, cost_cents_per_day: 1 }))).status, 403);
+  assert.equal((await limitsRoute(denied, null).POST(post({ episodes_per_month: 1, cost_cents_per_month: 1 }))).status, 403);
   assert.equal(denied.calls.length, 0);
 
-  for (const body of [{ episodes_per_day: -3, cost_cents_per_day: 10 }, { episodes_per_day: 2.5, cost_cents_per_day: 10 }, "not json"]) {
+  for (const body of [{ episodes_per_month: -3, cost_cents_per_month: 10 }, { episodes_per_month: 2.5, cost_cents_per_month: 10 }, "not json"]) {
     const db = recordingSql();
     const res = await limitsRoute(db, "owner-1").POST(post(body));
     assert.equal(res.status, 400, JSON.stringify(body));
@@ -113,12 +113,12 @@ test("POST /api/limits is owner-only, validates, then writes the limit keys", as
     }
     return Object.entries(stored).map(([key, value]) => ({ key, value }));
   });
-  const res = await limitsRoute(db, "owner-1").POST(post({ episodes_per_day: 0, cost_cents_per_day: 250 }));
+  const res = await limitsRoute(db, "owner-1").POST(post({ episodes_per_month: 0, cost_cents_per_month: 250 }));
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), {
-    episodes_per_day: 0,
-    cost_cents_per_day: 250,
-    defaults: { episodes_per_day: 1, cost_cents_per_day: 5 },
+    episodes_per_month: 0,
+    cost_cents_per_month: 250,
+    defaults: { episodes_per_month: 3, cost_cents_per_month: 15 },
   });
   assert.deepEqual(stored, { [EPISODES]: "0", [COST]: "250" });
   assert.equal(db.calls.filter((c) => /insert into app_settings/.test(c.text)).length, 1);

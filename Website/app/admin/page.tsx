@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { sql } from "@/lib/db";
 import { viewForSession } from "@/lib/view-as-server";
+import { countEmailList } from "@/lib/email-list";
 import { ADMIN_TIMEZONE, WEEK_DAYS, adminListing, airingTime, scheduleSummary, weekGrid } from "@/lib/admin-schedule";
 import { GENRES } from "@/lib/genres";
 import { playsLabel } from "@/lib/plays";
@@ -64,6 +65,8 @@ export default async function AdminPage() {
     order by s.is_active desc, lower(s.title)
   `) as AdminShow[];
 
+  const onEmailList = view.role === "owner" ? await countEmailList(sql) : null;
+
   const colour = new Map(shows.map((show, i) => [show.id, `admin-c${i % COLOUR_COUNT}`]));
   const listings = shows.map(adminListing);
   const grid = weekGrid(listings);
@@ -82,6 +85,16 @@ export default async function AdminPage() {
         <h1 className="settings-title">Admin</h1>
       </header>
       <main className="settings-body admin-body">
+        {onEmailList !== null ? (
+          <section className="panel">
+            <h2>Email list for the next big project</h2>
+            <p className="muted">
+              {onEmailList === 1 ? "1 person has" : `${onEmailList} people have`} said yes. Download a fresh copy right before every send, so anyone who left is not on it,
+              and put each person&apos;s own opt_out_link in their email.
+            </p>
+            <a href="/api/email-list" className="btn secondary" download>Download the list</a>
+          </section>
+        ) : null}
         <section className="panel">
           <h2>Network schedule</h2>
           <p className="muted">

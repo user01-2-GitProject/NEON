@@ -3,9 +3,17 @@
 // instead; the queue consumer (worker.ts) replays it through /api/cron/job,
 // where it may run for up to 15 minutes. Without the binding (tests, plain
 // `next dev`) it falls back to after().
+//
+// There are two queues, called lanes, so two episodes are made at the same
+// time. One queue isn't enough: Cloudflare only starts another worker for a
+// queue once a message has finished, and one message can write a whole script.
+// New episodes take turns between the lanes and then stay in theirs.
 import { after } from "next/server";
+import { currentLane } from "@/lib/audio-tools";
 
-export type Job =
+export type Lane = 1 | 2;
+
+export type Job = { lane?: Lane } & (
   | {
       kind: "generate";
       runId: string;
@@ -16,27 +24,48 @@ export type Job =
     }
   // NEON Live: write, voice and retry channel lines (lib/live-channel-runtime.ts).
   | { kind: "live-channel"; wake: boolean; force: boolean; lease?: string }
-  // Finish an episode's audio on the server. `episodeId` is set for episodes
-  // read in cloned voices (lib/clone-render.ts), which record one piece per job.
-  | { kind: "audio"; runId: string; episodeId?: string }
+  // Record the next piece of an episode (lib/clone-render.ts). `tries` counts
+  // failures in a row. Without `episodeId` it starts the recording.
+  | { kind: "audio"; runId: string; episodeId?: string; tries?: number }
   // "Make audio" / "Redo audio" on an episode that already has a script
   // (lib/narrate-episode.ts), so it finishes even if the page is closed.
-  | { kind: "narrate"; episodeId: string; redo: boolean };
+  | { kind: "narrate"; episodeId: string; redo: boolean; tries?: number }
+);
 
-type QueueLike = { send(body: unknown): Promise<void> };
+type QueueLike = { send(body: unknown, opts?: { delaySeconds?: number }): Promise<void> };
 
-async function queue(): Promise<QueueLike | null> {
+async function queues(): Promise<{ JOBS?: QueueLike; JOBS_2?: QueueLike }> {
   try {
     const { getCloudflareContext } = await import("@opennextjs/cloudflare");
     const { env } = await getCloudflareContext({ async: true });
-    return ((env as unknown as { JOBS?: QueueLike }).JOBS) ?? null;
+    return env as unknown as { JOBS?: QueueLike; JOBS_2?: QueueLike };
   } catch {
-    return null;
+    return {};
   }
 }
 
-export async function enqueueJob(job: Job, fallback: () => Promise<unknown>): Promise<void> {
-  const q = await queue();
-  if (q) await q.send(job);
-  else after(fallback);
+/** The lane after the last one handed out. One statement, so two episodes
+ * started at the same moment still get different lanes. */
+export async function nextLane(): Promise<Lane> {
+  try {
+    const { sql } = await import("@/lib/db");
+    const rows = (await sql`
+      insert into app_settings (key, value) values ('job_lane', '1')
+      on conflict (key) do update set value = case value when '1' then '2' else '1' end
+      returning value
+    `) as { value: string }[];
+    return rows[0]?.value === "2" ? 2 : 1;
+  } catch {
+    return 1;
+  }
+}
+
+export async function enqueueJob(job: Job, fallback: () => Promise<unknown>, delaySeconds = 0): Promise<void> {
+  const { JOBS, JOBS_2 } = await queues();
+  if (!JOBS) {
+    after(fallback);
+    return;
+  }
+  const lane = !JOBS_2 || job.kind === "live-channel" ? 1 : job.lane ?? currentLane() ?? (await nextLane());
+  await (lane === 2 ? JOBS_2! : JOBS).send({ ...job, lane }, delaySeconds ? { delaySeconds } : undefined);
 }

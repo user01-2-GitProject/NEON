@@ -7,6 +7,7 @@ import "./neon-home.css";
 import "./genre-tags.css";
 import "./browse-grid.css";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
+import { GoogleTagManagerNoScript, GoogleTagManagerScript } from "@/components/GoogleTagManager";
 
 // Canonical public domain; override with NEXT_PUBLIC_SITE_URL.
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.needlesslyengineeredonlinenetwork.com";
@@ -55,6 +56,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     // One look: the navy theme with cream and gold accents.
     <html lang="en" data-theme="dark">
       <body>
+        <GoogleTagManagerNoScript />
+        <GoogleTagManagerScript />
         <ServiceWorkerRegister />
         <SiteHeader />
         {children}

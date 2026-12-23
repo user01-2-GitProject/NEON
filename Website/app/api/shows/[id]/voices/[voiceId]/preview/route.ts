@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { sanitizeError } from "@/lib/errors";
+import { clonePlanRefusal } from "@/lib/limits";
 import { cloneForShow, speakCloned } from "@/lib/voice-clone-engine";
 import { cloneForOwner } from "@/lib/voice-clone-access";
 
@@ -16,6 +17,8 @@ export async function POST(req: Request, { params }: Params) {
   const { id, voiceId } = await params;
   const clone = await cloneForOwner(req, id, voiceId);
   if (!clone) return NextResponse.json({ error: "We couldn't find that voice." }, { status: 404 });
+  const refusal = await clonePlanRefusal(sql, id);
+  if (refusal) return NextResponse.json({ error: refusal }, { status: 403 });
   const body = (await req.json().catch(() => ({}))) as { text?: unknown };
   const text = (typeof body.text === "string" && body.text.trim() ? body.text.trim() : SAMPLE_LINE).slice(0, MAX_PREVIEW_CHARS);
   try {

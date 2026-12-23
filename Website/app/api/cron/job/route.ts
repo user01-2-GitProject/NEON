@@ -3,6 +3,7 @@ import type { Job } from "@/lib/jobs";
 import { runJob } from "@/lib/run-job";
 import { runChannel } from "@/lib/live-channel-runtime";
 import { cloneRenderStep } from "@/lib/clone-render";
+import { inLane } from "@/lib/audio-tools";
 
 export const runtime = "nodejs";
 
@@ -25,18 +26,16 @@ export async function POST(req: Request) {
   if (!job || !valid) {
     return NextResponse.json({ error: "Unknown job." }, { status: 400 });
   }
-  // Episodes read in cloned voices record one short piece per job
-  // (lib/clone-render.ts); everything else runs through runJob.
-  if (job.kind === "audio" && job.episodeId) {
+  await inLane(job.lane, async () => {
+    if (job.kind !== "audio" || !job.episodeId) return runJob(job);
+    // A recording under way: one piece per message (lib/clone-render.ts).
     try {
-      await cloneRenderStep(job.episodeId, job.runId);
+      await cloneRenderStep(job.episodeId, job.runId, undefined, { lane: job.lane, tries: job.tries });
     } catch (err) {
       // The run is marked failed with the reason; retrying the message
       // wouldn't help, so it's acknowledged.
-      console.error(`[clone-render] ${job.episodeId}: ${err instanceof Error ? err.message : String(err)}`);
+      console.error(`[audio] ${job.episodeId}: ${err instanceof Error ? err.message : String(err)}`);
     }
-    return NextResponse.json({ ok: true });
-  }
-  await runJob(job);
+  });
   return NextResponse.json({ ok: true });
 }

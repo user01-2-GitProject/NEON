@@ -27,6 +27,14 @@ export async function GET(req: Request, { params }: Params) {
   const run = rows[0];
   if (!run) return NextResponse.json({ error: "We couldn't find that run." }, { status: 404 });
 
+  // What OpenRouter billed for each step. Owners only: members see no costs.
+  const costs = caller.role === "owner" && caller.ownerApproved
+    ? await sql`
+        select job, model, count(*) as calls, sum(usd) as usd
+        from llm_calls where run_id = ${id} group by job, model order by job, model
+      `
+    : null;
+
   return NextResponse.json({
     status: run.status,
     model: run.model,
@@ -34,5 +42,6 @@ export async function GET(req: Request, { params }: Params) {
     episodeId: run.episode_id,
     startedAt: run.started_at,
     finishedAt: run.finished_at,
+    ...(costs ? { costs } : {}),
   });
 }

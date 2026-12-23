@@ -1,17 +1,19 @@
 import Link from "next/link";
+import { CONTACT_EMAIL, OPERATOR } from "@/lib/contact";
 
 export const runtime = "nodejs";
+export const metadata = { title: "Terms of Service | NEON", alternates: { canonical: "/terms" } };
 
 export default function TermsPage() {
   return (
     <main className="container">
       <p><Link href="/">← NEON Podcasts</Link></p>
       <h1>Terms of Service</h1>
-      <p>Last updated: December 5, 2026</p>
+      <p>Last updated: December 22, 2026</p>
 
       <h2>Using NEON Podcasts</h2>
       <p>
-        NEON Podcasts lets signed-in users create and manage podcast shows, briefings, episodes, follows, and API
+        NEON Podcasts is run by {OPERATOR}. NEON Podcasts lets signed-in users create and manage podcast shows, briefings, episodes, follows, and API
         tokens for apps or agents. You must use the service lawfully, keep your account and tokens secure, and not
         use the service to abuse, disrupt, or gain unauthorized access to anyone else's data.
       </p>
@@ -21,6 +23,17 @@ export default function TermsPage() {
         You are responsible for the content you submit or create, including show descriptions, briefings, scripts,
         and episodes. You must have the rights needed to provide that content. You retain responsibility for reviewing
         AI-generated scripts and audio before publishing or sharing them.
+      </p>
+
+      <h2 id="your-shows">Your shows if you leave</h2>
+      <p>
+        If you delete your account, the shows you made stay with NEON and become NEON&apos;s: their names, descriptions,
+        art, scripts, episodes and audio. When you delete your account you transfer your rights in them to {OPERATOR}.
+        Where the law doesn&apos;t allow that transfer, you give NEON permanent permission, free of charge, to keep,
+        publish, change and use them. NEON may keep them up, carry them on, or take them down. You won&apos;t be able to
+        change or remove them afterwards. Cloned voices left in a
+        show stay with it, and NEON may use them for new episodes of that show. You can remove a cloned voice before you
+        delete your account, and the person whose voice it is can ask us to delete it at any time. We say this again before you delete.
       </p>
 
       <h2>AI-generated audio</h2>
@@ -58,21 +71,30 @@ export default function TermsPage() {
         months before the claim, or $100 if you paid nothing.
       </p>
 
-      <h2>NEON Glow subscriptions</h2>
+      <h2>NEON Light and NEON Glow subscriptions</h2>
       <p>
-        NEON Glow is a monthly subscription sold through Google Play at the price shown in the app before you buy. It
-        renews automatically each month until you cancel, and you can cancel anytime in Google Play under Payments
-        &amp; subscriptions; Glow stays on until the end of the period you paid for. Refunds follow Google Play&apos;s
-        refund policy. Glow raises your show and daily episode limits and lets you post in Live chat; we may change
-        what Glow includes or its price, and we&apos;ll tell subscribers before a price change takes effect, as Google
-        Play requires.
+        NEON Light and NEON Glow are monthly subscriptions sold on this website at the price shown before you pay, plus
+        any tax. Stripe processes the payment. A plan renews automatically each month until you cancel, and you can
+        cancel anytime from the <Link href="/plans">Plans</Link> page; it stays on until the end of the month you paid
+        for. Paid plans raise how many shows you can have and how many episodes you can make in 30 days, and add
+        voices. We may change what a plan includes or its price, and we&apos;ll tell subscribers before a price change
+        takes effect.
+      </p>
+
+      <h2>Emails about our next project</h2>
+      <p>
+        Agreeing to these terms does not sign you up for marketing email. We email you about the next big project from
+        the people behind NEON only if you separately say yes. Saying no changes nothing about your account, and you can
+        leave with one click from any of those emails or on <Link href="/email-choices">Email choices</Link>. The details
+        are in the <Link href="/privacy#emails">Privacy Policy</Link>.
       </p>
 
       <h2>Accounts and deletion</h2>
       <p>
-        Sign-in uses Google. You may revoke tokens in Settings and delete your account from the website or mobile app.
-        Deletion is permanent and removes your account, tokens, subscriptions, shows, and related content. Owner
-        accounts must transfer or delete shared shows before deletion.
+        You sign in with Google, or with a code we email you in the mobile app. You may revoke tokens in Settings and delete your account from the website or mobile app.
+        Deletion is permanent and removes your account, tokens and follows, but not the shows you made: see
+        &ldquo;Your shows if you leave&rdquo; above. The <Link href="/privacy">Privacy Policy</Link> says what can stay in
+        backups.
       </p>
 
       <h2>Service changes</h2>
@@ -83,7 +105,7 @@ export default function TermsPage() {
       </p>
 
       <h2>Contact</h2>
-      <p>For questions about these terms, contact the NEON Podcasts team through the support contact published with the app listing.</p>
+      <p>For questions about these terms, write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
     </main>
   );
 }

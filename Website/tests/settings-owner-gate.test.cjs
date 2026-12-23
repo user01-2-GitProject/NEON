@@ -30,13 +30,15 @@ function fakeDb(initial = {}) {
   return { sql, rows };
 }
 
-const settingsWith = (db) => load("lib/settings.ts", { "@/lib/db": { sql: db.sql } });
+const openRouterKey = require("../lib/openrouter-key.ts");
+const settingsWith = (db) => load("lib/settings.ts", { "@/lib/db": { sql: db.sql }, "@/lib/openrouter-key": openRouterKey });
 
 function settingsRoute(db, owner) {
   return load("app/api/settings/route.ts", {
     "next/server": require("next/server"),
     "@/lib/settings": settingsWith(db),
     "@/lib/token-owner": { ownerId: async () => owner },
+    "@/lib/openrouter-key": openRouterKey,
   });
 }
 

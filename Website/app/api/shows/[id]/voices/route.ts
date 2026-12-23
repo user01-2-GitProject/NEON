@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { auth } from "@/auth";
 import { sql } from "@/lib/db";
+import { clonePlanRefusal } from "@/lib/limits";
 import { currentCaller } from "@/lib/current-user";
 import { sanitizeError } from "@/lib/errors";
 import { callerCanManageShow } from "@/lib/show-access";
@@ -56,6 +57,8 @@ export async function POST(req: Request, { params }: Params) {
   const { id } = await params;
   const caller = await gate(req, id);
   if (!caller) return NextResponse.json(NOT_FOUND, { status: 404 });
+  const refusal = await clonePlanRefusal(sql, id);
+  if (refusal) return NextResponse.json({ error: refusal }, { status: 403 });
 
   const form = await req.formData().catch(() => null);
   const file = form?.get("file");

@@ -8,12 +8,12 @@ import { isLegacyPublicPath } from "@/lib/legacy-feeds";
 import { bearerForbiddenPath, bearerToken, bearerRequestAllowed, isCreatorPath, isSelfServicePath, isStaffPath, tokenHash, type ApiTokenScope } from "@/lib/api-tokens";
 
 const GENRE_PATHS = new Set(GENRES.map(({ slug }) => `/${slug}`));
-const PUBLIC_PREFIXES = ["/login", "/art", "/episode-art", "/privacy", "/terms", "/api/auth", "/api/cron", "/feed", "/listen", "/_next", "/favicon.ico", "/sw.js", "/manifest.webmanifest", "/brand", "/icon-192.png", "/icon-512.png", "/about", "/robots.txt", "/sitemap.xml", "/og-image.png", "/apple-touch-icon.png", "/5w", "/5W", "/blog", "/5w-atlas.html", "/5w.html"];
+const PUBLIC_PREFIXES = ["/login", "/signup", "/art", "/episode-art", "/privacy", "/terms", "/email-choices", "/api/email-list", "/api/auth", "/api/cron", "/feed", "/listen", "/_next", "/favicon.ico", "/sw.js", "/manifest.webmanifest", "/brand", "/icon-192.png", "/icon-512.png", "/about", "/robots.txt", "/sitemap.xml", "/og-image.png", "/apple-touch-icon.png", "/5w", "/5W", "/blog", "/5w-atlas.html", "/5w.html"];
 // Pages anyone can read without signing in (signing in is optional for
 // listening). Creating, editing, profile and settings still need an account.
 function isGuestPage(pathname: string, method: string): boolean {
   if (method !== "GET" && method !== "HEAD") return false;
-  if (pathname === "/" || pathname === "/browse" || pathname === "/subscriptions" || pathname === "/live" || GENRE_PATHS.has(pathname)) return true;
+  if (pathname === "/" || pathname === "/browse" || pathname === "/subscriptions" || pathname === "/plans" || pathname === "/live" || GENRE_PATHS.has(pathname)) return true;
   if (/^\/episodes\/[0-9a-f-]{36}$/i.test(pathname)) return true;
   return /^\/shows\/[^/]+$/.test(pathname) && pathname !== "/shows/new";
 }
@@ -40,6 +40,8 @@ export default auth(async (req) => {
   }
   // Google Play's notifications (Pub/Sub push); the route checks its shared secret.
   if (pathname === "/api/billing/play/rtdn" && req.method === "POST") return NextResponse.next();
+  // Stripe's notifications; the route checks their signature.
+  if (pathname === "/api/billing/stripe/webhook" && req.method === "POST") return NextResponse.next();
   if (req.method === "GET" && /^\/api\/episodes\/[^/]+\/audio$/.test(pathname) && req.nextUrl.searchParams.has("feed")) {
     return NextResponse.next();
   }
@@ -85,7 +87,8 @@ export default auth(async (req) => {
   if (!email) {
     if (pathname.startsWith("/api/")) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
     const loginUrl = req.nextUrl.clone();
-    loginUrl.pathname = "/login";
+    // Someone heading to Create is new more often than not: show them sign-up.
+    loginUrl.pathname = pathname.startsWith("/shows/new") ? "/signup" : "/login";
     loginUrl.searchParams.set("next", pathname + req.nextUrl.search);
     return NextResponse.redirect(loginUrl);
   }

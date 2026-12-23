@@ -3,10 +3,10 @@ import { auth } from "@/auth";
 import { currentCaller } from "@/lib/current-user";
 import { sql } from "@/lib/db";
 import { listFishVoices } from "@/lib/fish";
-import { voicePlanOf } from "@/lib/limits";
+import { usesNeonVoiceKeys } from "@/lib/limits";
 import { myVoices, personalVoiceKey, voiceKeyStatus } from "@/lib/personal-voice-keys";
-import { resolveLightsVoices, resolveTtsConfig } from "@/lib/settings";
-import { HOST_PRESETS, VOICE_CATALOG, planCovers, reservedFor, voicePlanNeeded, type CatalogVoice } from "@/lib/voices";
+import { resolveTtsConfig } from "@/lib/settings";
+import { HOST_PRESETS, VOICE_CATALOG, needsOwnKey, reservedFor, type CatalogVoice } from "@/lib/voices";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,24 +26,23 @@ export async function GET(req: Request) {
   const cfg = await resolveTtsConfig();
   const caller = await currentCaller({ session: await auth(), authHeader: req.headers.get("authorization"), db: sql });
   const personal = caller ? (await voiceKeyStatus(caller.userId)).saved : {};
-  const plan = caller ? await voicePlanOf(sql, caller.userId) : "free";
+  // Members on every plan use paid voices with their own key; owners use the site's.
+  const siteKeys = caller ? await usesNeonVoiceKeys(sql, caller.userId) : false;
   const fishKey = personal.fish && caller
     ? await personalVoiceKey(caller.userId, "fish").catch(() => null)
-    : plan === "glow" && !cfg.fishByokRequired ? cfg.fishApiKey : null;
-  const lightsVoices = await resolveLightsVoices();
-  const paidPlan = plan !== "free";
+    : siteKeys && !cfg.fishByokRequired ? cfg.fishApiKey : null;
   const available = {
     edge: true,
-    openai: Boolean(personal.openai || (paidPlan && cfg.openAiApiKey)),
-    assemblyai: Boolean(personal.assemblyai || (paidPlan && cfg.assemblyAiApiKey)),
-    elevenlabs: Boolean(personal.elevenlabs || (paidPlan && cfg.elevenLabsApiKey)),
+    openai: Boolean(personal.openai || (siteKeys && cfg.openAiApiKey)),
+    assemblyai: Boolean(personal.assemblyai || (siteKeys && cfg.assemblyAiApiKey)),
+    elevenlabs: Boolean(personal.elevenlabs || (siteKeys && cfg.elevenLabsApiKey)),
     kokoro: Boolean(process.env.LOCAL_TTS_URL),
     fish: Boolean(fishKey),
   };
   let voices: CatalogVoice[] = VOICE_CATALOG.filter((v) =>
     (available.kokoro || v.source !== "kokoro") &&
     !reservedFor(v.id) &&
-    planCovers(plan, voicePlanNeeded(v.id, personal, lightsVoices))
+    (siteKeys || !needsOwnKey(v.id, personal))
   );
   if (fishKey) {
     try {
@@ -56,16 +55,14 @@ export async function GET(req: Request) {
   return NextResponse.json(
     {
       voices,
-      plan,
+      site_keys: siteKeys,
       personal,
-      // Paid voices NEON Lights includes; every other paid voice is NEON Glow.
-      lights_voices: lightsVoices,
       mine: caller ? await myVoices(caller.userId) : [],
       hosts: HOST_PRESETS,
       available,
       default_provider: cfg.provider,
       fish: {
-        byok_required: plan !== "glow" || cfg.fishByokRequired,
+        byok_required: !siteKeys || cfg.fishByokRequired,
         key_set: Boolean(fishKey),
         own_key: Boolean(personal.fish),
       },

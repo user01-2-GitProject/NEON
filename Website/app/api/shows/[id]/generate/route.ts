@@ -29,7 +29,7 @@ export async function POST(req: Request, { params }: Params) {
     order by started_at desc limit 1
   `) as { id: string }[];
   if (active[0]) return NextResponse.json({ runId: active[0].id, already: true }, { status: 202 });
-  // Cost guardrail: owners are unlimited, everyone else has a daily cap.
+  // Cost guardrail: owners are unlimited, everyone else has a monthly cap.
   const decision = await checkGeneration(sql, {
     userId: caller.userId,
     isOwner: runsShows(caller),
