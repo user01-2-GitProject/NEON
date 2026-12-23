@@ -150,7 +150,7 @@ test("reaped stuck runs reach Sentry from the reaper and the dispatch route", ()
   const reaper = read("lib/reap-runs.ts");
   assert.match(reaper, /import \{ captureServerException \} from "@\/sentry\.server\.config"/);
   assert.match(reaper, /returning id/);
-  assert.match(reaper, /captureServerException\(new Error\("Generation timed out after 10 minutes"\), "stuck run reaped"\)/);
+  assert.match(reaper, /captureServerException\(new Error\("Generation timed out"\), "stuck run reaped"\)/);
   assert.doesNotMatch(reaper, /captureServerException\([^)]*\$\{/);
   const dispatch = read("app/api/cron/dispatch/route.ts");
   assert.match(dispatch, /captureServerException\(new Error\("Generation attempt timed out"\), "stale scheduled run"\)/);
@@ -170,4 +170,9 @@ test("live channel pass failures reach Sentry from the runtime funnel, not the r
   const job = read("app/api/cron/job/route.ts");
   assert.doesNotMatch(job, /captureServerException/, "job route: no direct capture");
   assert.match(job, /runChannel\(/, "job route: hands off to the funnel");
+});
+
+test("the Worker upload stays minified, so startup stays under Cloudflare's CPU limit", () => {
+  // Without it wrangler uploads the server code re-expanded, and deploys fail now and then with error 10021.
+  assert.match(read("wrangler.jsonc"), /^\s*"minify": true,$/m);
 });

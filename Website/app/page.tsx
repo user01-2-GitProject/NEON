@@ -4,6 +4,8 @@ import Link from "next/link";
 import { cadenceLabel } from "@/lib/cadence";
 import HomeVideo from "@/components/HomeVideo";
 import OfficialBadge from "@/components/OfficialBadge";
+import { EmailAsk } from "@/components/EmailChoicePanel";
+import IdeaBox from "@/components/IdeaBox";
 import HomeSquareCarousel, { type HomeSquareTile } from "@/components/HomeSquareCarousel";
 import { auth } from "@/auth";
 import { sql } from "@/lib/db";
@@ -12,7 +14,7 @@ import { getHomeRails } from "@/lib/home-rails";
 import { showHref } from "@/lib/genres";
 import { activeViewers } from "@/lib/live-channel";
 import { subscriberEmail } from "@/lib/subscriptions";
-import { BLOG_POSTS, GALLERY, homeVideoSrc } from "@/lib/home-media";
+import { BLOG_POSTS, GALLERY, YOUTUBE_CHANNEL_URL, homeVideoSrc } from "@/lib/home-media";
 
 import "./neon-home.css";
 import "./live/live.css";
@@ -106,6 +108,8 @@ export default async function HomePage() {
           </div>
         ) : null}
 
+        {email ? <EmailAsk email={email} /> : null}
+
         {/* Live lives on /live; the home page only flags it while people are listening. */}
         {listening > 0 ? (
           <Link href="/live" className="live-strip">
@@ -116,7 +120,17 @@ export default async function HomePage() {
         ) : null}
 
         <section className="blend-navy home-band home-video-band" aria-label="NEON TV">
-          <HomeVideo src={homeVideoSrc()} />
+          <div className="home-video">
+            <HomeVideo src={homeVideoSrc()} />
+            <div className="home-video-info">
+              <h2 className="home-video-title">Welcome to NEON</h2>
+              <p>Type an idea. NEON writes the episode, reads it aloud and gives you a podcast to share. Free accounts get 3 episodes a month.</p>
+              <IdeaBox signedIn={Boolean(email)} />
+              <div className="home-video-actions">
+                <a href={YOUTUBE_CHANNEL_URL} className="home-video-yt" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>
+              </div>
+            </div>
+          </div>
         </section>
 
         {newEpisodes.length > 0 && (

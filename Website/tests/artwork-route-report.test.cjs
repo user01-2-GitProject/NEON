@@ -22,7 +22,7 @@ const SHOW_ID = "11111111-1111-4111-8111-111111111111";
 const MISSING_TABLE =
   "Cover uploads aren't switched on yet (the database needs one small update).";
 
-function harness({ failStore = false, limited = false } = {}) {
+function harness({ failStore = false, limited = false, role = "owner" } = {}) {
   const calls = { sanitize: [], queries: [], generated: [], stored: [] };
   const sql = async (strings, ...values) => {
     const text = strings.join("?");
@@ -42,7 +42,7 @@ function harness({ failStore = false, limited = false } = {}) {
     "@/lib/db": { sql },
     "@/lib/storage": { getStorage: () => ({ putEpisodeArt: async (key) => calls.stored.push(key) }) },
     "@/auth": { auth: async () => null },
-    "@/lib/current-user": { currentCaller: async () => ({ userId: "o", role: "owner", ownerApproved: true }) },
+    "@/lib/current-user": { currentCaller: async () => ({ userId: "o", role, ownerApproved: role === "owner" }) },
     "@/lib/show-access": { callerCanManageShow: async () => true },
     "@/lib/errors": {
       sanitizeError: (err, context) => {
@@ -117,6 +117,13 @@ test("Make a cover for me draws one from the show and stores it like an upload",
   assert.deepEqual(await res.json(), { image_url: `/art/${SHOW_ID}?u=test` });
   assert.deepEqual(calls.generated, ["Booked and Cooked"]);
   assert.equal(Buffer.from(calls.stored[0]).toString(), "generated-jpeg");
+});
+
+test("members upload their own cover: drawing one with AI is for owners", async () => {
+  const { route, calls } = harness({ role: "member" });
+  assert.equal((await route(generate(), ctx)).status, 403);
+  assert.deepEqual(calls.generated, []);
+  assert.equal((await route(post(), ctx)).status, 200);
 });
 
 test("pressing it too often is refused before any paid call", async () => {

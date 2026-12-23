@@ -24,9 +24,13 @@ import {
 const VOICE_BUDGET_MS = 120_000;
 
 export async function channelChat(): Promise<ChatFn | null> {
+  const config = await resolveLlmConfig();
+  // On the backup track every OpenRouter call uses the backup key, LIVE too.
+  if (config.openRouterKeySlot === "backup") {
+    return config.openRouterApiKey ? openRouterChat(config.openRouterApiKey) : null;
+  }
   const liveKey = await liveAgentKey();
   if (liveKey) return openRouterChat(liveKey);
-  const config = await resolveLlmConfig();
   if (config.openRouterApiKey) return openRouterChat(config.openRouterApiKey);
   // Local testing without a model key: canned hosts. Never in production.
   if (process.env.LIVE_CHANNEL_DEMO_HOSTS === "1" && process.env.NODE_ENV !== "production") return demoChat;

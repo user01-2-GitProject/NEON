@@ -22,26 +22,29 @@ const specRoute = readFileSync("app/api/shows/[id]/spec/route.ts", "utf8");
 const showsRoute = readFileSync("app/api/shows/route.ts", "utf8");
 const showRoute = readFileSync("app/api/shows/[id]/route.ts", "utf8");
 
-test("the public show page lists published episodes only for non-owners", () => {
-  assert.match(page, /and \(\$\{owner\} or status = 'published'\)/);
-  // Briefings and run history are owner-only on the same page.
+test("the public show page lists published episodes only, except to the owner and the show's maker", () => {
+  assert.match(page, /and \(\$\{manager\} or status = 'published'\)/);
+  assert.match(page, /const manager = owner \|\| canManageOwnShow\(session, show\);/);
+  // Briefings and check notes are owner-only on the same page.
   assert.match(page, /from show_briefings where show_id = \$\{id\} and \$\{owner\}/);
-  assert.match(page, /from runs where show_id = \$\{id\} and \$\{owner\}/);
+  assert.match(page, /from runs where show_id = \$\{id\} and \$\{manager\}/);
+  // The run rows reach the maker's browser, so they carry no owner-only columns.
+  assert.doesNotMatch(page, /select \* from runs/);
   assert.match(page, /where show_id = \$\{id\} and episode_id is not null and \$\{owner\}/);
 });
 
-test("the script download serves drafts to the owner only", () => {
-  assert.match(scriptRoute, /select title, script, show_notes, status from episodes/);
+test("the script download serves drafts to the owner and the show's maker only", () => {
+  assert.match(scriptRoute, /select e\.title, e\.script, e\.show_notes, e\.status, s\.user_id/);
   assert.match(scriptRoute, /if \(row\.status !== "published"\)/);
   assert.match(scriptRoute, /currentCaller\(\{/);
-  assert.match(scriptRoute, /runsShows\(caller\)/);
+  assert.match(scriptRoute, /runsShows\(caller\) \|\| \(row\.user_id && row\.user_id === caller\.userId\)/);
 });
 
-test("episode audio without a feed token streams drafts to the owner only", () => {
-  assert.match(audioRoute, /select e\.title, e\.status/);
+test("episode audio without a feed token streams drafts to the owner and the show's maker only", () => {
+  assert.match(audioRoute, /select e\.title, e\.status, s\.user_id/);
   assert.match(audioRoute, /if \(!feedToken && row\.status !== "published"\)/);
   assert.match(audioRoute, /currentCaller\(\{/);
-  assert.match(audioRoute, /runsShows\(caller\)/);
+  assert.match(audioRoute, /runsShows\(caller\) \|\| \(row\.user_id && row\.user_id === caller\.userId\)/);
   // The public feed path is unchanged: published + matching rss token.
   assert.match(audioRoute, /e\.status = 'published' and s\.rss_token = \$\{feedToken\}/);
 });
@@ -79,4 +82,14 @@ test("owner-only show reads (briefings, pronunciations, spec) hide from other me
     assert.match(src, /We couldn't find that show\./);
     assert.ok(src.indexOf("callerCanManageShow") < src.indexOf(read), "gate runs before the read");
   }
+});
+
+test("a member manages only the show they made", async () => {
+  const { canManageOwnShow } = await import("../lib/show-access.ts");
+  assert.equal(canManageOwnShow({ user: { id: "u1" } }, { user_id: "u1" }), true);
+  assert.equal(canManageOwnShow({ user: { id: "u2" } }, { user_id: "u1" }), false);
+  // Guests, and shows with no maker, never match.
+  assert.equal(canManageOwnShow(null, { user_id: null }), false);
+  assert.equal(canManageOwnShow({ user: {} }, { user_id: null }), false);
+  assert.equal(canManageOwnShow({ user: { id: "u1" } }, { user_id: null }), false);
 });

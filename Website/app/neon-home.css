@@ -1983,6 +1983,16 @@
 }
 .home-video-frame button:focus-visible { outline: 3px solid #D9C79A; outline-offset: -4px; }
 .home-video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+/* Welcome box under NEON TV (Jimmy's mock, 2026-12-21), kept with the compact layout. */
+.home-video { display: grid; gap: 12px; max-width: 960px; margin: 0 auto; }
+.home-video-info {
+  margin: 0 12px; padding: 14px 18px; border-radius: 22px;
+  background: #10283A; border: 2px solid #A8895E; color: #F9F2E2;
+}
+.home-video-title { margin: 0 0 4px; font-family: var(--font-display); font-size: clamp(20px, 3vw, 26px); color: #F9F2E2; }
+.home-video-info p { margin: 0 0 10px; line-height: 1.45; font-size: 15px; }
+.home-video-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.home-video-yt { color: #D9C79A; font-weight: 600; }
 .home-premieres, .home-featured, .home-shortcuts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2051,4 +2061,29 @@
     padding-inline: 0;
   }
   .site-header .genre-chip { flex-grow: 1; text-align: center; padding-inline: 8px; }
+}
+
+/* Sign up: a visible gold button for visitors in the header. */
+.site-signup {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  min-height: 40px; padding: 0 16px; border-radius: 999px;
+  background: #D9C79A; color: #183341 !important; font-weight: 700; font-size: 15px;
+  text-decoration: none; border: 2px solid #A8895E; white-space: nowrap;
+}
+.site-signup:hover { background: #F9F2E2; }
+.login-home { display: inline-block; margin-bottom: 8px; }
+.signup-plans { display: grid; gap: 8px; margin: 18px 0 4px; }
+.signup-plan { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid #A8895E; border-radius: 10px; text-align: left; }
+.signup-plan span { font-size: 14px; opacity: .85; }
+.login-switch { margin-top: 14px; }
+
+/* The idea box: type an idea, get a show. */
+.idea-box label { margin: 0 0 6px; font-size: 15px; font-weight: 700; color: #F9F2E2; }
+.home-video-info .idea-account { margin: 10px 0 0; font-size: 14px; line-height: 1.45; }
+.idea-account a { color: #D9C79A; text-decoration: underline; }
+.idea-examples { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; }
+.idea-examples button { padding: 10px 14px; min-height: 44px; border: 1px solid #A8895E; border-radius: 999px; background: transparent; color: #D9C79A; font-size: 13px; font-weight: 500; text-align: left; }
+/* Wide screens: the idea box sits beside the video, so both show without scrolling. */
+@media (min-width: 960px) {
+  .home-video { grid-template-columns: 3fr 2fr; align-items: center; max-width: 1240px; padding-top: 16px; }
 }

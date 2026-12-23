@@ -41,7 +41,7 @@ type Env = {
 const TABLES = [
   "users", "api_tokens", "shows", "show_briefings", "show_pronunciations", "episodes", "runs",
   "subscriptions", "push_tokens", "app_settings", "live_sessions", "live_participants", "live_turns",
-  "live_channel_state", "live_chat_messages", "live_chat_mutes", "live_studio", "play_subscriptions", "voice_clones", "moderation_actions",
+  "live_channel_state", "live_chat_messages", "live_chat_mutes", "live_studio", "play_subscriptions", "stripe_customers", "stripe_subscriptions", "voice_clones", "moderation_actions", "llm_calls", "email_list",
 ];
 
 function internal(env: Env, path: string, init: RequestInit = {}) {
@@ -101,6 +101,17 @@ async function pruneEpisodeArt(env: Env, now: number) {
   await env.BACKUPS.put(manifest, JSON.stringify(next));
 }
 
+// Pieces of recordings that were never finished (lib/episode-pieces.ts).
+async function pruneEpisodePieces(env: Env, now: number) {
+  let cursor: string | undefined;
+  do {
+    const page = await env.AUDIO.list({ prefix: "episode-pieces/", cursor });
+    const old = page.objects.filter((o) => o.uploaded.getTime() < now - 7 * 86400000).map((o) => o.key);
+    if (old.length) await env.AUDIO.delete(old);
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+}
+
 const app = {
   fetch: handler.fetch,
 
@@ -108,6 +119,7 @@ const app = {
     if (event.cron === "0 4 * * *") {
       await backup(env);
       await pruneEpisodeArt(env, event.scheduledTime);
+      await pruneEpisodePieces(env, event.scheduledTime);
       return;
     }
     // Every minute: episodes made ahead come out exactly at their slot.

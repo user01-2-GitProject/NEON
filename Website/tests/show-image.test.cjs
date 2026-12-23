@@ -137,6 +137,7 @@ function feedRoute(showRow) {
     "@/lib/cover": require("../lib/cover.ts"),
     "@/lib/episode-art": require("../lib/episode-art.ts"),
     "@/lib/genres": require("../lib/genres.ts"),
+    "@/lib/feed-cap": require("../lib/feed-cap.ts"),
     "@/lib/corrections": require("../lib/corrections.ts"),
   }).GET;
 }

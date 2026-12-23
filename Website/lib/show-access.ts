@@ -1,6 +1,12 @@
 import type { Caller } from "@/lib/current-user";
 import { runsShows } from "@/lib/auth";
 
+/** The signed-in person made this show. For pages, which already hold the row. */
+export function canManageOwnShow(session: { user?: object | null } | null | undefined, show: { user_id?: string | null }): boolean {
+  const userId = (session?.user as { id?: string } | null | undefined)?.id;
+  return Boolean(userId) && show.user_id === userId;
+}
+
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 
 // May the caller read a show's owner-only workbench data — its briefings,

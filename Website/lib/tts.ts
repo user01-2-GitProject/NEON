@@ -13,10 +13,11 @@ import { audioTools } from "@/lib/audio-tools";
 import { fishSpeech } from "@/lib/fish";
 import { joinMp3 } from "@/lib/mp3";
 import { pickOpenAiVoice, resolveTtsConfig, type TtsConfig, type TtsProvider } from "@/lib/settings";
-import { DEFAULT_EDGE_VOICE, planCovers, voiceAllowedForShow, voiceName, voicePlanNeeded, voiceSource } from "@/lib/voices";
+import { DEFAULT_EDGE_VOICE, voiceAllowedForShow, voiceName, voiceSource } from "@/lib/voices";
 import { fetchWithTimeout, withRequestTimeout } from "@/lib/request-timeout";
 import { cloneIdOf, isCloneVoice } from "@/lib/voice-clones";
 import { estimateSecondsFromWords } from "@/lib/script-length";
+import { inBatches } from "@/lib/in-batches";
 
 const MAX_CHARS_PER_CHUNK = 3500;
 
@@ -83,27 +84,6 @@ export async function synthesize(
 // How many voice pieces of one episode are read at the same time.
 const VOICE_PIECES_AT_ONCE = 2;
 
-/** Runs fn over items, at most `limit` at a time, keeping the items' order. */
-export async function inBatches<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
-  const out: R[] = new Array(items.length);
-  let next = 0;
-  // Once any piece fails the episode has failed, so start no more pieces.
-  let failed = false;
-  const worker = async () => {
-    while (!failed && next < items.length) {
-      const index = next++;
-      try {
-        out[index] = await fn(items[index]);
-      } catch (err) {
-        failed = true;
-        throw err;
-      }
-    }
-  };
-  await Promise.all(Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, worker));
-  return out;
-}
-
 /**
  * Joins back-to-back speaker turns that are read in the same voice (a host
  * with no voice of their own reads in the show's voice) into one piece of at
@@ -134,6 +114,9 @@ async function clonedTts(script: string, voiceId: string, opts: TtsOptions): Pro
   if (!cloneId) throw new Error("That cloned voice id isn't valid. Pick the voice again in the show's settings.");
   const [{ sql }, engine] = await Promise.all([import("@/lib/db"), import("@/lib/voice-clone-engine")]);
   const clone = await engine.cloneForShow(sql, cloneId, opts.showId);
+  const { cloneEpisodeRefusal } = await import("@/lib/limits");
+  const refusal = await cloneEpisodeRefusal(sql, clone.show_id);
+  if (refusal) throw new engine.CloneVoiceError(refusal);
   const buffers: Buffer[] = [];
   for (const chunk of chunkText(script, engine.CLONE_MAX_CHARS)) buffers.push(await engine.speakCloned(chunk, clone));
   return { audio: joinMp3(buffers), contentType: "audio/mpeg", provider: "clone" };
@@ -152,23 +135,9 @@ async function synthesizeText(script: string, voiceOverride?: string | null, opt
   const own = paid && opts.userId && source ? await personalVoiceKey(opts.userId, source) : null;
   // Never spend a creator's personal credits for an unspecified voice.
   if (paid && opts.userId && !own) {
-    const [{ sql }, { voicePlanOf }, { resolveLightsVoices }] = await Promise.all([
-      import("@/lib/db"),
-      import("@/lib/limits"),
-      import("@/lib/settings"),
-    ]);
-    const plan = await voicePlanOf(sql, opts.userId);
-    if (voiceOverride?.trim()) {
-      // An id we can't place (routed to the site's default paid engine) counts as Glow.
-      const needed = source ? voicePlanNeeded(voiceOverride, {}, await resolveLightsVoices()) : "glow";
-      if (!planCovers(plan, needed)) {
-        throw new Error(
-          needed === "lights"
-            ? "That voice comes with NEON Lights. Add your own key in Settings or pick a free voice."
-            : "That voice comes with NEON Glow. Add your own key in Settings or pick a free voice.",
-        );
-      }
-    } else if (!planCovers(plan, "glow")) {
+    const [{ sql }, { usesNeonVoiceKeys }] = await Promise.all([import("@/lib/db"), import("@/lib/limits")]);
+    if (!(await usesNeonVoiceKeys(sql, opts.userId))) {
+      if (voiceOverride?.trim()) throw new Error("That voice needs your own key. Add it on the Voices page, or pick a free voice.");
       provider = "edge";
     }
   }

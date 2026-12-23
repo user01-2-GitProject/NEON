@@ -12,14 +12,16 @@ export async function reapStuckRuns(db: SqlFn = sql): Promise<void> {
   const reaped = (await db`
     update runs set
       status = 'failed',
-      error = 'Generation timed out after 10 minutes',
+      error = 'Generation timed out',
       finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
     where status = 'running' and scheduled_for is null
-      and coalesce(heartbeat_at, started_at) < strftime('%Y-%m-%dT%H:%M:%fZ','now','-10 minutes')
+      and coalesce(heartbeat_at, started_at) < strftime('%Y-%m-%dT%H:%M:%fZ','now',
+        -- Between two pieces a recording may wait its turn behind another episode.
+        case when tts_provider = 'queued' then '-30 minutes' else '-10 minutes' end)
     returning id
   `) as { id: string }[];
   for (const run of reaped) {
-    console.error(`[reaper] run ${run.id} timed out after 10 minutes`);
-    captureServerException(new Error("Generation timed out after 10 minutes"), "stuck run reaped");
+    console.error(`[reaper] run ${run.id} timed out`);
+    captureServerException(new Error("Generation timed out"), "stuck run reaped");
   }
 }

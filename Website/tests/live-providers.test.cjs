@@ -109,3 +109,50 @@ test("AssemblyAI uses the network key for distinct LIVE hosts only", async (t) =
   assert.equal(await providers.writeLiveSettings({voice:"edge"}), 200);
   assert.equal(await providers.liveVoice("Rex"), null);
 });
+
+test("on the backup track LIVE steps aside for the backup key", async (t) => {
+  const names = ["LIVE_KEY_SECRET", "LIVE_OPENROUTER_API_KEY", "OPENROUTER_API_KEY", "OPENROUTER_API_KEY_BACKUP"];
+  const previous = names.map((n) => process.env[n]);
+  t.after(() => names.forEach((n, i) => (previous[i] === undefined ? delete process.env[n] : (process.env[n] = previous[i]))));
+  names.forEach((n) => delete process.env[n]);
+  useDriver(createSqliteClient(":memory:"));
+  const { setSettings } = require("../lib/settings.ts");
+  process.env.LIVE_OPENROUTER_API_KEY = "dummy-live-only";
+  await setSettings({ openrouter_api_key: "dummy-main", openrouter_key_slot: "backup" });
+  let s = await providers.status();
+  assert.equal(s.sources.agent, "No backup key");
+  assert.ok(s.requiredKeys.includes("agent"));
+  await setSettings({ openrouter_api_key_backup: "dummy-backup" });
+  s = await providers.status();
+  assert.equal(s.sources.agent, "Backup OpenRouter key");
+  assert.ok(!JSON.stringify(s).includes("dummy-"));
+  await setSettings({ openrouter_key_slot: null });
+  assert.equal((await providers.status()).sources.agent, "LIVE environment");
+});
+
+test("LIVE's chat uses the backup key once swapped, and its own key otherwise", async (t) => {
+  const names = ["LIVE_KEY_SECRET", "LIVE_OPENROUTER_API_KEY", "OPENROUTER_API_KEY", "OPENROUTER_API_KEY_BACKUP", "LLM_PROVIDER"];
+  const previous = names.map((n) => process.env[n]);
+  const realFetch = globalThis.fetch;
+  t.after(() => {
+    globalThis.fetch = realFetch;
+    names.forEach((n, i) => (previous[i] === undefined ? delete process.env[n] : (process.env[n] = previous[i])));
+  });
+  names.forEach((n) => delete process.env[n]);
+  useDriver(createSqliteClient(":memory:"));
+  const { setSettings } = require("../lib/settings.ts");
+  const { channelChat } = require("../lib/live-channel-runtime.ts");
+  const seen = [];
+  globalThis.fetch = async (_url, init) => {
+    seen.push(new Headers(init.headers).get("authorization"));
+    return new Response(JSON.stringify({ choices: [{ message: { content: "ok" } }] }), { status: 200 });
+  };
+  process.env.LIVE_OPENROUTER_API_KEY = "dummy-live-only";
+  await setSettings({ openrouter_api_key: "dummy-main", openrouter_api_key_backup: "dummy-backup" });
+  await (await channelChat())("m", "s", "u");
+  await setSettings({ openrouter_key_slot: "backup" });
+  await (await channelChat())("m", "s", "u");
+  assert.deepEqual(seen, ["Bearer dummy-live-only", "Bearer dummy-backup"]);
+  await setSettings({ openrouter_api_key_backup: null });
+  assert.equal(await channelChat(), null, "no quiet fallback to the main or LIVE key");
+});

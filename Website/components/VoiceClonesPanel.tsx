@@ -181,6 +181,9 @@ export default function VoiceClonesPanel({ showId, showTitle }: { showId: string
             episodes of &quot;{showTitle}&quot;, and that I&apos;ll remove the voice if they change their mind.
           </span>
         </label>
+        <p className="muted" style={{ fontSize: 13, marginTop: 6 }}>
+          If you delete your NEON account while this voice is in the show, NEON keeps the voice and the recording with the show. Make sure {who} knows that.
+        </p>
         <button onClick={upload} disabled={busy !== null || !speaker.trim() || !consent} style={{ marginTop: 8 }}>
           {busy === "upload" ? "Uploading…" : "Add voice"}
         </button>

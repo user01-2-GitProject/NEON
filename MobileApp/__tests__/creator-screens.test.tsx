@@ -123,7 +123,7 @@ test("generate now asks first, and can be backed out of", async () => {
   expect(await screen.findByText("Demo Desk")).toBeTruthy();
   expect(screen.getByText("Free accounts can have 3 shows. 2 left.")).toBeTruthy();
   await fireEvent.press(screen.getByLabelText("Generate now for Demo Desk"));
-  expect(screen.getByText("This uses 1 of your 5 episodes left today. It takes a few minutes.")).toBeTruthy();
+  expect(screen.getByText("This uses 1 of your 5 episodes left on your plan. It takes a few minutes.")).toBeTruthy();
   await fireEvent.press(screen.getByLabelText("Not now"));
   expect(mockRouter.push).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByLabelText("Generate now for Demo Desk"));
@@ -157,8 +157,8 @@ test("cancel needs a second tap, then stops the episode and frees the slot", asy
   await fireEvent.press(screen.getByLabelText("Cancel episode"));
   await fireEvent.press(screen.getByLabelText("Yes, cancel"));
   expect(await screen.findByText(/Cancelled\. Nothing was published/)).toBeTruthy();
-  const usage = demoRequest("/api/me/usage") as { episodes_today: number };
-  expect(usage.episodes_today).toBe(0);
+  const usage = demoRequest("/api/me/usage") as { episodes_used: number };
+  expect(usage.episodes_used).toBe(0);
   jest.useRealTimers();
 });
 

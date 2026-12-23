@@ -28,8 +28,9 @@ const EPISODE = {
   hold_for_council: false,
 };
 
-function harness({ failVoice = false, claimTaken = false, episode = EPISODE } = {}) {
-  const calls = { put: [], sanitize: [], markers: [], queued: [] };
+function harness({ failVoice = false, pieces = 1, claimTaken = false, episode = EPISODE } = {}) {
+  let recorded = 0;
+  const calls = { dropped: [], put: [], sanitize: [], markers: [], queued: [] };
   const sql = async (strings, ...values) => {
     const text = strings.join("?");
     if (/from episodes e join shows s/.test(text)) return episode ? [episode] : [];
@@ -39,6 +40,7 @@ function harness({ failVoice = false, claimTaken = false, episode = EPISODE } = 
       calls.markers.push("claim");
       return claimTaken ? [] : [{ key: values[0] }];
     }
+    if (/update app_settings set updated_at/.test(text)) return [];
     if (/update app_settings set value/.test(text)) {
       calls.markers.push(values[0]);
       return [];
@@ -51,8 +53,20 @@ function harness({ failVoice = false, claimTaken = false, episode = EPISODE } = 
   };
   const lib = load("lib/narrate-episode.ts", {
     "@/lib/db": { sql },
-    "@/lib/neon-plug": require("./helpers/neon-plug.cjs"),
-    "@/lib/recording-length": require("./helpers/recording-length.cjs"),
+    "@/lib/jobs": { enqueueJob: async (job) => void calls.queued.push(job) },
+    "@/lib/retry-wait": require("../lib/retry-wait.ts"),
+    "@/lib/script-length": require("../lib/script-length.ts"),
+    "@/lib/episode-pieces": {
+      planPieces: async () => Array.from({ length: pieces }, (_, i) => ({ id: String(i), line: { text: "", voice: null } })),
+      recordNextPiece: async () => {
+        if (failVoice) throw new Error("no key");
+        return ++recorded >= pieces;
+      },
+      joinPieces: async (_job, key) => {
+        calls.put.push(key);
+        return { size: 12, seconds: 3, contentType: "audio/mpeg", provider: "edge" };
+      },
+    },
     "@/lib/errors": {
       sanitizeError: (err, context) => {
         calls.sanitize.push({ err, context });
@@ -63,15 +77,9 @@ function harness({ failVoice = false, claimTaken = false, episode = EPISODE } = 
     "@/lib/pronounce": { applyPronunciations: (s) => s },
     "@/lib/storage": {
       getStorage: () => ({
-        put: async (key) => calls.put.push(key),
+        deletePieces: async (id) => void calls.dropped.push(id),
         url: (key) => `/api/episodes/${key}/audio`,
       }),
-    },
-    "@/lib/tts": {
-      synthesize: async () => {
-        if (failVoice) throw new Error("no key");
-        return { audio: Buffer.from("spoken-audio"), contentType: "audio/mpeg" };
-      },
     },
   });
   const route = load("app/api/episodes/[id]/narrate/route.ts", {
@@ -119,7 +127,13 @@ test("an episode that already has audio needs redo", async () => {
 
 test("a TTS failure reports to sanitizeError (Sentry) and keeps the friendly reason for the page", async () => {
   const { lib, calls } = harness({ failVoice: true });
-  const result = await lib.narrateEpisode("ep-1", false);
+  // The first two failures are tried again quietly.
+  for (const tries of [0, 1]) {
+    assert.equal((await lib.narrateEpisode("ep-1", false, { lane: 2, tries })).complete, false);
+    assert.deepEqual(calls.queued.at(-1), { kind: "narrate", episodeId: "ep-1", redo: false, lane: 2, tries: tries + 1 });
+  }
+  assert.deepEqual(calls.markers, []);
+  const result = await lib.narrateEpisode("ep-1", false, { lane: 2, tries: 2 });
   assert.equal(result.ok, false);
   assert.match(result.error, /voice: no key/);
   assert.equal(calls.put.length, 0);
@@ -138,4 +152,16 @@ test("a successful narration stores audio, clears the marker and reports nothing
   assert.deepEqual(calls.put, ["ep-1"]);
   assert.deepEqual(calls.sanitize, []);
   assert.deepEqual(calls.markers, ["cleared"]);
+});
+
+test("a long episode is narrated one piece per queue message", async () => {
+  const { lib, calls } = harness({ pieces: 3 });
+  assert.equal((await lib.narrateEpisode("ep-1", false, { lane: 1 })).complete, false);
+  assert.equal((await lib.narrateEpisode("ep-1", false, { lane: 1 })).complete, false);
+  assert.deepEqual(calls.put, []);
+  assert.deepEqual(calls.markers, [], "the page is still told it's working");
+  assert.equal((await lib.narrateEpisode("ep-1", false, { lane: 1 })).complete, true);
+  assert.equal(calls.queued.length, 2);
+  assert.deepEqual(calls.put, ["ep-1"]);
+  assert.deepEqual(calls.dropped, ["narrate-ep-1"]);
 });

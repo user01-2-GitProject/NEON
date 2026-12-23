@@ -62,7 +62,7 @@ test("mapFishModel leaves out voices that cannot speak", async () => {
 });
 
 function meFishRoute(db, caller) {
-  const settings = load("lib/settings.ts", { "@/lib/db": { sql: db.sql } });
+  const settings = load("lib/settings.ts", { "@/lib/db": { sql: db.sql }, "@/lib/openrouter-key": require("../lib/openrouter-key.ts") });
   return load("app/api/me/fish/route.ts", {
     "next/server": require("next/server"),
     "@/auth": { auth: async () => null },

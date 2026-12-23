@@ -22,6 +22,7 @@
     "cf:typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "db:migrate:local": "wrangler d1 migrations apply neon --local",
     "check:sql": "node --import tsx scripts/check-sql.ts",
+    "stripe:setup": "node --import tsx scripts/stripe-setup.ts",
     "publish:episode": "node scripts/publish-episode.mjs",
     "prebuild": "node ../scripts/sync-shared.mjs",
     "predev": "node ../scripts/sync-shared.mjs",
