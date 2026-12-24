@@ -21,7 +21,7 @@ export async function scriptReview(runId: string, db: SqlFn = sql): Promise<Scri
           case when coalesce(r.finished_at, r.started_at) > strftime('%Y-%m-%dT%H:%M:%fZ','now','-10 minutes') then 'pending' else 'held' end
         when s.fact_check_council and r.fact_check->'council'->>'verdict' <> 'pass' then 'held'
         when coalesce(r.fact_check->'grade'->>'score', '') <> 'A'
-          and exists (select 1 from json_each(s.genres) g where g.value in ('news', 'sports')) then 'held'
+          and (exists (select 1 from json_each(s.genres) g where g.value in ('news', 'sports')) and not exists (select 1 from json_each(s.genres) h where h.value in ('history', 'true-crime'))) then 'held'
         else 'passed' end as review
     from runs r join shows s on s.id = r.show_id where r.id = ${runId}
   `) as { review: ScriptReview }[];

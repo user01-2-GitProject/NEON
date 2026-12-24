@@ -226,9 +226,10 @@ export async function POST(req: Request, { params }: Params) {
       select coalesce((
         select (coalesce(r.error, '') like 'Held %'
           or (s.fact_check_council and coalesce(r.fact_check->'council'->>'verdict', '') <> 'pass')
-          -- News and sports also need the A (same rule as publishIfReady).
+          -- Current news and sports also need the A (same rule as publishIfReady);
+          -- history and true crime don't (lib/research.ts needsGradeA).
           or (coalesce(r.fact_check->'grade'->>'score', '') <> 'A'
-            and exists (select 1 from json_each(s.genres) g where g.value in ('news', 'sports'))))
+            and (exists (select 1 from json_each(s.genres) g where g.value in ('news', 'sports')) and not exists (select 1 from json_each(s.genres) h where h.value in ('history', 'true-crime')))))
         from runs r where r.episode_id = e.id order by r.started_at desc, r.id desc limit 1
       ), s.fact_check_council) as hold
       from episodes e join shows s on s.id = e.show_id

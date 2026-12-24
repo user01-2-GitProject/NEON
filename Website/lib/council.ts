@@ -183,10 +183,12 @@ export async function publishIfReady(sql: SqlFn, input: PublishInput): Promise<b
           and (${input.runId ?? null} is null or r.id = ${input.runId ?? null})
           and coalesce(r.error, '') not like 'Held %'
           and r.fact_check->'council'->>'verdict' = 'pass'
-          -- News and sports publish only on an A (no flag left unsettled).
+          -- Current news and sports publish only on an A (no flag left
+          -- unsettled). History and true crime need a B (lib/research.ts needsGradeA).
           and (r.fact_check->'grade'->>'score' = 'A' or not exists (
             select 1 from shows s, json_each(s.genres) g
             where s.id = ${input.showId} and g.value in ('news', 'sports')
+              and not exists (select 1 from json_each(s.genres) h where h.value in ('history', 'true-crime'))
           ))
       )
     returning id
