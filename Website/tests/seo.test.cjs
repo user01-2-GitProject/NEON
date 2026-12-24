@@ -9,8 +9,10 @@ test("robots allows the site, hides private areas, and points at the sitemap", a
   const { default: robots } = await import("../app/robots.ts");
   const r = robots();
   const rule = r.rules[0];
-  assert.equal(rule.allow, "/");
+  assert.ok(rule.allow.includes("/"));
+  assert.ok(rule.allow.includes("/api/episodes/"));
   for (const p of ["/api/", "/settings", "/login"]) assert.ok(rule.disallow.includes(p), p);
+  assert.ok(!rule.disallow.includes("/feed/"));
   assert.equal(r.sitemap, "https://example.test/sitemap.xml");
 });
 
