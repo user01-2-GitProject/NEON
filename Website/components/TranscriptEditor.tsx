@@ -48,11 +48,11 @@ export default function TranscriptEditor({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ was: build(saved), script: build(next) }),
       });
-      await readJson(res, "save-transcript");
+      const result = await readJson<{ waitingForReview?: boolean }>(res, "save-transcript");
       setSaved(next);
       setDrafts((now) => now.map((text, i) => (picked.includes(i) ? next[i] : text)));
-      setVersion((v) => v + 1);
-      setStatus({ at, text: audioUrl ? "Saved. The new audio is ready; listen at the join." : "Saved." });
+      if (!result.waitingForReview) setVersion((v) => v + 1);
+      setStatus({ at, text: result.waitingForReview ? "Saved. Original audio stays live until the corrected script earns a fresh A." : audioUrl ? "Saved. The new audio is ready; listen at the join." : "Saved." });
     } catch (err) {
       setStatus({ at, text: err instanceof Error ? err.message : String(err), error: true });
     } finally {

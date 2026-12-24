@@ -116,7 +116,8 @@ test("pressing the button applies the notes and drops the old verdict and draft 
 
 test("a published episode keeps its audio until the new recording is ready", async () => {
   const { out, row } = await pressFix({ status: "published", audio: "/audio" });
-  assert.equal(out.needsRecording, true);
+  assert.equal(out.needsRecording, false);
+  assert.equal(out.waitingForReview, true);
   assert.deepEqual([row.script, row.status, row.audio_url], [FIXED, "published", "/audio"]);
 });
 
@@ -187,4 +188,26 @@ test("Rockefeller is asked first, and their edits are applied without any paid A
   } finally {
     globalThis.fetch = realFetch;
   }
+});
+
+test("a public correction needs a fresh A bound to its exact script, not the old grade", async () => {
+  const { createHash } = require("node:crypto");
+  const t = await pressFix({ status: "published", audio: "/audio" });
+  let [pending] = await t.sql`select pending_correction, approved_correction, audio_url from episodes`;
+  assert.ok(pending.pending_correction);
+  assert.equal(pending.approved_correction, null);
+  assert.equal(pending.audio_url, "/audio");
+  // A full fresh check, not the original D or an owner's grade override.
+  const out = await t.run();
+  assert.equal(out.fact_check.grade.score, "A");
+  [pending] = await t.sql`select pending_correction, approved_correction, audio_url from episodes`;
+  assert.equal(pending.approved_correction, createHash("sha256").update(FIXED).digest("hex"));
+  assert.equal(pending.audio_url, "/audio");
+  const failed = await pressFix({ status: "published", audio: "/audio", edits: edit("Good morning.", "Good day.") });
+  const result = await failed.run();
+  assert.equal(result.fact_check.verdict, "fail");
+  const [held] = await failed.sql`select pending_correction, approved_correction, audio_url from episodes`;
+  assert.ok(held.pending_correction);
+  assert.equal(held.approved_correction, null);
+  assert.equal(held.audio_url, "/audio");
 });

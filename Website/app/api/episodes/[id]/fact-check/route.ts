@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireCaller } from "@/lib/require-caller";
 import { sql } from "@/lib/db";
 import {
+  approveCorrection,
   findCouncilEpisode,
   parseStoredFactCheck,
   publishIfReady,
@@ -31,11 +32,22 @@ export async function POST(req: Request, { params }: Params) {
     return NextResponse.json({ error: "We couldn't find that episode." }, { status: 404 });
   }
 
-  const checked = validateCouncilSubmission(await req.json().catch(() => null));
+  const body = await req.json().catch(() => null);
+  if (episode.pending_correction && body?.correction !== episode.pending_correction) {
+    return NextResponse.json({ error: "The script was corrected. Fetch the current council item and check it again." }, { status: 409 });
+  }
+  if (body?.correction && body.correction !== episode.pending_correction) {
+    return NextResponse.json({ error: "That correction is no longer pending." }, { status: 409 });
+  }
+  const checked = validateCouncilSubmission(body);
   if (!checked.ok) return NextResponse.json({ error: checked.error }, { status: 400 });
 
-  const merged = mergeCouncilResult(parseStoredFactCheck(episode.fact_check), checked.value, new Date());
+  const stored = parseStoredFactCheck(episode.fact_check);
+  const baseline = episode.pending_correction && stored ? { ...stored, notes: [], decider: undefined } : stored;
+  const merged = mergeCouncilResult(baseline, checked.value, new Date());
+  if (episode.pending_correction && stored?.corrected) merged.corrected = stored.corrected;
   await saveCouncilFactCheck(sql, episode.run_id, episode.show_id, merged);
+  if (episode.pending_correction) await approveCorrection(sql, episode, merged);
   const published = await publishIfReady(sql, {
     episodeId: episode.episode_id,
     showId: episode.show_id,
@@ -47,7 +59,7 @@ export async function POST(req: Request, { params }: Params) {
   });
 
   // A script that just passed and was never read aloud gets its audio now.
-  if (!published && !episode.audio_url) await startAudio(episode.episode_id, episode.run_id);
+  if (!published && (!episode.audio_url || episode.pending_correction)) await startAudio(episode.episode_id, episode.run_id);
 
   return NextResponse.json({ ok: true, fact_check: merged, published });
 }

@@ -169,9 +169,11 @@ function FactCheckNotes({
   councilEnabled,
   episodeId,
   hasAudio,
+  pendingCorrection,
   request,
 }: {
   factCheck: FactCheckView | null;
+  pendingCorrection?: boolean;
   councilEnabled: boolean;
   episodeId: string;
   hasAudio: boolean;
@@ -372,7 +374,8 @@ function FactCheckNotes({
           </p>
         ) : null}
         <ApplyNotesButton episodeId={episodeId} hasAudio={hasAudio} notes="fact-check" label="Make these changes" show={notes.length + flags.length > 0} request={request} />
-        {councilEnabled ? <RunCrewButton episodeId={episodeId} rerun={!!verdict} /> : null}
+        {pendingCorrection ? <p className="muted" role="status">The existing recording stays live until the corrected script earns a fresh A.</p> : null}
+        {(councilEnabled || pendingCorrection) ? <RunCrewButton episodeId={episodeId} rerun={!!verdict} /> : null}
       </div>
     </details>
   );
@@ -408,12 +411,12 @@ function ApplyNotesButton({ episodeId, hasAudio, notes, label, show, request }: 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ notes, paid: how === "paid" }),
       });
-      const data = (await res.json().catch(() => ({}))) as { error?: string; changes?: unknown[]; recording?: boolean };
+      const data = (await res.json().catch(() => ({}))) as { error?: string; changes?: unknown[]; recording?: boolean; waitingForReview?: boolean };
       if (!res.ok) setMessage(data.error || "That didn't work. Try again.");
       else {
         if (how === "paid") {
           const count = data.changes?.length ?? 0;
-          setMessage(`Changed ${count} ${count === 1 ? "place" : "places"}, listed above. ${data.recording ? "Recording the new audio now." : "Read it over, then make the audio."}`);
+          setMessage(`Changed ${count} ${count === 1 ? "place" : "places"}, listed above. ${data.waitingForReview ? "Original audio stays live. Run the fact check crew again; an A starts replacement audio." : data.recording ? "Recording the new audio now." : "Read it over, then make the audio."}`);
         }
         router.refresh();
       }
@@ -428,7 +431,7 @@ function ApplyNotesButton({ episodeId, hasAudio, notes, label, show, request }: 
     <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
       {show && !asked ? (
         <button type="button" className="btn" onClick={() => press("ask")} disabled={!!busy} aria-busy={busy === "ask"}>
-          {busy === "ask" ? "Asking Rockefeller…" : armed === "ask" ? "Tap again: the audio will be replaced" : label}
+          {busy === "ask" ? "Asking Rockefeller…" : armed === "ask" ? (notes === "fact-check" ? "Tap again: keep audio until a fresh A" : "Tap again: the audio will be replaced") : label}
         </button>
       ) : null}
       {show && asked ? (
@@ -934,7 +937,7 @@ export default function EpisodesPanel({
                 <CorrectionFlag compact corrections={parseCorrections(ep.corrections)} href={ep.status === "published" ? `/episodes/${ep.id}` : undefined} />{" "}
                 {qa ? <QaNotes qa={qa} episodeId={ep.id} hasAudio={!!ep.audio_url} request={fixRequest} /> : null}
                 {showFactCheck ? (
-                  <FactCheckNotes factCheck={factCheck} councilEnabled={councilEnabled} episodeId={ep.id} hasAudio={!!ep.audio_url} request={fixRequest} />
+                  <FactCheckNotes factCheck={factCheck} councilEnabled={councilEnabled} episodeId={ep.id} hasAudio={!!ep.audio_url} pendingCorrection={!!ep.pending_correction} request={fixRequest} />
                 ) : null}
                 <div className="muted">
                   {fmtDuration(ep.duration_seconds)} · {fmtSize(ep.byte_size)} ·{" "}
