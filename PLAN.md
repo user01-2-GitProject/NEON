@@ -237,11 +237,11 @@ Why: on Dec 24 four render shards ran on the Rig (omarchy) at once and froze it.
 - **SPQR:** runs agent CLIs on the Rig only. It has one global cap (`max_concurrency`, default 2) and no idea of other machines.
 
 ### R1. Move GitHub checks and deploys off the Rig (free, about 5 minutes)
-- **The work:** set the repo variable `RUNS_ON` to `"ubuntu-latest"`. The workflows already fall back to GitHub's own machines, and the smoke test already installs Chromium there.
+- **The work:** every job in `.github/workflows/` now says `runs-on: ubuntu-latest`, so it runs on GitHub's own machines. The repo variable `RUNS_ON` is no longer read; it was left in place, not deleted. To send a job back to omarchy, change that one line in its workflow.
 - **Why it's free:** the NEON repo is public, so GitHub's own machines cost nothing and have no minute limit.
 - **What it gets:** checks and deploys stop waiting on the Rig and stop loading it. Tonight's stuck deploy would have gone out.
 - **Done when:** a pull request's checks and a merge's deploy run green with the Rig switched off.
-- **Needs:** jimmy's yes (repo setting, rule 5).
+- **Status:** jimmy said "Move them" on Dec 24, 6:38 PM ET. Done in the same pull request as this section.
 
 ### R2. Cap the Rig so a render can't freeze it (free, about 1 hour per machine)
 - **The work:** one small wrapper, `neon-render-run`, that every render goes through on every machine. It runs the job at low priority (`nice -n 19`), inside a limit on CPU and memory (`systemd-run --user --scope -p CPUQuota=… -p MemoryMax=…`), and only when a slot is free (a lock file per slot, `flock`).
@@ -272,7 +272,7 @@ Why: on Dec 24 four render shards ran on the Rig (omarchy) at once and froze it.
 - **Cost:** nothing new. No paid cloud, no new accounts.
 
 ### Questions for jimmy, one at a time, in this order
-1. Move GitHub checks and deploys to GitHub's free machines (R1)?
+1. ~~Move GitHub checks and deploys to GitHub's free machines (R1)?~~ Yes, Dec 24.
 2. What made tonight's four render shards: which agent, and which tool?
 3. What's in the Bat: CPU cores, memory, graphics card? That sets its slots.
 4. Which account should the router use on the VPS?
