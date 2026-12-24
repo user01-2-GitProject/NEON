@@ -71,5 +71,11 @@
     "setupFiles": [
       "./jest.setup.ts"
     ]
+  },
+  "overrides": {
+    "minimatch": "11.0.10",
+    "parse5": "8.1.1",
+    "jsdom": "27.4.0",
+    "@types/jsdom": "30.0.0"
   }
 }

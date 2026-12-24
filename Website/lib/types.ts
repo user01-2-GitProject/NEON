@@ -1,6 +1,7 @@
 export type { Cadence } from "./cadence";
 import type { Cadence } from "./cadence";
 import type { ScriptQa } from "./script-qa";
+import type { FixRequest } from "@/lib/council-runner";
 export type NarrationMode = "auto" | "external";
 // "scheduled": made ahead, finished, waiting for its slot (lib/publish-due.ts).
 export type EpisodeStatus = "draft" | "scheduled" | "published" | "failed";
@@ -97,6 +98,8 @@ export interface Run {
   error: string | null;
   /** B1 QA notes for the owner, written when the finished script was checked. */
   script_qa: ScriptQa | null;
+  /** The owner asked Rockefeller to act on the notes. */
+  fix_request: FixRequest | null;
   scheduled_for: string | null;
   attempt_count: number;
   next_attempt_at: string | null;

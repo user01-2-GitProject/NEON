@@ -110,7 +110,7 @@ export default async function ShowPage({
     // run-history limit. The briefing snapshot also feeds the copyable prompts.
     (async () =>
       (await sql`
-        select episode_id, script_qa, fact_check, briefing_snapshot from runs
+        select episode_id, script_qa, fact_check, fix_request, briefing_snapshot from runs
         where show_id = ${id} and episode_id is not null and ${owner}
           and (script_qa is not null or fact_check is not null or briefing_snapshot is not null)
         order by started_at desc
@@ -141,10 +141,11 @@ export default async function ShowPage({
 
   // Only the finished prompts cross to the client; briefing snapshots stay on
   // the server. The card needs the QA and fact-check columns, not the source.
-  const qaRuns: FactCheckRunView[] = qaRunRows.map(({ episode_id, script_qa, fact_check }) => ({
+  const qaRuns: FactCheckRunView[] = qaRunRows.map(({ episode_id, script_qa, fact_check, fix_request }) => ({
     episode_id,
     script_qa,
     fact_check,
+    fix_request,
   }));
 
   const councilEnabled = !!show.fact_check_council;

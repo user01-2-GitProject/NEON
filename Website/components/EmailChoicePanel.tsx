@@ -1,5 +1,5 @@
 import { auth } from "@/auth";
-import { EmailAskCard, EmailRemoveForm, EmailSwitch } from "@/components/EmailChoice";
+import { EmailRemoveForm, EmailSwitch } from "@/components/EmailChoice";
 import { sql } from "@/lib/db";
 import { getEmailChoice, type EmailSource } from "@/lib/email-list";
 import { sanitizeError } from "@/lib/errors";
@@ -20,13 +20,3 @@ export async function EmailChoicePanel({ source }: { source: EmailSource }) {
   return <EmailSwitch email={email} choice={choice} source={source} />;
 }
 
-/** The home page's question, only for members who have never answered it. */
-export async function EmailAsk({ email }: { email: string }) {
-  try {
-    if ((await getEmailChoice(sql, email)) !== null) return null;
-  } catch (error) {
-    sanitizeError(error, "email ask");
-    return null;
-  }
-  return <EmailAskCard />;
-}
