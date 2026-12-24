@@ -154,3 +154,37 @@ test("QA notes need no sources, and without notes nothing happens", async () => 
   assert.equal(none.out.reason, "no-notes");
   assert.equal(none.row.script, SCRIPT);
 });
+
+test("Rockefeller is asked first, and their edits are applied without any paid AI", async () => {
+  const { requestFix, openFixRequests, answerFixRequest } = await import("../lib/council-runner.ts");
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => assert.fail("no paid AI");
+  try {
+    for (const [source, edits, script] of [["qa", SPOKEN.edits, SCRIPT.replace("56 to 42", "fifty-six to forty-two")], ["fact-check", REED, FIXED]]) {
+      const t = await setup();
+      await t.sql`update runs set fact_check = ${FAILED}, script_qa = ${QA}`;
+      const answer = (e) => answerFixRequest(t.sql, "e1", JSON.parse(e));
+      const script_ = async () => (await t.episode()).script;
+
+      assert.equal((await answer(edits)).reason, "no-request");
+      assert.equal((await requestFix(t.sql, "e1", "someone-else", source)).reason, "not-found");
+      assert.equal((await requestFix(t.sql, "e1", "u1", source)).ok, true);
+      assert.equal((await requestFix(t.sql, "e1", "u1", source === "qa" ? "fact-check" : "qa")).reason, "busy");
+      assert.equal(await script_(), SCRIPT);
+
+      const [open] = await openFixRequests(t.sql);
+      assert.deepEqual([open.episode_id, open.notes], ["e1", source]);
+      assert.match(open.instructions, /Return ONLY JSON/);
+      assert.match(open.material, /The vote was 56 to 42/);
+
+      assert.equal((await answer(edit("not in the script", "x"))).reason, "no-change");
+      assert.equal((await openFixRequests(t.sql)).length, 1);
+      assert.equal((await answer(edits)).ok, true);
+      assert.equal(await script_(), script);
+      assert.deepEqual(await openFixRequests(t.sql), []);
+      assert.equal((await answer(edits)).reason, "no-request");
+    }
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});

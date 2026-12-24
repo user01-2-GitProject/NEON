@@ -78,6 +78,15 @@ Run `npm run db:migrate` before deploying this change. The old `APP_PASSWORD`
 cookie cannot authenticate to the new app. The cron endpoint still uses
 `CRON_SECRET`, and RSS/listen pages and feed-token audio remain public.
 
+### Fixing QA and fact-check notes
+
+**Fix these issues** and **Make these changes** ask Rockefeller first and cost
+nothing. With a staff key, Rockefeller reads `GET /api/staff/fixes` (each request
+has its instructions and material) and sends the edits to
+`POST /api/episodes/<episode_id>/fact-check/fix` as
+`{"edits":[{"find":"...","replace":"..."}]}`. The site can't call Rockefeller, so
+they have to check. **Don't wait, use paid AI** uses the OpenRouter key instead.
+
 ### Edit an episode's transcript (TTS re-splice)
 
 On a show page, an owner can open **✏️ Fix a sentence** on an episode with a script.

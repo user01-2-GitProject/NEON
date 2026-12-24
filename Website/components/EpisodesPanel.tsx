@@ -34,7 +34,7 @@ function qaForEpisode(
   return null;
 }
 
-function QaNotes({ qa, episodeId, hasAudio }: { qa: ScriptQa; episodeId: string; hasAudio: boolean }) {
+function QaNotes({ qa, episodeId, hasAudio, request }: { qa: ScriptQa; episodeId: string; hasAudio: boolean; request: Run["fix_request"] }) {
   return (
     <details className="qa-notes">
       <summary className="tag qa" aria-label={`Show ${qa.notes.length} script QA notes`}>
@@ -51,7 +51,7 @@ function QaNotes({ qa, episodeId, hasAudio }: { qa: ScriptQa; episodeId: string;
         ))}
       </ul>
       {qa.corrected?.length ? <CorrectedList changes={qa.corrected} /> : null}
-      <ApplyNotesButton episodeId={episodeId} hasAudio={hasAudio} notes="qa" label="Fix these issues" show={qa.notes.length > 0} />
+      <ApplyNotesButton episodeId={episodeId} hasAudio={hasAudio} notes="qa" label="Fix these issues" show={qa.notes.length > 0} request={request} />
     </details>
   );
 }
@@ -129,7 +129,7 @@ interface FactCheckView {
   corrected?: { find: string; replace: string }[];
   decider?: { decision: "publish" | "council" | "hold"; reason: string; facts?: number; publish?: number } | null;
 }
-export type FactCheckRunView = Pick<Run, "episode_id" | "script_qa"> & {
+export type FactCheckRunView = Pick<Run, "episode_id" | "script_qa" | "fix_request"> & {
   fact_check?: FactCheckView | null;
   /** Present on the server query; stripped before the props cross to the client. */
   briefing_snapshot?: string | null;
@@ -169,11 +169,13 @@ function FactCheckNotes({
   councilEnabled,
   episodeId,
   hasAudio,
+  request,
 }: {
   factCheck: FactCheckView | null;
   councilEnabled: boolean;
   episodeId: string;
   hasAudio: boolean;
+  request: Run["fix_request"];
 }) {
   const router = useRouter();
   const [score, setScore] = useState(factCheck?.grade?.score ?? "A");
@@ -369,60 +371,73 @@ function FactCheckNotes({
             <strong style={headingStyle}>Lead notes:</strong> {grade.notes}
           </p>
         ) : null}
-        <ApplyNotesButton episodeId={episodeId} hasAudio={hasAudio} notes="fact-check" label="Make these changes" show={notes.length + flags.length > 0} />
+        <ApplyNotesButton episodeId={episodeId} hasAudio={hasAudio} notes="fact-check" label="Make these changes" show={notes.length + flags.length > 0} request={request} />
         {councilEnabled ? <RunCrewButton episodeId={episodeId} rerun={!!verdict} /> : null}
       </div>
     </details>
   );
 }
 
-// Applies the notes above to the script (api/episodes/[id]/fact-check/fix).
-function ApplyNotesButton({ episodeId, hasAudio, notes, label, show }: {
+// Has the notes above applied to the script (api/episodes/[id]/fact-check/fix).
+// Rockefeller is asked first, for free. Paid AI takes a separate, two-tap press.
+function ApplyNotesButton({ episodeId, hasAudio, notes, label, show, request }: {
   episodeId: string;
   hasAudio: boolean;
   notes: "fact-check" | "qa";
   label: string;
   /** False once no notes are left; the result message stays. */
   show: boolean;
+  request: Run["fix_request"];
 }) {
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  const [armed, setArmed] = useState(false);
+  const [busy, setBusy] = useState<"ask" | "paid" | null>(null);
+  const [armed, setArmed] = useState<"ask" | "paid" | null>(null);
   const [message, setMessage] = useState("");
-  async function apply() {
-    // The old audio no longer matches the new script, so it takes two taps.
-    if (hasAudio && !armed) {
-      setArmed(true);
+  const asked = request?.notes === notes;
+  async function press(how: "ask" | "paid") {
+    // Paying, or dropping audio that won't match the new script, takes two taps.
+    if ((how === "paid" || hasAudio) && armed !== how) {
+      setArmed(how);
       return;
     }
-    setBusy(true);
+    setBusy(how);
     setMessage("");
     try {
       const res = await fetch(`/api/episodes/${episodeId}/fact-check/fix`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ notes }),
+        body: JSON.stringify({ notes, paid: how === "paid" }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string; changes?: unknown[]; recording?: boolean };
-      if (!res.ok) setMessage(data.error || "The changes couldn't be made. Try again.");
+      if (!res.ok) setMessage(data.error || "That didn't work. Try again.");
       else {
-        const count = data.changes?.length ?? 0;
-        setMessage(`Changed ${count} ${count === 1 ? "place" : "places"}, listed above. ${data.recording ? "Recording the new audio now." : "Read it over, then make the audio."}`);
+        if (how === "paid") {
+          const count = data.changes?.length ?? 0;
+          setMessage(`Changed ${count} ${count === 1 ? "place" : "places"}, listed above. ${data.recording ? "Recording the new audio now." : "Read it over, then make the audio."}`);
+        }
         router.refresh();
       }
     } catch {
-      setMessage("The changes couldn't be made. Try again.");
+      setMessage("That didn't work. Try again.");
     } finally {
-      setBusy(false);
-      setArmed(false);
+      setBusy(null);
+      setArmed(null);
     }
   }
   return (
     <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-      {show ? (
-        <button type="button" className="btn" onClick={apply} disabled={busy} aria-busy={busy}>
-          {busy ? "Making the changes…" : armed ? "Tap again to change the script and replace the audio" : label}
+      {show && !asked ? (
+        <button type="button" className="btn" onClick={() => press("ask")} disabled={!!busy} aria-busy={busy === "ask"}>
+          {busy === "ask" ? "Asking Rockefeller…" : armed === "ask" ? "Tap again: the audio will be replaced" : label}
         </button>
+      ) : null}
+      {show && asked ? (
+        <>
+          <span className="muted" role="status">Rockefeller has been asked. No charge. The changes show up here when they&apos;re done.</span>
+          <button type="button" className="btn secondary" onClick={() => press("paid")} disabled={!!busy} aria-busy={busy === "paid"}>
+            {busy === "paid" ? "Making the changes…" : armed === "paid" ? `Tap again to pay for AI${hasAudio ? " and replace the audio" : ""}` : "Don't wait, use paid AI"}
+          </button>
+        </>
       ) : null}
       {message ? <span className="muted" role="status">{message}</span> : null}
     </div>
@@ -903,6 +918,7 @@ export default function EpisodesPanel({
           const join = audio?.includes("?") ? "&" : "?";
           const qa = owner ? qaForEpisode(ep.id, qaRuns) : null;
           const factCheck = owner ? factCheckForEpisode(ep.id, qaRuns) : null;
+          const fixRequest = qaRuns.find((run) => run.episode_id === ep.id)?.fix_request ?? null;
           const showFactCheck = owner && (councilEnabled || factCheckHasInfo(factCheck));
           const prompts = owner ? councilPrompts[ep.id] : undefined;
           return (
@@ -916,9 +932,9 @@ export default function EpisodesPanel({
                   {ep.status === "scheduled" && ep.scheduled_for ? `ready · comes out ${fmtSlot(ep.scheduled_for)}` : ep.status}
                 </span>{" "}
                 <CorrectionFlag compact corrections={parseCorrections(ep.corrections)} href={ep.status === "published" ? `/episodes/${ep.id}` : undefined} />{" "}
-                {qa ? <QaNotes qa={qa} episodeId={ep.id} hasAudio={!!ep.audio_url} /> : null}
+                {qa ? <QaNotes qa={qa} episodeId={ep.id} hasAudio={!!ep.audio_url} request={fixRequest} /> : null}
                 {showFactCheck ? (
-                  <FactCheckNotes factCheck={factCheck} councilEnabled={councilEnabled} episodeId={ep.id} hasAudio={!!ep.audio_url} />
+                  <FactCheckNotes factCheck={factCheck} councilEnabled={councilEnabled} episodeId={ep.id} hasAudio={!!ep.audio_url} request={fixRequest} />
                 ) : null}
                 <div className="muted">
                   {fmtDuration(ep.duration_seconds)} · {fmtSize(ep.byte_size)} ·{" "}
