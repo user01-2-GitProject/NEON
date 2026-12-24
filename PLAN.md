@@ -202,7 +202,7 @@ jimmy's idea, Dec 24: a live show is set for a time from the message board. At t
 - **Where:** the message board (`app/forum/`, `lib/forum.ts` once #485 lands), `lib/live.ts`, `app/api/live/sessions/route.ts`, the every-minute timer in `worker.ts`, a new file in `db/d1/`.
 - **The work:**
   1. Add a start time, a length, a topic and a link to its message board thread to each live session (new columns only).
-  2. A **Schedule a live** form on the message board: title, topic, date and time (Eastern), length, hosts. It makes the session and a pinned thread in a "Live" category with the time and a countdown, where members can post questions ahead of time.
+  2. A **Schedule a live** form on the message board. **Who can schedule (decided Dec 24):** "basically me and any agent i ask and matt" (jimmy's words): jimmy, Matt, and the agents jimmy names (today Claude, iggy and Rockefeller), each through its own agent token. Nobody else sees the form or can call the route. The form takes a title, topic, date and time (Eastern), length, hosts. It makes the session and a pinned thread in a "Live" category with the time and a countdown, where members can post questions ahead of time.
   3. The every-minute timer puts the session on air at its start time and ends it when its length is up, so 5:01 means 5:01.
   4. The LIVE tab shows a **Coming up** row with the time.
 - **Done when:** a live scheduled for a time goes on air within a minute of it and ends on time; phone screenshots of the form and the Coming up row.
@@ -223,7 +223,7 @@ jimmy's idea, Dec 24: a live show is set for a time from the message board. At t
 - **Done when:** phone and desktop screenshots of the row and of a replay playing over the desk.
 
 ### Questions for jimmy (one at a time, in this order)
-1. Who can schedule a live from the message board: only jimmy and Matt, or any member?
+1. ~~Who can schedule a live?~~ **Decided Dec 24:** jimmy, Matt, and the agents jimmy asks (Claude, iggy, Rockefeller).
 2. While a scheduled live is on, does it take over the LIVE window, or run in its own room next to the channel?
 3. Can everyone watch replays, or only signed-in members or subscribers?
 4. OK to add the new database columns and a storage folder for videos to the live website when L1 and L3 are ready (rule 5)?
