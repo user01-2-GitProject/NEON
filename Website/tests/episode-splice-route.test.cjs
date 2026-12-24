@@ -152,14 +152,20 @@ test("bad edits and unchanged text never call TTS or storage", async () => {
   }
 });
 
-test("unknown episodes and episodes without audio are refused", async () => {
+test("without audio the edit saves the transcript only", async () => {
+  const { route, calls } = harness({ episode: { ...EPISODE, audio_url: null } });
+  const res = await route(formPost({ sentenceIndex: "1", text: "It felt cool." }), ctx);
+  assert.equal(res.headers.get("location"), "https://app.test/episodes/ep-1/edit?saved=1&fixed=1");
+  const update = calls.sql.find((c) => /update episodes set/.test(c.text));
+  assert.equal(update.values[0], "It was 30 degrees Celsius. It felt cool. Thanks for listening.");
+  assert.match(update.text, /audio_url is null/);
+  assert.deepEqual([calls.tts.length, calls.splice.length, calls.put.length], [0, 0, 0]);
+});
+
+test("unknown episodes are refused", async () => {
   const missing = harness({ episode: null });
   assert.equal((await missing.route(jsonPost({ sentenceIndex: 0, text: "Hello." }), ctx)).status, 404);
   assert.equal(missing.calls.put.length, 0);
-
-  const noAudio = harness({ episode: { ...EPISODE, audio_url: null } });
-  assert.equal((await noAudio.route(jsonPost({ sentenceIndex: 0, text: "Hello." }), ctx)).status, 409);
-  assert.equal(noAudio.calls.tts.length, 0);
 });
 
 test("voice failure and ffmpeg failure leave the stored audio untouched", async () => {

@@ -26,7 +26,7 @@ import { airDateIn, checkDates, type AirDate } from "@/lib/date-check";
 import { parseStoredFactCheck, publishIfReady, publishWithCorrections, saveCouncilFactCheck } from "@/lib/council";
 import { llmFetch } from "@/lib/llm-router";
 import { recordCall, trackCosts } from "@/lib/cost-log";
-import { applyEdits, correctionPrompts, parseEdits } from "@/lib/script-correction";
+import { applyEdits, correctionPrompts, parseEdits, type ScriptEdit } from "@/lib/script-correction";
 import { askDecider, decide, likeliestGrade } from "@/lib/decider";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
@@ -406,6 +406,22 @@ export async function runCrewForEpisode(
   return trackCosts(sql, ep.run_id, () => checkEpisode(sql, { ...ep, script }, apiKey, deps));
 }
 
+/** The script and show notes with the flagged sentences corrected. Null when
+ * nothing usable came back. */
+async function correctText(
+  ep: { script: string; show_notes: string | null },
+  about: { briefing: string; webCheck: string; flags: FactCheckNote[]; airDate: string },
+  apiKey: string,
+  doFetch: typeof fetch,
+) {
+  const showNotes = ep.show_notes ?? "";
+  const p = correctionPrompts({ script: ep.script, showNotes, ...about });
+  const edits = parseEdits(extractJson(await chat(doFetch, apiKey, crewModels().lead, p.system, p.user, CHECKER_MAX_TOKENS)));
+  const { text: script, applied } = applyEdits(ep.script, edits);
+  if (!applied.length || !script.trim()) return null;
+  return { script, showNotes: applyEdits(showNotes, edits).text, applied };
+}
+
 /** Save the script with its flagged sentences corrected. Null when nothing
  * usable came back, or the episode changed while we were asking. */
 async function correctEpisode(
@@ -415,17 +431,75 @@ async function correctEpisode(
   apiKey: string,
   doFetch: typeof fetch,
 ) {
-  const showNotes = ep.show_notes ?? "";
-  const p = correctionPrompts({ script: ep.script, showNotes, ...about });
-  const edits = parseEdits(extractJson(await chat(doFetch, apiKey, crewModels().lead, p.system, p.user, CHECKER_MAX_TOKENS)));
-  const { text: script, applied } = applyEdits(ep.script, edits);
-  if (!applied.length || !script.trim()) return null;
+  const fixed = await correctText(ep, about, apiKey, doFetch);
+  if (!fixed) return null;
+  const { script, showNotes, applied } = fixed;
   const saved = (await sql`
-    update episodes set script = ${script}, show_notes = ${applyEdits(showNotes, edits).text}
+    update episodes set script = ${script}, show_notes = ${showNotes}
     where id = ${ep.episode_id} and script = ${ep.script} and status = 'draft' and audio_url is null
     returning id
   `) as { id: string }[];
   return saved[0] ? { script, edits: applied } : null;
+}
+
+export type FixOutcome =
+  | { ok: true; changes: ScriptEdit[]; needsRecording: boolean }
+  | { ok: false; reason: "not-found" | "no-script" | "no-notes" | "no-sources" | "no-key" | "no-change" | "changed" | "failed"; message: string };
+
+/** The owner's "Make these changes": apply the saved fact-check notes to the
+ * script. The old verdict goes, because it was about the old text. A draft
+ * loses its old audio, so a later pass can't publish it; an episode that is
+ * already out keeps it until the new recording is ready. */
+export async function applyFlaggedChanges(
+  sql: SqlFn,
+  episodeId: string,
+  userId: string,
+  deps: Pick<CrewDeps, "apiKey" | "fetchImpl" | "now"> = {},
+): Promise<FixOutcome> {
+  const rows = (await sql`
+    select e.show_id, e.script, e.show_notes, e.scheduled_for, s.timezone, s.narration_mode,
+           r.id as run_id, r.fact_check, r.briefing_snapshot, r.started_at
+    from episodes e
+    join shows s on s.id = e.show_id
+    join runs r on r.id = (
+      select id from runs where episode_id = e.id order by started_at desc, id desc limit 1
+    )
+    where e.id = ${episodeId} and s.user_id = ${userId}
+    limit 1
+  `) as (Pick<EpisodeForCrew, "show_id" | "script" | "show_notes" | "scheduled_for" | "timezone" | "run_id" | "fact_check" | "briefing_snapshot" | "started_at"> & { narration_mode: string | null })[];
+  const ep = rows[0];
+  if (!ep) return { ok: false, reason: "not-found", message: "We couldn't find that episode." };
+  const script = ep.script;
+  if (!script?.trim()) return { ok: false, reason: "no-script", message: "This episode has no script to change." };
+  const stored = parseStoredFactCheck(ep.fact_check);
+  const flags = [...(stored?.agent_notes ?? []), ...(stored?.notes ?? [])];
+  if (!stored || !flags.length) return { ok: false, reason: "no-notes", message: "There are no notes to act on." };
+  const briefing = ep.briefing_snapshot ?? "";
+  if (!briefing.trim()) return { ok: false, reason: "no-sources", message: "This episode has no sources to correct it from. Edit the lines yourself." };
+  const apiKey = deps.apiKey !== undefined ? deps.apiKey : (await resolveLlmConfig()).openRouterApiKey;
+  if (!apiKey) return { ok: false, reason: "no-key", message: "This needs an OpenRouter key in Settings." };
+
+  return trackCosts(sql, ep.run_id, async (): Promise<FixOutcome> => {
+    try {
+      const airTime = ep.scheduled_for ?? ep.started_at;
+      const airDate = airDateIn(ep.timezone, airTime ? new Date(airTime) : deps.now ?? new Date()).label;
+      const fixed = await correctText({ script, show_notes: ep.show_notes }, { briefing, webCheck: "", flags, airDate }, apiKey, deps.fetchImpl ?? fetch);
+      if (!fixed) return { ok: false, reason: "no-change", message: "Nothing could be changed automatically. Edit the lines yourself." };
+      const saved = (await sql`
+        update episodes set script = ${fixed.script}, show_notes = ${fixed.showNotes},
+          audio_url = case when status = 'draft' then null else audio_url end
+        where id = ${episodeId} and script = ${script}
+        returning audio_url
+      `) as { audio_url: string | null }[];
+      if (!saved[0]) return { ok: false, reason: "changed", message: "The script changed in the meantime. Reload and try again." };
+      const { verdict: _v, council: _c, grade: _g, ...rest } = stored;
+      await saveCouncilFactCheck(sql, ep.run_id, ep.show_id, { ...rest, corrected: fixed.applied });
+      return { ok: true, changes: fixed.applied, needsRecording: Boolean(saved[0].audio_url) && ep.narration_mode !== "external" };
+    } catch (err) {
+      sanitizeError(err, "fact-check-fix");
+      return { ok: false, reason: "failed", message: "The changes couldn't be finished. Try again." };
+    }
+  });
 }
 
 async function checkEpisode(

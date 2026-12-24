@@ -51,7 +51,8 @@ async function readBody(req: Request): Promise<{ values: Record<string, unknown>
 // Re-read one sentence (and the sentences after it) in the show's voice, then
 // keep the original audio before that sentence and crossfade the new tail in.
 // Owner-only like every other non-GET API route (middleware.ts). No schema
-// change: the corrected text goes back into episodes.script.
+// change: the corrected text goes back into episodes.script. An episode with no
+// audio yet only gets the new text.
 export async function POST(req: Request, { params }: Params) {
   const { id } = await params;
   let values: Record<string, unknown>;
@@ -98,13 +99,27 @@ export async function POST(req: Request, { params }: Params) {
     return fail(req, isForm, 500, sanitizeError(err, "episode splice lookup"), id);
   }
   if (!episode) return fail(req, isForm, 404, "Episode not found.", id);
-  if (!episode.audio_url) return fail(req, isForm, 409, "Make the episode's audio before fixing a sentence.", id);
   if (!episode.script?.trim()) return fail(req, isForm, 400, "This episode has no transcript to edit.", id);
 
   const sentences = splitIntoSentences(episode.script);
   const chosen = sentences[index];
   if (!chosen) return fail(req, isForm, 400, "That sentence is no longer in the transcript. Reload and try again.", id);
   if (chosen.text === text) return fail(req, isForm, 400, "That sentence is unchanged. Edit the text first.", id);
+
+  const updatedScript = rebuildScript(episode.script, sentences, index, text);
+  if (!episode.audio_url) {
+    try {
+      const saved = (await sql`
+        update episodes set script = ${updatedScript}
+        where id = ${id} and script = ${episode.script} and audio_url is null
+        returning *
+      `) as unknown[];
+      if (!saved[0]) return fail(req, isForm, 409, "The transcript changed in the meantime. Reload and try again.", id);
+      return reply(req, isForm, 200, { episode: saved[0], episodeId: id, sentenceIndex: index }, { saved: "1", fixed: String(index) });
+    } catch (err) {
+      return fail(req, isForm, 500, sanitizeError(err, "episode transcript save"), id);
+    }
+  }
 
   const storage = getStorage();
   let original: Awaited<ReturnType<typeof storage.get>>;
@@ -116,7 +131,6 @@ export async function POST(req: Request, { params }: Params) {
   }
   if (!original) return fail(req, isForm, 409, "This episode's audio is missing.", id);
 
-  const updatedScript = rebuildScript(episode.script, sentences, index, text);
   const retold = tailScript(sentences, index, text);
   // STUB: no provider timestamps. Share the file's real length across the
   // sentences by word count, so this is close but not sample-accurate.

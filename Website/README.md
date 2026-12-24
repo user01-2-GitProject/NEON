@@ -80,7 +80,8 @@ cookie cannot authenticate to the new app. The cron endpoint still uses
 
 ### Fix one sentence in an episode (TTS re-splice)
 
-On a show page, an owner can open **✏️ Fix a sentence** on an episode with audio,
+On a show page, an owner can open **✏️ Fix a sentence** on an episode with a script.
+Without audio, only the transcript is saved. With audio, they
 edit one sentence in the transcript, and submit that sentence. The app re-reads
 only that sentence and the ones after it in the show's voice, then uses ffmpeg to
 join the untouched beginning to the new reading with a short crossfade. The

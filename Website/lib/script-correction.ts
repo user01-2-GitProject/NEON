@@ -1,7 +1,7 @@
 // When the fact-check council flags a few sentences, correct just those
 // sentences from the sources. The caller has the whole council check the
 // result again, so a bad correction can't pass on its own say-so.
-import type { CouncilFlag } from "@/lib/fact-check";
+import type { FactCheckNote } from "@/lib/fact-check";
 
 export interface ScriptEdit {
   find: string;
@@ -11,7 +11,7 @@ export interface ScriptEdit {
 const MAX_EDITS = 10;
 const MAX_REPLACE = 1000;
 
-export function correctionPrompts(a: { script: string; showNotes: string; briefing: string; webCheck: string; flags: CouncilFlag[]; airDate: string }): { system: string; user: string } {
+export function correctionPrompts(a: { script: string; showNotes: string; briefing: string; webCheck: string; flags: FactCheckNote[]; airDate: string }): { system: string; user: string } {
   return {
     system: [
       "You correct a podcast script after a fact check. Change only the sentences that the flags are about.",

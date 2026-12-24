@@ -44,7 +44,7 @@ export interface FactCheck {
   dismissed?: CouncilDismissal[];
   /** What the gate before the council decided, and how sure it was. */
   decider?: DeciderRecord;
-  /** Sentences corrected after the council flagged them, before it passed or failed the result. */
+  /** Sentences corrected from the flags, by the council or by the owner's "Make these changes". */
   corrected?: { find: string; replace: string }[];
 }
 
