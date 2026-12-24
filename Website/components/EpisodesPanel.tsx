@@ -29,12 +29,12 @@ function qaForEpisode(
   for (const run of qaRuns) {
     if (run.episode_id !== episodeId) continue;
     const qa = run.script_qa;
-    if (qa && Array.isArray(qa.notes) && qa.notes.length) return qa;
+    if (qa && Array.isArray(qa.notes)) return qa.notes.length || qa.corrected?.length ? qa : null;
   }
   return null;
 }
 
-function QaNotes({ qa }: { qa: ScriptQa }) {
+function QaNotes({ qa, episodeId, hasAudio }: { qa: ScriptQa; episodeId: string; hasAudio: boolean }) {
   return (
     <details className="qa-notes">
       <summary className="tag qa" aria-label={`Show ${qa.notes.length} script QA notes`}>
@@ -50,7 +50,22 @@ function QaNotes({ qa }: { qa: ScriptQa }) {
           </li>
         ))}
       </ul>
+      {qa.corrected?.length ? <CorrectedList changes={qa.corrected} /> : null}
+      <ApplyNotesButton episodeId={episodeId} hasAudio={hasAudio} notes="qa" label="Fix these issues" show={qa.notes.length > 0} />
     </details>
+  );
+}
+
+function CorrectedList({ changes }: { changes: { find: string; replace: string }[] }) {
+  return (
+    <div style={{ margin: "0 0 6px" }}>
+      <strong>Corrected:</strong>
+      <ul style={{ margin: "4px 0", paddingLeft: 18 }}>
+        {changes.map((c, i) => (
+          <li key={i}>“{c.find}” {c.replace ? <>now reads “{c.replace}”</> : "was removed"}</li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -218,16 +233,7 @@ function FactCheckNotes({
             {factCheck.decider.decision === "hold" ? " It stays a draft. Run the fact check below for a full review." : ""}
           </p>
         ) : null}
-        {factCheck?.corrected?.length ? (
-          <div style={{ margin: "0 0 6px" }}>
-            <strong>Corrected:</strong>
-            <ul style={{ margin: "4px 0", paddingLeft: 18 }}>
-              {factCheck.corrected.map((c, i) => (
-                <li key={i}>“{c.find}” {c.replace ? <>now reads “{c.replace}”</> : "was removed"}</li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
+        {factCheck?.corrected?.length ? <CorrectedList changes={factCheck.corrected} /> : null}
         {factCheck?.council?.decided_at ? (
           <p className="muted" style={{ margin: "0 0 6px" }}>
             Council decided {new Date(factCheck.council.decided_at).toLocaleString()}
@@ -363,7 +369,7 @@ function FactCheckNotes({
             <strong style={headingStyle}>Lead notes:</strong> {grade.notes}
           </p>
         ) : null}
-        {notes.length || flags.length ? <MakeChangesButton episodeId={episodeId} hasAudio={hasAudio} /> : null}
+        <ApplyNotesButton episodeId={episodeId} hasAudio={hasAudio} notes="fact-check" label="Make these changes" show={notes.length + flags.length > 0} />
         {councilEnabled ? <RunCrewButton episodeId={episodeId} rerun={!!verdict} /> : null}
       </div>
     </details>
@@ -371,7 +377,14 @@ function FactCheckNotes({
 }
 
 // Applies the notes above to the script (api/episodes/[id]/fact-check/fix).
-function MakeChangesButton({ episodeId, hasAudio }: { episodeId: string; hasAudio: boolean }) {
+function ApplyNotesButton({ episodeId, hasAudio, notes, label, show }: {
+  episodeId: string;
+  hasAudio: boolean;
+  notes: "fact-check" | "qa";
+  label: string;
+  /** False once no notes are left; the result message stays. */
+  show: boolean;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [armed, setArmed] = useState(false);
@@ -385,7 +398,11 @@ function MakeChangesButton({ episodeId, hasAudio }: { episodeId: string; hasAudi
     setBusy(true);
     setMessage("");
     try {
-      const res = await fetch(`/api/episodes/${episodeId}/fact-check/fix`, { method: "POST" });
+      const res = await fetch(`/api/episodes/${episodeId}/fact-check/fix`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ notes }),
+      });
       const data = (await res.json().catch(() => ({}))) as { error?: string; changes?: unknown[]; recording?: boolean };
       if (!res.ok) setMessage(data.error || "The changes couldn't be made. Try again.");
       else {
@@ -402,9 +419,11 @@ function MakeChangesButton({ episodeId, hasAudio }: { episodeId: string; hasAudi
   }
   return (
     <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-      <button type="button" className="btn" onClick={apply} disabled={busy} aria-busy={busy}>
-        {busy ? "Making the changes…" : armed ? "Tap again to change the script and replace the audio" : "Make these changes"}
-      </button>
+      {show ? (
+        <button type="button" className="btn" onClick={apply} disabled={busy} aria-busy={busy}>
+          {busy ? "Making the changes…" : armed ? "Tap again to change the script and replace the audio" : label}
+        </button>
+      ) : null}
       {message ? <span className="muted" role="status">{message}</span> : null}
     </div>
   );
@@ -897,7 +916,7 @@ export default function EpisodesPanel({
                   {ep.status === "scheduled" && ep.scheduled_for ? `ready · comes out ${fmtSlot(ep.scheduled_for)}` : ep.status}
                 </span>{" "}
                 <CorrectionFlag compact corrections={parseCorrections(ep.corrections)} href={ep.status === "published" ? `/episodes/${ep.id}` : undefined} />{" "}
-                {qa ? <QaNotes qa={qa} /> : null}
+                {qa ? <QaNotes qa={qa} episodeId={ep.id} hasAudio={!!ep.audio_url} /> : null}
                 {showFactCheck ? (
                   <FactCheckNotes factCheck={factCheck} councilEnabled={councilEnabled} episodeId={ep.id} hasAudio={!!ep.audio_url} />
                 ) : null}

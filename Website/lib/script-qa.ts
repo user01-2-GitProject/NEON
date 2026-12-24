@@ -27,6 +27,8 @@ export interface ScriptQa {
   /** Null when the cheap model wasn't used (no key, or it failed quietly). */
   model: string | null;
   checked_at: string;
+  /** What "Fix these issues" changed, before this check. */
+  corrected?: { find: string; replace: string }[];
 }
 
 export interface QaConfig {

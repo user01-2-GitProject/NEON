@@ -5,6 +5,7 @@ import { auth } from "@/auth";
 import { splitIntoSentences } from "@/lib/audio-splice";
 import { sql } from "@/lib/db";
 import EpisodeArtworkForm from "@/components/EpisodeArtworkForm";
+import TranscriptEditor from "@/components/TranscriptEditor";
 import { artworkPath } from "@/lib/cover";
 import { episodeArtwork } from "@/lib/episode-art";
 
@@ -24,20 +25,16 @@ type EpisodeRow = {
 };
 
 // Owner-only page (middleware gates the splice POST; this gates the screen).
-// Each sentence is its own form: edit the one line that was read wrong and
-// submit only that form. The server re-reads that sentence to the end in the
-// show's voice and crossfades it into the existing mp3.
+// With audio, the server re-reads from the first changed sentence to the end in
+// the show's voice and crossfades it into the existing mp3.
 export default async function EditEpisodePage({
   params,
-  searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ saved?: string; error?: string; fixed?: string; stubbed?: string }>;
 }) {
   const session = await auth();
   const owner = await viewingAsOwner(session);
   const { id } = await params;
-  const query = await searchParams;
   if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) notFound();
 
   const rows = (await sql`
@@ -49,8 +46,9 @@ export default async function EditEpisodePage({
   if (!episode) notFound();
   if (!owner) redirect(`/shows/${episode.show_id}`);
 
-  const sentences = splitIntoSentences(episode.script || "");
-  const fixed = Number(query.fixed);
+  const script = episode.script || "";
+  const sentences = splitIntoSentences(script);
+  const gaps = [0, ...sentences.map((s) => s.end)].map((from, i) => script.slice(from, sentences[i]?.start));
 
   return (
     <>
@@ -69,75 +67,31 @@ export default async function EditEpisodePage({
           showCoverUrl={artworkPath({ id: episode.show_id, title: episode.show_title, image_url: episode.show_image_url })}
         />
         <div className="panel">
-          <h2>Fix one sentence: {episode.title}</h2>
+          <h2>Edit the transcript: {episode.title}</h2>
           <p className="muted">
-            {episode.audio_url ? (
-              <>
-                Edit a sentence and press <strong>Fix this sentence</strong>. Only that sentence and the ones after it
-                are re-read in this show&apos;s voice; the rest of the audio stays as it is.
-              </>
-            ) : (
-              <>
-                Edit a sentence and press <strong>Save this sentence</strong>. There is no audio yet, so only the
-                transcript changes.
-              </>
-            )}
+            {episode.audio_url
+              ? "Change as many sentences as you like, then press Save all. The audio is re-read once in this show's voice, from the first changed sentence to the end; what comes before it stays as it is."
+              : "Change as many sentences as you like, then press Save all. There is no audio yet, so only the transcript changes."}
           </p>
 
-          {query.saved === "1" ? (
-            <div className="notice-safe" role="status">
-              <strong>Fixed.</strong> {episode.audio_url ? "The new audio and transcript are saved." : "The transcript is saved."}
-              {query.stubbed === "1" ? " Sentence timing was estimated — have a listen at the join." : ""}
-            </div>
-          ) : null}
-          {query.error ? (
-            <div className="error" role="alert">{query.error}</div>
-          ) : null}
-
           {episode.audio_url ? (
-            <>
-              <div className="notice-safe" role="note">
-                <strong>Accuracy note:</strong> this voice service does not return per-sentence timestamps. The join is
-                estimated from sentence word counts, so a pause or an unusually paced sentence can shift it by a fraction
-                of a second. Listen before publishing.
-              </div>
-              <audio controls preload="none" src={episode.audio_url} aria-label={`Play ${episode.title}`} />
-            </>
+            <div className="notice-safe" role="note">
+              <strong>Accuracy note:</strong> this voice service does not return per-sentence timestamps. The join is
+              estimated from sentence word counts, so a pause or an unusually paced sentence can shift it by a fraction
+              of a second. Listen before publishing.
+            </div>
           ) : null}
 
           {sentences.length === 0 ? (
             <p className="muted">There is no transcript to edit yet.</p>
           ) : (
-            <div style={{ display: "grid", gap: 12, marginTop: 16 }}>
-              {sentences.map((sentence, i) => (
-                <form
-                  key={sentence.index}
-                  method="post"
-                  action={`/api/episodes/${episode.id}/splice`}
-                  className="panel"
-                  style={{ padding: 12, border: i === fixed ? "2px solid var(--accent)" : undefined }}
-                >
-                  <input type="hidden" name="sentenceIndex" value={i} />
-                  <label htmlFor={`sentence-${i}`}>
-                    <strong>Sentence {i + 1}</strong>
-                    {i === fixed ? " — just fixed" : ""}
-                  </label>
-                  <textarea
-                    id={`sentence-${i}`}
-                    name="text"
-                    rows={3}
-                    maxLength={4000}
-                    required
-                    style={{ width: "100%", margin: "6px 0" }}
-                  >
-                    {sentence.text}
-                  </textarea>
-                  <button type="submit" className="btn">
-                    {episode.audio_url ? "Fix this sentence" : "Save this sentence"}
-                  </button>
-                </form>
-              ))}
-            </div>
+            <TranscriptEditor
+              episodeId={episode.id}
+              title={episode.title}
+              audioUrl={episode.audio_url}
+              sentences={sentences.map((s) => script.slice(s.start, s.end))}
+              gaps={gaps}
+            />
           )}
 
           <p className="muted" style={{ marginTop: 16 }}>

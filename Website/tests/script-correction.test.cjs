@@ -23,6 +23,8 @@ async function setup({ genres = '["news"]', edits, agrees = true, onEdit = async
     const [{ content: system }, { content: user }] = JSON.parse(init.body).messages;
     const reply = (content) => Response.json({ choices: [{ message: { content } }] });
     if (/correct a podcast script/i.test(system)) { calls.edit.push(user); await onEdit(sql); return reply(edits); }
+    if (/fix how a podcast script reads aloud/.test(system)) { calls.edit.push(user); return reply(edits); }
+    if (/You proofread a finished/.test(system)) { calls.qa = user; return reply(clean); }
     if (/You raised a fact-check flag/.test(system)) return reply(JSON.stringify({ agrees }));
     if (/"decisions"/.test(system)) return reply(JSON.stringify({ decisions: [{ flag: 1, uphold: agrees, reason: "r" }] }));
     calls.check++;
@@ -91,15 +93,16 @@ const FAILED = JSON.stringify({
   grade: { score: "D" }, council: { verdict: "fail", voted: [], decided_at: "2026-12-22T13:00:00Z" },
   agent_notes: [{ persona: "scholar", kind: "wrong", message: "Reed warned against an invasion", excerpt: "a pressure campaign on Cuba" }],
 });
-async function pressFix({ status = "draft", audio = null, user = "u1", factCheck = FAILED, ...options } = {}) {
+async function pressFix({ status = "draft", audio = null, user = "u1", factCheck = FAILED, source = "fact-check", scriptQa = null, ...options } = {}) {
   const t = await setup({ edits: REED, ...options });
-  await t.sql`update runs set fact_check = ${factCheck}`;
+  await t.sql`update runs set fact_check = ${factCheck}, script_qa = ${scriptQa}`;
+  if (options.briefing !== undefined) await t.sql`update runs set briefing_snapshot = ${options.briefing}`;
   await t.sql`update episodes set status = ${status}, audio_url = ${audio}`;
   const { applyFlaggedChanges } = await import("../lib/council-runner.ts");
-  const out = await applyFlaggedChanges(t.sql, "e1", user, { apiKey: "k", fetchImpl: t.fetchImpl });
+  const out = await applyFlaggedChanges(t.sql, "e1", user, source, { apiKey: "k", fetchImpl: t.fetchImpl });
   const [row] = await t.sql`select script, show_notes, status, audio_url from episodes`;
-  const [{ fact_check }] = await t.sql`select fact_check from runs`;
-  return { ...t, out, row, fact_check };
+  const [{ fact_check, script_qa }] = await t.sql`select fact_check, script_qa from runs`;
+  return { ...t, out, row, fact_check, script_qa };
 }
 
 test("pressing the button applies the notes and drops the old verdict and draft audio", async () => {
@@ -128,4 +131,26 @@ test("the button changes nothing without a usable edit, notes, or ownership, or 
     assert.equal(out.reason, reason);
     assert.deepEqual([row.script, row.audio_url], [script, "/audio"]);
   }
+});
+
+const QA = JSON.stringify({ model: null, checked_at: "x", notes: [{ kind: "number", message: "Read as spoken words", excerpt: "56 to 42" }] });
+const SPOKEN = { source: "qa", scriptQa: QA, edits: edit("56 to 42", "fifty-six to forty-two") };
+
+test("fixing QA notes changes the wording, checks again and keeps the fact-check verdict", async () => {
+  const { out, row, fact_check, script_qa, calls } = await pressFix({ ...SPOKEN, audio: "/audio" });
+  assert.equal(out.ok, true);
+  assert.equal(row.script, SCRIPT.replace("56 to 42", "fifty-six to forty-two"));
+  assert.equal(row.audio_url, null);
+  assert.match(calls.edit[0], /Read as spoken words/);
+  assert.match(calls.qa, /fifty-six to forty-two/);
+  assert.deepEqual([script_qa.notes, script_qa.corrected], [[], out.changes]);
+  assert.equal(fact_check.verdict, "fail");
+});
+
+test("QA notes need no sources, and without notes nothing happens", async () => {
+  const noSources = await pressFix({ ...SPOKEN, briefing: "" });
+  assert.equal(noSources.out.ok, true);
+  const none = await pressFix({ ...SPOKEN, scriptQa: null });
+  assert.equal(none.out.reason, "no-notes");
+  assert.equal(none.row.script, SCRIPT);
 });
