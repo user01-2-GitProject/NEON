@@ -35,9 +35,8 @@
   --popup-edge: #183341;
 }
 :root {
-  /* Didone display face for titles (E2/E3/E6 use it). System Didot/Bodoni
-     where installed, Georgia elsewhere; no webfont download yet. */
-  --font-display: "Bodoni Moda", "Bodoni 72", Didot, "Playfair Display", Georgia, serif;
+  --font-display: var(--font-playfair, Georgia), serif;
+  --font-body: var(--font-newsreader, Georgia), serif;
 }
 
 /* Native <select> dropdowns: force dark options so the OS doesn't paint
@@ -81,8 +80,16 @@ body {
   padding: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: var(--font-body);
   line-height: 1.5;
+}
+
+:where(h1, h2, h3, h4, h5, h6, .show-title-text, .episode-title-text, .home-featured-name, .home-premiere span) {
+  font-family: var(--font-display);
+}
+
+:where(button, input, textarea, select) {
+  font-family: inherit;
 }
 
 a {
