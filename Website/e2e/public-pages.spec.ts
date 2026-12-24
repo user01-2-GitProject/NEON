@@ -100,8 +100,8 @@ test("anyone can come off the email list without signing in", async ({ page }) =
   }).toPass();
 });
 
-test("the email box at sign-up is separate from the terms and starts empty", async ({ page }) => {
+test("the email box at sign-up is separate from the terms and starts checked", async ({ page }) => {
   await page.goto("/signup");
-  await expect(page.getByRole("checkbox", { name: /Email me about the next big project/ })).not.toBeChecked();
+  await expect(page.getByRole("checkbox", { name: /Keep my email/ })).toBeChecked();
   await expect(page.getByRole("main").or(page.locator(".login-wrap")).getByRole("link", { name: "Privacy Policy" })).toBeVisible();
 });

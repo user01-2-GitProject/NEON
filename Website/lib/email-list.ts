@@ -6,7 +6,7 @@
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 
 /** The exact words people agree to. Saved with each yes, so keep it in step with what the page shows. */
-export const CONSENT_TEXT = "Email me about the next big project from the people behind NEON.";
+export const CONSENT_TEXT = "Keep my email and tell me about the next big project from the people behind NEON.";
 
 export const EMAIL_CHOICES_PATH = "/email-choices";
 export type EmailChoice = "on" | "off";

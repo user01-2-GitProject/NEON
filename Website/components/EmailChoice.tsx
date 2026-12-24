@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { CONSENT_TEXT, type EmailChoice as Choice, type EmailSource } from "@/lib/email-list";
+import { type EmailChoice as Choice, type EmailSource } from "@/lib/email-list";
 
 async function post(url: string, body: object): Promise<string | null> {
   try {
@@ -110,40 +109,5 @@ export function EmailLinkOptOut({ token }: { token: string }) {
       {state === "off" ? <button type="button" className="secondary" onClick={() => void set(true)}>That was a mistake, put me back</button> : null}
       {state === "on" ? <button type="button" onClick={() => void set(false)}>Take me off</button> : null}
     </>
-  );
-}
-
-/** Asks members who have never answered, once. Either button makes it go away for good. */
-export function EmailAskCard() {
-  const [answer, setAnswer] = useState<Choice | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function say(on: boolean) {
-    setBusy(true);
-    const failed = await post("/api/email-list", { on, source: "home" });
-    setError(failed);
-    if (!failed) setAnswer(on ? "on" : "off");
-    setBusy(false);
-  }
-
-  return (
-    <section className="panel email-ask" aria-label="Emails about our next project">
-      {answer ? (
-        <p role="status">
-          {answer === "on" ? "You're on the list." : "No problem, we won't email you about it."} Change this anytime in <Link href="/email-choices">Email choices</Link>.
-        </p>
-      ) : (
-        <>
-          <h2>Want to hear about our next big project?</h2>
-          <p>{CONSENT_TEXT} You can leave with one click. We also updated our <Link href="/privacy">Privacy Policy</Link> and <Link href="/terms">Terms</Link>, including what happens to your shows if you delete your account.</p>
-          <div className="email-ask-buttons">
-            <button type="button" disabled={busy} onClick={() => void say(true)}>Yes, email me</button>
-            <button type="button" className="secondary" disabled={busy} onClick={() => void say(false)}>No thanks</button>
-          </div>
-          {error ? <p className="error" role="alert">{error}</p> : null}
-        </>
-      )}
-    </section>
   );
 }
