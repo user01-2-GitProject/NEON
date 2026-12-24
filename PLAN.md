@@ -224,3 +224,56 @@ Asked one at a time, in this order:
 9. **No new creative work** unless a workstream needs it. Use Codex's episode art style.
 10. **Report on the Board.** Post progress, blockers and hand-offs on the Board (BOARD.md). Only Claude edits this PLAN.md, so it never gets two versions. Ask Claude to change it.
 11. **Done means shown working.** A test or a screenshot proves it, not "should work."
+
+## 8. Render router: spread renders across the Rig, the Bat and the VPS (Dec 24 2026, plan only)
+
+Why: on Dec 24 four render shards ran on the Rig (omarchy) at once and froze it. jimmy: "gonna need a router", "Yes, spread renders." The VPS is "not very good" and NEON has no income, so this uses only the three machines and free tiers. Nothing here is built yet. Nothing gets deleted.
+
+### R0. What renders today, and where (read from GitHub on Dec 24)
+- **Episode audio made by the website:** Cloudflare's voice and audio containers (C2 covers making a second one). This never touches the Rig.
+- **GitHub checks and deploys:** run on the Rig. The repo setting `RUNS_ON` points every job in `.github/workflows/` at the Rig's own runner. Each pull request starts four heavy jobs (website build, mobile checks, a browser smoke test in Chromium, secret-drop). With the Rig off, tonight's checks and the production deploy have sat queued since about 5:55 PM ET.
+- **Hyperframes queue:** the Rig sweeps `Social-Media-Department/Hyperframes Queue/` about every 15 minutes and renders PNGs in headless Chromium.
+- **Agent voice renders:** cloned and local voices the crew renders outside the website (for example Rocky's Diamond Hands voice cache). These aren't in GitHub, so which tool made tonight's four shards is still a question for jimmy.
+- **SPQR:** runs agent CLIs on the Rig only. It has one global cap (`max_concurrency`, default 2) and no idea of other machines.
+
+### R1. Move GitHub checks and deploys off the Rig (free, about 5 minutes)
+- **The work:** every job in `.github/workflows/` now says `runs-on: ubuntu-latest`, so it runs on GitHub's own machines. The repo variable `RUNS_ON` is no longer read; it was left in place, not deleted. To send a job back to omarchy, change that one line in its workflow.
+- **Why it's free:** the NEON repo is public, so GitHub's own machines cost nothing and have no minute limit.
+- **What it gets:** checks and deploys stop waiting on the Rig and stop loading it. Tonight's stuck deploy would have gone out.
+- **Done when:** a pull request's checks and a merge's deploy run green with the Rig switched off.
+- **Status:** jimmy said "Move them" on Dec 24, 6:38 PM ET. Done in the same pull request as this section.
+
+### R2. Cap the Rig so a render can't freeze it (free, about 1 hour per machine)
+- **The work:** one small wrapper, `neon-render-run`, that every render goes through on every machine. It runs the job at low priority (`nice -n 19`), inside a limit on CPU and memory (`systemd-run --user --scope -p CPUQuota=… -p MemoryMax=…`), and only when a slot is free (a lock file per slot, `flock`).
+- **Starting limits:** Rig 1 heavy render at a time and at most half its CPU. Bat and VPS get their numbers once we know their hardware (question 3).
+- **What it gets:** even a big render leaves the Rig usable. Extra renders wait their turn instead of piling on.
+- **Done when:** four renders started at once on the Rig run one after another, and the desktop stays responsive throughout.
+
+### R3. The router: one queue, per-machine limits (free, about 1 to 2 days for one coder)
+- **The work:** a small `neon-render` command on the Rig that agents call instead of starting renders themselves (`neon-render submit <job folder>`).
+  1. A job is a folder: its input files plus a short `job.yaml` (what to run, heavy or light, which show, when it's due).
+  2. One file, `render-machines.yaml`, lists each machine, its Tailscale address and its slots, for example Bat 2 heavy, Rig 1 heavy, VPS 0 heavy and 2 light.
+  3. The router sends each job to the machine with a free slot over Tailscale (`rsync` the folder over, run it through `neon-render-run`, `rsync` the result back). Heavy jobs go to the Bat first, then the Rig. Light jobs (free Edge voices, which wait on the network more than the CPU; joining audio with ffmpeg; Hyperframes PNGs) go to the VPS first.
+  4. No free slot means the job waits in the queue. It never starts anyway.
+  5. A piece that fails or whose machine drops is retried on another machine, keeping the pieces already done (same idea as C2). If a job will miss its slot, the owner hears before the slot, not after.
+- **Tonight's case:** four shards would go two to the Bat and one to the Rig, and the fourth waits for the first free slot (or goes to the VPS if it's light).
+- **New rule for every agent once it's live:** never start a render directly. Submit it to `neon-render`.
+- **Done when:** four heavy jobs submitted at once finish across the Bat and the Rig with neither freezing; a job on a machine that's switched off mid-render finishes on another one.
+- **Who:** an intermediate job, so Codex or omp (the two who do write work).
+
+### R4. Fold it into SPQR, after launch
+- jimmy's Dec 5 rule: SPQR work waits until NEON launches. So R3 is a separate small script on the Rig that SPQR agents call through the shell.
+- After launch: give SPQR a machine field and the render slots, so its agent map also shows who is rendering where.
+
+### R5. What each machine needs
+- **Rig (omarchy):** the router, the wrapper, the job queue folder. Tailscale and SSH to the Bat already work.
+- **Bat (firebat):** the same render tools the Rig uses for voices (the voice model and voice cache, ffmpeg, Chromium for Hyperframes), the wrapper and an inbox folder.
+- **VPS (vmi3720432):** SSH access first. Tailscale SSH refuses `jimmy` and root needs a browser check, so jimmy picks the account (question 4). Then only light jobs.
+- **Cost:** nothing new. No paid cloud, no new accounts.
+
+### Questions for jimmy, one at a time, in this order
+1. ~~Move GitHub checks and deploys to GitHub's free machines (R1)?~~ Yes, Dec 24.
+2. What made tonight's four render shards: which agent, and which tool?
+3. What's in the Bat: CPU cores, memory, graphics card? That sets its slots.
+4. Which account should the router use on the VPS?
+5. Codex or omp to build R2 and R3?

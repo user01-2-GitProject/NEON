@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   deploy:
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: ubuntu-latest  # GitHub's free machines (public repo); keeps checks and deploys off omarchy (PLAN.md R1)
     name: Deploy to production
     permissions:
       contents: read
