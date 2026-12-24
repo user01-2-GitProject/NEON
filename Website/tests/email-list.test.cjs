@@ -88,8 +88,8 @@ test("the sign-up box: ticked joins, empty is a no, and an empty box never remov
   assert.match(list.signupCookie(null), /max-age=0/);
 });
 
-test("the sign-up box starts empty", () => {
-  assert.match(readFileSync("components/LoginForm.tsx", "utf8"), /\[emailMe, setEmailMe\] = useState\(false\)/);
+test("the sign-up box starts checked", () => {
+  assert.match(readFileSync("components/LoginForm.tsx", "utf8"), /\[emailMe, setEmailMe\] = useState\(true\)/);
 });
 
 test("only the owner downloads the list, and it holds only people who are on it", async () => {

@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 
 const page = readFileSync("app/episodes/[id]/edit/page.tsx", "utf8");
+const editor = readFileSync("components/TranscriptEditor.tsx", "utf8");
 const route = readFileSync("app/api/episodes/[id]/splice/route.ts", "utf8");
 const panel = readFileSync("components/EpisodesPanel.tsx", "utf8");
 const middleware = readFileSync("middleware.ts", "utf8");
@@ -11,18 +12,17 @@ const readme = readFileSync("README.md", "utf8");
 test("the editor is owner-gated and splits the transcript into editable sentences", () => {
   assert.match(page, /viewingAsOwner\(session\)/);
   assert.match(page, /redirect\(`\/shows\/\$\{episode\.show_id\}`\)/);
-  assert.match(page, /splitIntoSentences\(episode\.script/);
-  assert.match(page, /sentences\.map\(/);
-  assert.match(page, /name="sentenceIndex"/);
-  assert.match(page, /name="text"/);
-  assert.match(page, /Fix this sentence/);
-  assert.match(page, /<audio controls preload="none" src=\{episode\.audio_url\} aria-label=\{`Play \$\{episode\.title\}`\} \/>/);
+  assert.match(page, /splitIntoSentences\(script\)/);
+  assert.match(page, /<TranscriptEditor/);
+  assert.match(editor, /Save this sentence/);
+  assert.match(editor, /Save all/);
+  assert.match(editor, /was: build\(saved\), script: build\(next\)/);
+  assert.match(editor, /aria-label=\{`Play \$\{title\}`\}/);
 });
 
 test("the editor and the API both flag the estimated-timing stub", () => {
   assert.match(page, /Accuracy note:/);
   assert.match(page, /does not return per-sentence timestamps/);
-  assert.match(page, /query\.stubbed === "1"/);
   assert.match(route, /stubbed: true/);
   assert.match(route, /timingSource: "word-count"/);
   assert.match(route, /DEFAULT_CROSSFADE_SECONDS/);
@@ -30,7 +30,7 @@ test("the editor and the API both flag the estimated-timing stub", () => {
 
 test("owners can reach the editor from the episode list", () => {
   assert.match(panel, /href=\{`\/episodes\/\$\{ep\.id\}\/edit`\}/);
-  assert.match(panel, /owner && ep\.audio_url && ep\.script/);
+  assert.match(panel, /owner && ep\.script \? \(\s*<Link href=\{`\/episodes/);
   assert.match(page, /Back to \{episode\.show_title\}/);
 });
 
@@ -41,7 +41,7 @@ test("the splice endpoint stays behind the existing non-GET owner gate", () => {
 });
 
 test("the ffmpeg dependency and accuracy limit are documented", () => {
-  assert.match(readme, /Fix one sentence in an episode/);
+  assert.match(readme, /Edit an episode's transcript/);
   assert.match(readme, /ffmpeg/);
   assert.match(readme, /ffprobe/);
   assert.match(readme, /stubbed/);

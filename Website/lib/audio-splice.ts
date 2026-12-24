@@ -1,10 +1,10 @@
-// One-sentence edit for an episode that already has audio.
+// Transcript edits for an episode that already has audio.
 //
 // The voice services we use return plain mp3 bytes — no per-sentence
 // timestamps. So the edit point is STUBBED: we split the stored script into
 // sentences, count words, and put the boundary where that sentence falls in the
-// audio (using the real file length when ffprobe is available). Only the edited
-// sentence and everything after it is re-read; ffmpeg joins the untouched head
+// audio (using the real file length when ffprobe is available). Only the first
+// edited sentence and everything after it is re-read; ffmpeg joins the untouched head
 // to that new tail with a short crossfade.
 //
 // The estimate is not sample-accurate. A sentence with pauses, numbers or
@@ -104,18 +104,20 @@ export function estimateSentenceStart(sentences: Sentence[], index: number, tota
   return estimateSentenceTimes(sentences, totalSeconds)[index]?.start ?? 0;
 }
 
-/** Replace one sentence in the stored script, leaving all other bytes alone. */
-export function rebuildScript(script: string, sentences: Sentence[], index: number, text: string): string {
-  const sentence = sentences[index];
-  if (!sentence) return script;
-  const clean = text.replace(/\s+/g, " ").trim();
-  return `${script.slice(0, sentence.start)}${clean}${script.slice(sentence.end)}`;
-}
-
-/** The part of the script that gets re-read: the edited sentence to the end. */
-export function tailScript(sentences: Sentence[], index: number, text: string): string {
-  const clean = text.replace(/\s+/g, " ").trim();
-  return [clean, ...sentences.slice(index + 1).map((s) => s.text)].join(" ");
+/** Where re-reading starts after an edit: the first sentence that differs.
+ * With several hosts it goes back to the line with the "Name:" label, because
+ * the label picks the voice. */
+export function firstChangedSentence(was: string, now: string, sentences: Sentence[], severalHosts = false): number {
+  let at = 0;
+  while (at < was.length && was[at] === now[at]) at++;
+  let index = sentences.findIndex((s) => s.end >= at);
+  if (index === -1) index = sentences.length - 1;
+  if (!severalHosts) return index;
+  const labels = [...was.slice(0, sentences[index].start + 1).matchAll(/^[^:\n]+:/gm)];
+  const inSentence = /^[^:\n]+:/.test(sentences[index].text) && was.lastIndexOf("\n", sentences[index].start - 1) + 1 === sentences[index].start;
+  if (inSentence || !labels.length) return index;
+  const line = labels[labels.length - 1].index;
+  return sentences.findIndex((s) => s.start >= line);
 }
 
 /** Real mp3 length when ffprobe is installed; null when it is not. */

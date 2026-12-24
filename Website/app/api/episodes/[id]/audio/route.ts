@@ -199,14 +199,42 @@ export async function POST(req: Request, { params }: Params) {
   await storage.put(id, bytes, contentType);
   const audioPath = storage.url(id);
   const seconds = await measuredSeconds(bytes);
+  // Finished audio publishes the episode, as Make audio does
+  // (lib/narrate-episode.ts): out now, or 'scheduled' until its slot so
+  // lib/publish-due.ts releases it on the minute. It stays a draft only when
+  // its latest run's checks hold it (the same rule as publishIfReady), and
+  // an episode that is already out or waiting for its slot keeps that
+  // status. This used to set every upload back to 'draft', so replacing the
+  // audio of a live episode (adding the NEON plugs, a fixed read) quietly
+  // took it off the website and the mobile app until someone pushed it again.
   const rows = (await sql`
     update episodes
       set audio_url = ${audioPath},
           byte_size = ${bytes.length},
           audio_content_type = ${contentType},
-          duration_seconds = coalesce(${seconds}, duration_seconds),
-          status = 'draft'
-    where id = ${id}
+          duration_seconds = coalesce(${seconds}, episodes.duration_seconds),
+          status = case
+            when episodes.status in ('published', 'scheduled') then episodes.status
+            when review.hold then 'draft'
+            when episodes.scheduled_for > strftime('%Y-%m-%dT%H:%M:%fZ','now') then 'scheduled'
+            else 'published' end,
+          published_at = case
+            when episodes.status in ('published', 'scheduled') or review.hold then episodes.published_at
+            when episodes.scheduled_for > strftime('%Y-%m-%dT%H:%M:%fZ','now') then null
+            else strftime('%Y-%m-%dT%H:%M:%fZ','now') end
+    from (
+      select coalesce((
+        select (coalesce(r.error, '') like 'Held %'
+          or (s.fact_check_council and coalesce(r.fact_check->'council'->>'verdict', '') <> 'pass')
+          -- News and sports also need the A (same rule as publishIfReady).
+          or (coalesce(r.fact_check->'grade'->>'score', '') <> 'A'
+            and exists (select 1 from json_each(s.genres) g where g.value in ('news', 'sports'))))
+        from runs r where r.episode_id = e.id order by r.started_at desc, r.id desc limit 1
+      ), s.fact_check_council) as hold
+      from episodes e join shows s on s.id = e.show_id
+      where e.id = ${id}
+    ) as review
+    where episodes.id = ${id}
     returning *
   `) as unknown[];
 

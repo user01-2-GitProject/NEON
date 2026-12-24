@@ -35,9 +35,8 @@
   --popup-edge: #183341;
 }
 :root {
-  /* Didone display face for titles (E2/E3/E6 use it). System Didot/Bodoni
-     where installed, Georgia elsewhere; no webfont download yet. */
-  --font-display: "Bodoni Moda", "Bodoni 72", Didot, "Playfair Display", Georgia, serif;
+  --font-display: var(--font-playfair, Georgia), serif;
+  --font-body: var(--font-newsreader, Georgia), serif;
 }
 
 /* Native <select> dropdowns: force dark options so the OS doesn't paint
@@ -81,8 +80,16 @@ body {
   padding: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: var(--font-body);
   line-height: 1.5;
+}
+
+:where(h1, h2, h3, h4, h5, h6, .show-title-text, .episode-title-text, .home-featured-name, .home-premiere span) {
+  font-family: var(--font-display);
+}
+
+:where(button, input, textarea, select) {
+  font-family: inherit;
 }
 
 a {
@@ -539,6 +546,10 @@ button.linklike {
   align-items: center;
 }
 
+/* Transcript editor: stays in reach above the fixed bottom nav. */
+.transcript-save-all { position: sticky; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; padding: 10px 0; background: var(--panel); }
+.transcript-save-all .btn { min-height: 44px; }
+
 /* Tricky words: "Find tricky words for me" suggestions */
 .tricky-finder { margin-top: 10px; }
 .tricky-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
@@ -851,5 +862,3 @@ textarea.show-card-about { background: transparent; border: 1px dashed var(--bor
 .signup-email { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 16px; font-size: 14px; line-height: 1.4; cursor: pointer; text-align: left; }
 .signup-email input { width: 20px; height: 20px; flex: none; margin: 0; }
 .login-legal { font-size: 13px; margin: 12px 0 0; }
-.email-ask { width: min(720px, calc(100% - 32px)); margin: 16px auto; }
-.email-ask-buttons { display: flex; flex-wrap: wrap; gap: 10px; }

@@ -100,7 +100,7 @@ export function isStaffPath(pathname: string, method: string): boolean {
   if (/^\/api\/shows\/[^/]+$/.test(pathname)) return method === "PATCH";
   if (method !== "POST") return false;
   return (
-    /^\/api\/episodes\/[^/]+\/(audio|regenerate)$/.test(pathname) ||
+    /^\/api\/episodes\/[^/]+\/(audio|regenerate|fact-check\/fix)$/.test(pathname) ||
     /^\/api\/shows\/[^/]+\/generate$/.test(pathname) ||
     /^\/api\/runs\/[^/]+\/cancel$/.test(pathname) ||
     pathname === "/api/fact-check/bench" ||

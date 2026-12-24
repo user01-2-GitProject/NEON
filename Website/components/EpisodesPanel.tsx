@@ -29,12 +29,12 @@ function qaForEpisode(
   for (const run of qaRuns) {
     if (run.episode_id !== episodeId) continue;
     const qa = run.script_qa;
-    if (qa && Array.isArray(qa.notes) && qa.notes.length) return qa;
+    if (qa && Array.isArray(qa.notes)) return qa.notes.length || qa.corrected?.length ? qa : null;
   }
   return null;
 }
 
-function QaNotes({ qa }: { qa: ScriptQa }) {
+function QaNotes({ qa, episodeId, hasAudio, request }: { qa: ScriptQa; episodeId: string; hasAudio: boolean; request: Run["fix_request"] }) {
   return (
     <details className="qa-notes">
       <summary className="tag qa" aria-label={`Show ${qa.notes.length} script QA notes`}>
@@ -50,7 +50,22 @@ function QaNotes({ qa }: { qa: ScriptQa }) {
           </li>
         ))}
       </ul>
+      {qa.corrected?.length ? <CorrectedList changes={qa.corrected} /> : null}
+      <ApplyNotesButton episodeId={episodeId} hasAudio={hasAudio} notes="qa" label="Fix these issues" show={qa.notes.length > 0} request={request} />
     </details>
+  );
+}
+
+function CorrectedList({ changes }: { changes: { find: string; replace: string }[] }) {
+  return (
+    <div style={{ margin: "0 0 6px" }}>
+      <strong>Corrected:</strong>
+      <ul style={{ margin: "4px 0", paddingLeft: 18 }}>
+        {changes.map((c, i) => (
+          <li key={i}>“{c.find}” {c.replace ? <>now reads “{c.replace}”</> : "was removed"}</li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -114,7 +129,7 @@ interface FactCheckView {
   corrected?: { find: string; replace: string }[];
   decider?: { decision: "publish" | "council" | "hold"; reason: string; facts?: number; publish?: number } | null;
 }
-export type FactCheckRunView = Pick<Run, "episode_id" | "script_qa"> & {
+export type FactCheckRunView = Pick<Run, "episode_id" | "script_qa" | "fix_request"> & {
   fact_check?: FactCheckView | null;
   /** Present on the server query; stripped before the props cross to the client. */
   briefing_snapshot?: string | null;
@@ -153,10 +168,14 @@ function FactCheckNotes({
   factCheck,
   councilEnabled,
   episodeId,
+  hasAudio,
+  request,
 }: {
   factCheck: FactCheckView | null;
   councilEnabled: boolean;
   episodeId: string;
+  hasAudio: boolean;
+  request: Run["fix_request"];
 }) {
   const router = useRouter();
   const [score, setScore] = useState(factCheck?.grade?.score ?? "A");
@@ -216,16 +235,7 @@ function FactCheckNotes({
             {factCheck.decider.decision === "hold" ? " It stays a draft. Run the fact check below for a full review." : ""}
           </p>
         ) : null}
-        {factCheck?.corrected?.length ? (
-          <div style={{ margin: "0 0 6px" }}>
-            <strong>Corrected, then checked again:</strong>
-            <ul style={{ margin: "4px 0", paddingLeft: 18 }}>
-              {factCheck.corrected.map((c, i) => (
-                <li key={i}>“{c.find}” {c.replace ? <>now reads “{c.replace}”</> : "was removed"}</li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
+        {factCheck?.corrected?.length ? <CorrectedList changes={factCheck.corrected} /> : null}
         {factCheck?.council?.decided_at ? (
           <p className="muted" style={{ margin: "0 0 6px" }}>
             Council decided {new Date(factCheck.council.decided_at).toLocaleString()}
@@ -361,9 +371,76 @@ function FactCheckNotes({
             <strong style={headingStyle}>Lead notes:</strong> {grade.notes}
           </p>
         ) : null}
+        <ApplyNotesButton episodeId={episodeId} hasAudio={hasAudio} notes="fact-check" label="Make these changes" show={notes.length + flags.length > 0} request={request} />
         {councilEnabled ? <RunCrewButton episodeId={episodeId} rerun={!!verdict} /> : null}
       </div>
     </details>
+  );
+}
+
+// Has the notes above applied to the script (api/episodes/[id]/fact-check/fix).
+// Rockefeller is asked first, for free. Paid AI takes a separate, two-tap press.
+function ApplyNotesButton({ episodeId, hasAudio, notes, label, show, request }: {
+  episodeId: string;
+  hasAudio: boolean;
+  notes: "fact-check" | "qa";
+  label: string;
+  /** False once no notes are left; the result message stays. */
+  show: boolean;
+  request: Run["fix_request"];
+}) {
+  const router = useRouter();
+  const [busy, setBusy] = useState<"ask" | "paid" | null>(null);
+  const [armed, setArmed] = useState<"ask" | "paid" | null>(null);
+  const [message, setMessage] = useState("");
+  const asked = request?.notes === notes;
+  async function press(how: "ask" | "paid") {
+    // Paying, or dropping audio that won't match the new script, takes two taps.
+    if ((how === "paid" || hasAudio) && armed !== how) {
+      setArmed(how);
+      return;
+    }
+    setBusy(how);
+    setMessage("");
+    try {
+      const res = await fetch(`/api/episodes/${episodeId}/fact-check/fix`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ notes, paid: how === "paid" }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { error?: string; changes?: unknown[]; recording?: boolean };
+      if (!res.ok) setMessage(data.error || "That didn't work. Try again.");
+      else {
+        if (how === "paid") {
+          const count = data.changes?.length ?? 0;
+          setMessage(`Changed ${count} ${count === 1 ? "place" : "places"}, listed above. ${data.recording ? "Recording the new audio now." : "Read it over, then make the audio."}`);
+        }
+        router.refresh();
+      }
+    } catch {
+      setMessage("That didn't work. Try again.");
+    } finally {
+      setBusy(null);
+      setArmed(null);
+    }
+  }
+  return (
+    <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+      {show && !asked ? (
+        <button type="button" className="btn" onClick={() => press("ask")} disabled={!!busy} aria-busy={busy === "ask"}>
+          {busy === "ask" ? "Asking Rockefeller…" : armed === "ask" ? "Tap again: the audio will be replaced" : label}
+        </button>
+      ) : null}
+      {show && asked ? (
+        <>
+          <span className="muted" role="status">Rockefeller has been asked. No charge. The changes show up here when they&apos;re done.</span>
+          <button type="button" className="btn secondary" onClick={() => press("paid")} disabled={!!busy} aria-busy={busy === "paid"}>
+            {busy === "paid" ? "Making the changes…" : armed === "paid" ? `Tap again to pay for AI${hasAudio ? " and replace the audio" : ""}` : "Don't wait, use paid AI"}
+          </button>
+        </>
+      ) : null}
+      {message ? <span className="muted" role="status">{message}</span> : null}
+    </div>
   );
 }
 
@@ -841,6 +918,7 @@ export default function EpisodesPanel({
           const join = audio?.includes("?") ? "&" : "?";
           const qa = owner ? qaForEpisode(ep.id, qaRuns) : null;
           const factCheck = owner ? factCheckForEpisode(ep.id, qaRuns) : null;
+          const fixRequest = qaRuns.find((run) => run.episode_id === ep.id)?.fix_request ?? null;
           const showFactCheck = owner && (councilEnabled || factCheckHasInfo(factCheck));
           const prompts = owner ? councilPrompts[ep.id] : undefined;
           return (
@@ -854,9 +932,9 @@ export default function EpisodesPanel({
                   {ep.status === "scheduled" && ep.scheduled_for ? `ready · comes out ${fmtSlot(ep.scheduled_for)}` : ep.status}
                 </span>{" "}
                 <CorrectionFlag compact corrections={parseCorrections(ep.corrections)} href={ep.status === "published" ? `/episodes/${ep.id}` : undefined} />{" "}
-                {qa ? <QaNotes qa={qa} /> : null}
+                {qa ? <QaNotes qa={qa} episodeId={ep.id} hasAudio={!!ep.audio_url} request={fixRequest} /> : null}
                 {showFactCheck ? (
-                  <FactCheckNotes factCheck={factCheck} councilEnabled={councilEnabled} episodeId={ep.id} />
+                  <FactCheckNotes factCheck={factCheck} councilEnabled={councilEnabled} episodeId={ep.id} hasAudio={!!ep.audio_url} request={fixRequest} />
                 ) : null}
                 <div className="muted">
                   {fmtDuration(ep.duration_seconds)} · {fmtSize(ep.byte_size)} ·{" "}
@@ -869,7 +947,7 @@ export default function EpisodesPanel({
                     Download script (.md)
                   </a>
                 )}
-                {owner && ep.audio_url && ep.script ? (
+                {owner && ep.script ? (
                   <Link href={`/episodes/${ep.id}/edit`} className="btn secondary">
                     ✏️ Fix a sentence
                   </Link>
