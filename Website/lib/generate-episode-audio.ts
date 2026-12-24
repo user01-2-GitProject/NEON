@@ -52,9 +52,10 @@ export async function generateEpisodeAudio(episodeId: string, runId: string): Pr
         from (
           select (coalesce(r.error, '') like 'Held %'
             or (s.fact_check_council and coalesce(r.fact_check->'council'->>'verdict', '') <> 'pass')
-        -- News and sports also need the A (same rule as publishIfReady).
+        -- Current news and sports also need the A (same rule as publishIfReady);
+          -- history and true crime don't (lib/research.ts needsGradeA).
         or (coalesce(r.fact_check->'grade'->>'score', '') <> 'A'
-          and exists (select 1 from json_each(s.genres) g where g.value in ('news', 'sports')))) as hold
+          and (exists (select 1 from json_each(s.genres) g where g.value in ('news', 'sports')) and not exists (select 1 from json_each(s.genres) h where h.value in ('history', 'true-crime'))))) as hold
           from runs r join shows s on s.id = r.show_id where r.id = ${runId}
         ) as review
         where id = ${episodeId}

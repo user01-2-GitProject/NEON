@@ -6,7 +6,7 @@
 // Model output is untrusted data: it is parsed into a strict shape and any
 // failure holds the episode as a draft instead of passing it.
 
-import { needsGradeA, parseResearchResponse, webPlugin } from "@/lib/research";
+import { isPastShow, needsGradeA, parseResearchResponse, webPlugin } from "@/lib/research";
 import { sanitizeError } from "@/lib/errors";
 import { needsSources } from "@/lib/show-kind";
 import { resolveLlmConfig } from "@/lib/settings";
@@ -68,6 +68,8 @@ export interface CrewOptions {
   strict?: boolean;
   /** News and sports: with no source material the episode can't pass. */
   needsSources?: boolean;
+  /** History and true crime: a claim no source backs gives a B, not a fail. */
+  past?: boolean;
 }
 
 export interface CrewTrace {
@@ -331,10 +333,10 @@ export async function runCrew(opts: CrewOptions): Promise<CouncilSubmission> {
   }
 
   members.push({ persona: "lead", model: models.lead, notes: [] });
-  const verdict = councilVerdict({ upheld, dismissed }, opts.strict);
+  const verdict = councilVerdict({ upheld, dismissed }, opts.strict, opts.past);
   const checked = validateCouncilSubmission({ members, upheld, dismissed, verdict, tags, added_sources: evidence?.sources.map(({ url }) => ({
     url, by: "scholar", accepted: false,
-  })) ?? [] }, opts.strict);
+  })) ?? [] }, opts.strict, opts.past);
   if (!checked.ok) throw new Error(`crew result rejected: ${checked.error}`);
   return checked.value;
 }
@@ -635,6 +637,7 @@ async function checkEpisode(
       independentLookup: deps.independentLookup ?? true,
       strict: ep.fact_check_strict === true,
       needsSources: needsSources(ep),
+      past: ep.fact_check_strict !== true && isPastShow(ep),
     });
     let submission = await check(ep.script);
     let merged = mergeCouncilResult(stored, submission, deps.now ?? new Date());

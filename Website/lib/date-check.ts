@@ -60,9 +60,11 @@ export function checkDates(script: string, air: AirDate): FactCheckNote[] {
   const text = (script || "").replace(/’/g, "'");
   const today = WEEKDAYS[air.weekday];
 
-  // "happy Monday", "today is Monday", "it's Monday", "this Monday morning", "on this Monday"
+  // "happy Monday", "today is Monday", "it's Monday", "this fine Monday morning".
+  // Not "on this Sunday": in a story it is the Sunday being told about
+  // (You Play To Win The Game, Dec 24, on a 1968 game).
   const dayRe = new RegExp(
-    `\\b(happy|today is|today's|it's|it is|this fine|this beautiful|on this|good)\\s+(${wd})\\b(?!\\s*,?\\s*(?:${mo}))`,
+    `\\b(happy|today is|today's|it's|it is|this fine|this beautiful|good)\\s+(${wd})\\b(?!\\s*,?\\s*(?:${mo}))`,
     "gi",
   );
   for (const m of text.matchAll(dayRe)) {

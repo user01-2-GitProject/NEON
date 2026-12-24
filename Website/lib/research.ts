@@ -50,16 +50,28 @@ export function researchBrief(styleGuide: string | null | undefined): string | n
 
 export { isCurrentShow };
 
-/** News and sports publish only on an A from the fact-check crew: a
- * tornado in the wrong state or a wrong final score can't go out. */
+const A_GENRES = ["news", "sports"];
+/** Shows about the past (history, true crime). */
+export const PAST_GENRES = ["history", "true-crime"];
+
+/** History and true-crime shows (jimmy, Dec 24: "History needs a B"): a fact
+ * the episode's sources don't mention doesn't hold them, so they can go out
+ * on a B. A fact the crew finds wrong still holds them. */
+export function isPastShow(show: { genres?: string[] | null }): boolean {
+  return (show.genres ?? []).some((g) => PAST_GENRES.includes(g));
+}
+
+/** Current news and sports publish only on an A from the fact-check crew: a
+ * tornado in the wrong state or a wrong final score can't go out. A history
+ * or true-crime show tagged news or sports needs a B (isPastShow). */
 export function needsGradeA(show: { genres?: string[] | null }): boolean {
-  return (show.genres ?? []).some((g) => g === "news" || g === "sports");
+  return (show.genres ?? []).some((g) => A_GENRES.includes(g)) && !isPastShow(show);
 }
 
 /** News, sports and current-events shows always go through the fact-check
  * crew; only the site owner can turn it off, and never for news or sports. */
 export function councilRequired(show: { style_guide?: string | null; genres?: string[] | null }): boolean {
-  return isCurrentShow(show.style_guide) || needsGradeA(show);
+  return isCurrentShow(show.style_guide) || (show.genres ?? []).some((g) => A_GENRES.includes(g));
 }
 
 function lookbackFor(styleGuide: string): string {
