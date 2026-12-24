@@ -30,7 +30,7 @@ test("the editor and the API both flag the estimated-timing stub", () => {
 
 test("owners can reach the editor from the episode list", () => {
   assert.match(panel, /href=\{`\/episodes\/\$\{ep\.id\}\/edit`\}/);
-  assert.match(panel, /owner && ep\.audio_url && ep\.script/);
+  assert.match(panel, /owner && ep\.script \? \(\s*<Link href=\{`\/episodes/);
   assert.match(page, /Back to \{episode\.show_title\}/);
 });
 

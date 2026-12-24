@@ -153,10 +153,12 @@ function FactCheckNotes({
   factCheck,
   councilEnabled,
   episodeId,
+  hasAudio,
 }: {
   factCheck: FactCheckView | null;
   councilEnabled: boolean;
   episodeId: string;
+  hasAudio: boolean;
 }) {
   const router = useRouter();
   const [score, setScore] = useState(factCheck?.grade?.score ?? "A");
@@ -218,7 +220,7 @@ function FactCheckNotes({
         ) : null}
         {factCheck?.corrected?.length ? (
           <div style={{ margin: "0 0 6px" }}>
-            <strong>Corrected, then checked again:</strong>
+            <strong>Corrected:</strong>
             <ul style={{ margin: "4px 0", paddingLeft: 18 }}>
               {factCheck.corrected.map((c, i) => (
                 <li key={i}>“{c.find}” {c.replace ? <>now reads “{c.replace}”</> : "was removed"}</li>
@@ -361,9 +363,50 @@ function FactCheckNotes({
             <strong style={headingStyle}>Lead notes:</strong> {grade.notes}
           </p>
         ) : null}
+        {notes.length || flags.length ? <MakeChangesButton episodeId={episodeId} hasAudio={hasAudio} /> : null}
         {councilEnabled ? <RunCrewButton episodeId={episodeId} rerun={!!verdict} /> : null}
       </div>
     </details>
+  );
+}
+
+// Applies the notes above to the script (api/episodes/[id]/fact-check/fix).
+function MakeChangesButton({ episodeId, hasAudio }: { episodeId: string; hasAudio: boolean }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [armed, setArmed] = useState(false);
+  const [message, setMessage] = useState("");
+  async function apply() {
+    // The old audio no longer matches the new script, so it takes two taps.
+    if (hasAudio && !armed) {
+      setArmed(true);
+      return;
+    }
+    setBusy(true);
+    setMessage("");
+    try {
+      const res = await fetch(`/api/episodes/${episodeId}/fact-check/fix`, { method: "POST" });
+      const data = (await res.json().catch(() => ({}))) as { error?: string; changes?: unknown[]; recording?: boolean };
+      if (!res.ok) setMessage(data.error || "The changes couldn't be made. Try again.");
+      else {
+        const count = data.changes?.length ?? 0;
+        setMessage(`Changed ${count} ${count === 1 ? "place" : "places"}, listed above. ${data.recording ? "Recording the new audio now." : "Read it over, then make the audio."}`);
+        router.refresh();
+      }
+    } catch {
+      setMessage("The changes couldn't be made. Try again.");
+    } finally {
+      setBusy(false);
+      setArmed(false);
+    }
+  }
+  return (
+    <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+      <button type="button" className="btn" onClick={apply} disabled={busy} aria-busy={busy}>
+        {busy ? "Making the changes…" : armed ? "Tap again to change the script and replace the audio" : "Make these changes"}
+      </button>
+      {message ? <span className="muted" role="status">{message}</span> : null}
+    </div>
   );
 }
 
@@ -856,7 +899,7 @@ export default function EpisodesPanel({
                 <CorrectionFlag compact corrections={parseCorrections(ep.corrections)} href={ep.status === "published" ? `/episodes/${ep.id}` : undefined} />{" "}
                 {qa ? <QaNotes qa={qa} /> : null}
                 {showFactCheck ? (
-                  <FactCheckNotes factCheck={factCheck} councilEnabled={councilEnabled} episodeId={ep.id} />
+                  <FactCheckNotes factCheck={factCheck} councilEnabled={councilEnabled} episodeId={ep.id} hasAudio={!!ep.audio_url} />
                 ) : null}
                 <div className="muted">
                   {fmtDuration(ep.duration_seconds)} · {fmtSize(ep.byte_size)} ·{" "}
@@ -869,7 +912,7 @@ export default function EpisodesPanel({
                     Download script (.md)
                   </a>
                 )}
-                {owner && ep.audio_url && ep.script ? (
+                {owner && ep.script ? (
                   <Link href={`/episodes/${ep.id}/edit`} className="btn secondary">
                     ✏️ Fix a sentence
                   </Link>

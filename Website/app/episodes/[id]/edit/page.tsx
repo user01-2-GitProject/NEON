@@ -71,13 +71,22 @@ export default async function EditEpisodePage({
         <div className="panel">
           <h2>Fix one sentence: {episode.title}</h2>
           <p className="muted">
-            Edit the sentence that was read wrong and press <strong>Fix this sentence</strong>. Only that sentence and
-            the ones after it are re-read in this show&apos;s voice; the rest of the audio stays as it is.
+            {episode.audio_url ? (
+              <>
+                Edit a sentence and press <strong>Fix this sentence</strong>. Only that sentence and the ones after it
+                are re-read in this show&apos;s voice; the rest of the audio stays as it is.
+              </>
+            ) : (
+              <>
+                Edit a sentence and press <strong>Save this sentence</strong>. There is no audio yet, so only the
+                transcript changes.
+              </>
+            )}
           </p>
 
           {query.saved === "1" ? (
             <div className="notice-safe" role="status">
-              <strong>Fixed.</strong> The new audio and transcript are saved.
+              <strong>Fixed.</strong> {episode.audio_url ? "The new audio and transcript are saved." : "The transcript is saved."}
               {query.stubbed === "1" ? " Sentence timing was estimated — have a listen at the join." : ""}
             </div>
           ) : null}
@@ -85,19 +94,16 @@ export default async function EditEpisodePage({
             <div className="error" role="alert">{query.error}</div>
           ) : null}
 
-          <div className="notice-safe" role="note">
-            <strong>Accuracy note:</strong> this voice service does not return per-sentence timestamps. The join is
-            estimated from sentence word counts, so a pause or an unusually paced sentence can shift it by a fraction
-            of a second. Listen before publishing.
-          </div>
-
           {episode.audio_url ? (
-            <audio controls preload="none" src={episode.audio_url} aria-label={`Play ${episode.title}`} />
-          ) : (
-            <p className="error">
-              This episode has no audio yet. Make audio from the show page first.
-            </p>
-          )}
+            <>
+              <div className="notice-safe" role="note">
+                <strong>Accuracy note:</strong> this voice service does not return per-sentence timestamps. The join is
+                estimated from sentence word counts, so a pause or an unusually paced sentence can shift it by a fraction
+                of a second. Listen before publishing.
+              </div>
+              <audio controls preload="none" src={episode.audio_url} aria-label={`Play ${episode.title}`} />
+            </>
+          ) : null}
 
           {sentences.length === 0 ? (
             <p className="muted">There is no transcript to edit yet.</p>
@@ -126,8 +132,8 @@ export default async function EditEpisodePage({
                   >
                     {sentence.text}
                   </textarea>
-                  <button type="submit" className="btn" disabled={!episode.audio_url}>
-                    Fix this sentence
+                  <button type="submit" className="btn">
+                    {episode.audio_url ? "Fix this sentence" : "Save this sentence"}
                   </button>
                 </form>
               ))}

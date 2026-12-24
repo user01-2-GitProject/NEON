@@ -30,7 +30,7 @@ async function setup({ genres = '["news"]', edits, agrees = true, onEdit = async
   };
   const run = (deps = {}) => runCrewForEpisode(sql, "e1", null, { apiKey: "k", independentLookup: false, correct: true, fetchImpl, ...deps });
   const episode = async () => (await sql`select script, show_notes from episodes`)[0];
-  return { sql, run, episode, calls };
+  return { sql, run, episode, calls, fetchImpl };
 }
 
 test("a flagged sentence is corrected from the sources, and the whole script is checked again", async () => {
@@ -82,4 +82,50 @@ test("a check someone presses, or an episode with audio, is never rewritten", as
   await recorded.sql`update episodes set audio_url = '/audio'`;
   await recorded.run();
   assert.equal(recorded.calls.edit.length, 0);
+});
+
+// "Make these changes": the owner applies the saved notes to the script.
+const REED = edit("Reed discussed a pressure campaign on Cuba.", "Reed warned against invading Cuba.");
+const FAILED = JSON.stringify({
+  notes: [], model: null, checked_at: "2026-12-22T13:00:00Z", verdict: "fail",
+  grade: { score: "D" }, council: { verdict: "fail", voted: [], decided_at: "2026-12-22T13:00:00Z" },
+  agent_notes: [{ persona: "scholar", kind: "wrong", message: "Reed warned against an invasion", excerpt: "a pressure campaign on Cuba" }],
+});
+async function pressFix({ status = "draft", audio = null, user = "u1", factCheck = FAILED, ...options } = {}) {
+  const t = await setup({ edits: REED, ...options });
+  await t.sql`update runs set fact_check = ${factCheck}`;
+  await t.sql`update episodes set status = ${status}, audio_url = ${audio}`;
+  const { applyFlaggedChanges } = await import("../lib/council-runner.ts");
+  const out = await applyFlaggedChanges(t.sql, "e1", user, { apiKey: "k", fetchImpl: t.fetchImpl });
+  const [row] = await t.sql`select script, show_notes, status, audio_url from episodes`;
+  const [{ fact_check }] = await t.sql`select fact_check from runs`;
+  return { ...t, out, row, fact_check };
+}
+
+test("pressing the button applies the notes and drops the old verdict and draft audio", async () => {
+  const { out, row, fact_check } = await pressFix({ audio: "/audio" });
+  assert.equal(out.ok, true);
+  assert.deepEqual(row, { script: FIXED, show_notes: "Reed warned against invading Cuba.", status: "draft", audio_url: null });
+  assert.deepEqual(fact_check.corrected, out.changes);
+  assert.equal(fact_check.agent_notes.length, 1);
+  for (const old of ["verdict", "council", "grade"]) assert.equal(fact_check[old], undefined, old);
+});
+
+test("a published episode keeps its audio until the new recording is ready", async () => {
+  const { out, row } = await pressFix({ status: "published", audio: "/audio" });
+  assert.equal(out.needsRecording, true);
+  assert.deepEqual([row.script, row.status, row.audio_url], [FIXED, "published", "/audio"]);
+});
+
+test("the button changes nothing without a usable edit, notes, or ownership, or after a newer edit", async () => {
+  for (const [options, reason, script] of [
+    [{ edits: "sorry" }, "no-change", SCRIPT],
+    [{ factCheck: JSON.stringify({ notes: [], model: null, checked_at: "x" }) }, "no-notes", SCRIPT],
+    [{ user: "someone-else" }, "not-found", SCRIPT],
+    [{ onEdit: (sql) => sql`update episodes set script = 'Mine now.'` }, "changed", "Mine now."],
+  ]) {
+    const { out, row } = await pressFix({ audio: "/audio", ...options });
+    assert.equal(out.reason, reason);
+    assert.deepEqual([row.script, row.audio_url], [script, "/audio"]);
+  }
 });
