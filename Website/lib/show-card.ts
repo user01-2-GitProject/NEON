@@ -191,7 +191,8 @@ export const CARD_TIMES: { value: string; label: string }[] = Array.from({ lengt
 });
 
 // Episode length pills, in minutes. None picked = DEFAULT_CARD_MINUTES.
-export const CARD_LENGTHS = ["5", "10", "15", "20", "30", "45", "60"];
+// Tops out at about 30 (jimmy, Dec 24: "30 mins has never been achieved").
+export const CARD_LENGTHS = ["5", "10", "15", "20", "30"];
 export const DEFAULT_CARD_MINUTES = 10;
 export function cardMinutes(minutes: string): number {
   const m = Number(minutes);

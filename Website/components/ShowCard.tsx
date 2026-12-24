@@ -251,7 +251,7 @@ export default function ShowCard() {
           <div className="show-card-field">
             <label htmlFor="sc-length">Episode length</label>
             <select id="sc-length" value={cardMinutes(draft.minutes)} onChange={(e) => set({ minutes: e.target.value })}>
-              {CARD_LENGTHS.map((m) => <option key={m} value={m}>{m} min</option>)}
+              {CARD_LENGTHS.map((m) => <option key={m} value={m}>About {m} min</option>)}
             </select>
           </div>
         </div>
