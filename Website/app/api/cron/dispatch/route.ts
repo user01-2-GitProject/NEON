@@ -8,6 +8,7 @@ import { resumeRecordings } from "@/lib/clone-render";
 import { purgeExpiredSignInCodes } from "@/lib/app-sign-in";
 import { sweepLapsedPlans } from "@/lib/entitlements";
 import { expireStaleEpisodes } from "@/lib/expire-episodes";
+import { skipFinishedSlots } from "@/lib/finished-slots";
 import { captureServerException } from "@/sentry.server.config";
 import { AHEAD_MAX_HOURS, shouldStartEpisode, type UpcomingShow } from "@/lib/make-ahead";
 import { PUBLISH_DUE_SQL } from "@/lib/publish-due";
@@ -77,6 +78,10 @@ export async function GET(req: Request) {
     if (!slot) continue;
     await sql`update shows set next_run_at = ${slot.toISOString()} where id = ${show.id} and next_run_at is null`;
   }
+
+  // A show still on a slot whose episode is already made would never get
+  // another run (the slot's run is finished and can't be made twice).
+  await skipFinishedSlots(sql).catch((err) => captureServerException(err, "skip finished slots"));
 
   // Episodes made ahead whose slot has come go out now (worker.ts also does
   // this every minute, so they come out on the minute).
