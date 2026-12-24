@@ -22,6 +22,7 @@ test("header genres open their own pages for guests", async ({ page }) => {
     ["All", "/browse", null],
     ["News", "/news", "News"],
     ["LIVE", "/live", null],
+    ["Forum", "/forum", null],
     ["Sports", "/sports", "Sports"],
     ["Comedy", "/comedy", "Comedy"],
     ["Sci-Tech", "/tech", "Science, Tech & Space"],
