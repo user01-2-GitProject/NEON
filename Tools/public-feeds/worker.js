@@ -1,11 +1,16 @@
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // This Worker sits on /episodes/* only to add the 5W banner to episode pages.
+    // Everything else there (such as /episodes/<id>/edit, "Fix a sentence")
+    // belongs to the website, whatever the method: hand it straight over.
+    const isEpisodePage = /^\/episodes\/[0-9a-fA-F-]{36}$/.test(url.pathname);
+    if (/^\/episodes(\/|$)/.test(url.pathname) && !isEpisodePage) return fetch(request);
     let map; try { map = JSON.parse(env.FEED_TOKENS || "{}"); } catch { map = {}; }
     if (request.method !== "GET" && request.method !== "HEAD")
       return new Response("Method not allowed", {status:405, headers:{Allow:"GET, HEAD"}});
     // 5W episode pages point at the Atlas — Jimmy, 2026-12-23
-    if (/^\/episodes\/[0-9a-fA-F-]{36}$/.test(url.pathname)) {
+    if (isEpisodePage) {
       let resp;
       try { resp = await fetch(request); }
       catch(e) { return new Response("Upstream error", {status:502}); }

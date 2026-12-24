@@ -225,6 +225,7 @@ Asked one at a time, in this order:
 9. **No new creative work** unless a workstream needs it. Use Codex's episode art style.
 10. **Report on the Board.** Post progress, blockers and hand-offs on the Board (BOARD.md). Only Claude edits this PLAN.md, so it never gets two versions. Ask Claude to change it.
 11. **Done means shown working.** A test or a screenshot proves it, not "should work."
+12. **The `neon-public-feeds` Worker is changed in the repo**, at `Tools/public-feeds/`, never straight in Cloudflare. It sits in front of the website, so a mistake there hides website pages. Merging to `main` tests and deploys it, replacing whatever is live.
 
 ## 8. Render router: spread renders across the Rig, the Bat and the VPS (Dec 24 2026, plan only)
 
