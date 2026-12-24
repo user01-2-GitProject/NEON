@@ -89,15 +89,11 @@ const jsonPost = (body) => new Request("https://app.test/api/episodes/ep-1/splic
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify(body),
 });
-const formPost = (body) => new Request("https://app.test/api/episodes/ep-1/splice", {
-  method: "POST",
-  headers: { "Content-Type": "application/x-www-form-urlencoded" },
-  body: new URLSearchParams(body),
-});
+const edited = (from, to) => ({ was: EPISODE.script, script: EPISODE.script.replace(from, to) });
 
 test("a JSON edit re-reads only the tail, flags the stub, and saves audio + script", async () => {
   const { route, calls } = harness();
-  const res = await route(jsonPost({ sentenceIndex: 1, text: "It felt 30 degrees Celsius." }), ctx);
+  const res = await route(jsonPost(edited("It felt warm.", "It felt 30 degrees Celsius.")), ctx);
   assert.equal(res.status, 200);
   const data = await res.json();
   assert.equal(data.stubbed, true);
@@ -122,25 +118,35 @@ test("a JSON edit re-reads only the tail, flags the stub, and saves audio + scri
   assert.equal(update.values[2], Buffer.byteLength("spliced-audio"));
 });
 
-test("a browser form edit redirects to the editor with the stub flag", async () => {
+test("saving every change at once re-reads one time, from the first change", async () => {
   const { route, calls } = harness();
-  const res = await route(formPost({ sentenceIndex: "1", text: "It felt cool." }), ctx);
-  assert.equal(res.status, 303);
-  assert.equal(
-    res.headers.get("location"),
-    "https://app.test/episodes/ep-1/edit?saved=1&fixed=1&stubbed=1",
-  );
-  assert.equal(calls.tts.length, 1);
-  assert.equal(calls.put.length, 1);
+  const script = "It was 30 degrees Celsius. It felt cool. Thanks for tuning in.";
+  assert.equal((await route(jsonPost({ was: EPISODE.script, script }), ctx)).status, 200);
+  assert.deepEqual(calls.tts.map((c) => c.text), ["It felt cool. Thanks for tuning in."]);
+  assert.equal(calls.sql.find((c) => /update episodes set/.test(c.text)).values[0], script);
+});
+
+test("with several hosts the re-read keeps each speaker on their own line", async () => {
+  const script = "Ann: Hi. Welcome.\nBob: Thanks.";
+  const hosts = [{ name: "Ann", voice: "a" }, { name: "Bob", voice: "b" }];
+  const { route, calls } = harness({ episode: { ...EPISODE, script, hosts } });
+  await route(jsonPost({ was: script, script: script.replace("Welcome.", "Hello.") }), ctx);
+  assert.equal(calls.tts[0].text, "Ann: Hi. Hello.\nBob: Thanks.");
+});
+
+test("a transcript that changed meanwhile is not overwritten", async () => {
+  const { route, calls } = harness();
+  assert.equal((await route(jsonPost({ was: "Older text.", script: "Newer text." }), ctx)).status, 409);
+  assert.deepEqual([calls.tts.length, calls.put.length], [0, 0]);
 });
 
 test("bad edits and unchanged text never call TTS or storage", async () => {
   const bodies = [
-    { sentenceIndex: 99, text: "Anything." },
-    { sentenceIndex: -1, text: "Anything." },
-    { sentenceIndex: 0, text: "" },
-    { sentenceIndex: 0, text: "x".repeat(4001) },
-    { sentenceIndex: 0, text: EPISODE.script.split(".")[0] + "." },
+    {},
+    { was: EPISODE.script },
+    { was: EPISODE.script, script: " " },
+    { was: EPISODE.script, script: "x".repeat(300_001) },
+    { was: EPISODE.script, script: EPISODE.script },
   ];
   for (const body of bodies) {
     const { route, calls } = harness();
@@ -154,8 +160,8 @@ test("bad edits and unchanged text never call TTS or storage", async () => {
 
 test("without audio the edit saves the transcript only", async () => {
   const { route, calls } = harness({ episode: { ...EPISODE, audio_url: null } });
-  const res = await route(formPost({ sentenceIndex: "1", text: "It felt cool." }), ctx);
-  assert.equal(res.headers.get("location"), "https://app.test/episodes/ep-1/edit?saved=1&fixed=1");
+  const res = await route(jsonPost(edited("It felt warm.", "It felt cool.")), ctx);
+  assert.equal(res.status, 200);
   const update = calls.sql.find((c) => /update episodes set/.test(c.text));
   assert.equal(update.values[0], "It was 30 degrees Celsius. It felt cool. Thanks for listening.");
   assert.match(update.text, /audio_url is null/);
@@ -164,7 +170,7 @@ test("without audio the edit saves the transcript only", async () => {
 
 test("unknown episodes are refused", async () => {
   const missing = harness({ episode: null });
-  assert.equal((await missing.route(jsonPost({ sentenceIndex: 0, text: "Hello." }), ctx)).status, 404);
+  assert.equal((await missing.route(jsonPost(edited("warm", "cool")), ctx)).status, 404);
   assert.equal(missing.calls.put.length, 0);
 });
 
@@ -174,7 +180,7 @@ test("voice failure and ffmpeg failure leave the stored audio untouched", async 
     [{ failSplice: true }, "episode splice ffmpeg"],
   ]) {
     const { route, calls } = harness(options);
-    const res = await route(jsonPost({ sentenceIndex: 1, text: "A corrected sentence." }), ctx);
+    const res = await route(jsonPost(edited("warm", "cool")), ctx);
     assert.equal(res.status, 502);
     assert.match((await res.json()).error, /voice|spliced/);
     assert.equal(calls.put.length, 0);

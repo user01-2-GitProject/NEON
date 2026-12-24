@@ -78,12 +78,21 @@ Run `npm run db:migrate` before deploying this change. The old `APP_PASSWORD`
 cookie cannot authenticate to the new app. The cron endpoint still uses
 `CRON_SECRET`, and RSS/listen pages and feed-token audio remain public.
 
-### Fix one sentence in an episode (TTS re-splice)
+### Fixing QA and fact-check notes
+
+**Fix these issues** and **Make these changes** ask Rockefeller first and cost
+nothing. With a staff key, Rockefeller reads `GET /api/staff/fixes` (each request
+has its instructions and material) and sends the edits to
+`POST /api/episodes/<episode_id>/fact-check/fix` as
+`{"edits":[{"find":"...","replace":"..."}]}`. The site can't call Rockefeller, so
+they have to check. **Don't wait, use paid AI** uses the OpenRouter key instead.
+
+### Edit an episode's transcript (TTS re-splice)
 
 On a show page, an owner can open **✏️ Fix a sentence** on an episode with a script.
-Without audio, only the transcript is saved. With audio, they
-edit one sentence in the transcript, and submit that sentence. The app re-reads
-only that sentence and the ones after it in the show's voice, then uses ffmpeg to
+They save one sentence, or every changed sentence with **Save all**. Without
+audio, only the transcript is saved. With audio, the app re-reads once from the
+first changed sentence to the end in the show's voice, then uses ffmpeg to
 join the untouched beginning to the new reading with a short crossfade. The
 corrected text is saved back into the episode's script; the episode keeps its
 published/draft status.

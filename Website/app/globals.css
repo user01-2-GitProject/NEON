@@ -546,6 +546,10 @@ button.linklike {
   align-items: center;
 }
 
+/* Transcript editor: stays in reach above the fixed bottom nav. */
+.transcript-save-all { position: sticky; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; padding: 10px 0; background: var(--panel); }
+.transcript-save-all .btn { min-height: 44px; }
+
 /* Tricky words: "Find tricky words for me" suggestions */
 .tricky-finder { margin-top: 10px; }
 .tricky-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
