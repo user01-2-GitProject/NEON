@@ -3,7 +3,11 @@ name: Deploy Website
 on:
   push:
     branches: [main]
-    paths: ['Website/**']
+    # The workflow itself too: a change to how the website deploys goes out
+    # right away (Dec 24: the runner moved off omarchy while a deploy waited).
+    paths: ['Website/**', '.github/workflows/deploy.yml']
+  # A deploy by hand from the Actions tab, for when one was stuck or cancelled.
+  workflow_dispatch:
 
 concurrency:
   group: production-deploy
