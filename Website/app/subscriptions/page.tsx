@@ -18,6 +18,7 @@ type FollowedEpisode = {
 };
 
 type MyShow = {
+  is_official: boolean;
   id: string;
   title: string;
   description: string;
@@ -51,7 +52,7 @@ export default async function SubscriptionsPage() {
           `) as FollowedEpisode[])(),
         (async () =>
           (await sql`
-            select id, title, description, created_at
+            select id, title, description, created_at, is_official
             from shows
             where user_id = (select id from users where email = ${email} limit 1)
             order by created_at desc
@@ -102,7 +103,7 @@ export default async function SubscriptionsPage() {
                         {episode.title}
                       </Link>
                       <div className="muted">
-                        {episode.show_is_official ? <OfficialBadge size={18} /> : null}
+                        {episode.show_is_official ? <OfficialBadge size={22} /> : null}
                         <span className="show-title-text">{episode.show_title}</span> · {formatDate(episode.published_at)}
                       </div>
                     </div>
@@ -119,7 +120,7 @@ export default async function SubscriptionsPage() {
                 shows.map((show) => (
                   <div className="list-item" key={show.id}>
                     <div>
-                      <Link href={`/shows/${show.id}`} className="show-title-text" style={{ fontWeight: 600 }}>{show.title}</Link>
+                      <Link href={`/shows/${show.id}`} className="show-title-text" style={{ fontWeight: 600 }}>{show.is_official ? <OfficialBadge size={22} /> : null}{show.title}</Link>
                       <div className="muted description-text">{show.description || "No description."}</div>
                     </div>
                     <Link href={`/shows/${show.id}/edit`} className="btn secondary">Edit</Link>

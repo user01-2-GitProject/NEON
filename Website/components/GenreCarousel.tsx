@@ -16,10 +16,6 @@ const links = [
 export default function GenreCarousel() {
   const pathname = usePathname();
   const track = useRef<HTMLDivElement>(null);
-  // When the chips overflow, they're drawn three times and the scroll is kept
-  // on the middle copy, so swiping never hits an end. The extra copies are
-  // hidden from screen readers and the keyboard.
-  const [loop, setLoop] = useState(false);
   // Dim LIVE chip when nobody is listening; glows while the show is on the air.
   const [live, setLive] = useState(false);
   useEffect(() => {
@@ -42,52 +38,57 @@ export default function GenreCarousel() {
   useLayoutEffect(() => {
     const el = track.current;
     if (!el) return;
-    const measure = () => {
-      if (loop) return;
-      if (el.scrollWidth > el.clientWidth + 1) setLoop(true);
+    const middle = el.children[1];
+    const distance = () => middle.getBoundingClientRect().left - el.children[0].getBoundingClientRect().left;
+    const center = () => { el.scrollLeft = distance(); };
+    const wrap = () => {
+      const width = distance();
+      const midpoint = el.scrollLeft + el.clientWidth / 2;
+      if (midpoint < width) el.scrollLeft += width;
+      else if (midpoint >= 2 * width) el.scrollLeft -= width;
     };
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [loop]);
-
-  useLayoutEffect(() => {
-    const el = track.current;
-    if (!el || !loop) return;
-    const set = el.scrollWidth / 3;
-    el.scrollLeft = set;
-    const onScroll = () => {
-      const w = el.scrollWidth / 3;
-      if (el.scrollLeft < w * 0.5) el.scrollLeft += w;
-      else if (el.scrollLeft > w * 1.5) el.scrollLeft -= w;
+    center();
+    const observer = new ResizeObserver(center);
+    observer.observe(middle);
+    el.addEventListener("scroll", wrap, { passive: true });
+    return () => {
+      observer.disconnect();
+      el.removeEventListener("scroll", wrap);
     };
-    el.addEventListener("scroll", onScroll, { passive: true });
-    return () => el.removeEventListener("scroll", onScroll);
-  }, [loop]);
+  }, []);
 
-  const copies = loop ? [0, 1, 2] : [1];
   return (
     <nav className="genre-carousel" aria-label="Podcast genres">
       <div className="genre-track" ref={track}>
-        {copies.flatMap((copy) =>
-          links.map(({ label, href, style }) => {
-            const isLive = href === "/live";
-            const active = isLive ? (pathname === "/live" || pathname?.startsWith("/live/") === true) : pathname === href;
-            const extra = copy !== 1;
-            return (
-              <Link
-                key={`${copy}-${href}`}
-                href={href}
-                aria-current={active && !extra ? "page" : undefined}
-                aria-hidden={extra || undefined}
-                tabIndex={extra ? -1 : undefined}
-                className={`genre-chip${active ? " genre-chip-active" : ""}${style}${isLive ? (live ? " genre-chip-on-air" : " genre-chip-off-air") : ""}`}
-              >
-                {label}
-              </Link>
-            );
-          }),
-        )}
+        {[0, 1, 2].map((copy) => (
+          <div key={copy} className="genre-set">
+            {links.map(({ label, href, style }, index) => {
+              const isLive = href === "/live";
+              const active = isLive ? (pathname === "/live" || pathname?.startsWith("/live/") === true) : pathname === href;
+              const extra = copy !== 1;
+              return (
+                <Link
+                  key={href}
+                  onKeyDown={(event) => {
+                    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+                    event.preventDefault();
+                    const row = event.currentTarget.parentElement!;
+                    const step = event.key === "ArrowLeft" ? -1 : 1;
+                    const next = row.children[(index + step + links.length) % links.length] as HTMLElement;
+                    next.focus();
+                  }}
+                  href={href}
+                  aria-current={active && !extra ? "page" : undefined}
+                  aria-hidden={extra || undefined}
+                  tabIndex={extra ? -1 : undefined}
+                  className={`genre-chip${active ? " genre-chip-active" : ""}${style}${isLive ? (live ? " genre-chip-on-air" : " genre-chip-off-air") : ""}`}
+                >
+                  {label}
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </div>
     </nav>
   );

@@ -6,10 +6,10 @@ const YOUTUBE_CHANNEL_ID = "UCgFSwTL3MBNvrL9wD2ah5Lw";
 /** The onboarding video's id once it's made; until then the channel's uploads play. */
 export const ONBOARDING_VIDEO_ID: string | null = null;
 
-/** Muted autoplay (browsers block autoplay with sound); the viewer can unmute. */
+/** Start playback after the viewer presses Play. */
 export function homeVideoSrc(): string {
   const base = "https://www.youtube-nocookie.com/embed/";
-  const opts = "autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1";
+  const opts = "autoplay=1&mute=0&playsinline=1&rel=0&modestbranding=1";
   if (ONBOARDING_VIDEO_ID) return `${base}${ONBOARDING_VIDEO_ID}?${opts}&loop=1&playlist=${ONBOARDING_VIDEO_ID}`;
   // A channel's uploads playlist is its id with UC swapped for UU.
   return `${base}videoseries?list=UU${YOUTUBE_CHANNEL_ID.slice(2)}&${opts}`;

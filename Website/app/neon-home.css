@@ -106,6 +106,7 @@
   width: min(100%, 1280px);
   margin: 0 auto;
 }
+.genre-set { display: flex; flex: 0 0 auto; min-width: 100%; gap: 8px; }
 .genre-track::-webkit-scrollbar { display: none; }
 
 .genre-chip {
@@ -1378,7 +1379,7 @@
   border: 2px solid #183341 !important;
   box-shadow: 0 0 0 2px #FFFFFF;
 }
-.genre-track { padding: 4px 16px; }
+.genre-track { padding: 4px 8px; }
 
 /* LIVE card as a black video-style player (YouTube feel): black screen, big round play button,
    red progress bar along the bottom with a red dot at the live edge. */
@@ -1967,12 +1968,24 @@
 .bottom-nav-tab { gap: 0; }
 .bottom-nav-icon { width: 32px; height: 32px; }
 
-/* NEON TV (Jimmy's mock, 2026-12-21): the video runs edge to edge under the
-   header, then one rounded info bar. */
-.home-video-band { padding: 0 0 20px; }
-.home-video { display: grid; gap: 12px; max-width: 960px; margin: 0 auto; }
-.home-video-frame { position: relative; aspect-ratio: 16 / 9; background: #000; }
+.home-feed .home-video-band { padding: 0; }
+.home-video-frame, .home-shortcuts { max-width: 960px; margin: 0 auto; }
+.home-video-frame { position: relative; aspect-ratio: 16 / 9; background: #000; overflow: hidden; border-radius: 8px; }
+.home-video-frame button {
+  position: absolute; inset: 0; width: 100%; padding: 16px; text-align: left;
+  display: flex; align-items: end; color: #F9F2E2; font: bold clamp(22px, 4vw, 40px) var(--font-display);
+  background: linear-gradient(transparent 45%, #10283A), url("/brand/neon-library-960.webp") center / cover;
+}
+.home-video-frame button span {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  display: grid; place-items: center; width: 56px; height: 56px; padding-left: 4px;
+  background: #F9F2E2; color: #10283A; border-radius: 50%; font: 22px system-ui;
+}
+.home-video-frame button:focus-visible { outline: 3px solid #D9C79A; outline-offset: -4px; }
 .home-video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+/* Welcome box under NEON TV (Jimmy's mock, 2026-12-21), kept with the compact layout. */
+.home-video { display: grid; gap: 12px; max-width: 960px; margin: 0 auto; }
+.home-video > .home-video-frame { width: 100%; }
 .home-video-info {
   margin: 0 12px; padding: 14px 18px; border-radius: 22px;
   background: #10283A; border: 2px solid #A8895E; color: #F9F2E2;
@@ -1981,29 +1994,40 @@
 .home-video-info p { margin: 0 0 10px; line-height: 1.45; font-size: 15px; }
 .home-video-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .home-video-yt { color: #D9C79A; font-weight: 600; }
-.home-featured-band { padding-top: 16px; }
-
-/* Featured: a tall card the height of two squares, beside a 2x2 block of squares. */
-.home-featured {
+.home-premieres, .home-featured, .home-shortcuts {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: auto auto;
-  gap: 12px;
-  max-width: 960px;
-  margin-inline: auto; /* lines up under the main player on wide screens */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.home-featured-card {
+.home-premieres, .home-featured {
+  max-width: 960px; margin: auto; padding: 14px; gap: clamp(8px, 2.8vw, 16px);
+}
+.home-premiere, .home-featured-card {
   position: relative; display: block; overflow: hidden; border-radius: 8px;
-  aspect-ratio: 1 / 1; border: 2px solid #183341; background: #183341; text-decoration: none;
+  aspect-ratio: 4 / 3; border: 1px solid #A8895E; background: #10283A;
 }
-.home-featured-tall { grid-row: 1 / span 2; aspect-ratio: auto; }
-.home-featured-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.home-featured-name {
-  position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 10px 8px;
-  background: linear-gradient(transparent, rgba(16, 40, 58, 0.92));
-  color: #F9F2E2 !important; font-weight: 700; font-size: 14px; line-height: 1.2;
+.home-premiere img, .home-featured-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.home-premiere span, .home-featured-name {
+  position: absolute; inset: auto 6px 6px;
+  color: #F9F2E2; font-weight: 650; font-size: clamp(12px, 2vw, 18px); line-height: 1.16;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  overflow-wrap: anywhere;
 }
-.home-featured-tall .home-featured-name { font-size: 18px; }
+.home-premiere::before, .home-featured-tall::before {
+  content: ""; position: absolute; inset: 0; z-index: 1;
+  background: linear-gradient(transparent 18%, rgba(5, 18, 28, .98));
+}
+.home-premiere span, .home-featured-tall .home-featured-name { z-index: 2; }
+.home-shortcuts { background: #D9C79A; border-radius: 7px; overflow: hidden; }
+.home-shortcuts a { padding: 10px 0; color: #10283A; font-weight: 700; font-size: 14px; text-align: center; }
+.home-shortcuts a + a { border-left: 2px solid #A8895E; }
+.home-shortcuts a:hover { background: #F9F2E2; }
+.home-featured-band .home-wrap { padding: 0; width: 100%; }
+.home-featured { grid-template-columns: 1.4fr repeat(3, 1fr); }
+.home-featured-card { aspect-ratio: 1.1; }
+.home-featured-tall { grid-row: 1 / span 2; aspect-ratio: auto; min-height: 110px; }
+.home-featured-tall .home-featured-name { -webkit-line-clamp: 4; font-size: clamp(14px, 3vw, 22px); }
+.home-featured-card:not(.home-featured-tall) .home-featured-name { clip-path: inset(50%); }
+.home-featured-card:focus-visible, .home-premiere:focus-visible { outline: 3px solid #F9F2E2; }
 
 /* Blog: 2 x 2 */
 .home-blog-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -2029,32 +2053,16 @@
 .home-gallery-frame figcaption { color: #D9C79A; font-size: 13px; text-align: center; }
 .home-gallery-empty { align-items: center; justify-content: center; color: #D9C79A; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; text-align: center; }
 
-/* New episodes: a 3x2 page per swipe; each row is cover (1) + text (2). */
-.home-new-track {
-  display: grid; grid-auto-flow: column; grid-auto-columns: 100%;
-  gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory;
-  scrollbar-width: none; overscroll-behavior-x: contain; max-width: 960px;
-}
-.home-new-track::-webkit-scrollbar { display: none; }
-.home-new-page { scroll-snap-align: start; display: grid; grid-template-rows: auto auto; gap: 12px; }
-.home-new-row {
-  display: grid; grid-template-columns: 1fr 2fr; gap: 12px; align-items: stretch;
-  text-decoration: none; color: inherit;
-}
-.home-new-art { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 8px; border: 2px solid #A8895E; }
-.home-new-text {
-  display: flex; flex-direction: column; gap: 6px; min-width: 0; overflow: hidden;
-  padding: 12px 14px; border-radius: 8px; background: rgba(16, 40, 58, 0.55); border: 1px solid rgba(168, 137, 94, 0.5);
-}
-.home-new-show { display: flex; align-items: center; gap: 6px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #D9C79A; }
-.home-new-title { font-family: var(--font-display); font-size: clamp(16px, 2.4vw, 22px); font-weight: 700; line-height: 1.15; color: #F9F2E2; }
-.home-new-desc {
-  font-size: 14px; line-height: 1.45; color: #DCE3E6;
-  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
-}
-
 /* The catalogue band runs edge to edge for the carousel; its heading keeps the page margin. */
 .home-newest-band .home-section-head { padding-inline: 20px; }
+
+@media (min-width: 720px) {
+  .site-header .genre-track, .home-video-frame, .home-premieres, .home-shortcuts, .home-featured {
+    width: min(100% - 48px, 960px);
+    padding-inline: 0;
+  }
+  .site-header .genre-chip { flex-grow: 1; text-align: center; padding-inline: 8px; }
+}
 
 /* Sign up: a visible gold button for visitors in the header. */
 .site-signup {

@@ -1,7 +1,7 @@
 "use client";
 
 // Sticky header on every page (Jimmy's sketch, 11-30): NEON on the left (the
-// brand N mark as shipped + "EON"), the profile circle on the right (Settings lives in Profile),
+// brand N mark as shipped + "EON"), a Sign up button on the right for visitors (profile is in the bottom bar),
 // the genre carousel underneath. Hidden on the sign-in page.
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -11,13 +11,6 @@ import GenreCarousel from "@/components/GenreCarousel";
 const BARE = ["/login", "/signup", "/mobile-connect"];
 
 type Me = { avatar_url: string | null; initial: string };
-
-const personIcon = (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <circle cx="12" cy="8" r="4" />
-    <path d="M20 21a8 8 0 00-16 0" />
-  </svg>
-);
 
 export default function SiteHeader() {
   const path = usePathname() ?? "/";
@@ -45,8 +38,6 @@ export default function SiteHeader() {
   if (BARE.some((p) => path.startsWith(p))) return null;
 
   const signedIn = loaded && me !== null;
-  const profileHref = signedIn ? "/profile" : "/login";
-  const profileLabel = signedIn ? "Profile" : "Sign in";
 
   return (
     <header className="site-header">
@@ -61,19 +52,9 @@ export default function SiteHeader() {
         </Link>
         {loaded && !signedIn ? (
           // Visitors get a plain, visible way in (Jimmy, 2026-12-21).
+          // Signed-in people reach their profile from the bottom bar.
           <Link href="/signup" className="site-signup">Sign up</Link>
-        ) : (
-        <Link href={profileHref} className="site-circle site-circle-profile" aria-label={profileLabel}>
-          {me?.avatar_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={me.avatar_url} alt="" className="site-circle-photo" />
-          ) : signedIn ? (
-            me?.initial ?? "N"
-          ) : (
-            personIcon
-          )}
-        </Link>
-        )}
+        ) : null}
       </div>
       <GenreCarousel />
     </header>

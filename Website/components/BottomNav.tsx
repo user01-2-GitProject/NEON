@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -14,16 +15,14 @@ const homeTab = {
   ),
 };
 
-const settingsTab = {
-  label: "Settings",
-  href: "/settings",
-  icon: (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="3" />
-      <path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z" />
-    </svg>
-  ),
-};
+type Me = { avatar_url: string | null; initial: string };
+
+const personIcon = (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="12" cy="8" r="4" />
+    <path d="M20 21a8 8 0 00-16 0" />
+  </svg>
+);
 
 // Ask N.E.O.N. (search + help making a show) sits on top of the All page.
 const askTab = {
@@ -64,11 +63,43 @@ const createTab = {
 export default function BottomNav() {
   const pathname = usePathname();
 
+  const [me, setMe] = useState<Me | null>(null);
+  useEffect(() => {
+    if (pathname?.startsWith("/login") || pathname?.startsWith("/mobile-connect")) return;
+    let live = true;
+    fetch("/api/viewer", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (!live) return;
+        const u = j?.user;
+        if (!u) setMe(null);
+        else {
+          const name: string = u.display_name || u.username || u.email || "N";
+          setMe({ avatar_url: u.avatar_url ?? null, initial: name.trim().charAt(0).toUpperCase() || "N" });
+        }
+      })
+      .catch(() => { if (live) setMe(null); });
+    return () => {
+      live = false;
+    };
+  }, [pathname]);
   if (pathname?.startsWith("/login") || pathname?.startsWith("/mobile-connect")) return null;
 
-  // Create is the product, so it sits in the middle for everyone. LIVE lives
-  // in the genre carousel; Profile on the header avatar.
-  const tabs = [settingsTab, askTab, createTab, libraryTab, homeTab];
+  const signedIn = me !== null;
+  const profileHref = signedIn ? "/profile" : "/login";
+  const profileLabel = signedIn ? "Profile" : "Sign in";
+
+  const profileTab = {
+    label: profileLabel,
+    href: profileHref,
+    icon: me?.avatar_url ? (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={me.avatar_url} alt="" className="site-circle-photo" />
+    ) : signedIn ? (
+      <span className="site-circle site-circle-profile">{me.initial}</span>
+    ) : personIcon,
+  };
+  const tabs = [profileTab, askTab, createTab, libraryTab, homeTab];
 
   return (
     <nav className="bottom-nav" aria-label="Main navigation">

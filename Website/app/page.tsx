@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { cadenceLabel } from "@/lib/cadence";
+import HomeVideo from "@/components/HomeVideo";
 import OfficialBadge from "@/components/OfficialBadge";
 import IdeaBox from "@/components/IdeaBox";
 import HomeSquareCarousel, { type HomeSquareTile } from "@/components/HomeSquareCarousel";
@@ -25,11 +26,6 @@ export const metadata: Metadata = {
   description: "Listen to independent podcasts on news, Washington, DC sports, markets, history, and more from the Needlessly Engineered Online Network.",
   alternates: { canonical: "/" },
 };
-
-// Show notes are markdown; the card wants a plain sentence or two.
-function plainSummary(md: string): string {
-  return md.replace(/[#*_>`\[\]]/g, "").replace(/\(https?:[^)]*\)/g, "").replace(/\s+/g, " ").trim();
-}
 
 export default async function HomePage() {
   const session = await auth();
@@ -59,7 +55,7 @@ export default async function HomePage() {
       select e.show_id, count(*) as plays
       from episode_plays p join episodes e on e.id = p.episode_id
       where p.day >= date('now', '-7 days')
-      group by e.show_id order by plays desc limit 6
+      group by e.show_id order by plays desc limit 7
     ` as Promise<{ show_id: string }[]>,
   ]);
   if (railsResult.status === "fulfilled") {
@@ -77,7 +73,7 @@ export default async function HomePage() {
   const played = playedResult.status === "fulfilled" ? playedResult.value.map((r) => byId.get(r.show_id)) : [];
   const featured = [...played, ...rails.official, ...rails.everything]
     .filter((show, i, all): show is NonNullable<typeof show> => Boolean(show) && all.findIndex((x) => x?.id === show?.id) === i)
-    .slice(0, 5);
+    .slice(0, 7);
   // The lead carousel carries every active show: its newest episode, or the
   // show page for a show still waiting on its first one (jimmy, 2026-12-15).
   // The carousel is the full catalogue of official shows (Jimmy, 2026-12-21).
@@ -90,9 +86,8 @@ export default async function HomePage() {
     image_url: tile.image_url,
   }));
   const carouselEpisodes = rails.fresh_episodes.slice(0, 5);
-  // The newest four lead in the New episodes carousel; the rest follow below.
-  const newEpisodes = rails.fresh_episodes.slice(0, 4);
-  const moreEpisodes = rails.fresh_episodes.slice(4, 12);
+  const newEpisodes = rails.fresh_episodes.slice(0, 6);
+  const moreEpisodes = rails.fresh_episodes.slice(6, 12);
   const wordShow = rails.your_shows[0] ?? rails.official[0] ?? null;
 
   return (
@@ -121,18 +116,9 @@ export default async function HomePage() {
           </Link>
         ) : null}
 
-        {/* NEON TV: the channel (or, once it's made, the onboarding video), framed with a header and an info box. */}
         <section className="blend-navy home-band home-video-band" aria-label="NEON TV">
           <div className="home-video">
-            <div className="home-video-frame">
-              <iframe
-                src={homeVideoSrc()}
-                title="NEON on YouTube"
-                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                allowFullScreen
-                loading="lazy"
-              />
-            </div>
+            <HomeVideo src={homeVideoSrc()} />
             <div className="home-video-info">
               <h2 className="home-video-title">Welcome to NEON</h2>
               <p>Type an idea. NEON writes the episode, reads it aloud and gives you a podcast to share. Free accounts get 3 episodes a month.</p>
@@ -144,15 +130,34 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* Featured: one tall card beside a 2x2 block of squares, on gold (Jimmy's sketch). */}
+        {newEpisodes.length > 0 && (
+          <section className="home-premieres" aria-label="New episodes">
+            {newEpisodes.map((ep) => (
+              <Link href={`/episodes/${ep.id}`} key={ep.id} className="home-premiere">
+                <Image src={ep.image_url} alt="" width={320} height={320} unoptimized />
+                <span>{ep.title}</span>
+              </Link>
+            ))}
+          </section>
+        )}
+
+        <nav className="home-shortcuts" aria-label="Network shortcuts">
+          <Link href="/browse">Browse</Link>
+          <Link href="/shows/new">Create</Link>
+          <Link href="/live">NEON Live</Link>
+        </nav>
+
         {featured.length > 0 ? (
-          <section className="blend-gold home-band home-featured-band" aria-label="Featured shows: most played this week">
+          <section className="home-featured-band" aria-label="Featured shows: most played this week">
             <div className="home-wrap">
               <div className="home-featured">
                 {featured.map((show, i) => (
                   <Link href={showHref(show.id)} key={show.id} className={`home-featured-card${i === 0 ? " home-featured-tall" : ""}`}>
                     <Image className="home-featured-art" src={show.image_url} alt="" width={480} height={480} unoptimized />
-                    <span className="home-featured-name show-title-text">{show.title}</span>
+                    <span className="home-featured-name">
+                      {i === 0 && show.is_official ? <OfficialBadge size={22} /> : null}
+                      {show.title}
+                    </span>
                   </Link>
                 ))}
               </div>
@@ -193,48 +198,12 @@ export default async function HomePage() {
         {wordShow ? (
           <section className="blend-slate home-band home-spotlight-band">
             <div className="home-wrap home-spotlight">
-              <h2 className="home-spotlight-title show-title-text">{wordShow.title}</h2>
+              <h2 className="home-spotlight-title show-title-text">{wordShow.is_official ? <OfficialBadge /> : null}{wordShow.title}</h2>
               <p className="home-spotlight-body description-text">
                 {wordShow.description ??
                   `${cadenceLabel(wordShow.cadence, wordShow.air_days)}, ${wordShow.episode_count} episode${wordShow.episode_count === 1 ? "" : "s"} so far.`}
               </p>
               <Link href={showHref(wordShow.id)} className="home-btn">Open {wordShow.title}</Link>
-            </div>
-          </section>
-        ) : null}
-
-        {/* New episodes: a 3x2 carousel, two episodes a page; each row is the
-            cover in one square and the title + description across two. */}
-        {newEpisodes.length > 0 ? (
-          <section className="blend-slate home-band home-new-band" aria-label="New episodes">
-            <div className="home-wrap">
-              <div className="home-section-head">
-                <div>
-                  <p className="home-section-kicker">Just aired</p>
-                  <h2>New episodes</h2>
-                </div>
-                <Link href="/browse" className="home-section-more">See all</Link>
-              </div>
-              <div className="home-new-track">
-                {Array.from({ length: Math.ceil(newEpisodes.length / 2) }, (_, page) => (
-                  <div className="home-new-page" key={page}>
-                    {newEpisodes.slice(page * 2, page * 2 + 2).map((ep) => (
-                      <Link href={`/episodes/${ep.id}`} key={ep.id} className="home-new-row">
-                        <Image className="home-new-art" src={ep.image_url} alt="" width={320} height={320} unoptimized />
-                        <span className="home-new-text">
-                          <span className="home-new-show show-title-text">
-                            {ep.is_official ? <OfficialBadge size={22} /> : null}
-                            {ep.show_title}
-                            {ep.published_at ? `, ${shortDate(ep.published_at)}` : ""}
-                          </span>
-                          <span className="home-new-title episode-title-text">{ep.title}</span>
-                          {ep.summary ? <span className="home-new-desc description-text">{plainSummary(ep.summary)}</span> : null}
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                ))}
-              </div>
             </div>
           </section>
         ) : null}
@@ -308,10 +277,10 @@ export default async function HomePage() {
                   <Link href={`/episodes/${ep.id}`} className={`home-card${index === 0 ? " home-card-featured" : ""}`} key={ep.id}>
                     <Image className="home-card-art" src={ep.image_url} alt="" width={360} height={360} unoptimized />
                     <span className="home-card-title episode-title-text">
-                      {ep.is_official ? <OfficialBadge size={22} /> : null}
                       {ep.title}
                     </span>
                     <span className="home-card-meta show-title-text">
+                      {ep.is_official ? <OfficialBadge size={22} /> : null}
                       {ep.show_title}
                       {ep.published_at ? `, ${shortDate(ep.published_at)}` : ""}
                     </span>
@@ -337,6 +306,7 @@ export default async function HomePage() {
                     <span className="home-tall-body">
                       <span className="home-tall-title episode-title-text">{ep.title}</span>
                       <span className="home-tall-meta show-title-text">
+                        {ep.is_official ? <OfficialBadge size={22} /> : null}
                         {ep.show_title}
                         {ep.published_at ? `, ${shortDate(ep.published_at)}` : ""}
                       </span>
