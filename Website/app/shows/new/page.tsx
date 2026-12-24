@@ -2,8 +2,6 @@ import Link from "next/link";
 import ShowWizard from "@/components/ShowWizard";
 import QuickShow from "@/components/QuickShow";
 import ShowCard from "@/components/ShowCard";
-// The card is a blank show page, so it borrows the show page layout.
-import "../[id]/show-detail.css";
 import { auth } from "@/auth";
 import { IDEA_START } from "@/lib/show-idea";
 

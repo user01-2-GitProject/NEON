@@ -262,6 +262,8 @@ export function showCardProblems(d: ShowCardDraft): string[] {
   const title = d.title.trim();
   if (!title) out.push("Give your show a name.");
   if (title.length > 200) out.push("The show's name is too long. Keep it under 200 letters.");
+  if (d.days.length && !d.time) out.push("Choose a time for your selected days.");
+  if (!d.days.length && d.time) out.push("Choose at least one day or clear the time.");
   const [a, b] = d.hosts.map((h) => h.name.trim().toLowerCase());
   if (a && b && a === b) out.push("The two hosts need different names.");
   if (!a && b) out.push("Host 2 has a name but Host 1 doesn't. Give Host 1 a name too.");

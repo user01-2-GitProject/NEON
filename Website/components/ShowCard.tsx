@@ -1,10 +1,5 @@
 "use client";
 
-// The simple new-show card: every box on one page, grouped into rows
-// ("The show", "The hosts", "The sound", "The rules", "When"), each empty box
-// showing a ghosted example. Only the name is required. The guided wizard is
-// one link away for people who want to be walked through it.
-
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -28,19 +23,17 @@ import {
   type CardPill,
   type ShowCardDraft,
 } from "@/lib/show-card";
-import { WORDS_PER_MINUTE, targetWords } from "@/lib/script-length";
-
 const DRAFT_KEY = "neon.showcard.draft.v1";
 
 export default function ShowCard() {
   const router = useRouter();
   const [draft, setDraft] = useState<ShowCardDraft>(EMPTY_SHOW_CARD);
+  const [askGuided, setAskGuided] = useState(true);
   const [loaded, setLoaded] = useState(false);
   const [makeFirst, setMakeFirst] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
-  const [askGuided, setAskGuided] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
   // The picked cover file lives in memory only, and is sent right after Create.
   const [coverFile, setCoverFile] = useState<File | null>(null);
@@ -91,14 +84,9 @@ export default function ShowCard() {
       if (saved) {
         const parsed = cleanShowCard(JSON.parse(saved));
         setDraft(parsed);
-        // Show the popup unless they already started filling in the card.
-        if (!parsed.title) setAskGuided(true);
-      } else {
-        setAskGuided(true);
+        setAskGuided(JSON.stringify(parsed) === JSON.stringify(cleanShowCard(EMPTY_SHOW_CARD)));
       }
-    } catch {
-      setAskGuided(true);
-    }
+    } catch {}
     setLoaded(true);
   }, []);
   useEffect(() => {
@@ -127,7 +115,17 @@ export default function ShowCard() {
 
   async function create() {
     setTried(true);
-    if (problems.length) return;
+    if (problems.length) {
+      if (!draft.title.trim()) document.getElementById("sc-title")?.focus();
+      else if (Boolean(draft.days.length) !== Boolean(draft.time)) {
+        document.querySelector<HTMLElement>(draft.time ? ".show-card-day" : "#sc-time")?.focus();
+      } else {
+        const hosts = document.getElementById("sc-hosts") as HTMLDetailsElement;
+        hosts.open = true;
+        document.getElementById("sc-host1")?.focus();
+      }
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -175,6 +173,36 @@ export default function ShowCard() {
 
   if (!loaded) return <p className="muted">Loading…</p>;
 
+  if (askGuided) {
+    return (
+      <dialog
+        className="show-card-popup"
+        aria-labelledby="sc-popup-title"
+        ref={(dialog) => { if (dialog && !dialog.open) dialog.showModal(); }}
+        onCancel={() => setAskGuided(false)}
+      >
+        <video
+          className="show-card-popup-video"
+          src="/brand/show-card-popup.mp4"
+          muted
+          loop
+          playsInline
+          aria-hidden="true"
+          ref={(video) => {
+            if (video && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) video.play().catch(() => {});
+          }}
+        />
+        <div className="show-card-popup-body">
+          <h2 id="sc-popup-title">Want us to walk you through it?</h2>
+          <div className="show-card-popup-buttons">
+            <Link href="/shows/new?guided=1" className="btn secondary" aria-label="Yes, walk me through it">Yes</Link>
+            <button type="button" autoFocus aria-label="No thanks, I'll fill it in myself" onClick={() => setAskGuided(false)}>No</button>
+          </div>
+        </div>
+      </dialog>
+    );
+  }
+
   const voiceSelect = (i: 0 | 1, id: string) => (
     <select id={id} value={draft.hosts[i].voice} onChange={(e) => setHost(i, { voice: e.target.value })}>
       {HOST_PRESETS.map((p) => (
@@ -183,223 +211,114 @@ export default function ShowCard() {
     </select>
   );
 
-  const toggleGenre = (id: string) =>
-    // One genre per show: tapping a pill picks it, tapping it again clears it.
-    set({ genres: draft.genres.includes(id) ? [] : [id] });
   const showBoxes = CARD_GROUPS[0].boxes.filter((b) => b.id !== "about");
-  const about = CARD_GROUPS[0].boxes.find((b) => b.id === "about")!;
 
   return (
-    <section className="show-detail show-card-page" aria-label="Make a show">
-      {askGuided && (
-        <div className="show-card-popup-backdrop">
-          <div className="show-card-popup" role="dialog" aria-modal="true" aria-labelledby="sc-popup-title">
-            <video
-              className="show-card-popup-video"
-              src="/brand/show-card-popup.mp4"
-              muted
-              loop
-              playsInline
-              aria-hidden="true"
-              ref={(v) => {
-                // Played slowed down (baked into the file). Skip motion for
-                // people who ask their device for less of it.
-                if (v && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) v.play().catch(() => {});
-              }}
-            />
-            <div className="show-card-popup-body">
-            <h2 id="sc-popup-title">Want us to walk you through it?</h2>
-            <div className="show-card-popup-buttons">
-              <Link href="/shows/new?guided=1" className="btn secondary" aria-label="Yes, walk me through it">Yes</Link>
-              <button type="button" autoFocus aria-label="No thanks, I'll fill it in myself" onClick={() => setAskGuided(false)}>No</button>
-            </div>
-            </div>
-          </div>
-        </div>
-      )}
-      {/* Left column: the cover, like the show page. */}
-      <div className="show-detail-aside">
-        <div className="show-card-covers">
-        <div className="show-card-cover-slot">
-        <p className="show-card-art-label">Show cover</p>
-        {/* The box itself is the upload: click it to pick a picture, or drop one on it. */}
-        <div
-          className={`show-detail-art show-card-art-drop${dragging ? " show-card-art-dragging" : ""}${coverPreview ? "" : " show-card-art-blank"}`}
-          role="button"
-          tabIndex={0}
-          aria-label="Cover. Click to pick a picture, or drop one here."
-          onClick={() => fileRef.current?.click()}
-          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileRef.current?.click(); } }}
-          onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={(e) => { e.preventDefault(); setDragging(false); pickCover(e.dataTransfer.files?.[0]); }}
-        >
-          {coverPreview ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={coverPreview} alt="Your cover" />
-          ) : (
-            <>
-              <span>{draft.title.trim() || "Your show's name"}</span>
-              <small>Starter cover. Click or drop your own.</small>
-            </>
-          )}
-        </div>
-        <div className="show-card-cover-buttons">
-          <button type="button" className="secondary" onClick={() => fileRef.current?.click()}>Edit</button>
-          <button type="button" className="secondary" disabled={draft.cover === "free"} onClick={() => { setCoverFile(null); set({ cover: "free" }); }}>
-            Remove
-          </button>
-        </div>
-        {coverError && <p className="show-card-problems" role="alert">{coverError}</p>}
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/png,image/jpeg"
-          style={{ display: "none" }}
-          onChange={(e) => { pickCover(e.target.files?.[0]); e.target.value = ""; }}
-        />
-        </div>
-        <div className="show-card-cover-slot">
-        <p className="show-card-art-label">Episode cover</p>
-        <div
-          className={`show-detail-art show-card-art-drop${episodeDragging ? " show-card-art-dragging" : ""}${episodePreview ? "" : " show-card-art-blank"}`}
-          role="button"
-          tabIndex={0}
-          aria-label="Episode cover. Click to pick a picture, or drop one here."
-          onClick={() => episodeRef.current?.click()}
-          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); episodeRef.current?.click(); } }}
-          onDragOver={(e) => { e.preventDefault(); setEpisodeDragging(true); }}
-          onDragLeave={() => setEpisodeDragging(false)}
-          onDrop={(e) => { e.preventDefault(); setEpisodeDragging(false); pickEpisodeCover(e.dataTransfer.files?.[0]); }}
-        >
-          {episodePreview ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={episodePreview} alt="Your episode cover" />
-          ) : (
-            <>
-              <span>Episode cover</span>
-              <small>Uses the show cover until you add one.</small>
-            </>
-          )}
-        </div>
-        <input
-          ref={episodeRef}
-          type="file"
-          accept="image/png,image/jpeg"
-          style={{ display: "none" }}
-          onChange={(e) => { pickEpisodeCover(e.target.files?.[0]); e.target.value = ""; }}
-        />
-        <div className="show-card-cover-buttons">
-          <button type="button" className="secondary" onClick={() => episodeRef.current?.click()}>Edit</button>
-          <button type="button" className="secondary" disabled={!episodeFile} onClick={() => setEpisodeFile(null)}>Remove</button>
-        </div>
-        </div>
-        </div>
-        {/* "When" sits under the covers so both columns stay even. */}
-        <div className="show-card panel show-card-when">
-            <section className="show-card-group">
-              <h3 className="show-card-group-label">When</h3>
-              <div className="show-card-fields">
-                <div className="show-card-field">
-                  <label id="sc-days-label">Which days</label>
-                  <div className="show-card-days" role="group" aria-labelledby="sc-days-label">
-                    {CARD_DAYS.map((day) => {
-                      const on = draft.days.includes(day.iso);
-                      return (
-                        <button
-                          key={day.iso}
-                          type="button"
-                          className={`show-card-day${on ? " show-card-day-on" : ""}`}
-                          aria-pressed={on}
-                          aria-label={day.long}
-                          onClick={() => set({ days: on ? draft.days.filter((d) => d !== day.iso) : [...draft.days, day.iso].sort() })}
-                        >
-                          {day.short}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-                {draft.days.length > 0 && (
-                  <div className="show-card-field show-card-when-step">
-                    <label htmlFor="sc-time">What time</label>
-                    <select id="sc-time" value={draft.time} onChange={(e) => set({ time: e.target.value })}>
-                      <option value="">Pick a time</option>
-                      {CARD_TIMES.map((t) => (
-                        <option key={t.value} value={t.value}>{t.label}</option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-                {draft.days.length === 0 && (
-                  <p className="muted show-card-note">No days picked: episodes are made only when you press Make.</p>
-                )}
-              </div>
-            </section>
-        </div>
-      </div>
-
-      {/* Right column: a blank show page to fill in. */}
-      <div className="show-detail-main">
-        <p className="eyebrow">New NEON Podcast</p>
-        <label htmlFor="sc-title" className="show-card-sr">Show name (needed)</label>
+    <form className="show-card-page" noValidate onSubmit={(e) => { e.preventDefault(); void create(); }}>
+      <header>
+        <h1>Create a show</h1>
+        <Link href="/shows/new?guided=1">Guide me</Link>
+      </header>
+      <p className="muted">Only the name is required. You can edit your show later.</p>
+      <fieldset disabled={busy}>
+        <label htmlFor="sc-title">Show name</label>
         <input
           id="sc-title"
-          className="show-detail-title show-card-title"
+          required
           value={draft.title}
           placeholder={CARD_NAME_EXAMPLES.title}
           maxLength={200}
           onChange={(e) => set({ title: e.target.value })}
           aria-invalid={tried && !draft.title.trim()}
         />
-        <label htmlFor="sc-about" className="show-card-sr">About the show</label>
+        <label htmlFor="sc-about">What’s it about?</label>
         <textarea
           id="sc-about"
-          className="show-detail-description show-card-about"
           rows={2}
-          placeholder={about.example}
+          placeholder="DC sports scores and stories over morning coffee."
           value={draft.text.about ?? ""}
           maxLength={1000}
           onChange={(e) => setText("about", e.target.value)}
         />
-        <p className="muted">
-          Fill in what you like. Only the name is needed, and Edit show changes any of it later.{" "}
-          <button type="button" className="show-card-link" onClick={() => setAskGuided(true)}>Want help filling it in?</button>
+        <div className="show-card-basics">
+          <div className="show-card-field">
+            <label htmlFor="sc-genre">Genre</label>
+            <select id="sc-genre" value={draft.genres[0] ?? ""} onChange={(e) => set({ genres: e.target.value ? [e.target.value] : [] })}>
+              <option value="">Pick for me</option>
+              {CARD_GENRES.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
+            </select>
+          </div>
+          <div className="show-card-field">
+            <label htmlFor="sc-length">Episode length</label>
+            <select id="sc-length" value={cardMinutes(draft.minutes)} onChange={(e) => set({ minutes: e.target.value })}>
+              {CARD_LENGTHS.map((m) => <option key={m} value={m}>{m} min</option>)}
+            </select>
+          </div>
+        </div>
+        <TextBox id="anything" label="Anything else?" rows={2} example="End each episode with a trivia question." value={draft.text.anything ?? ""} onChange={setText} />
+        <div className="show-card-field">
+          <label id="sc-days-label">Days of the week</label>
+          <div className="show-card-days" role="group" aria-labelledby="sc-days-label">
+            {CARD_DAYS.map((day) => {
+              const on = draft.days.includes(day.iso);
+              return (
+                <button
+                  key={day.iso}
+                  type="button"
+                  className={`show-card-day${on ? " show-card-day-on" : ""}`}
+                  aria-pressed={on}
+                  aria-label={day.long}
+                  onClick={() => set({ days: on ? draft.days.filter((d) => d !== day.iso) : [...draft.days, day.iso].sort() })}
+                >
+                  {day.short}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <div className="show-card-basics show-card-schedule">
+          <div className="show-card-field">
+            <label htmlFor="sc-time">Local time</label>
+            <select id="sc-time" value={draft.time} onChange={(e) => set({ time: e.target.value })}>
+              <option value="">Pick a time</option>
+              {CARD_TIMES.map((t) => (
+                <option key={t.value} value={t.value}>{t.label}</option>
+              ))}
+            </select>
+          </div>
+          <label className="show-card-check">
+            <input type="checkbox" checked={makeFirst} onChange={(e) => setMakeFirst(e.target.checked)} />
+            Make first episode now
+          </label>
+        </div>
+        <p className="muted show-card-note" role="status">
+          {draft.days.length && draft.time ? "New episodes on selected days." : draft.days.length ? "Pick a time to finish scheduling." : draft.time ? "Pick at least one day to finish scheduling." : "Leave days and time blank for on-demand episodes."}
         </p>
-
-        <div className="show-card panel">
-          <section className="show-card-group">
-            <h3 className="show-card-group-label">The show</h3>
+        <div className="show-card-foot">
+          {tried && problems.length > 0 && (
+            <ul className="show-card-problems" role="alert">
+              {problems.map((p) => <li key={p}>{p}</li>)}
+            </ul>
+          )}
+          {error && <p className="show-card-problems" role="alert">{error}</p>}
+          {progress && <p className="muted" role="status">{progress}</p>}
+          <button type="submit" disabled={busy}>
+            {busy ? "Working on it…" : "Create show"}
+          </button>
+          <p className="muted">{SHOWS_STAY} See the <Link href="/terms#your-shows">Terms</Link>.</p>
+        </div>
+        <h2>Customize your show</h2>
+        <div className="show-card-options">
+          <details>
+            <summary>Format & audience</summary>
             <div className="show-card-fields">
               <div className="show-card-field">
-                <label id="sc-genre-label">Genre <span className="muted">(pick one)</span></label>
-                <ul className="genre-tags show-card-genres" aria-labelledby="sc-genre-label">
-                  {CARD_GENRES.map((g) => {
-                    const on = draft.genres.includes(g.id);
-                    return (
-                      <li key={g.id}>
-                        <button type="button" className={`genre-tag show-card-genre${on ? " genre-tag-active" : ""}`} aria-pressed={on} onClick={() => toggleGenre(g.id)}>
-                          {g.label}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-              <div className="show-card-field">
-                <label id="sc-type-label">Type of show <span className="muted">(pick one)</span></label>
-                <ul className="genre-tags show-card-genres" aria-labelledby="sc-type-label">
-                  {[...SHOW_TYPES.map((t) => ({ id: t.id, label: t.label })), { id: SHOW_TYPE_OTHER, label: "Something else" }].map((t) => {
-                    const on = draft.show_type === t.id;
-                    return (
-                      <li key={t.id}>
-                        <button type="button" className={`genre-tag show-card-genre${on ? " genre-tag-active" : ""}`} aria-pressed={on} onClick={() => set({ show_type: on ? "" : t.id })}>
-                          {t.label}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
+                <label htmlFor="sc-type">Type of show</label>
+                <select id="sc-type" value={draft.show_type} onChange={(e) => set({ show_type: e.target.value })}>
+                  <option value="">Pick for me</option>
+                  {SHOW_TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+                  <option value={SHOW_TYPE_OTHER}>Something else</option>
+                </select>
                 {draft.show_type === SHOW_TYPE_OTHER && (
                   <input
                     aria-label="What type of show?"
@@ -417,27 +336,11 @@ export default function ShowCard() {
               {(CARD_GROUPS[0].pills ?? []).map((p) => (
                 <PillRow key={p.id} pill={p} value={draft.picks[p.id] ?? ""} onPick={setPick} />
               ))}
-              <div className="show-card-field">
-                <label id="sc-length-label">Episode length</label>
-                <ul className="genre-tags show-card-genres" aria-labelledby="sc-length-label">
-                  {CARD_LENGTHS.map((m) => {
-                    const on = draft.minutes === m;
-                    return (
-                      <li key={m}>
-                        <button type="button" className={`genre-tag show-card-genre${on ? " genre-tag-active" : ""}`} aria-pressed={on} onClick={() => set({ minutes: on ? "" : m })}>
-                          {m} min
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-                <p className="muted show-card-note">{lengthNote(draft.minutes)}</p>
-              </div>
             </div>
-          </section>
+          </details>
 
-          <section className="show-card-group">
-            <h3 className="show-card-group-label">The hosts</h3>
+          <details id="sc-hosts">
+            <summary>Hosts & voices</summary>
             <div className="show-card-fields">
               <div className="show-card-pair">
                 <div className="show-card-field">
@@ -470,51 +373,103 @@ export default function ShowCard() {
                 <p className="muted show-card-note">No name? The host will be a narrator who never says a name.</p>
               )}
             </div>
-          </section>
+          </details>
 
           {CARD_GROUPS.slice(2).map((g) => (
-            <section key={g.id} className="show-card-group">
-              <h3 className="show-card-group-label">{g.label}</h3>
+            <details key={g.id}>
+              <summary>{g.label}</summary>
               <div className="show-card-fields">
                 {(g.pills ?? []).map((p) => (
                   <PillRow key={p.id} pill={p} value={draft.picks[p.id] ?? ""} onPick={setPick} />
                 ))}
-                {g.boxes.map((b) => (
+                {g.boxes.filter((b) => b.id !== "anything").map((b) => (
                   <TextBox key={b.id} id={b.id} label={b.label} rows={b.rows} example={b.example} value={draft.text[b.id] ?? ""} onChange={setText} />
                 ))}
               </div>
-            </section>
+            </details>
           ))}
-
+          <details>
+            <summary>Cover art</summary>
+              <div className="show-card-covers">
+                <div className="show-card-cover-slot">
+                <p className="show-card-art-label">Show cover</p>
+                <div
+                  className={`show-card-art-drop${dragging ? " show-card-art-dragging" : ""}${coverPreview ? "" : " show-card-art-blank"}`}
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Cover. Click to pick a picture, or drop one here."
+                  onClick={() => fileRef.current?.click()}
+                  onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileRef.current?.click(); } }}
+                  onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+                  onDragLeave={() => setDragging(false)}
+                  onDrop={(e) => { e.preventDefault(); setDragging(false); pickCover(e.dataTransfer.files?.[0]); }}
+                >
+                  {coverPreview ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={coverPreview} alt="Your cover" />
+                  ) : (
+                    <>
+                      <span>{draft.title.trim() || "Your show's name"}</span>
+                      <small>Starter cover. Click or drop your own.</small>
+                    </>
+                  )}
+                </div>
+                <div className="show-card-cover-buttons">
+                  <button type="button" className="secondary" onClick={() => fileRef.current?.click()}>Edit</button>
+                  <button type="button" className="secondary" disabled={draft.cover === "free"} onClick={() => { setCoverFile(null); set({ cover: "free" }); }}>
+                    Remove
+                  </button>
+                </div>
+                {coverError && <p className="show-card-problems" role="alert">{coverError}</p>}
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/png,image/jpeg"
+                  style={{ display: "none" }}
+                  onChange={(e) => { pickCover(e.target.files?.[0]); e.target.value = ""; }}
+                />
+              </div>
+              <div className="show-card-cover-slot">
+                <p className="show-card-art-label">Episode cover</p>
+                <div
+                  className={`show-card-art-drop${episodeDragging ? " show-card-art-dragging" : ""}${episodePreview ? "" : " show-card-art-blank"}`}
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Episode cover. Click to pick a picture, or drop one here."
+                  onClick={() => episodeRef.current?.click()}
+                  onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); episodeRef.current?.click(); } }}
+                  onDragOver={(e) => { e.preventDefault(); setEpisodeDragging(true); }}
+                  onDragLeave={() => setEpisodeDragging(false)}
+                  onDrop={(e) => { e.preventDefault(); setEpisodeDragging(false); pickEpisodeCover(e.dataTransfer.files?.[0]); }}
+                >
+                  {episodePreview ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={episodePreview} alt="Your episode cover" />
+                  ) : (
+                    <>
+                      <span>Episode cover</span>
+                      <small>Uses the show cover until you add one.</small>
+                    </>
+                  )}
+                </div>
+                <input
+                  ref={episodeRef}
+                  type="file"
+                  accept="image/png,image/jpeg"
+                  style={{ display: "none" }}
+                  onChange={(e) => { pickEpisodeCover(e.target.files?.[0]); e.target.value = ""; }}
+                />
+                <div className="show-card-cover-buttons">
+                  <button type="button" className="secondary" onClick={() => episodeRef.current?.click()}>Edit</button>
+                  <button type="button" className="secondary" disabled={!episodeFile} onClick={() => setEpisodeFile(null)}>Remove</button>
+                </div>
+              </div>
+            </div>
+          </details>
         </div>
-
-        <div className="show-card-foot">
-          <label className="show-card-check">
-            <input type="checkbox" checked={makeFirst} onChange={(e) => setMakeFirst(e.target.checked)} />
-            Make the first episode right away
-          </label>
-          {tried && problems.length > 0 && (
-            <ul className="show-card-problems" role="alert">
-              {problems.map((p) => <li key={p}>{p}</li>)}
-            </ul>
-          )}
-          {error && <p className="show-card-problems" role="alert">{error}</p>}
-          {progress && <p className="muted" role="status">{progress}</p>}
-          <button type="button" onClick={create} disabled={busy}>
-            {busy ? "Working on it…" : "Create show"}
-          </button>
-          <p className="muted">{SHOWS_STAY} See the <Link href="/terms#your-shows">Terms</Link>.</p>
-        </div>
-      </div>
-    </section>
+      </fieldset>
+    </form>
   );
-}
-
-// What the length pick means for the writer: minutes and words.
-function lengthNote(minutes: string): string {
-  const m = cardMinutes(minutes);
-  const w = targetWords(m).target.toLocaleString("en-US");
-  return minutes ? `About ${w} words of script, read at about ${WORDS_PER_MINUTE} words a minute.` : `Not picked: episodes aim for ${m} minutes (about ${w} words).`;
 }
 
 function PillRow(props: { pill: CardPill; value: string; onPick: (id: string, v: string) => void }) {
@@ -539,7 +494,7 @@ function PillRow(props: { pill: CardPill; value: string; onPick: (id: string, v:
 }
 
 function TextBox(props: { id: string; label: string; rows: number; example: string; value: string; onChange: (id: string, v: string) => void }) {
-  const fieldId = `sc-${props.id}`;
+  const fieldId = `sc-text-${props.id}`;
   return (
     <div className="show-card-field">
       <label htmlFor={fieldId}>{props.label}</label>

@@ -51,6 +51,10 @@ test("show card: day boxes set the schedule", async () => {
   const spec = await import("../lib/show-spec.ts");
   const base = { ...c.EMPTY_SHOW_CARD, title: "A" };
   assert.equal(c.showCardSpec(base, "").cadence, "manual");
+  assert.ok(c.showCardProblems({ ...base, days: [1] }).length);
+  assert.ok(c.showCardProblems({ ...base, time: "06:30" }).length);
+  assert.deepEqual(c.showCardProblems({ ...base, days: [1], time: "06:30" }), []);
+  assert.match(c.showCardSpec({ ...base, text: { anything: "End with trivia" } }, "").body, /End with trivia/);
   assert.equal(c.showCardSpec({ ...base, days: [1, 3] }, "").cadence, "manual"); // no time yet
   const s = c.showCardSpec({ ...base, days: [3, 1], time: "06:30" }, "America/Detroit");
   assert.equal(s.cadence, "days");
