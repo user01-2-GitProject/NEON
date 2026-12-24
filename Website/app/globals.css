@@ -858,5 +858,3 @@ textarea.show-card-about { background: transparent; border: 1px dashed var(--bor
 .signup-email { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 16px; font-size: 14px; line-height: 1.4; cursor: pointer; text-align: left; }
 .signup-email input { width: 20px; height: 20px; flex: none; margin: 0; }
 .login-legal { font-size: 13px; margin: 12px 0 0; }
-.email-ask { width: min(720px, calc(100% - 32px)); margin: 16px auto; }
-.email-ask-buttons { display: flex; flex-wrap: wrap; gap: 10px; }

@@ -1,12 +1,12 @@
-// The list of people who asked for an email about the next big project.
-// Nobody is added unless they say yes themselves, and leaving takes one click:
+// The list of people who get an email about the next big project. Sign-up
+// adds them unless they uncheck the pre-checked box, and leaving takes one click:
 // from the link in an email (no sign-in), or from a button on the site.
 // NEON only keeps the list; nothing here sends email.
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 
 /** The exact words people agree to. Saved with each yes, so keep it in step with what the page shows. */
-export const CONSENT_TEXT = "Email me about the next big project from the people behind NEON.";
+export const CONSENT_TEXT = "Keep my email and tell me about the next big project from the people behind NEON.";
 
 export const EMAIL_CHOICES_PATH = "/email-choices";
 export type EmailChoice = "on" | "off";

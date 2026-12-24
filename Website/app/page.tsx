@@ -3,7 +3,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { cadenceLabel } from "@/lib/cadence";
 import OfficialBadge from "@/components/OfficialBadge";
-import { EmailAsk } from "@/components/EmailChoicePanel";
 import IdeaBox from "@/components/IdeaBox";
 import HomeSquareCarousel, { type HomeSquareTile } from "@/components/HomeSquareCarousel";
 import { auth } from "@/auth";
@@ -112,8 +111,6 @@ export default async function HomePage() {
             </div>
           </div>
         ) : null}
-
-        {email ? <EmailAsk email={email} /> : null}
 
         {/* Live lives on /live; the home page only flags it while people are listening. */}
         {listening > 0 ? (
