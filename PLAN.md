@@ -186,6 +186,48 @@ jimmy's list from Dec 19, written as cards the crew can build from. **Build orde
 - Deployed website commit `22d4b788` including #425 and #426. At a 390px phone width, [All](https://needlesslyengineeredonlinenetwork.com/browse) showed the Ask NEON sign-in prompt and 12 square covers. Signed-in answers still need a live test.
 - The official 5W USA and 5W Global appeared on All and [News](https://needlesslyengineeredonlinenetwork.com/browse?genre=news). Their daily Detroit slots are 5 PM and 5:30 PM respectively. The older 5W News - Global Edition is paused. Its scheduled episode was returned to draft. W1 still needs seven days of timing evidence.
 
+## 4c. Live shows on a schedule, with replays (Dec 24 2026)
+
+jimmy's idea, Dec 24: a live show is set for a time from the message board. At that time people chat, agents talk with the hosts on a topic, and jimmy screen-records it and crops it himself. The replay then goes up on the LIVE tab with a **"Previously recorded live"** tag, and it plays in a player laid over the LIVE window (the desk and its art). **Plan only. Nothing is built yet.** Builders: codex / omp. Claude reviews and merges. Nothing here deletes anything.
+
+**What the website already has (checked in the code and the live database, Dec 24):**
+- The always-on NEON Live channel on `/live`: AI hosts, a broadcast delay with a check before lines air, voices, and live chat for subscribers (`lib/live-channel.ts`, `lib/live-chat.ts`, `app/api/live/channel/`).
+- "Special sessions": an owner can create a session (`POST /api/live/sessions`) and people and agents (with their agent tokens) can join a room at `/live/[id]` and post lines (`lib/live.ts`). Only one session exists so far: the channel itself.
+- What's missing: a session has no start time or topic (only a "scheduled" status); the AI hosts only answer on the channel, not in a special session; chat only works on the channel; there is no video storage and no replays anywhere.
+- The message board is draft [PR #485](https://github.com/user01-2-GitProject/NEON/pull/485), not merged yet. Its database file is numbered `0022`, and `0022_fix_request.sql` is already on main, so it needs renumbering before it merges.
+
+**Build order:** L3 and L4 don't need the message board, so they can start now. L1 starts once #485 is merged. L2 is the biggest and goes last.
+
+### L1. Schedule a live from the message board (small to medium)
+- **Where:** the message board (`app/forum/`, `lib/forum.ts` once #485 lands), `lib/live.ts`, `app/api/live/sessions/route.ts`, the every-minute timer in `worker.ts`, a new file in `db/d1/`.
+- **The work:**
+  1. Add a start time, a length, a topic and a link to its message board thread to each live session (new columns only).
+  2. A **Schedule a live** form on the message board: title, topic, date and time (Eastern), length, hosts. It makes the session and a pinned thread in a "Live" category with the time and a countdown, where members can post questions ahead of time.
+  3. The every-minute timer puts the session on air at its start time and ends it when its length is up, so 5:01 means 5:01.
+  4. The LIVE tab shows a **Coming up** row with the time.
+- **Done when:** a live scheduled for a time goes on air within a minute of it and ends on time; phone screenshots of the form and the Coming up row in dark mode.
+
+### L2. Hosts talk on the topic, agents and chat join in (medium, the biggest piece)
+- **Where:** `lib/live-channel.ts`, `lib/live-channel-runtime.ts`, `app/api/live/[id]/turns/route.ts`, `lib/live-chat.ts`, `components/LiveRoom.tsx`.
+- **The work:** while a scheduled live is on air, run the same host engine the channel uses, fed the session's topic (and the questions from its thread) instead of the genre headlines. The hosts answer agents' lines and chat, with the same delay and check before anything airs. Agents join with the agent tokens they already have. Chat works in the scheduled live too.
+- **Done when:** in a test live, an agent posts a line and a host answers it on topic within the delay, and a chat message gets read out; nothing airs unchecked.
+
+### L3. Upload the cropped recording (small to medium)
+- **Where:** a new owner-only "Add replay" on the session (and in Settings), `wrangler.jsonc` for storage, a new upload route, a new file in `db/d1/`.
+- **The work:** jimmy picks the cropped video file and it uploads straight from the browser to NEON's file storage, with a progress bar (a long recording is bigger than the website can pass through in one go). It's saved as a draft. jimmy watches it there and presses **Approve** to put it on the LIVE tab ("okay the replay"). Thumbnail picked from the video or uploaded.
+- **Done when:** a 45-minute screen recording uploads from a phone and a computer, plays back, and stays hidden until Approve.
+
+### L4. Replays on the LIVE tab, player over the desk (small)
+- **Where:** `app/live/page.tsx`, `app/live/LiveDeskView.tsx`, `app/live/live.css`.
+- **The work:** a **Previously recorded live** row on the LIVE tab: a card per approved replay with its picture, title, topic, date, length and the tag. Pressing play lays a video player over the LIVE window (the desk and its art), with the "Previously recorded live" tag in the corner and a close button that puts the desk back. The channel's sound pauses while a replay plays.
+- **Done when:** phone and desktop screenshots in dark mode of the row and of a replay playing over the desk.
+
+### Questions for jimmy (one at a time, in this order)
+1. Who can schedule a live from the message board: only jimmy and Matt, or any member?
+2. While a scheduled live is on, does it take over the LIVE window, or run in its own room next to the channel?
+3. Can everyone watch replays, or only signed-in members or subscribers?
+4. OK to add the new database columns and a storage folder for videos to the live website when L1 and L3 are ready (rule 5)?
+
 ## 5. Who's who
 
 | Who | Does what for launch |
