@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CATEGORIES, categoryLabel, type ForumReply, type ForumThread as Thread } from "@/lib/forum";
 import { shortDate } from "@/lib/format-date";
+import ForumBody from "@/components/ForumBody";
 
 async function call(url: string, method: string, body?: unknown): Promise<void> {
   const res = await fetch(url, {
@@ -18,8 +19,8 @@ async function call(url: string, method: string, body?: unknown): Promise<void> 
   }
 }
 
-// One thread with its replies. Signed-in users reply; authors edit or delete
-// their own posts; owners can pin, hide and remove anything.
+// One thread with its replies. Signed-in users reply and report; authors edit
+// or delete their own posts; owners and staff can pin, hide and remove anything.
 export default function ForumThread({
   thread,
   replies,
@@ -34,6 +35,8 @@ export default function ForumThread({
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [reported, setReported] = useState<Set<string>>(new Set());
   const [editingThread, setEditingThread] = useState(false);
   const [title, setTitle] = useState(thread.title);
   const [category, setCategory] = useState(thread.category);
@@ -46,6 +49,7 @@ export default function ForumThread({
     if (busy) return;
     setBusy(true);
     setError(null);
+    setNotice(null);
     try {
       await action();
       after?.();
@@ -57,7 +61,19 @@ export default function ForumThread({
     }
   }
 
+  async function report(targetType: "thread" | "reply", targetId: string) {
+    await run(
+      () => call("/api/forum/reports", "POST", { target_type: targetType, target_id: targetId }),
+      () => {
+        setReported((prev) => new Set(prev).add(`${targetType}:${targetId}`));
+        setNotice("Thanks. An owner will check it.");
+      },
+    );
+  }
+
   const isMine = (userId: string) => viewerId !== null && userId === viewerId;
+  const wasReported = (targetType: "thread" | "reply", id: string, flagged: boolean) =>
+    reported.has(`${targetType}:${id}`) || flagged;
 
   return (
     <div>
@@ -96,13 +112,16 @@ export default function ForumThread({
           <>
             <p className="forum-post-meta">
               {thread.pinned ? <span className="forum-tag">Pinned</span> : null}
+              {isOwner && thread.reported ? <span className="forum-tag">Reported</span> : null}
               <span className="genre-tag">{categoryLabel(thread.category)}</span>
               <span>
                 {thread.author} · {shortDate(thread.created_at)}
               </span>
+              {thread.edited_at ? <span>· edited {shortDate(thread.edited_at)}</span> : null}
+              <span>· Last activity {shortDate(thread.last_activity_at ?? thread.updated_at ?? thread.created_at)}</span>
             </p>
             <h1 className="forum-title">{thread.title}</h1>
-            <p className="forum-body">{thread.body}</p>
+            <ForumBody text={thread.body} />
             <div className="forum-actions">
               {isMine(thread.user_id) ? (
                 <>
@@ -119,6 +138,11 @@ export default function ForumThread({
                     Delete
                   </button>
                 </>
+              ) : null}
+              {viewerId && !isMine(thread.user_id) && !wasReported("thread", thread.id, false) ? (
+                <button type="button" disabled={busy} onClick={() => void report("thread", thread.id)}>
+                  Report
+                </button>
               ) : null}
               {isOwner ? (
                 <>
@@ -155,6 +179,8 @@ export default function ForumThread({
           <p className="forum-post-meta">
             <span>{r.author}</span>
             <span>· {shortDate(r.created_at)}</span>
+            {r.edited_at ? <span>· edited {shortDate(r.edited_at)}</span> : null}
+            {isOwner && r.reported ? <span className="forum-tag">Reported</span> : null}
           </p>
           {editingReply === r.id ? (
             <form
@@ -176,8 +202,8 @@ export default function ForumThread({
             </form>
           ) : (
             <>
-              <p className="forum-body">{r.body}</p>
-              {isMine(r.user_id) || isOwner ? (
+              <ForumBody text={r.body} />
+              {isMine(r.user_id) || isOwner || (viewerId && !isMine(r.user_id) && !r.hidden) ? (
                 <div className="forum-actions">
                   {isMine(r.user_id) ? (
                     <>
@@ -201,6 +227,11 @@ export default function ForumThread({
                         Delete
                       </button>
                     </>
+                  ) : null}
+                  {viewerId && !isMine(r.user_id) && !r.hidden && !wasReported("reply", r.id, false) ? (
+                    <button type="button" disabled={busy} onClick={() => void report("reply", r.id)}>
+                      Report
+                    </button>
                   ) : null}
                   {isOwner ? (
                     <>
@@ -236,7 +267,7 @@ export default function ForumThread({
           }}
         >
           <label htmlFor="forum-reply">Add a reply</label>
-          <textarea id="forum-reply" value={replyBody} onChange={(e) => setReplyBody(e.target.value)} maxLength={5000} placeholder="Write a reply" required />
+          <textarea id="forum-reply" value={replyBody} onChange={(e) => setReplyBody(e.target.value)} maxLength={5000} placeholder="Write a reply. **Bold** and links are allowed." required />
           <div className="forum-actions" style={{ marginTop: 10 }}>
             <button className="forum-btn" type="submit" disabled={busy}>
               {busy ? "Posting…" : "Post reply"}
@@ -249,6 +280,7 @@ export default function ForumThread({
         </p>
       )}
       {error ? <p className="forum-error">{error}</p> : null}
+      {notice ? <p className="forum-notice">{notice}</p> : null}
     </div>
   );
 }

@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.needlesslyengineeredonlinenetwork.com";
-const PUBLIC_PAGES = ["/", "/about", "/browse", "/live", "/privacy", "/terms"];
+const PUBLIC_PAGES = ["/", "/about", "/browse", "/live", "/forum", "/privacy", "/terms"];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = SITE_URL.replace(/\/+$/, "");

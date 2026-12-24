@@ -21,8 +21,18 @@
 .forum-title { margin: 0 0 8px; font-family: var(--font-display); font-size: clamp(1.5rem, 6vw, 2.25rem); line-height: 1.1; overflow-wrap: anywhere; }
 .forum-body { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
 .forum-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.forum-actions button { min-height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--text); font-size: 13px; cursor: pointer; }
+.forum-actions button { min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--text); font-size: 13px; cursor: pointer; }
 .forum-actions button:hover { border-color: var(--accent); }
+.forum-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.forum-btn.is-on { border-color: var(--accent); color: var(--accent); }
+.forum-search { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.forum-search input { flex: 1 1 220px; min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); color: var(--text); }
+.forum-search button { min-height: 44px; padding: 0 16px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--text); cursor: pointer; }
+.forum-search button:hover { border-color: var(--accent); }
+.forum-pager { display: flex; gap: 8px; margin-top: 16px; }
+.forum-notice { margin: 8px 0 0; color: var(--accent); font-size: 14px; }
+.forum-tag-muted { border-color: var(--muted); color: var(--muted); }
+.forum-body a { color: var(--accent); }
 .forum-form { display: grid; gap: 6px; }
 .forum-form textarea { min-height: 140px; }
 .forum-error { margin: 8px 0 0; color: var(--danger); font-size: 14px; }

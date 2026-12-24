@@ -42,7 +42,7 @@ const TABLES = [
   "users", "api_tokens", "shows", "show_briefings", "show_pronunciations", "episodes", "runs",
   "subscriptions", "push_tokens", "app_settings", "live_sessions", "live_participants", "live_turns",
   "live_channel_state", "live_chat_messages", "live_chat_mutes", "live_studio", "play_subscriptions", "stripe_customers", "stripe_subscriptions", "voice_clones", "moderation_actions", "llm_calls", "email_list",
-  "forum_threads", "forum_replies",
+  "forum_threads", "forum_replies", "forum_reports", "forum_thread_visits",
 ];
 
 function internal(env: Env, path: string, init: RequestInit = {}) {
