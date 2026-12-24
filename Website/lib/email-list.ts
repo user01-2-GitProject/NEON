@@ -1,5 +1,5 @@
-// The list of people who asked for an email about the next big project.
-// Nobody is added unless they say yes themselves, and leaving takes one click:
+// The list of people who get an email about the next big project. Sign-up
+// adds them unless they uncheck the pre-checked box, and leaving takes one click:
 // from the link in an email (no sign-in), or from a button on the site.
 // NEON only keeps the list; nothing here sends email.
 
