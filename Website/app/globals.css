@@ -668,9 +668,10 @@ body::before {
 @media (min-width: 1000px) {
   .site-brand-words .bw-line { font-size: clamp(16px, 3.8cqw, 64px); }
 }
-/* Desktop: same width, taller letters (about 1.7x) so the lettering fills the height beside the icons. */
-@media (min-width: 720px) {
-  .site-brand-words { transform: scaleY(1.7); transform-origin: center; }
+@media (max-width: 719px) {
+  .site-header .site-brand { margin-right: 0; }
+  .site-header .site-brand-mark { width: 44px; height: 44px; margin-right: 8px; }
+  .site-brand-words .bw-line { font-size: 5.7cqw; }
 }
 
 /* Profile circle shows the member's photo when they have one. */
