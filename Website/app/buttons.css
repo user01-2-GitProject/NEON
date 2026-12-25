@@ -13,7 +13,12 @@
   --edge: #3D6B80;
   --lit: #9DBCCA;
   --shade: #071720;
-  border: 2px solid transparent !important;
+}
+/* The off-air LIVE chip is repeated here because its older rules are very
+   specific; this has to win over them. */
+.edged :is(.genre-chip, .genre-tag, .site-signup, .btn, .browse-grid-listen, .bottom-nav-icon,
+  .genre-chip-live.genre-chip-live.genre-chip-off-air.genre-chip-off-air) {
+  border: var(--edge-width, 2px) solid transparent !important;
   background:
     linear-gradient(var(--face), var(--face)) padding-box,
     linear-gradient(to bottom right, var(--lit) 0 42%, var(--edge) 50%, var(--shade) 58%) border-box !important;
@@ -57,8 +62,9 @@
 }
 
 /* Pressed: the light flips, so the button sinks. */
-.edged :is(.genre-chip, .genre-tag, .site-signup, .btn, .browse-grid-listen):active,
-.edged .bottom-nav-tab:active .bottom-nav-icon {
+.edged :is(.genre-chip, .genre-tag, .site-signup, .btn, .browse-grid-listen,
+  .genre-chip-live.genre-chip-live.genre-chip-off-air.genre-chip-off-air):active,
+.edged .bottom-nav-tab.bottom-nav-tab.bottom-nav-tab:active .bottom-nav-icon.bottom-nav-icon {
   background:
     linear-gradient(var(--face), var(--face)) padding-box,
     linear-gradient(to bottom right, var(--shade) 0 42%, var(--edge) 50%, var(--lit) 58%) border-box !important;
@@ -76,13 +82,13 @@
 .edged .btn,
 .edged .browse-page .browse-grid-listen {
   display: inline-flex; align-items: center; justify-content: center;
-  min-height: 44px; padding: 0 20px; border-width: 3px !important; border-radius: 8px;
+  min-height: 44px; padding: 0 20px; --edge-width: 3px; border-radius: 8px;
   font-size: 15px; font-weight: 700; text-decoration: none;
 }
 .edged .browse-page .browse-grid-listen { color: #F9F2E2; }
 .edged .bottom-nav { height: calc(60px + env(safe-area-inset-bottom, 0px)); }
 .edged .bottom-nav-icon { width: 46px; height: 42px; border-radius: 10px; color: #F9F2E2; }
-.edged .bottom-nav-create .bottom-nav-icon { width: 50px; height: 46px; border-width: 3px !important; border-radius: 12px; }
+.edged .bottom-nav-create .bottom-nav-icon { width: 50px; height: 46px; --edge-width: 3px; border-radius: 12px; }
 
 @media (prefers-reduced-motion: reduce) {
   .edged :is(.genre-chip, .genre-tag, .site-signup, .btn, .browse-grid-listen, .bottom-nav-icon) { transition: none; }

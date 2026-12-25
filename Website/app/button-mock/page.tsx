@@ -7,7 +7,7 @@ const hide = `.site-header,.bottom-nav:not(.mock-nav),footer{display:none!import
 .m{font-family:var(--font-body);color:#F9F2E2;padding:14px}.m h2{margin:0 0 10px;font-size:24px}
 .cols{display:flex;gap:16px}.cols>div{flex:1;min-width:0}.m iframe{border:1px solid #A8895E;border-radius:12px;display:block;width:100%}
 .close{display:grid;grid-template-columns:1fr 1fr;gap:16px}.zoom{zoom:2.3;display:grid;gap:11px;justify-items:start;background:#183341;padding:10px}
-.zoom .mock-nav{position:static;display:flex;gap:8px;background:none;border:0;height:auto;padding:0}.zoom .bottom-nav-tab{flex:none}`;
+.zoom .mock-nav{position:static;transform:none;width:auto;max-width:none;margin:0;display:flex;gap:8px;background:none;border:0;height:auto;padding:0}.zoom .bottom-nav-tab{flex:none}`;
 
 function Buttons() {
   return (
