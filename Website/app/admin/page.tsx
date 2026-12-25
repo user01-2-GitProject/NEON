@@ -14,7 +14,7 @@ import "./admin.css";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Admin · NEON", robots: { index: false } };
+export const metadata = { title: "Admin · NEON", alternates: { canonical: "/admin" }, robots: { index: false } };
 
 type AdminShow = {
   id: string;

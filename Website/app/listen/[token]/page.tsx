@@ -71,6 +71,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return {
     title,
     description,
+    alternates: { canonical: `/shows/${show.id}` },
+    robots: { index: false },
     openGraph: { title, description, type: "website", images: [{ url: image, alt: `${show.title} artwork` }] },
     twitter: { card: "summary_large_image", title, description, images: [image] },
   };

@@ -3,6 +3,7 @@ import Link from "next/link";
 export const runtime = "nodejs";
 
 export const metadata = {
+  alternates: { canonical: "/blog/one-shot-atlas" },
   title: "One prompt, one morning paper — NEON",
   description:
     "We one-shot The 5W Global Atlas for the MongoDB Build Lab contest: a single prompt, a live 3D globe of the day's news.",

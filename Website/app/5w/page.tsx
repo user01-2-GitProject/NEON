@@ -9,6 +9,7 @@ import "./5w.css";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/5w" },
   title: "5W Global News — NEON",
   description:
     "World news answering who, what, when, where, why and how — with a 3D zoomable globe heat map and AI-voiced podcast editions.",

@@ -23,6 +23,8 @@ import "../neon-home.css";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Settings | NEON", alternates: { canonical: "/settings" }, robots: { index: false } };
+
 export default async function SettingsPage() {
   const session = await auth();
   if (!session?.user) redirect("/login?next=/settings");

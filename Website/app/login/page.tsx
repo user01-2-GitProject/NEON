@@ -1,5 +1,7 @@
 import LoginForm from "@/components/LoginForm";
 
+export const metadata = { title: "Log in | NEON", alternates: { canonical: "/login" }, robots: { index: false } };
+
 export default async function LoginPage({
   searchParams,
 }: {

@@ -11,6 +11,8 @@ import "../neon-home.css";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Voices | NEON", alternates: { canonical: "/voices" }, robots: { index: false } };
+
 export default async function VoicesPage() {
   const session = await auth();
   if (!session?.user?.id) redirect("/login?next=/voices");
