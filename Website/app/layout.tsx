@@ -7,6 +7,7 @@ import SiteFooter from "@/components/SiteFooter";
 import "./neon-home.css";
 import "./genre-tags.css";
 import "./browse-grid.css";
+import "./buttons.css";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { GoogleTagManagerNoScript, GoogleTagManagerScript } from "@/components/GoogleTagManager";
 

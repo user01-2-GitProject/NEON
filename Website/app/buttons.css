@@ -1,0 +1,89 @@
+/* Button edges (Jimmy, 2026-12-24): "the edges need 3 colors ... the color,
+   the darker color, and one representing light". Light always comes from the
+   top left, so the top and left edges are lit, the bottom and right edges are
+   in shade, and the other two corners pass through the button's own color.
+   "to bottom right" puts the 50% point on those two corners at any size. */
+.edged .genre-chip,
+.edged .genre-tag,
+.edged .site-signup,
+.edged .btn,
+.edged .browse-grid-listen,
+.edged .bottom-nav-icon {
+  --face: #214859;
+  --edge: #3D6B80;
+  --lit: #9DBCCA;
+  --shade: #071720;
+  border: 2px solid transparent !important;
+  background:
+    linear-gradient(var(--face), var(--face)) padding-box,
+    linear-gradient(to bottom right, var(--lit) 0 42%, var(--edge) 50%, var(--shade) 58%) border-box !important;
+  box-shadow: 0 2px 4px rgba(4, 14, 20, 0.45) !important;
+  transition: transform 90ms ease, filter 120ms ease;
+}
+
+/* Gold: selected, or the main thing to press. */
+.edged .genre-chip-active:not(.genre-chip-live),
+.edged .genre-tag-active,
+.edged .site-signup,
+.edged .btn:not(.secondary),
+.edged .bottom-nav-active .bottom-nav-icon {
+  --face: #D9C79A;
+  --edge: #C2A972;
+  --lit: #FFF9E8;
+  --shade: #7A5C2E;
+  color: #183341 !important;
+}
+
+/* Red: Create, and LIVE. */
+.edged .bottom-nav-create .bottom-nav-icon {
+  --face: #A3202F;
+  --edge: #A3202F;
+  --lit: #F08A92;
+  --shade: #4A0913;
+  color: #FFFFFF !important;
+}
+.edged .genre-chip.genre-chip-live {
+  --face: #C9343C;
+  --edge: #E5484D;
+  --lit: #FFB3B0;
+  --shade: #5E1016;
+}
+/* Off air: the red is shaded, the edge stays bright. */
+.edged .genre-chip.genre-chip-live.genre-chip-off-air {
+  --face: #6E2B2F;
+  --edge: #E5484D;
+  --lit: #FF8A8C;
+  --shade: #2E080C;
+}
+
+/* Pressed: the light flips, so the button sinks. */
+.edged :is(.genre-chip, .genre-tag, .site-signup, .btn, .browse-grid-listen):active,
+.edged .bottom-nav-tab:active .bottom-nav-icon {
+  background:
+    linear-gradient(var(--face), var(--face)) padding-box,
+    linear-gradient(to bottom right, var(--shade) 0 42%, var(--edge) 50%, var(--lit) 58%) border-box !important;
+  box-shadow: none !important;
+  transform: translateY(1px);
+}
+@media (hover: hover) and (pointer: fine) {
+  .edged :is(.genre-chip, .genre-tag, .site-signup, .btn, .browse-grid-listen):hover,
+  .edged .bottom-nav-tab:hover .bottom-nav-icon { filter: brightness(1.08); }
+}
+
+.edged .genre-chip { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; }
+.edged a.genre-tag { display: inline-flex; align-items: center; min-height: 40px; padding: 0 15px; color: #F9F2E2; }
+.edged a.genre-tag-active { color: #183341; }
+.edged .btn,
+.edged .browse-page .browse-grid-listen {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: 0 20px; border-width: 3px !important; border-radius: 8px;
+  font-size: 15px; font-weight: 700; text-decoration: none;
+}
+.edged .browse-page .browse-grid-listen { color: #F9F2E2; }
+.edged .bottom-nav { height: calc(60px + env(safe-area-inset-bottom, 0px)); }
+.edged .bottom-nav-icon { width: 46px; height: 42px; border-radius: 10px; color: #F9F2E2; }
+.edged .bottom-nav-create .bottom-nav-icon { width: 50px; height: 46px; border-width: 3px !important; border-radius: 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .edged :is(.genre-chip, .genre-tag, .site-signup, .btn, .browse-grid-listen, .bottom-nav-icon) { transition: none; }
+}
