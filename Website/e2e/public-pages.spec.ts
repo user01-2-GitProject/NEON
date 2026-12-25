@@ -106,3 +106,13 @@ test("the email box at sign-up is separate from the terms and starts checked", a
   await expect(page.getByRole("checkbox", { name: /Keep my email/ })).toBeChecked();
   await expect(page.getByRole("main").or(page.locator(".login-wrap")).getByRole("link", { name: "Privacy Policy" })).toBeVisible();
 });
+
+test("Ask NEON opens from the bottom bar and offers visitors a way in", async ({ page }) => {
+  await page.goto("/browse");
+  await expect(page.locator("main").getByText(/ask neon/i)).toHaveCount(0);
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Ask N.E.O.N." }).click();
+  await expect(page).toHaveURL(/\/ask$/);
+  await expect(page.getByRole("heading", { name: "Ask NEON", level: 1 })).toBeVisible();
+  await page.getByRole("link", { name: "Sign in to ask" }).click();
+  await expect(page).toHaveURL(/\/login\?next=\/ask$/);
+});

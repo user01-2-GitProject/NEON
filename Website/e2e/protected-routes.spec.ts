@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 // Signing in is optional for listening: guests can browse.
-const guestPaths = ["/", "/browse", "/live"];
+const guestPaths = ["/", "/browse", "/ask", "/live"];
 const protectedPaths = ["/settings", "/profile", "/shows/new"];
 
 for (const path of guestPaths) {
