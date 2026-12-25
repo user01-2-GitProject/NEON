@@ -46,6 +46,20 @@ export function rewriteLegacyFeed(body: string, origin = PUBLIC_SITE_ORIGIN, ups
   return body.replace(new RegExp(`https?://(?:${hosts.join("|")})(?=[/"'<\\s])`, "g"), origin);
 }
 
+const CAPPED_LEGACY_SHOWS = new Set<string>([
+  "501-diamond-hands",
+  "district-daily-dose",
+  "four-season-parenting",
+  "rarely-make-history",
+]);
+const LEGACY_FEED_CAP = 5;
+
+export function capLegacyFeed(body: string, show: string): string {
+  if (!CAPPED_LEGACY_SHOWS.has(show)) return body;
+  let kept = 0;
+  return body.replace(/<item>[\s\S]*?<\/item>/g, (item) => (++kept <= LEGACY_FEED_CAP ? item : ""));
+}
+
 export function looksLikeFeed(contentType: string | null, body: string): boolean {
   return /xml/i.test(contentType ?? "") && /<rss[\s>]/.test(body.slice(0, 2000));
 }
