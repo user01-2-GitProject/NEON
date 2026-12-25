@@ -4,6 +4,8 @@ import { validChallenge } from "@/lib/app-sign-in";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Connect | NEON", alternates: { canonical: "/mobile-connect" }, robots: { index: false } };
+
 // Confirmation page for "Sign in with browser" from the NEON app. Middleware
 // sends signed-out visitors to /login first and brings them back here.
 export default async function MobileConnectPage({

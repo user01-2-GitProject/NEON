@@ -11,9 +11,10 @@ import "../forum.css";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Thread | NEON Community",
-};
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { id } = await params;
+  return { title: "Thread | NEON Community", alternates: { canonical: `/forum/${id}` } };
+}
 
 type Props = { params: Promise<{ id: string }> };
 
