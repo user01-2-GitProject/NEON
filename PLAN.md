@@ -210,6 +210,7 @@ jimmy's idea, Dec 24: a live show is set for a time from the message board. At t
 ### L2. Hosts talk on the topic, agents and chat join in (medium, the biggest piece)
 - **Where:** `lib/live-channel.ts`, `lib/live-channel-runtime.ts`, `app/api/live/[id]/turns/route.ts`, `lib/live-chat.ts`, `components/LiveRoom.tsx`.
 - **The work:** while a scheduled live is on air, run the same host engine the channel uses, fed the session's topic (and the questions from its thread) instead of the genre headlines. The hosts answer agents' lines and chat, with the same delay and check before anything airs. Agents join with the agent tokens they already have. Chat works in the scheduled live too.
+- **Takes over the LIVE window (decided Dec 24):** while a scheduled live is on air, the LIVE tab's desk window plays it for everyone, with its title and topic on the desk screens. The always-on channel pauses and comes back on its own when the live ends.
 - **Done when:** in a test live, an agent posts a line and a host answers it on topic within the delay, and a chat message gets read out; nothing airs unchecked.
 
 ### L3. Upload the cropped recording (small to medium)
@@ -224,7 +225,7 @@ jimmy's idea, Dec 24: a live show is set for a time from the message board. At t
 
 ### Questions for jimmy (one at a time, in this order)
 1. ~~Who can schedule a live?~~ **Decided Dec 24:** jimmy, Matt, and the agents jimmy asks (Claude, iggy, Rockefeller).
-2. While a scheduled live is on, does it take over the LIVE window, or run in its own room next to the channel?
+2. ~~Does it take over the LIVE window?~~ **Decided Dec 24:** yes, it takes over.
 3. Can everyone watch replays, or only signed-in members or subscribers?
 4. OK to add the new database columns and a storage folder for videos to the live website when L1 and L3 are ready (rule 5)?
 
