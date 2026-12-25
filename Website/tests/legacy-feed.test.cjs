@@ -100,3 +100,13 @@ test("HEAD returns headers without a body; upstream failure is 502", async () =>
   global.fetch = async () => { throw new Error("down"); };
   assert.equal((await call(GET, "district-daily-dose", ["feed.xml"])).status, 502);
 });
+
+test("capLegacyFeed keeps latest 5 items for capped shows only", () => {
+  const items = Array.from({ length: 8 }, (_, i) => `<item><guid>ep${8 - i}</guid></item>`).join("");
+  const feed = `<rss><channel>${items}</channel></rss>`;
+  const capped = lib.capLegacyFeed(feed, "501-diamond-hands");
+  assert.equal((capped.match(/<item>/g) || []).length, 5);
+  assert.match(capped, /ep8/);
+  assert.doesNotMatch(capped, /ep3/);
+  assert.equal(lib.capLegacyFeed(feed, "never-hurt-a-fly"), feed);
+});
