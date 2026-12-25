@@ -104,11 +104,13 @@
   .genre-card-featured { grid-column: 1 / -1; }
 }
 
-/* Genre and All pages are always drawn dark, so a .panel on them (the Ask
-   NEON box on /browse) keeps a dark card in light mode too. Without this the
-   light-mode cream panel showed cream text and read as blank. */
+/* A .panel on these navy pages (the Ask NEON box on /ask) gets a navy card,
+   so its cream text always reads. */
 .genre-page .panel {
   background: #1F3D4E;
   border-color: rgba(168, 137, 94, 0.45);
   color: #F9F2E2;
 }
+.ask-page .panel { max-width: 44rem; }
+.ask-page .panel p { margin: 0 0 1rem; }
+.ask-page-signin { display: flex; flex-wrap: wrap; gap: .75rem; }

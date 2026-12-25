@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { auth } from "@/auth";
-import AskNeon from "@/components/AskNeon";
 import FollowButton from "@/components/FollowButton";
 import OfficialBadge from "@/components/OfficialBadge";
 import { EXAMPLE_SHOWS, isExampleShow } from "@/lib/example-shows";
@@ -85,16 +84,6 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
         </div>
       </header>
       <section className="genre-content">
-        {!picked && (
-          <div className="panel">
-            {email ? <AskNeon /> : (
-              <>
-                <h2>Ask NEON</h2>
-                <Link href="/login?next=/browse">Sign in to ask about shows or how NEON works</Link>
-              </>
-            )}
-          </div>
-        )}
         {dbError ? (
           <>
             <p className="muted">We couldn&apos;t load the shows right now. Please try again in a bit.</p>

@@ -182,8 +182,9 @@ jimmy's list from Dec 19, written as cards the crew can build from. **Build orde
 - **The work:** let an owner upload sources from before (old research, past episodes' sources) in one go: several files and links at once, on the website and in the mobile app, and also while creating a show. Each source can be attached to the show or to one past episode, so the fact-check (C1) and corrections can use it. Default meaning, to confirm with jimmy if he meant something else.
 - **Done when:** an owner adds several past sources at once on a phone, they appear on the show, and the next episode's fact-check sees them.
 
-### C8. Ask NEON on All — deployed Dec 19, 2026
-- Deployed website commit `22d4b788` including #425 and #426. At a 390px phone width, [All](https://needlesslyengineeredonlinenetwork.com/browse) showed the Ask NEON sign-in prompt and 12 square covers. Signed-in answers still need a live test.
+### C8. Ask NEON on the bottom bar only (changed Dec 24, 2026)
+- jimmy, Dec 24: "we have it on the bottom bar that's good enough." **Ask NEON does not go on the All page.** The bottom bar's button opens it on its own page, `/ask`. This replaces #426 (Dec 19), which had put the box on All. Don't put it back.
+- Still true from #426: All lists every active show. Signed-in answers still need a live test.
 - The official 5W USA and 5W Global appeared on All and [News](https://needlesslyengineeredonlinenetwork.com/browse?genre=news). Their daily Detroit slots are 5 PM and 5:30 PM respectively. The older 5W News - Global Edition is paused. Its scheduled episode was returned to draft. W1 still needs seven days of timing evidence.
 
 ## 5. Who's who

@@ -24,10 +24,11 @@ const personIcon = (
   </svg>
 );
 
-// Ask N.E.O.N. (search + help making a show) sits on top of the All page.
+// Ask N.E.O.N. (search + help making a show) has its own page. This button is
+// the only way in; it does not go on the All page.
 const askTab = {
   label: "Ask N.E.O.N.",
-  href: "/browse",
+  href: "/ask",
   icon: (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z" />
