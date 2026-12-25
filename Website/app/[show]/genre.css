@@ -9,6 +9,7 @@
 }
 
 .genre-page a { color: inherit; text-decoration: none; }
+.genre-page a.btn:not(.secondary) { color: var(--on-accent); }
 .genre-page a:focus-visible { outline: 3px solid #D9C79A; outline-offset: 3px; }
 
 .genre-hero { width: min(100% - 2rem, 80rem); margin: 0 auto; padding: 2.5rem 0 2rem; }
@@ -111,6 +112,8 @@
   border-color: rgba(168, 137, 94, 0.45);
   color: #F9F2E2;
 }
+.ask-page .genre-hero { display: grid; grid-template-columns: 1fr; }
+.ask-page .genre-hero-copy { border: 0; padding: 0; }
 .ask-page .panel { max-width: 44rem; }
 .ask-page .panel p { margin: 0 0 1rem; }
 .ask-page-signin { display: flex; flex-wrap: wrap; gap: .75rem; }
