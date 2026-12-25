@@ -48,7 +48,7 @@ export default async function HomePage() {
   // NEON Live runs only while someone is listening; flag it when it is.
   let listening = 0;
   const [railsResult, viewersResult, playedResult] = await Promise.allSettled([
-    getHomeRails(sql, email, { tiles: true }),
+    getHomeRails(sql, email, { tiles: true, episodes: 36 }),
     activeViewers(sql),
     // The featured box leads with this week's most played shows.
     sql`
@@ -68,11 +68,11 @@ export default async function HomePage() {
     listening = viewersResult.value;
   }
 
-  // Featured: this week's most played shows, topped up with official ones.
+  // Featured: this week's most played official shows, topped up with the rest.
   const byId = new Map([...rails.everything, ...rails.official].map((show) => [show.id, show]));
   const played = playedResult.status === "fulfilled" ? playedResult.value.map((r) => byId.get(r.show_id)) : [];
-  const featured = [...played, ...rails.official, ...rails.everything]
-    .filter((show, i, all): show is NonNullable<typeof show> => Boolean(show) && all.findIndex((x) => x?.id === show?.id) === i)
+  const featured = [...played, ...rails.official]
+    .filter((show, i, all): show is NonNullable<typeof show> => Boolean(show?.is_official) && all.findIndex((x) => x?.id === show?.id) === i)
     .slice(0, 7);
   // The lead carousel carries every active show: its newest episode, or the
   // show page for a show still waiting on its first one (jimmy, 2026-12-15).
@@ -85,9 +85,11 @@ export default async function HomePage() {
     published_at: tile.published_at,
     image_url: tile.image_url,
   }));
-  const carouselEpisodes = rails.fresh_episodes.slice(0, 5);
-  const newEpisodes = rails.fresh_episodes.slice(0, 6);
-  const moreEpisodes = rails.fresh_episodes.slice(6, 12);
+  const communityTiles = (rails.show_tiles ?? []).filter((tile) => !tile.is_official);
+  const officialEpisodes = rails.fresh_episodes.filter((ep) => ep.is_official);
+  const carouselEpisodes = officialEpisodes.slice(0, 5);
+  const newEpisodes = officialEpisodes.slice(0, 6);
+  const moreEpisodes = officialEpisodes.slice(6, 12);
   const wordShow = rails.your_shows[0] ?? rails.official[0] ?? null;
 
   return (
@@ -178,6 +180,29 @@ export default async function HomePage() {
                 <Link href="/browse" className="home-section-more">See all</Link>
               </div>
               <HomeSquareCarousel episodes={carouselTiles} />
+            </div>
+          </section>
+        ) : null}
+
+        {communityTiles.length > 0 ? (
+          <section className="blend-cream home-band home-community" aria-label="Community shows">
+            <div className="home-wrap">
+              <div className="home-section-head">
+                <div>
+                  <p className="home-section-kicker">Beyond the network</p>
+                  <h2>Community</h2>
+                </div>
+                <Link href="/forum" className="home-section-more">Visit the forum</Link>
+              </div>
+              <div className="home-grid">
+                {communityTiles.map((tile) => (
+                  <Link href={showHref(tile.show_id)} className="home-card" key={tile.show_id}>
+                    <Image className="home-card-art" src={tile.image_url} alt="" width={360} height={360} unoptimized />
+                    <span className="home-card-title show-title-text">{tile.show_title}</span>
+                    <span className="home-card-meta">{tile.episode_title ?? "Coming soon"}</span>
+                  </Link>
+                ))}
+              </div>
             </div>
           </section>
         ) : null}
