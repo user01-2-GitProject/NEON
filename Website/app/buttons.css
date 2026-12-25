@@ -91,5 +91,5 @@
 .edged .bottom-nav-create .bottom-nav-icon { width: 50px; height: 46px; --edge-width: 3px; border-radius: 12px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .edged :is(.genre-chip, .genre-tag, .site-signup, .btn, .browse-grid-listen, .bottom-nav-icon) { transition: none; }
+  .edged :is(.genre-chip, .genre-tag, .site-signup, .btn, .browse-grid-listen, .bottom-nav-icon) { transition: none !important; }
 }

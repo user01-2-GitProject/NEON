@@ -17,7 +17,7 @@ export default async function Screen({ searchParams }: { searchParams: Promise<{
   return (
     <main className="genre-page browse-page" data-desk="all">
       <Edged on={edged} />
-      <style>{`.genre-hero{min-height:0!important;padding:1.25rem 0 1rem!important}.genre-hero h1{font-size:2.5rem!important}.browse-grid-art{aspect-ratio:var(--art,1)!important;object-position:top}@media(max-width:600px){:root{--art:16/9}}@media(min-width:601px){:root{--art:21/9}.browse-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}html,.genre-tags{scrollbar-width:none}`}</style>
+      <style>{`.genre-hero{min-height:0!important;padding:1.25rem 0 1rem!important}.genre-hero h1{font-size:2.5rem!important}.browse-grid-art{aspect-ratio:var(--art,1)!important;object-position:top}@media(max-width:600px){:root{--art:16/9}}@media(min-width:601px){:root{--art:9/2}.genre-hero{display:none!important}.genre-content{border:0!important;padding-top:.75rem!important}.browse-grid{margin-top:.75rem!important}.browse-grid-caption{padding-top:.5rem!important}.browse-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}html,.genre-tags{scrollbar-width:none}`}</style>
       <header className="genre-hero"><div className="genre-hero-copy"><h1>All shows</h1></div></header>
       <section className="genre-content">
         <nav className="genre-tags">

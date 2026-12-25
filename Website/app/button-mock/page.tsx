@@ -39,7 +39,7 @@ export default async function Mock({ searchParams }: { searchParams: Promise<{ v
           <div><h2>New</h2><div className="edged"><Buttons /></div></div>
         </div>
       ) : view === "desktop" ? (
-        <><h2>Now</h2><iframe src="/button-mock/screen?look=now" height={425} /><h2 style={{ marginTop: 10 }}>New</h2><iframe src="/button-mock/screen?look=new" height={425} /></>
+        <><h2>Now</h2><iframe src="/button-mock/screen?look=now" height={510} style={{ zoom: 0.84 }} /><h2 style={{ marginTop: 10 }}>New</h2><iframe src="/button-mock/screen?look=new" height={510} style={{ zoom: 0.84 }} /></>
       ) : (
         <div className="cols">
           <div><h2>Now</h2><iframe src="/button-mock/screen?look=now" height={915} /></div>
