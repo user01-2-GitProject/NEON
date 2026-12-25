@@ -3,6 +3,7 @@
 // while production passes the shared client from lib/db.ts. All values go
 // through tagged-template parameters — no string-built SQL.
 
+import { createHash } from "node:crypto";
 import { buildCouncilPrompt, type FactCheck } from "@/lib/fact-check";
 import { correctionsFromFactCheck } from "@/lib/corrections";
 
@@ -18,6 +19,7 @@ export interface CouncilPendingRow {
   script: string;
   briefing_snapshot: string | null;
   briefing_docs?: string | null;
+  pending_correction?: string | null;
 }
 
 export interface CouncilPendingItem extends CouncilPendingRow {
@@ -45,7 +47,7 @@ export async function listPendingCouncil(
         where r.episode_id is not null
       ) where rn = 1
     )
-    select e.id as episode_id, l.run_id, l.show_id, e.title, e.script, l.briefing_snapshot,
+    select e.id as episode_id, l.run_id, l.show_id, e.title, e.script, e.pending_correction, l.briefing_snapshot,
            coalesce(b.docs, '') as briefing_docs
     from latest l
     join episodes e on e.id = l.episode_id
@@ -89,6 +91,8 @@ export interface CouncilEpisode {
   fact_check_council: boolean;
   run_id: string;
   fact_check: unknown;
+  script?: string | null;
+  pending_correction?: string | null;
 }
 
 /** Ownership check and run load in one parameterized query. A null result means
@@ -101,7 +105,7 @@ export async function findCouncilEpisode(
 ): Promise<CouncilEpisode | null> {
   const rows = (await sql`
     select e.id as episode_id, e.show_id, e.title, e.status, e.audio_url,
-           s.fact_check_council, r.id as run_id, r.fact_check
+           s.fact_check_council, r.id as run_id, r.fact_check, e.script, e.pending_correction
     from episodes e
     join shows s on s.id = e.show_id
     join runs r on r.id = (
@@ -144,6 +148,22 @@ export async function saveCouncilFactCheck(
   await sql`
     update runs set fact_check = ${JSON.stringify(merged)}
     where id = ${runId} and show_id = ${showId}
+  `;
+}
+
+/** Approve only the exact reviewed revision and text. An older review or an
+ * owner grade override cannot approve a newer correction. */
+export async function approveCorrection(sql: SqlFn, ep: {
+  episode_id: string; run_id: string; script?: string | null; pending_correction?: string | null;
+}, merged: FactCheck): Promise<void> {
+  if (!ep.pending_correction || !ep.script) return;
+  const approval = merged.council?.verdict === "pass" && merged.grade?.score === "A"
+    ? createHash("sha256").update(ep.script).digest("hex") : null;
+  await sql`
+    update episodes set approved_correction = ${approval}
+    where id = ${ep.episode_id} and script = ${ep.script}
+      and pending_correction = ${ep.pending_correction}
+      and ${ep.run_id} = (select id from runs where episode_id = ${ep.episode_id} order by started_at desc, id desc limit 1)
   `;
 }
 

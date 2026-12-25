@@ -6,6 +6,7 @@
 // Model output is untrusted data: it is parsed into a strict shape and any
 // failure holds the episode as a draft instead of passing it.
 
+import { randomUUID } from "node:crypto";
 import { isPastShow, needsGradeA, parseResearchResponse, webPlugin } from "@/lib/research";
 import { sanitizeError } from "@/lib/errors";
 import { needsSources } from "@/lib/show-kind";
@@ -23,7 +24,7 @@ import {
   type FactCheck,
 } from "@/lib/fact-check";
 import { airDateIn, checkDates, type AirDate } from "@/lib/date-check";
-import { parseStoredFactCheck, publishIfReady, publishWithCorrections, saveCouncilFactCheck } from "@/lib/council";
+import { approveCorrection, parseStoredFactCheck, publishIfReady, publishWithCorrections, saveCouncilFactCheck } from "@/lib/council";
 import { llmFetch } from "@/lib/llm-router";
 import { recordCall, trackCosts } from "@/lib/cost-log";
 import { applyEdits, correctionPrompts, parseEdits, wordingPrompts, type ScriptEdit } from "@/lib/script-correction";
@@ -350,6 +351,7 @@ interface EpisodeForCrew {
   status: string;
   audio_url: string | null;
   fact_check_council: boolean;
+  pending_correction?: string | null;
   fact_check_strict?: boolean;
   genres?: string[] | null;
   style_guide?: string | null;
@@ -386,7 +388,7 @@ export async function runCrewForEpisode(
 ): Promise<CrewOutcome> {
   const rows = (await sql`
     select e.id as episode_id, e.show_id, e.title, e.script, e.show_notes, e.status, e.audio_url,
-           s.fact_check_council, s.fact_check_strict, s.genres, s.style_guide, s.timezone, e.scheduled_for, r.started_at,
+           e.pending_correction, s.fact_check_council, s.fact_check_strict, s.genres, s.style_guide, s.timezone, e.scheduled_for, r.started_at,
            r.id as run_id, r.fact_check, r.briefing_snapshot
     from episodes e
     join shows s on s.id = e.show_id
@@ -445,13 +447,13 @@ async function correctEpisode(
 export type FixSource = "fact-check" | "qa";
 export interface FixRequest { notes: FixSource; asked_at: string }
 type FixProblem = { ok: false; reason: "not-found" | "no-script" | "no-notes" | "no-sources" | "no-key" | "no-change" | "no-request" | "busy" | "changed" | "failed"; message: string };
-export type FixOutcome = { ok: true; changes: ScriptEdit[]; needsRecording: boolean } | FixProblem;
+export type FixOutcome = { ok: true; changes: ScriptEdit[]; needsRecording: boolean; waitingForReview: boolean } | FixProblem;
 
 /** An episode with notes to act on, and what to ask for. Null userId: any show. */
 async function notedEpisode(sql: SqlFn, episodeId: string, userId: string | null, source: FixSource, now = new Date()) {
   const problem = (reason: FixProblem["reason"], message: string): FixProblem => ({ ok: false, reason, message });
   const rows = (await sql`
-    select e.show_id, e.script, e.show_notes, e.scheduled_for, s.timezone, s.narration_mode, s.style_guide,
+    select e.show_id, e.script, e.show_notes, e.scheduled_for, e.pending_correction, s.timezone, s.narration_mode, s.style_guide,
            r.id as run_id, r.fact_check, r.script_qa, r.fix_request, r.briefing_snapshot, r.started_at
     from episodes e
     join shows s on s.id = e.show_id
@@ -460,7 +462,7 @@ async function notedEpisode(sql: SqlFn, episodeId: string, userId: string | null
     )
     where e.id = ${episodeId} and (${userId} is null or s.user_id = ${userId})
     limit 1
-  `) as (Pick<EpisodeForCrew, "show_id" | "script" | "show_notes" | "scheduled_for" | "timezone" | "run_id" | "fact_check" | "briefing_snapshot" | "started_at" | "style_guide"> & { narration_mode: string | null; script_qa: ScriptQa | null; fix_request: FixRequest | null })[];
+  `) as (Pick<EpisodeForCrew, "show_id" | "script" | "show_notes" | "scheduled_for" | "timezone" | "run_id" | "fact_check" | "briefing_snapshot" | "started_at" | "style_guide"> & { narration_mode: string | null; pending_correction: string | null; script_qa: ScriptQa | null; fix_request: FixRequest | null })[];
   const ep = rows[0];
   if (!ep) return problem("not-found", "We couldn't find that episode.");
   const script = ep.script;
@@ -490,12 +492,18 @@ async function saveEdits(sql: SqlFn, episodeId: string, noted: NotedEpisode, sou
   const { ep, stored } = noted;
   const fixed = correctedText(ep, edits, source === "fact-check");
   if (!fixed) return { ok: false, reason: "no-change", message: "Nothing could be changed automatically. Edit the lines yourself." };
+  const needsReview = ep.narration_mode !== "external" && (source === "fact-check" || Boolean(ep.pending_correction));
+  const revision = needsReview ? randomUUID() : null;
   const saved = (await sql`
     update episodes set script = ${fixed.script}, show_notes = ${fixed.showNotes},
-      audio_url = case when status = 'draft' then null else audio_url end
+      audio_url = case when status = 'draft' then null else audio_url end,
+      pending_correction = case when status = 'draft' then null when audio_url is not null and ${needsReview} then ${revision} else pending_correction end,
+      approved_correction = case when ${needsReview} then null else approved_correction end
     where id = ${episodeId} and script = ${ep.script}
-    returning audio_url
-  `) as { audio_url: string | null }[];
+      and not exists (select 1 from app_settings where key = ${`narrate_job:${episodeId}`} and value = 'running'
+        and updated_at > strftime('%Y-%m-%dT%H:%M:%fZ','now', '-30 minutes'))
+    returning audio_url, pending_correction
+  `) as { audio_url: string | null; pending_correction: string | null }[];
   if (!saved[0]) return { ok: false, reason: "changed", message: "The script changed in the meantime. Reload and try again." };
   await sql`update runs set fix_request = null where id = ${ep.run_id}`;
   if (source === "qa") {
@@ -505,7 +513,8 @@ async function saveEdits(sql: SqlFn, episodeId: string, noted: NotedEpisode, sou
     const { verdict: _v, council: _c, grade: _g, ...rest } = stored;
     await saveCouncilFactCheck(sql, ep.run_id, ep.show_id, { ...rest, corrected: fixed.applied });
   }
-  return { ok: true, changes: fixed.applied, needsRecording: Boolean(saved[0].audio_url) && ep.narration_mode !== "external" };
+  const waitingForReview = Boolean(saved[0].pending_correction);
+  return { ok: true, changes: fixed.applied, waitingForReview, needsRecording: !waitingForReview && Boolean(saved[0].audio_url) && ep.narration_mode !== "external" };
 }
 
 const fixFailed = (err: unknown): FixProblem => {
@@ -600,7 +609,8 @@ async function checkEpisode(
     };
 
     let stored = parseStoredFactCheck(ep.fact_check);
-    if (deps.decider) {
+    // A replacement needs a fresh full check, not a stale verdict or a decider shortcut.
+    if (deps.decider && !ep.pending_correction) {
       const answer = await askDecider({ script: ep.script, briefing, airDate: airDate.label, apiKey, fetchImpl: deps.fetchImpl });
       const decider = decide(answer, {
         minGrade: needsGradeA(ep) ? "A" : "B",
@@ -640,7 +650,11 @@ async function checkEpisode(
       past: ep.fact_check_strict !== true && isPastShow(ep),
     });
     let submission = await check(ep.script);
-    let merged = mergeCouncilResult(stored, submission, deps.now ?? new Date());
+    // The original automatic findings belong to the old script. The full
+    // council checks the entire replacement against its sources from scratch.
+    const baseline = ep.pending_correction && stored ? { ...stored, notes: [], decider: undefined } : stored;
+    let merged = mergeCouncilResult(baseline, submission, deps.now ?? new Date());
+    if (ep.pending_correction && stored?.corrected) merged.corrected = stored.corrected;
     const flags = [...submission.upheld, ...submission.dismissed.filter((d) => !d.flagger_agrees).map((d) => d.flag)];
     const good = submission.verdict === "pass" && (merged.grade?.score === "A" || !needsGradeA(ep));
     if (deps.correct && !good && !ep.audio_url && briefing.trim() && flags.length) {
@@ -653,6 +667,7 @@ async function checkEpisode(
       }
     }
     await saveCouncilFactCheck(sql, ep.run_id, ep.show_id, merged);
+    await approveCorrection(sql, ep, merged);
     const published = await publishIfReady(sql, { ...publishInput, verdict: submission.verdict }) || await publishWithCorrections(sql, {
       episodeId: ep.episode_id,
       showId: ep.show_id,

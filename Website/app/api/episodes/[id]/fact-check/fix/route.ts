@@ -16,7 +16,7 @@ const STATUS = { "not-found": 404, "no-script": 409, "no-notes": 409, "no-source
 // changes") or, with {"notes": "qa"}, QA notes ("Fix these issues").
 // The owner's press leaves a request for Rockefeller and costs nothing;
 // {"paid": true} has a paid model do it now. Staff answer the request with
-// {"edits": [...]}. An episode that is already out is then recorded again.
+// {"edits": [...]}. A factual edit of an episode already out waits for a fresh A before recording.
 export async function POST(req: Request, { params }: Params) {
   const caller = await requireCaller(req);
   if (caller instanceof NextResponse) return caller;
@@ -40,5 +40,5 @@ export async function POST(req: Request, { params }: Params) {
   if (!outcome.ok) return refuse(outcome);
   const recording = outcome.needsRecording && await claimNarrate(id);
   if (recording) await enqueueJob({ kind: "narrate", episodeId: id, redo: true }, () => narrateEpisode(id, true));
-  return NextResponse.json({ changes: outcome.changes, recording });
+  return NextResponse.json({ changes: outcome.changes, recording, waitingForReview: outcome.waitingForReview });
 }

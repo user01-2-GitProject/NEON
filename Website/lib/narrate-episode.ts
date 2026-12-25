@@ -1,3 +1,4 @@
+import { createHash, randomUUID } from "node:crypto";
 import { sql } from "@/lib/db";
 import { sanitizeError } from "@/lib/errors";
 import { friendlyVoiceError } from "@/lib/generate";
@@ -33,11 +34,20 @@ export interface NarrateEpisodeRow {
   hosts: { name: string; voice: string }[] | null;
   user_id: string | null;
   hold_for_council: boolean;
+  pending_correction?: string | null;
+  approved_correction?: string | null;
+  correction_grade_a?: boolean | number;
+  narration_mode?: string | null;
 }
 
 export async function loadNarrateEpisode(id: string): Promise<NarrateEpisodeRow | null> {
   const rows = (await sql`
     select e.id, e.show_id, e.script, e.audio_url, s.voice_id, s.hosts, s.user_id,
+      e.pending_correction, e.approved_correction, s.narration_mode,
+      coalesce((select r.fact_check->'council'->>'verdict' = 'pass'
+        and r.fact_check->'grade'->>'score' = 'A'
+        and coalesce(r.error, '') not like 'Held %'
+        from runs r where r.episode_id = e.id order by r.started_at desc, r.id desc limit 1), false) as correction_grade_a,
       coalesce((
         select (coalesce(r.error, '') like 'Held %'
           or (s.fact_check_council and coalesce(r.fact_check->'council'->>'verdict', '') <> 'pass')
@@ -51,6 +61,12 @@ export async function loadNarrateEpisode(id: string): Promise<NarrateEpisodeRow 
     where e.id = ${id}
   `) as NarrateEpisodeRow[];
   return rows[0] ?? null;
+}
+
+/** A fresh full check must cover the exact current script and revision. */
+export function correctionApproved(ep: NarrateEpisodeRow): boolean {
+  return Boolean(ep.pending_correction && ep.script && ep.correction_grade_a
+    && ep.approved_correction === createHash("sha256").update(ep.script).digest("hex"));
 }
 
 export type NarrateState = { state: "idle" } | { state: "running" } | { state: "failed"; error: string };
@@ -91,17 +107,29 @@ async function finish(episodeId: string, error: string | null): Promise<void> {
   }
 }
 
-type Step = { lane?: Lane; tries?: number };
+type Step = { lane?: Lane; tries?: number; correction?: string };
 export type NarrateResult = { ok: true; complete: boolean } | { ok: false; error: string };
 
 /** Records the next piece of the episode's script and queues the one after.
  * After the last piece it saves the audio. Never throws. */
-export async function narrateEpisode(id: string, redo: boolean, { lane, tries = 0 }: Step = {}): Promise<NarrateResult> {
+export async function narrateEpisode(id: string, redo: boolean, { lane, tries = 0, correction }: Step = {}): Promise<NarrateResult> {
+  // Queue deliveries are at-least-once. Serialize each correction's render
+  // steps, then use its revision to reject a replay after the swap.
+  const leaseKey = correction ? `correction_render:${id}:${correction}` : null;
+  const lease = correction ? randomUUID() : null;
+  let locked = false;
+  const release = async () => {
+    if (!locked) return;
+    await sql`delete from app_settings where key = ${leaseKey} and value = ${lease}`;
+    locked = false;
+  };
   const next = async (step: Step, waitSeconds = 0) => {
+    if (correction) step.correction = correction;
     // Still working: keeps the claim fresh, so the page goes on waiting.
     await sql`
       update app_settings set updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') where key = ${markerKey(id)} and value = 'running'
     `;
+    await release();
     await enqueueJob(
       { kind: "narrate", episodeId: id, redo, ...step },
       () => narrateEpisode(id, redo, step),
@@ -110,14 +138,34 @@ export async function narrateEpisode(id: string, redo: boolean, { lane, tries = 
     return { ok: true, complete: false } as const;
   };
   try {
+    if (leaseKey) {
+      const rows = (await sql`
+        insert into app_settings (key, value, updated_at)
+        values (${leaseKey}, ${lease}, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+        on conflict (key) do update set value = excluded.value, updated_at = excluded.updated_at
+          where app_settings.updated_at <= strftime('%Y-%m-%dT%H:%M:%fZ','now', '-30 minutes')
+        returning key
+      `) as { key: string }[];
+      if (!rows.length) return { ok: true, complete: false };
+      locked = true;
+    }
     const ep = await loadNarrateEpisode(id);
     if (!ep) throw new Error("We couldn't find that episode.");
     if (!ep.script?.trim()) throw new Error("This episode has no script to read");
+    // Ignore an already-completed/stale correction message. Even an old
+    // ordinary Redo message cannot bypass a pending correction's review.
+    if (correction && correction !== ep.pending_correction) return { ok: true, complete: true };
+    if (ep.pending_correction && !correction) return { ok: true, complete: true };
+    if (ep.pending_correction && !correctionApproved(ep)) {
+      const error = "Keep the original audio until the corrected script passes with an A.";
+      await finish(id, error);
+      return { ok: false, error };
+    }
 
     const pronunciations = (await sql`
       select * from show_pronunciations where show_id = ${ep.show_id} order by created_at asc
     `) as Pronunciation[];
-    const jobId = `narrate-${id}`;
+    const jobId = correction ? `narrate-${id}-${correction}` : `narrate-${id}`;
     const pieces = await planPieces(applyPronunciations(ep.script, pronunciations), ep.voice_id, ep.hosts);
 
     let recorded: boolean;
@@ -137,19 +185,31 @@ export async function narrateEpisode(id: string, redo: boolean, { lane, tries = 
     }
     if (!recorded) return await next({ lane });
 
+    if (correction) {
+      const fresh = await loadNarrateEpisode(id);
+      if (!fresh || fresh.pending_correction !== correction || fresh.script !== ep.script || !correctionApproved(fresh)) {
+        const error = "The corrected script changed or no longer has an A. The original audio is unchanged.";
+        await finish(id, error);
+        return { ok: false, error };
+      }
+    }
     const audio = await joinPieces(jobId, id, pieces);
     await sql`
       update episodes set
         audio_url = ${getStorage().url(id)}, byte_size = ${audio.size},
         duration_seconds = ${audio.seconds ?? estimateSecondsFromWords(ep.script)},
         audio_content_type = ${audio.contentType},
+        corrections = case when ${Boolean(correction)} then null else corrections end,
+        pending_correction = case when pending_correction = ${correction ?? null} then null else pending_correction end,
+        approved_correction = case when pending_correction = ${correction ?? null} then null else approved_correction end,
         status = case when ${ep.hold_for_council} or status = 'published' then status
           when scheduled_for > strftime('%Y-%m-%dT%H:%M:%fZ','now') then 'scheduled'
           else 'published' end,
-        published_at = case when ${ep.hold_for_council} then published_at
+        published_at = case when ${ep.hold_for_council} or ${Boolean(correction)} then published_at
           when status <> 'published' and scheduled_for > strftime('%Y-%m-%dT%H:%M:%fZ','now') then null
           else strftime('%Y-%m-%dT%H:%M:%fZ','now') end
       where id = ${id} and (${redo} or audio_url is null)
+        and (${correction ?? null} is null or (pending_correction = ${correction ?? null} and script = ${ep.script}))
     `;
     await getStorage().deletePieces(jobId);
     await finish(id, null);
@@ -159,5 +219,7 @@ export async function narrateEpisode(id: string, redo: boolean, { lane, tries = 
     const error = err instanceof Error ? err.message : String(err);
     await finish(id, error).catch(() => {});
     return { ok: false, error };
+  } finally {
+    await release().catch(() => {});
   }
 }

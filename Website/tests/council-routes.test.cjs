@@ -281,6 +281,7 @@ function postRoute(activeCaller, found = episode) {
     "@/lib/db": { sql: state.publishSql },
     "@/lib/start-audio": { startAudio: async () => false },
     "@/lib/council": {
+      approveCorrection: council.approveCorrection,
       findCouncilEpisode: async () => currentEpisode,
       parseStoredFactCheck: council.parseStoredFactCheck,
       saveCouncilFactCheck: async (sql, runId, showId, merged) => state.saved.push({ runId, showId, merged }),
@@ -376,4 +377,16 @@ test("PATCH rejects invalid grades and episodes without a council grade", async 
   assert.equal((await route.PATCH(patchGrade({ score: "Z", notes: "bad" }), params())).status, 400);
   assert.equal((await route.PATCH(patchGrade({ score: "A", notes: "  " }), params())).status, 400);
   assert.equal(state.saved.length, 0);
+});
+
+test("a pending revision rejects stale agent submissions and accepts a freshly checked revision", async () => {
+  const corrected = { ...episode, status: "published", script: "Corrected script", pending_correction: "rev1" };
+  const { route, state } = postRoute(caller, corrected);
+  assert.equal((await route.POST(post(passBody()), params())).status, 409);
+  assert.equal((await route.POST(post({ ...passBody(), correction: "older" }), params())).status, 409);
+  assert.equal(state.saved.length, 0);
+  const accepted = await route.POST(post({ ...passBody(), correction: "rev1" }), params());
+  assert.equal(accepted.status, 200);
+  assert.equal(state.saved[0].merged.grade.score, "A");
+  assert.ok(state.publishSql.calls.some(c => c.text.includes("approved_correction") && c.values.includes("rev1")));
 });

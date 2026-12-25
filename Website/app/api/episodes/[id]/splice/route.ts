@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import {
   DEFAULT_CROSSFADE_SECONDS,
@@ -44,6 +45,7 @@ export async function POST(req: Request, { params }: Params) {
     show_id: string;
     script: string | null;
     audio_url: string | null;
+    pending_correction?: string | null;
     voice_id: string | null;
     hosts: { name: string; voice: string }[] | null;
     user_id: string | null;
@@ -51,7 +53,7 @@ export async function POST(req: Request, { params }: Params) {
   let pronunciations: Pronunciation[] = [];
   try {
     const rows = (await sql`
-      select e.id, e.show_id, e.script, e.audio_url, s.voice_id, s.hosts, s.user_id
+      select e.id, e.show_id, e.script, e.audio_url, e.pending_correction, s.voice_id, s.hosts, s.user_id
       from episodes e join shows s on s.id = e.show_id
       where e.id = ${id}
     `) as typeof episode[];
@@ -69,6 +71,28 @@ export async function POST(req: Request, { params }: Params) {
   if (!episode.script?.trim()) return fail(400, "This episode has no transcript to edit.");
 
   if (episode.script !== was) return fail(409, "The transcript changed in the meantime. Reload and try again.");
+
+  if (episode.pending_correction) {
+    // A person can still fix the held draft by hand, but not pay for a reread
+    // or overwrite its original recording. The new text needs its own A.
+    try {
+      const saved = (await sql`
+        update episodes set script = ${updatedScript}, pending_correction = ${randomUUID()}, approved_correction = null
+        where id = ${id} and script = ${was} and pending_correction = ${episode.pending_correction}
+          and not exists (select 1 from app_settings where key = ${`narrate_job:${id}`} and value = 'running'
+            and updated_at > strftime('%Y-%m-%dT%H:%M:%fZ','now', '-30 minutes'))
+        returning *
+      `) as unknown[];
+      if (!saved[0]) return fail(409, "The transcript changed or audio is being made. Reload and try again.");
+      await sql`
+        update runs set fact_check = json_remove(fact_check, '$.verdict', '$.council', '$.grade', '$.decider')
+        where id = (select id from runs where episode_id = ${id} order by started_at desc, id desc limit 1)
+      `;
+      return NextResponse.json({ episode: saved[0], waitingForReview: true });
+    } catch (err) {
+      return fail(500, sanitizeError(err, "episode transcript save"));
+    }
+  }
 
   if (!episode.audio_url) {
     try {

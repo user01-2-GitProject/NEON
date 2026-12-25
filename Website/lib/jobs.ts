@@ -29,7 +29,7 @@ export type Job = { lane?: Lane } & (
   | { kind: "audio"; runId: string; episodeId?: string; tries?: number }
   // "Make audio" / "Redo audio" on an episode that already has a script
   // (lib/narrate-episode.ts), so it finishes even if the page is closed.
-  | { kind: "narrate"; episodeId: string; redo: boolean; tries?: number }
+  | { kind: "narrate"; episodeId: string; redo: boolean; tries?: number; correction?: string }
 );
 
 type QueueLike = { send(body: unknown, opts?: { delaySeconds?: number }): Promise<void> };

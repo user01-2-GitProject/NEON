@@ -84,6 +84,8 @@ export interface Episode {
   created_at: string;
   /** Fact-check flags shown with the episode (JSON text; lib/corrections.ts). */
   corrections?: string | null;
+  /** Existing recording stays live until a fresh check approves replacement. */
+  pending_correction?: string | null;
 }
 
 export interface Run {

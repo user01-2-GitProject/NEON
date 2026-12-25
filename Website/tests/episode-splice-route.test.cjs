@@ -34,6 +34,7 @@ function harness({ episode = EPISODE, failVoice = false, failSplice = false } = 
     calls.sql.push({ text, values });
     if (/from episodes e join shows s/.test(text)) return episode ? [episode] : [];
     if (/from show_pronunciations/.test(text)) return [];
+    if (/update runs set/.test(text)) return [];
     if (/update episodes set/.test(text)) return [{ id: "ep-1", script: values[0] }];
     throw new Error(`unexpected query: ${text}`);
   };
@@ -192,4 +193,14 @@ test("voice failure and ffmpeg failure leave the stored audio untouched", async 
       [context],
     );
   }
+});
+
+test("additional manual edits of a pending correction save only the text and invalidate approval", async () => {
+  const { route, calls } = harness({ episode: { ...EPISODE, pending_correction: "rev1" } });
+  const res = await route(jsonPost(edited("It felt warm.", "It felt cool.")), ctx);
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).waitingForReview, true);
+  assert.deepEqual([calls.tts.length, calls.splice.length, calls.put.length], [0, 0, 0]);
+  assert.ok(calls.sql.some(c => c.text.includes("approved_correction = null")));
+  assert.ok(calls.sql.some(c => c.text.includes("json_remove(fact_check")));
 });

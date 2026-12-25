@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { enqueueJob, type Job } from "@/lib/jobs";
-import { claimNarrate, loadNarrateEpisode, narrateEpisode, narrateState } from "@/lib/narrate-episode";
+import { claimNarrate, correctionApproved, loadNarrateEpisode, narrateEpisode, narrateState } from "@/lib/narrate-episode";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -24,9 +24,12 @@ export async function POST(req: Request, { params }: Params) {
   if (ep.audio_url && !redo) return NextResponse.json({ error: "This episode already has audio" }, { status: 409 });
   if (!ep.script?.trim()) return NextResponse.json({ error: "This episode has no script to read" }, { status: 400 });
 
+  if (ep.pending_correction && !correctionApproved(ep)) return NextResponse.json({ error: "The corrected script needs a fresh A before replacing the audio." }, { status: 409 });
+
   if (!(await claimNarrate(id))) return NextResponse.json({ queued: true, already: true }, { status: 202 });
-  const job: Job = { kind: "narrate", episodeId: id, redo };
-  await enqueueJob(job, () => narrateEpisode(id, redo));
+  const correction = ep.pending_correction ?? undefined;
+  const job: Job = { kind: "narrate", episodeId: id, redo, ...(correction ? { correction } : {}) };
+  await enqueueJob(job, () => narrateEpisode(id, redo, { correction }));
   return NextResponse.json({ queued: true }, { status: 202 });
 }
 
