@@ -60,7 +60,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     // One look: the navy theme with cream and gold accents.
     <html lang="en" data-theme="dark" className={`${playfair.variable} ${newsreader.variable}`}>
-      <body>
+      <body className="edged">
         <GoogleTagManagerNoScript />
         <GoogleTagManagerScript />
         <ServiceWorkerRegister />
