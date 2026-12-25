@@ -104,6 +104,15 @@ test("show card: episode length pill sets target minutes; none picked = 10", asy
   assert.equal(c.cleanShowCard({ minutes: "7" }).minutes, "");
 });
 
+test("episode length choices top out at about 30 minutes", async () => {
+  const c = await import("../lib/show-card.ts");
+  const w = await import("../lib/wizard-steps.ts");
+  assert.equal(Math.max(...c.CARD_LENGTHS.map(Number)), 30);
+  const step = w.WIZARD_STEPS.find((s) => s.id === "length");
+  assert.equal(step.choices[step.choices.length - 1], "About 30 minutes");
+  assert.equal(c.cleanShowCard({ minutes: "45" }).minutes, "");
+});
+
 test("script length: one pace for the writer, the checker and the duration estimate", async () => {
   const l = await import("../lib/script-length.ts");
   const tts = await import("../lib/tts.ts");

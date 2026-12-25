@@ -301,8 +301,9 @@ export const WIZARD_STEPS: WizardStep[] = [
     id: "length",
     type: "choice",
     question: "How long is each episode?",
+    // Tops out at about 30 (jimmy, Dec 24: "30 mins has never been achieved").
     help: "A rough target — the writer aims for this, actual length varies.",
-    choices: ["About 5 minutes", "About 10 minutes", "About 20 minutes", "About 30 minutes", "About 45 minutes", "About 60 minutes"],
+    choices: ["About 5 minutes", "About 10 minutes", "About 20 minutes", "About 30 minutes"],
     section: "Episode shape",
   },
   { id: "second_person", type: "yesno", question: "Talk to the listener as 'you'?", section: "Episode shape" },

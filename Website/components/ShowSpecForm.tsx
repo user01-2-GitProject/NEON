@@ -33,7 +33,9 @@ import { needsFreshEpisodes } from "@/lib/show-kind";
 import { makeAheadLine } from "@/lib/make-ahead";
 
 const DRAFT_KEY = "neon:new-show-draft";
-const LENGTHS = [3, 5, 10, 15, 20, 30, 45, 60];
+// Tops out at about 30 (jimmy, Dec 24). A show already set longer keeps its
+// length: it still shows in the list so saving other fields never changes it.
+const LENGTHS = [3, 5, 10, 15, 20, 30];
 
 const localZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 const freshSpec = (): ShowSpec => ({ ...emptyShowSpec(), cadence: "daily", timezone: localZone() });
@@ -456,7 +458,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
             >
               {lengths.map((m) => (
                 <option key={m} value={m}>
-                  About {m} minutes
+                  About {m} minutes{LENGTHS.includes(m) ? "" : " (no longer offered)"}
                 </option>
               ))}
             </select>
