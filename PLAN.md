@@ -233,7 +233,7 @@ Why: on Dec 24 four render shards ran on the Rig (omarchy) at once and froze it.
 - **Episode audio made by the website:** Cloudflare's voice and audio containers (C2 covers making a second one). This never touches the Rig.
 - **GitHub checks and deploys:** run on the Rig. The repo setting `RUNS_ON` points every job in `.github/workflows/` at the Rig's own runner. Each pull request starts four heavy jobs (website build, mobile checks, a browser smoke test in Chromium, secret-drop). With the Rig off, tonight's checks and the production deploy have sat queued since about 5:55 PM ET.
 - **Hyperframes queue:** the Rig sweeps `Social-Media-Department/Hyperframes Queue/` about every 15 minutes and renders PNGs in headless Chromium.
-- **Agent voice renders:** cloned and local voices the crew renders outside the website (for example Rocky's Diamond Hands voice cache). These aren't in GitHub, so which tool made tonight's four shards is still a question for jimmy.
+- **Agent voice renders:** cloned and local voices the crew renders outside the website (for example Rocky's Diamond Hands voice cache). These aren't in GitHub. jimmy (Dec 24): Iggy ran tonight's four shards, tool unknown. Iggy renders with the Muse voices (`Bots/iggy/README.md`), so R2 and R3 wrap Iggy's render command first. Read the exact command off the Rig once it's back on.
 - **SPQR:** runs agent CLIs on the Rig only. It has one global cap (`max_concurrency`, default 2) and no idea of other machines.
 
 ### R1. Move GitHub checks and deploys off the Rig (free, about 5 minutes)
@@ -273,7 +273,7 @@ Why: on Dec 24 four render shards ran on the Rig (omarchy) at once and froze it.
 
 ### Questions for jimmy, one at a time, in this order
 1. ~~Move GitHub checks and deploys to GitHub's free machines (R1)?~~ Yes, Dec 24.
-2. What made tonight's four render shards: which agent, and which tool?
+2. ~~What made tonight's four render shards?~~ Iggy, Dec 24 (tool unknown).
 3. What's in the Bat: CPU cores, memory, graphics card? That sets its slots.
 4. Which account should the router use on the VPS?
 5. Codex or omp to build R2 and R3?
