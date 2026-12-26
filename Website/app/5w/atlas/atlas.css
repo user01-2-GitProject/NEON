@@ -1,0 +1,37 @@
+.atlas {
+  --cream: #f9f2e2;
+  --navy: #183341;
+  --slate: #3d5a7e;
+  --gold: #a8895e;
+  background: var(--cream);
+  color: var(--navy);
+  font-family: "Newsreader", Georgia, serif;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+}
+.atlas-masthead { text-align: center; border-bottom: 4px double var(--navy); padding-bottom: 1.25rem; }
+.atlas-kicker { letter-spacing: 0.18em; text-transform: uppercase; font-size: 0.75rem; color: var(--slate); margin: 0; }
+.atlas-masthead h1 {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(2.75rem, 9vw, 5.5rem);
+  line-height: 1; margin: 0.35rem 0; font-weight: 900;
+}
+.atlas-dateline { border-top: 1px solid var(--gold); border-bottom: 1px solid var(--gold); padding: 0.4rem 0; margin: 0.75rem 0; font-style: italic; }
+.atlas-standfirst { font-size: 1.15rem; color: var(--slate); }
+.atlas a { color: var(--slate); }
+.atlas-front { display: grid; grid-template-columns: 1fr; gap: 2rem; padding: 2rem 0; }
+@media (min-width: 760px) { .atlas-front { grid-template-columns: 1fr 1fr; } .atlas-lead + .atlas-lead { border-left: 1px solid var(--gold); padding-left: 2rem; } }
+.atlas-edition { letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.72rem; color: var(--gold); font-weight: 700; margin: 0 0 0.4rem; }
+.atlas-lead h2 { font-family: "Playfair Display", Georgia, serif; font-size: clamp(1.8rem, 4.5vw, 2.6rem); line-height: 1.12; margin: 0 0 0.75rem; }
+.atlas-lede { font-size: 1.12rem; line-height: 1.55; }
+.atlas-lede::first-letter { font-family: "Playfair Display", Georgia, serif; font-size: 2.6em; float: left; line-height: 0.85; padding-right: 0.12em; color: var(--slate); }
+.atlas audio { width: 100%; margin-top: 0.75rem; }
+.atlas-archive { border-top: 4px double var(--navy); padding-top: 1.5rem; }
+.atlas-archive-title { font-family: "Playfair Display", Georgia, serif; font-size: 2rem; margin: 0 0 1rem; }
+.atlas-day h3 { color: var(--slate); border-bottom: 1px solid var(--gold); padding-bottom: 0.3rem; }
+.atlas-brief { padding: 0.75rem 0 1.25rem; }
+.atlas-brief h4 { font-family: "Playfair Display", Georgia, serif; font-size: 1.35rem; margin: 0 0 0.35rem; }
+.atlas-brief p { line-height: 1.5; margin: 0.25rem 0; }
+.atlas-empty { text-align: center; font-style: italic; padding: 3rem 0; }
+.atlas-footer { border-top: 1px solid var(--gold); margin-top: 2rem; padding-top: 1rem; color: var(--slate); text-align: center; }
