@@ -9,6 +9,8 @@ import { PLAN_NAMES } from "@/lib/plans";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Profile | NEON", alternates: { canonical: "/profile" }, robots: { index: false } };
+
 // Profile: the page behind the profile circle.
 export default async function ProfilePage() {
   const session = await auth();

@@ -8,6 +8,8 @@ import { IDEA_START } from "@/lib/show-idea";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "New show | NEON", alternates: { canonical: "/shows/new" }, robots: { index: false } };
+
 // New show. The simple one-page show card is the default (jimmy, Dec 17);
 // the one-question-per-page wizard is optional, at /shows/new?guided=1.
 // Any signed-in user may make a show (custom shows are the product); the API

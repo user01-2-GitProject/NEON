@@ -8,6 +8,8 @@ import { subscriberEmail } from "@/lib/subscriptions";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Subscriptions | NEON", alternates: { canonical: "/subscriptions" }, robots: { index: false } };
+
 type FollowedEpisode = {
   id: string;
   title: string;

@@ -12,6 +12,11 @@ import { episodeArtwork } from "@/lib/episode-art";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return { alternates: { canonical: `/episodes/${id}/edit` }, robots: { index: false } };
+}
+
 type EpisodeRow = {
   id: string;
   show_id: string;

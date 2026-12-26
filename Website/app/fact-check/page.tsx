@@ -9,7 +9,7 @@ import "../neon-home.css";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Fact check test bench · NEON", robots: { index: false } };
+export const metadata = { title: "Fact check test bench · NEON", alternates: { canonical: "/fact-check" }, robots: { index: false } };
 
 export default async function FactCheckBenchPage() {
   const session = await auth();

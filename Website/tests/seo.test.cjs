@@ -52,3 +52,17 @@ test("middleware lets crawlers reach robots, sitemap, og image and /about", () =
   const mw = readFileSync("middleware.ts", "utf8");
   for (const p of ["/about", "/robots.txt", "/sitemap.xml", "/og-image.png"]) assert.ok(mw.includes(`"${p}"`), p);
 });
+
+test("every page declares a canonical (no duplicate pages without one)", () => {
+  const { readdirSync } = require("node:fs");
+  const pages = readdirSync("app", { recursive: true })
+    .filter((p) => String(p).endsWith("page.tsx"))
+    .map((p) => `app/${p}`);
+  assert.ok(pages.length > 20);
+  for (const p of pages) {
+    const src = readFileSync(p, "utf8");
+    // shows/[id] delegates to show-metadata.ts, which sets the canonical.
+    const ok = src.includes("canonical") || src.includes("showMetadata");
+    assert.ok(ok, `${p} has no canonical`);
+  }
+});
