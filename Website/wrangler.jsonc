@@ -11,7 +11,7 @@
   // (error 10021). Without this, wrangler re-expands the already minified server
   // code: 18.0 MB uploaded instead of 11.8, and about a third more startup time.
   "minify": true,
-  "assets": { "directory": ".open-next/assets", "binding": "ASSETS", "run_worker_first": ["/google951da3ab6a76f288.html"] },
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS", "run_worker_first": ["/google951da3ab6a76f288.html"] /* exact Google check URL */ },
   "observability": { "enabled": true },
   "preview_urls": true,
   "d1_databases": [
