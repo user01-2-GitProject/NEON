@@ -254,3 +254,117 @@ test("routes: the webhook is public, buying needs a website sign-in", () => {
     assert.match(readFileSync(`app/api/billing/stripe/${r}/route.ts`, "utf8"), /if \(caller\.tokenId\) return/);
   }
 });
+
+test("live entitlement refresh and sweep ignore sandbox purchases, preserving valid live plans", async () => {
+  const { refreshUserPlan, sweepLapsedPlans } = require("../lib/entitlements.ts");
+  const { planOf } = require("../lib/limits.ts");
+  const sql = await freshDb();
+  const future = new Date(Date.now() + 5 * 864e5).toISOString();
+  const expired = new Date(Date.now() - 5 * 864e5).toISOString();
+  await sql`insert into users (id,email) values ('u3','late@example.test'), ('u4','manual@example.test'), ('u5','play@example.test'), ('u6','liveglow@example.test')`;
+  await sql`insert into stripe_subscriptions (subscription_id,user_id,customer_id,plan,status,period_end,livemode) values
+    ('test1','u1','testcust1','glow','active',${future},0),
+    ('test2','u2','testcust2','glow','active',${future},0),
+    ('live2','u2','livecust2','light','active',${future},1),
+    ('test3','u3','testcust3','glow','active',${future},0),
+    ('live3','u3','livecust3','glow','active',${expired},1),
+    ('test5','u5','testcust5','light','active',${future},0),
+    ('live6','u6','livecust6','glow','past_due',${future},1)`;
+  await sql`insert into play_subscriptions (purchase_token,user_id,product_id,state,expires_at)
+    values ('t5','u5','neon_glow','SUBSCRIPTION_STATE_ACTIVE',${future})`;
+  // A prior pre-launch sandbox purchase may already have written the cached
+  // flags. The scheduled repair must reconcile that cache without a webhook.
+  await sql`update users set is_subscriber=1, plus_source='stripe' where id in ('u1','u2','u3','u6')`;
+  await sql`update users set is_subscriber=1 where id='u4'`;
+  assert.equal(await sweepLapsedPlans(sql, true),3);
+  assert.equal(await sweepLapsedPlans(sql, true),0,"a repeated sweep is a no-op");
+  for (const [id, expected] of [["u1","free"],["u2","light"],["u3","free"],["u4","glow"],["u6","glow"]]) {
+    assert.equal(await planOf(sql,id),expected, "hourly sweep: "+id);
+  }
+  for (const [id, expected] of [["u1","free"],["u2","light"],["u3","free"],["u4","glow"],["u5","glow"],["u6","glow"]]) {
+    await refreshUserPlan(sql,id,true);
+    assert.equal(await planOf(sql,id),expected, "refresh: "+id);
+  }
+});
+
+test("sandbox mode can still exercise purchase and expiry, isolated from live Stripe rows", async () => {
+  const { refreshUserPlan, sweepLapsedPlans } = require("../lib/entitlements.ts");
+  const { planOf } = require("../lib/limits.ts");
+  const sql = await freshDb();
+  const future = new Date(Date.now() + 5 * 864e5).toISOString();
+  const expired = new Date(Date.now() - 5 * 864e5).toISOString();
+  await sql`insert into stripe_subscriptions (subscription_id,user_id,customer_id,plan,status,period_end,livemode) values
+    ('live1','u1','livecust1','glow','active',${future},1),
+    ('test1','u1','testcust1','light','active',${future},0)`;
+  assert.equal(await refreshUserPlan(sql,"u1",false),true);
+  assert.equal(await planOf(sql,"u1"),"light");
+  await sql`update stripe_subscriptions set period_end=${expired} where livemode=0`;
+  assert.equal(await sweepLapsedPlans(sql,false),1);
+  assert.equal(await planOf(sql,"u1"),"free");
+});
+
+test("the configured Stripe key selects entitlement mode; missing or invalid keys never admit sandbox entitlements", async () => {
+  const { stripeEntitlementLivemode } = require("../lib/entitlements.ts");
+  assert.equal(stripeEntitlementLivemode({ STRIPE_SECRET_KEY: "sk_live_example" }), true);
+  assert.equal(stripeEntitlementLivemode({ STRIPE_SECRET_KEY: "rk_test_example" }), false);
+  assert.equal(stripeEntitlementLivemode({ STRIPE_SECRET_KEY: "invalid" }), true);
+  assert.equal(stripeEntitlementLivemode({}), true);
+});
+
+test("sync refuses mode-mismatched Stripe responses or customer records before changing entitlement", async () => {
+  const { syncSubscription } = require("../lib/stripe-billing.ts");
+  const sql = await freshDb();
+  await sql`insert into stripe_customers (customer_id,user_id,livemode) values ('cus_1','u1',0)`;
+  const live = { ...CFG, livemode:true, secretKey:"rk_live_x" };
+  assert.equal(await syncSubscription(sql, live, "sub_1", fakeStripe({sub:subscription()})), false);
+  assert.equal(await syncSubscription(sql, live, "sub_1", fakeStripe({sub:subscription({livemode:true})})), false);
+  assert.equal((await flags(sql)).is_subscriber,false);
+  const rows = await sql`select subscription_id from stripe_subscriptions`;
+  assert.deepEqual(rows,[]);
+});
+
+
+test("normal refresh and hourly sweep take their mode from the environment", async () => {
+  const { refreshUserPlan, sweepLapsedPlans } = require("../lib/entitlements.ts");
+  const { planOf } = require("../lib/limits.ts");
+  const sql = await freshDb();
+  const future = new Date(Date.now()+5*864e5).toISOString();
+  await sql`insert into stripe_subscriptions (subscription_id,user_id,customer_id,plan,status,period_end,livemode)
+    values ('test','u1','cus_test','glow','active',${future},0)`;
+  const saved = process.env.STRIPE_SECRET_KEY;
+  try {
+    process.env.STRIPE_SECRET_KEY="rk_test_example";
+    await refreshUserPlan(sql,"u1");
+    assert.equal(await planOf(sql,"u1"),"glow");
+    process.env.STRIPE_SECRET_KEY="rk_live_example";
+    assert.equal(await sweepLapsedPlans(sql),1);
+    assert.equal(await planOf(sql,"u1"),"free");
+    await refreshUserPlan(sql,"u1");
+    assert.equal(await planOf(sql,"u1"),"free");
+  } finally {
+    if (saved === undefined) delete process.env.STRIPE_SECRET_KEY;
+    else process.env.STRIPE_SECRET_KEY=saved;
+  }
+});
+
+test("live webhook grants and cancels the real plan even if the account has an old sandbox Glow", async () => {
+  const { syncSubscription } = require("../lib/stripe-billing.ts");
+  const { planOf } = require("../lib/limits.ts");
+  const sql = await freshDb();
+  const cfg = { ...CFG, livemode:true, secretKey:"rk_live_x" };
+  const future = new Date(Date.now()+5*864e5).toISOString();
+  await sql`insert into stripe_customers (customer_id,user_id,livemode)
+    values ('cus_1','u1',1),('cus_test','u1',0)`;
+  await sql`insert into stripe_subscriptions (subscription_id,user_id,customer_id,plan,status,period_end,livemode)
+    values ('test','u1','cus_test','glow','active',${future},0)`;
+  const make = (status) => subscription({livemode:true,status},{price:{product:"neon_light"}});
+  const stripe = fakeStripe({sub:make("active")});
+  assert.equal(await syncSubscription(sql,cfg,"sub_1",stripe),true);
+  assert.equal(await planOf(sql,"u1"),"light");
+  stripe.state.sub=make("past_due");
+  assert.equal(await syncSubscription(sql,cfg,"sub_1",stripe),true);
+  assert.equal(await planOf(sql,"u1"),"light");
+  stripe.state.sub=make("canceled");
+  assert.equal(await syncSubscription(sql,cfg,"sub_1",stripe),true);
+  assert.equal(await planOf(sql,"u1"),"free");
+});
