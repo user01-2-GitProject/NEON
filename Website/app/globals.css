@@ -634,12 +634,12 @@ body::before {
    the letters are drawn, so a lower number means taller letters. */
 .site-brand {
   flex: 1 1 auto; min-width: 0;
-  display: grid; grid-template-columns: 1fr 8fr; gap: 6px; align-items: center;
+  display: grid; grid-template-columns: 1fr 9.5fr; gap: 6px; align-items: center;
   text-decoration: none;
 }
 .site-brand-mark { display: block; width: 100%; height: auto; aspect-ratio: 1; }
 .site-wordmark {
-  display: block; width: 100%; height: auto; aspect-ratio: 9.3; overflow: visible;
+  display: block; width: 100%; height: auto; aspect-ratio: 11; overflow: visible;
   font-family: var(--font-display); font-weight: 800;
   letter-spacing: -0.012em; word-spacing: -0.06em;
 }
@@ -650,11 +650,11 @@ body::before {
 }
 @media (min-width: 720px) {
   .site-header-row { width: min(100% - 48px, 1240px); padding-inline: 0; }
-  .site-brand { grid-template-columns: 1fr 11.2fr; gap: 16px; }
-  .site-wordmark { aspect-ratio: 11; }
+  .site-brand { grid-template-columns: 1fr 13.2fr; gap: 16px; }
+  .site-wordmark { aspect-ratio: 13; }
 }
 @media (min-width: 960px) {
-  .site-wordmark { aspect-ratio: 12.8; }
+  .site-wordmark { aspect-ratio: 15.1; }
 }
 /* Links to a spot on a page stop below the sticky header, not under it. */
 html { scroll-padding-top: 190px; }
