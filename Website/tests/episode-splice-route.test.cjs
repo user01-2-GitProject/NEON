@@ -27,7 +27,9 @@ const EPISODE = {
   voice_id: "voice-7",
 };
 
-function harness({ episode = EPISODE, failVoice = false, failSplice = false } = {}) {
+const OWNER = { userId: "owner-1", role: "owner", ownerApproved: true };
+
+function harness({ episode = EPISODE, failVoice = false, failSplice = false, caller = OWNER, canRun = true } = {}) {
   const calls = { sql: [], tts: [], put: [], splice: [], sanitize: [] };
   const sql = async (strings, ...values) => {
     const text = strings.join("?");
@@ -44,12 +46,9 @@ function harness({ episode = EPISODE, failVoice = false, failSplice = false } = 
     url: (key) => `/api/episodes/${key}/audio`,
   };
   const modules = {
-    "next/server": {
-      NextResponse: {
-        json: (data, init) => Response.json(data, init),
-        redirect: (url, status) => new Response(null, { status, headers: { location: String(url) } }),
-      },
-    },
+    "next/server": require("next/server"),
+    "@/lib/auth": { runsShows: () => canRun },
+    "@/lib/require-caller": { requireCaller: async () => caller },
     "@/lib/db": { sql },
     "@/lib/neon-plug": require("./helpers/neon-plug.cjs"),
     "@/lib/recording-length": require("./helpers/recording-length.cjs"),
@@ -166,6 +165,17 @@ test("without audio the edit saves the transcript only", async () => {
   const update = calls.sql.find((c) => /update episodes set/.test(c.text));
   assert.equal(update.values[0], "It was 30 degrees Celsius. It felt cool. Thanks for listening.");
   assert.match(update.text, /audio_url is null/);
+  assert.deepEqual([calls.tts.length, calls.splice.length, calls.put.length], [0, 0, 0]);
+});
+
+test("a member who does not own the episode cannot edit or splice it", async () => {
+  const { route, calls } = harness({
+    caller: { userId: "member-1", role: "member", ownerApproved: false },
+    canRun: false,
+    episode: { ...EPISODE, user_id: "owner-1" },
+  });
+  const res = await route(jsonPost(edited("It felt warm.", "It felt 30 degrees Celsius.")), ctx);
+  assert.equal(res.status, 404);
   assert.deepEqual([calls.tts.length, calls.splice.length, calls.put.length], [0, 0, 0]);
 });
 

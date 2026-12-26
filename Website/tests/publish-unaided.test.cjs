@@ -23,7 +23,7 @@ function database() {
   const db = new DatabaseSync(":memory:");
   db.exec(`
     create table shows (
-      id text primary key, title text, cadence text, schedule_time text, timezone text,
+      id text primary key, user_id text, title text, cadence text, schedule_time text, timezone text,
       air_days text, genres text not null default '[]', fact_check_council integer not null default 0,
       is_active integer not null default 1, next_run_at text
     );
