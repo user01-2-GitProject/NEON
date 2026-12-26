@@ -1,7 +1,10 @@
 /* Episode page player (jimmy, 2026-12-15): a navy broadsheet card in place of
    the browser's white audio bar. Cover left, title and controls right on a
    desktop; stacked on a phone. Gold is for the play button and hairlines. */
-.episode-page { display: grid; gap: 18px; }
+/* minmax(0, ...) and the wrap below: a long web address in the show notes made
+   the whole page wider than a phone and pushed the cover off the screen. */
+.episode-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.episode-page .description-text { overflow-wrap: anywhere; }
 .episode-player {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

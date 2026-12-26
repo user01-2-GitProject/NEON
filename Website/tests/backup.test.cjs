@@ -45,6 +45,7 @@ test("nightly cleanup only removes unchanged artwork unused for a full week", as
     "@sentry/cloudflare": { withSentry: (_, app) => app },
     "./lib/episode-art": require("../lib/episode-art.ts"),
     "./lib/publish-due": {},
+    "./lib/dated-cover": {},
   };
   new Function("require", "exports", js)(name => imports[name], worker);
   const day = 86400000;
