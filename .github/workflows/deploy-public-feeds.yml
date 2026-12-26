@@ -1,0 +1,38 @@
+name: Deploy public feeds Worker
+
+on:
+  pull_request:
+    paths: ['Tools/public-feeds/**', '.github/workflows/deploy-public-feeds.yml']
+  push:
+    branches: [main]
+    paths: ['Tools/public-feeds/**', '.github/workflows/deploy-public-feeds.yml']
+
+concurrency:
+  group: public-feeds-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: Tools/public-feeds
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      # Uploads the code only, so routes and FEED_TOKENS are left as they are.
+      - name: Upload the code
+        if: github.event_name == 'push'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          curl -sS --fail-with-body -o /dev/null -w '%{http_code}\n' -X PUT \
+            "https://api.cloudflare.com/client/v4/accounts/e67e83b7bfef8bed7cfb691b9c9421fc/workers/scripts/neon-public-feeds/content" \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            -F 'metadata={"main_module":"worker.js"};type=application/json' \
+            -F 'worker.js=@worker.js;type=application/javascript+module'
