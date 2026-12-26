@@ -653,8 +653,13 @@ body::before {
   .site-brand { grid-template-columns: 1fr 13.2fr; gap: 16px; }
   .site-wordmark { aspect-ratio: 13; }
 }
-@media (min-width: 960px) {
-  .site-wordmark { aspect-ratio: 15.1; }
+@media (min-width: 1000px) {
+  .site-brand-words .bw-line { font-size: clamp(16px, 3.8cqw, 64px); }
+}
+@media (max-width: 719px) {
+  .site-header .site-brand { margin-right: 0; }
+  .site-header .site-brand-mark { width: 44px; height: 44px; margin-right: 8px; }
+  .site-brand-words .bw-line { font-size: 5.7cqw; }
 }
 /* Links to a spot on a page stop below the sticky header, not under it. */
 html { scroll-padding-top: 190px; }
