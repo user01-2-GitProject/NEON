@@ -7,6 +7,7 @@ import { publicAudioPath } from "@/lib/catalog";
 import { episodeArtwork } from "@/lib/episode-art";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import EpisodeAudio from "@/components/EpisodeAudio";
 import OfficialBadge from "@/components/OfficialBadge";
 import type { Episode, Run } from "@/lib/types";
 import type { ScriptQa, ScriptQaKind } from "@/lib/script-qa";
@@ -873,6 +874,7 @@ export default function EpisodesPanel({
   guest = false,
   rssToken,
   currentShow = false,
+  showTitle,
   showArt,
   defaultEpisodeArt,
 }: {
@@ -893,6 +895,7 @@ export default function EpisodesPanel({
   rssToken: string;
   /** Episodes of an "about today" show are deleted 48 hours after airing unless kept. */
   currentShow?: boolean;
+  showTitle: string;
   showArt: string;
   defaultEpisodeArt?: string | null;
 }) {
@@ -912,7 +915,8 @@ export default function EpisodesPanel({
         <p className="muted">No episodes yet.{manager ? " Generate one above." : ""}</p>
       ) : (
         initialEpisodes.map((ep) => {
-          const cover = <img className="episode-row-art" src={episodeArtwork(ep) ?? defaultEpisodeArt ?? showArt} alt="" width={96} height={96} loading="lazy" />;
+          const art = episodeArtwork(ep) ?? defaultEpisodeArt ?? showArt;
+          const cover = <img className="episode-row-art" src={art} alt="" width={96} height={96} loading="lazy" />;
           // Published audio plays for anyone through the show's feed token. The
           // bare path needs an account, so guests got a player that never
           // played. Drafts keep the bare path, which checks who is asking.
@@ -981,7 +985,7 @@ export default function EpisodesPanel({
                   </>
                 ) : null}
                 {ep.status === "published" ? (
-                  <a className="btn secondary" href={`/listen/${rssToken}`}>Public page</a>
+                  <Link className="btn secondary" href={`/listen/${rssToken}`}>Public page</Link>
                 ) : null}
               </div>
             </div>
@@ -1001,7 +1005,11 @@ export default function EpisodesPanel({
               </p>
             ) : null}
 
-            {audio ? <audio controls preload="none" src={feedAudio ? `${audio}${join}src=web` : audio} aria-label={`Audio player: ${ep.title}`} /> : null}
+            {feedAudio ? (
+              <EpisodeAudio track={{ id: ep.id, src: feedAudio, title: ep.title, showTitle, art }} />
+            ) : audio ? (
+              <audio controls preload="none" src={audio} aria-label={`Audio player: ${ep.title}`} />
+            ) : null}
 
             {ep.show_notes ? (
               <details style={{ marginTop: 10 }}>

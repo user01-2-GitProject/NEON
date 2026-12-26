@@ -32,7 +32,6 @@
 
 .genre-card h3 { margin: .25rem 0 .75rem; }
 .genre-show-name { margin: 0; color: #A9BCD0; overflow-wrap: anywhere; }
-.genre-card audio { display: block; width: min(100%, 32rem); margin-inline: auto; }
 .genre-lead-card, .genre-card-featured { background: #F9F2E2; color: #183341; }
 .genre-lead-card .genre-show-name, .genre-card-featured .genre-show-name { color: #3D5A7E; }
 .genre-lead-card .genre-card-kicker, .genre-card-featured .genre-card-kicker { color: #7A5C2E; }

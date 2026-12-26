@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { pauseEpisode } from "@/lib/player-store";
 import { voiceSampleLine } from "@/lib/preview";
 
 export type VoiceSample = { voice: string; state: "loading" | "playing" | "error"; message?: string } | null;
@@ -32,6 +33,7 @@ export function useHearVoice() {
       audioRef.current = audio;
       audio.onended = () => setSample((cur) => (cur?.voice === voice ? null : cur));
       setSample({ voice, state: "playing" });
+      pauseEpisode();
       await audio.play();
     } catch (e) {
       setSample({ voice, state: "error", message: e instanceof Error ? e.message : String(e) });

@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import OfficialBadge from "@/components/OfficialBadge";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import EpisodeAudio from "@/components/EpisodeAudio";
 import { publicAudioPath } from "@/lib/catalog";
+import { artworkPath } from "@/lib/cover";
+import { episodeArtwork } from "@/lib/episode-art";
 import { sql } from "@/lib/db";
 import { parseCorrections } from "@/lib/corrections";
 import { CorrectionFlag } from "@/components/CorrectionFlag";
@@ -19,6 +22,9 @@ type Episode = {
   show_title: string;
   is_official: boolean;
   audio_url: string | null;
+  image_url: string | null;
+  show_image_url: string | null;
+  default_episode_art_url: string | null;
   rss_token: string;
   genres: string[] | null;
   corrections: string | null;
@@ -46,7 +52,13 @@ function EpisodeCard({ episode }: { episode: Episode }) {
       <p className="genre-show-name"><Link className="show-title-text" href={`/shows/${episode.show_id}`}>{episode.is_official ? <OfficialBadge size={22} /> : null}{episode.show_title}</Link></p>
       <h3><Link className="episode-title-text" href={`/episodes/${episode.id}`}>{episode.title}</Link></h3>
       <CorrectionFlag compact corrections={parseCorrections(episode.corrections)} href={`/episodes/${episode.id}`} />
-      {audio && <audio controls preload="none" src={audio} aria-label={`Play ${episode.title}`} />}
+      {audio && <EpisodeAudio track={{
+        id: episode.id,
+        src: audio,
+        title: episode.title,
+        showTitle: episode.show_title,
+        art: episodeArtwork(episode) ?? episode.default_episode_art_url ?? artworkPath({ id: episode.show_id, title: episode.show_title, image_url: episode.show_image_url }),
+      }} />}
     </>
   );
 }
@@ -62,7 +74,8 @@ export default async function GenrePage({ params }: Props) {
   try {
     const latest = (await sql`
       select s.id as show_id, s.title as show_title, s.is_official, s.genres, s.rss_token,
-             e.id, e.title, e.audio_url, e.corrections
+             e.id, e.title, e.audio_url, e.corrections, e.image_url,
+             s.image_url as show_image_url, s.default_episode_art_url
       from shows s
       join episodes e on e.id = (
         select id

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { pauseEpisode } from "@/lib/player-store";
 
 export default function HomeVideo({ src }: { src: string }) {
   const [playing, setPlaying] = useState(false);
@@ -15,7 +16,7 @@ export default function HomeVideo({ src }: { src: string }) {
           allowFullScreen
         />
       ) : (
-        <button type="button" aria-label="Play NEON TV" onClick={() => setPlaying(true)}>
+        <button type="button" aria-label="Play NEON TV" onClick={() => { pauseEpisode(); setPlaying(true); }}>
           <span aria-hidden="true">▶</span>
           NEON TV
         </button>

@@ -57,7 +57,7 @@ test("public audio fetches are counted after the response, not before it", () =>
   assert.match(route, /feedToken && req\.method === "GET" && startsPlayback/);
   assert.match(route, /after\(\(\) => recordPlay\(sql, req, id\)\)/);
   // The players load audio only on play, so a page view is never a play.
-  assert.match(readFileSync("components/EpisodePlayer.tsx", "utf8"), /preload="none"/);
+  assert.match(readFileSync("lib/player-store.ts", "utf8"), /preload = "none"/);
   assert.match(readFileSync("components/AudioPlayer.tsx", "utf8"), /preload="none"/);
 });
 

@@ -103,7 +103,7 @@ export default function ShowHero({
         {manager ? (
           <p className="muted">Editing is safe. You won&apos;t start over, and your episodes stay put.</p>
         ) : null}
-        <a className="btn secondary show-detail-listen" href={`/listen/${show.rss_token}`}>Listen to this show →</a>
+        <Link className="btn secondary show-detail-listen" href={`/listen/${show.rss_token}`}>Listen to this show →</Link>
         <ShowPlatformLinks apple={show.apple_podcasts_url} spotify={show.spotify_url} />
         {show.video_url ? (
           <p style={{ marginTop: 12 }}>
