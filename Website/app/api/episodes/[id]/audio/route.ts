@@ -122,7 +122,6 @@ export async function GET(req: Request, params: Params) {
 export async function HEAD(req: Request, params: Params) {
   return serveAudio(req, params, true);
 }
-}
 
 // Upload a finished mp3 into this episode (Pattern A: narrate externally, e.g.
 // in Muse, then upload the result here). Accepts a multipart form with a "file"
