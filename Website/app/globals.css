@@ -629,27 +629,32 @@ body::before {
   pointer-events: none;
 }
 
-/* The logo and name fill the header row (Jimmy's sketch, 2026-12-25). The two
-   column shares match the wordmark drawing in components/SiteHeader.tsx, so the
-   logo is always exactly as tall as the lettering beside it. */
+/* The logo and name fill the header row, name on one line (Jimmy, 2026-12-25
+   and 12-26). The name is as wide as its column; its aspect-ratio sets how tall
+   the letters are drawn, so a lower number means taller letters. */
 .site-brand {
   flex: 1 1 auto; min-width: 0;
-  display: grid; grid-template-columns: 337fr 1000fr; gap: 8px; align-items: center;
+  display: grid; grid-template-columns: 1fr 8fr; gap: 6px; align-items: center;
   text-decoration: none;
 }
 .site-brand-mark { display: block; width: 100%; height: auto; aspect-ratio: 1; }
-.site-wordmark { display: block; width: 100%; height: auto; font-family: var(--font-display); font-weight: 800; }
-.site-wordmark-wide { display: none; }
+.site-wordmark {
+  display: block; width: 100%; height: auto; aspect-ratio: 9.3; overflow: visible;
+  font-family: var(--font-display); font-weight: 800;
+  letter-spacing: -0.012em; word-spacing: -0.06em;
+}
 .site-wordmark .bw-a { fill: var(--cream); }
 .site-wordmark .bw-b { fill: var(--brand-gold); }
 @media (max-width: 719px) {
-  .site-header-row { padding-inline: 10px; }
+  .site-header-row { padding-inline: 8px; }
 }
 @media (min-width: 720px) {
-  .site-header-row { width: min(100% - 48px, 960px); padding-inline: 0; }
-  .site-brand { grid-template-columns: 148fr 1000fr; gap: 16px; }
-  .site-wordmark-phone { display: none; }
-  .site-wordmark-wide { display: block; }
+  .site-header-row { width: min(100% - 48px, 1240px); padding-inline: 0; }
+  .site-brand { grid-template-columns: 1fr 11.2fr; gap: 16px; }
+  .site-wordmark { aspect-ratio: 11; }
+}
+@media (min-width: 960px) {
+  .site-wordmark { aspect-ratio: 12.8; }
 }
 /* Links to a spot on a page stop below the sticky header, not under it. */
 html { scroll-padding-top: 190px; }

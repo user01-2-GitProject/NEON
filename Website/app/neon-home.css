@@ -1953,7 +1953,7 @@
 .home-newest-band .home-section-head { padding-inline: 20px; }
 
 @media (min-width: 720px) {
-  .site-header-desks { padding-inline: max(24px, (100% - 960px) / 2); }
+  .site-header-desks { padding-inline: max(24px, (100% - 1240px) / 2); }
   .site-header .genre-track { width: 100%; padding-inline: 0; }
   .site-header-desks .site-signup { margin-right: 0; }
   .home-video-frame, .home-premieres, .home-shortcuts, .home-featured {
