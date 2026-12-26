@@ -19,7 +19,7 @@ export type BlogPost = { href: string; title: string; blurb: string; date: strin
 /** Newest first. The home page shows four; empty spots read "Coming soon". */
 export const BLOG_POSTS: BlogPost[] = [
   {
-    href: "/blog/one-shot-atlas",
+    href: "/atlas",
     title: "One prompt, one morning paper",
     blurb: "We one-shot The 5W Global Atlas: a single prompt, a live 3D globe of the day's news.",
     date: "Dec 2026",
