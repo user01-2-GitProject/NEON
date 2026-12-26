@@ -593,9 +593,6 @@ button.linklike {
 @media (min-width: 768px) {
   .site-header-row { padding-left: 24px; padding-right: 24px; }
 }
-.site-brand { display: flex; align-items: center; text-decoration: none; color: var(--cream); }
-.site-brand-eon { font-family: var(--font-display); font-size: 24px; font-weight: 800; letter-spacing: 0.08em; }
-.site-header-spacer { flex: 1; }
 .site-circle {
   width: 36px; height: 36px; border-radius: 50%;
   display: inline-flex; align-items: center; justify-content: center;
@@ -632,23 +629,35 @@ body::before {
   pointer-events: none;
 }
 
-.site-header .site-brand { flex: 1 1 auto; min-width: 0; container-type: inline-size; }
-.site-brand-words { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; font-family: var(--font-display); font-weight: 800; line-height: 1.05; }
-.site-brand-words .bw-line { display: block; white-space: nowrap; text-align: center; }
-.site-brand-words .bw-a { color: var(--cream); }
-.site-brand-words .bw-b { color: var(--brand-gold); }
-.site-brand-words .bw-line { font-size: 5.7cqw; }
-/* Phones: keep the logo small so the name and the Sign up button both fit. */
+/* The logo and name fill the header row, name on one line (Jimmy, 2026-12-25
+   and 12-26). The name is as wide as its column; its aspect-ratio sets how tall
+   the letters are drawn, so a lower number means taller letters. */
+.site-brand {
+  flex: 1 1 auto; min-width: 0;
+  display: grid; grid-template-columns: 1fr 9.5fr; gap: 6px; align-items: center;
+  text-decoration: none;
+}
+.site-brand-mark { display: block; width: 100%; height: auto; aspect-ratio: 1; }
+.site-wordmark {
+  display: block; width: 100%; height: auto; aspect-ratio: 11; overflow: visible;
+  font-family: var(--font-display); font-weight: 800;
+  letter-spacing: -0.012em; word-spacing: -0.06em;
+}
+.site-wordmark .bw-a { fill: var(--cream); }
+.site-wordmark .bw-b { fill: var(--brand-gold); }
 @media (max-width: 719px) {
-  .site-header .site-brand-mark { width: 44px; height: 44px; flex: 0 0 auto; margin-right: 8px; }
+  .site-header-row { padding-inline: 8px; }
 }
 @media (min-width: 720px) {
-  .site-header-row { width: min(100% - 48px, 960px); padding-inline: 0; gap: 16px; }
-  .site-brand-words { flex-direction: row; align-items: center; gap: 0.3em; font-size: 3.45cqw; }
-  .site-brand-words .bw-line { font-size: inherit; }
-  .site-brand-words .bw-line:last-child .bw-b { color: var(--cream); }
-  .site-brand-words .bw-line:last-child .bw-a { color: var(--brand-gold); }
+  .site-header-row { width: min(100% - 48px, 1240px); padding-inline: 0; }
+  .site-brand { grid-template-columns: 1fr 13.2fr; gap: 16px; }
+  .site-wordmark { aspect-ratio: 13; }
 }
+@media (min-width: 960px) {
+  .site-wordmark { aspect-ratio: 15.1; }
+}
+/* Links to a spot on a page stop below the sticky header, not under it. */
+html { scroll-padding-top: 190px; }
 
 /* Profile circle shows the member's photo when they have one. */
 .bottom-nav .site-circle-profile { width: 32px; height: 32px; font-size: 16px; overflow: hidden; }
