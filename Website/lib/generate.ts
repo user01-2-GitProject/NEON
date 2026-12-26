@@ -279,6 +279,7 @@ async function writeEpisode(
         briefingSnapshot: storedSnapshot,
         showTitle: show.title,
         showDescription: show.description || "",
+        airDate,
         requiredGrade,
       });
       if (reputationCheck.verdict === "revise" && reputationCheck.rewrite_guidance) {
@@ -298,6 +299,7 @@ async function writeEpisode(
           briefingSnapshot: storedSnapshot,
           showTitle: show.title,
           showDescription: show.description || "",
+          airDate,
           requiredGrade,
         });
       }
