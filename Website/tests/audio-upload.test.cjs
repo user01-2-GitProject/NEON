@@ -95,9 +95,10 @@ function fakeSql(answers) {
   return fn;
 }
 
-function audioRoute({ putCalls, storedType = "audio/mpeg" } = {}) {
+function audioRoute({ putCalls, storedType = "audio/mpeg", caller, owned = true } = {}) {
   const sql = fakeSql([
     [/select e\.title, e\.status/, [{ title: "Test episode", status: "published" }]],
+    [/from episodes e join shows s/, owned ? [{ id: EP }] : []],
     [/select id from episodes/, [{ id: EP }]],
     [/update episodes/, [{ id: EP, audio_content_type: storedType }]],
   ]);
@@ -106,7 +107,7 @@ function audioRoute({ putCalls, storedType = "audio/mpeg" } = {}) {
     "@/lib/current-user": { currentCaller: async () => null },
     "@/lib/auth": { runsShows: (c) => (c.role === "owner" && c.ownerApproved === true) || c.role === "staff" },
     "@/lib/require-caller": {
-      requireCaller: async () => ({ userId: "owner-1", role: "owner", ownerApproved: true }),
+      requireCaller: async () => caller ?? { userId: "owner-1", role: "owner", ownerApproved: true },
     },
     "@/lib/db": { sql },
     "@/lib/neon-plug": require("./helpers/neon-plug.cjs"),
@@ -162,6 +163,40 @@ test("upload rejects a non-audio multipart file", async () => {
   form.set("file", new Blob([HTML], { type: "text/html" }), "evil.html");
   const res = await mod.POST(new Request(url, { method: "POST", body: form }), params());
   assert.equal(res.status, 400);
+  assert.equal(putCalls.length, 0);
+});
+
+test("an upper-case Application/JSON body from a non-owner is refused, not treated as an upload", async () => {
+  const putCalls = [];
+  const mod = audioRoute({
+    putCalls,
+    caller: { userId: "member-1", role: "member", ownerApproved: false },
+    owned: false,
+  });
+  const res = await mod.POST(
+    new Request(url, {
+      method: "POST",
+      headers: { "content-type": "Application/JSON" },
+      body: JSON.stringify({ runId: "44444444-4444-4444-8444-444444444444" }),
+    }),
+    params(),
+  );
+  assert.equal(res.status, 409);
+  assert.match((await res.json()).error, /could not be found/);
+  assert.equal(putCalls.length, 0);
+});
+
+test("a multipart upload from a non-owner is refused", async () => {
+  const putCalls = [];
+  const mod = audioRoute({
+    putCalls,
+    caller: { userId: "member-1", role: "member", ownerApproved: false },
+    owned: false,
+  });
+  const form = new FormData();
+  form.set("file", new Blob([MP3_FRAME], { type: "audio/mpeg" }), "episode.mp3");
+  const res = await mod.POST(new Request(url, { method: "POST", body: form }), params());
+  assert.equal(res.status, 404);
   assert.equal(putCalls.length, 0);
 });
 

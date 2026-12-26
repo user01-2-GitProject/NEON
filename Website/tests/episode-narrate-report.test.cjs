@@ -28,7 +28,9 @@ const EPISODE = {
   hold_for_council: false,
 };
 
-function harness({ failVoice = false, pieces = 1, claimTaken = false, episode = EPISODE } = {}) {
+const OWNER = { userId: "owner-1", role: "owner", ownerApproved: true };
+
+function harness({ failVoice = false, pieces = 1, claimTaken = false, episode = EPISODE, caller = OWNER, canRun = true } = {}) {
   let recorded = 0;
   let live = episode && { ...episode };
   let lock = false;
@@ -88,7 +90,9 @@ function harness({ failVoice = false, pieces = 1, claimTaken = false, episode = 
     },
   });
   const route = load("app/api/episodes/[id]/narrate/route.ts", {
-    "next/server": { NextResponse: { json: (data, init) => Response.json(data, init) } },
+    "next/server": require("next/server"),
+    "@/lib/auth": { runsShows: () => canRun },
+    "@/lib/require-caller": { requireCaller: async () => caller },
     "@/lib/jobs": {
       enqueueJob: async (job) => {
         calls.queued.push(job);
@@ -119,6 +123,17 @@ test("Make audio is queued on the server and answers straight away", async () =>
   assert.equal(res.status, 202);
   assert.deepEqual(calls.queued, [{ kind: "narrate", episodeId: "ep-1", redo: true }]);
   assert.deepEqual(calls.put, []);
+});
+
+test("a member who does not own the episode cannot start narration", async () => {
+  const { route, calls } = harness({
+    caller: { userId: "member-1", role: "member", ownerApproved: false },
+    canRun: false,
+    episode: { ...EPISODE, user_id: "owner-1" },
+  });
+  const res = await route.POST(post({ redo: true }), ctx);
+  assert.equal(res.status, 404);
+  assert.deepEqual(calls.queued, []);
 });
 
 test("a second tap while the server is working doesn't queue it twice", async () => {

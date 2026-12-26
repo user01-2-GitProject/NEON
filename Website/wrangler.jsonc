@@ -97,8 +97,8 @@
     // Staff accounts (lib/auth.ts roleForEmail): Rockefeller, NEON's agent.
     "STAFF_EMAILS": "neon-bot@muse.ai"
   },
-  // Preview deployments (wrangler preview). Uses a separate D1 so preview PRs
-  // never touch production data. R2 buckets are shared (read-only in previews).
+  // Preview deployments (wrangler preview). Uses a separate D1 and separate R2
+  // buckets, so preview PRs never touch production data or files.
   // Containers (AudioTools, VoiceClone) aren't available in previews.
   "previews": {
     "vars": {
@@ -111,9 +111,9 @@
       { "binding": "DB", "database_id": "13ede86f-a14d-45e7-9cf1-397509e2823b" }
     ],
     "r2_buckets": [
-      { "binding": "AUDIO", "bucket_name": "neon-audio" },
-      { "binding": "BACKUPS", "bucket_name": "neon-backups" },
-      { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "neon-next-cache" }
+      { "binding": "AUDIO", "bucket_name": "neon-preview-audio" },
+      { "binding": "BACKUPS", "bucket_name": "neon-preview-backups" },
+      { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "neon-preview-next-cache" }
     ],
     "send_email": [
       { "name": "EMAIL", "allowed_sender_addresses": ["signin@needlesslyengineeredonlinenetwork.com"] }

@@ -8,8 +8,10 @@ import {
   splitIntoSentences,
   spliceAudio,
 } from "@/lib/audio-splice";
+import { runsShows } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { sanitizeError } from "@/lib/errors";
+import { requireCaller } from "@/lib/require-caller";
 import { friendlyVoiceError } from "@/lib/generate";
 import { applyPronunciations } from "@/lib/pronounce";
 import { hasPlugMark, loadPlugs, markPlugged, wrapWithPlugs } from "@/lib/neon-plug";
@@ -32,6 +34,8 @@ const fail = (status: number, error: string) => NextResponse.json({ error }, { s
 // Owner-only like every other non-GET API route (middleware.ts).
 export async function POST(req: Request, { params }: Params) {
   const { id } = await params;
+  const caller = await requireCaller(req);
+  if (caller instanceof NextResponse) return caller;
   const body = (await req.json().catch(() => null)) as { was?: unknown; script?: unknown } | null;
   const was = body?.was;
   const updatedScript = body?.script;
@@ -68,6 +72,7 @@ export async function POST(req: Request, { params }: Params) {
     return fail(500, sanitizeError(err, "episode splice lookup"));
   }
   if (!episode) return fail(404, "Episode not found.");
+  if (!(runsShows(caller) || (episode.user_id && episode.user_id === caller.userId))) return fail(404, "Episode not found.");
   if (!episode.script?.trim()) return fail(400, "This episode has no transcript to edit.");
 
   if (episode.script !== was) return fail(409, "The transcript changed in the meantime. Reload and try again.");
