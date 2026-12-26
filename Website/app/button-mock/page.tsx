@@ -37,14 +37,14 @@ export default async function Mock({ searchParams }: { searchParams: Promise<{ v
       {view === "close" ? (
         <div className="close">
           <div><h2>First mock</h2><div className="thick"><Buttons /></div></div>
-          <div><h2>Thinner</h2><Buttons /></div>
+          <div><h2>Thinner, gold light</h2><Buttons /></div>
         </div>
       ) : view === "desktop" ? (
-        <><h2>First mock</h2><iframe src="/button-mock/screen?look=old" height={510} style={{ zoom: 0.84 }} /><h2 style={{ marginTop: 10 }}>Thinner</h2><iframe src="/button-mock/screen?look=new" height={510} style={{ zoom: 0.84 }} /></>
+        <><h2>First mock</h2><iframe src="/button-mock/screen?look=old" height={510} style={{ zoom: 0.84 }} /><h2 style={{ marginTop: 10 }}>Thinner, gold light</h2><iframe src="/button-mock/screen?look=new" height={510} style={{ zoom: 0.84 }} /></>
       ) : (
         <div className="cols">
           <div><h2>First mock</h2><iframe src="/button-mock/screen?look=old" height={915} /></div>
-          <div><h2>Thinner</h2><iframe src="/button-mock/screen?look=new" height={915} /></div>
+          <div><h2>Thinner, gold light</h2><iframe src="/button-mock/screen?look=new" height={915} /></div>
         </div>
       )}
     </div>

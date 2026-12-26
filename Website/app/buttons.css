@@ -2,7 +2,8 @@
    the darker color, and one representing light". Light always comes from the
    top left, so the top and left edges are lit, the bottom and right edges are
    in shade, and the other two corners pass through the button's own color.
-   The lines are thin on purpose (Jimmy, 2026-12-25: "maybe thinner on the
+   The light is gold, never white (Jimmy, 2026-12-25), a brighter gold on
+   the gold buttons. The lines are thin on purpose (Jimmy, 2026-12-25: "maybe thinner on the
    accent lines"). "to bottom right" puts the 50% point on those two corners at any size. */
 .edged .genre-chip,
 .edged .genre-tag,
@@ -12,7 +13,7 @@
 .edged .bottom-nav-icon {
   --face: #214859;
   --edge: #3D6B80;
-  --lit: #9DBCCA;
+  --lit: #D9C79A;
   --shade: #071720;
 }
 /* The off-air LIVE chip is repeated here because its older rules are very
@@ -35,7 +36,7 @@
 .edged .bottom-nav-active .bottom-nav-icon {
   --face: #D9C79A;
   --edge: #C2A972;
-  --lit: #FFF9E8;
+  --lit: #F6E2A4;
   --shade: #7A5C2E;
   color: #183341 !important;
 }
@@ -44,21 +45,21 @@
 .edged .bottom-nav-create .bottom-nav-icon {
   --face: #A3202F;
   --edge: #A3202F;
-  --lit: #F08A92;
+  --lit: #D9C79A;
   --shade: #4A0913;
   color: #FFFFFF !important;
 }
 .edged .genre-chip.genre-chip-live {
   --face: #C9343C;
   --edge: #E5484D;
-  --lit: #FFB3B0;
+  --lit: #D9C79A;
   --shade: #5E1016;
 }
 /* Off air: the red is shaded, the edge stays bright. */
 .edged .genre-chip.genre-chip-live.genre-chip-off-air {
   --face: #6E2B2F;
   --edge: #E5484D;
-  --lit: #FF8A8C;
+  --lit: #D9C79A;
   --shade: #2E080C;
 }
 
