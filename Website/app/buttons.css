@@ -2,7 +2,8 @@
    the darker color, and one representing light". Light always comes from the
    top left, so the top and left edges are lit, the bottom and right edges are
    in shade, and the other two corners pass through the button's own color.
-   "to bottom right" puts the 50% point on those two corners at any size. */
+   The lines are thin on purpose (Jimmy, 2026-12-25: "maybe thinner on the
+   accent lines"). "to bottom right" puts the 50% point on those two corners at any size. */
 .edged .genre-chip,
 .edged .genre-tag,
 .edged .site-signup,
@@ -18,11 +19,11 @@
    specific; this has to win over them. */
 .edged :is(.genre-chip, .genre-tag, .site-signup, .btn, .browse-grid-listen, .bottom-nav-icon,
   .genre-chip-live.genre-chip-live.genre-chip-off-air.genre-chip-off-air) {
-  border: var(--edge-width, 2px) solid transparent !important;
+  border: 1px solid transparent !important;
   background:
     linear-gradient(var(--face), var(--face)) padding-box,
     linear-gradient(to bottom right, var(--lit) 0 42%, var(--edge) 50%, var(--shade) 58%) border-box !important;
-  box-shadow: 0 2px 4px rgba(4, 14, 20, 0.45) !important;
+  box-shadow: 0 1px 3px rgba(4, 14, 20, 0.4) !important;
   transition: transform 90ms ease, filter 120ms ease;
 }
 
@@ -82,13 +83,13 @@
 .edged .btn,
 .edged .browse-page .browse-grid-listen {
   display: inline-flex; align-items: center; justify-content: center;
-  min-height: 44px; padding: 0 20px; --edge-width: 3px; border-radius: 8px;
+  min-height: 44px; padding: 0 20px; border-radius: 8px;
   font-size: 15px; font-weight: 700; text-decoration: none;
 }
 .edged .browse-page .browse-grid-listen { color: #F9F2E2; }
 .edged .bottom-nav { height: calc(60px + env(safe-area-inset-bottom, 0px)); }
 .edged .bottom-nav-icon { width: 46px; height: 42px; border-radius: 10px; color: #F9F2E2; }
-.edged .bottom-nav-create .bottom-nav-icon { width: 50px; height: 46px; --edge-width: 3px; border-radius: 12px; }
+.edged .bottom-nav-create .bottom-nav-icon { width: 50px; height: 46px; border-radius: 12px; }
 
 @media (prefers-reduced-motion: reduce) {
   .edged :is(.genre-chip, .genre-tag, .site-signup, .btn, .browse-grid-listen, .bottom-nav-icon) { transition: none !important; }
