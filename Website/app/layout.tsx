@@ -17,7 +17,7 @@ const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-playfa
 const newsreader = Newsreader({ subsets: ["latin"], variable: "--font-newsreader", axes: ["opsz"] });
 
 // Canonical public domain; override with NEXT_PUBLIC_SITE_URL.
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.needlesslyengineeredonlinenetwork.com";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://needlesslyengineeredonlinenetwork.com";
 const SITE_DESCRIPTION = "Generate podcast episodes from Markdown briefings.";
 
 export const metadata: Metadata = {

@@ -37,9 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   return {
     title: `${name} · NEON Podcasts`,
-    description: genre.slug === "news"
-      ? "The NEON network bulletin, with the latest podcast releases and DC sports."
-      : `Browse ${name} podcast episodes from NEON.`,
+    description: genre.description,
     alternates: { canonical: `/${genre.slug}` },
   };
 }

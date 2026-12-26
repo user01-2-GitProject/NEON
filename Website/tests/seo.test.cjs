@@ -21,6 +21,8 @@ test("sitemap lists public pages and never leaks feed tokens", async () => {
   const { default: sitemap } = await import("../app/sitemap.ts");
   const urls = (await sitemap()).map((e) => e.url);
   assert.ok(urls.includes("https://example.test/about"));
+  for (const p of ["/5w", "/plans", "/ask", "/forum"]) assert.ok(urls.includes(`https://example.test${p}`), p);
+  for (const u of urls) assert.doesNotMatch(u, /\/(money|business)\b/);
   for (const u of urls) assert.doesNotMatch(u, /\/listen\//);
   for (const u of urls) assert.doesNotMatch(u, /\/(api|settings|login|feed)\b/);
 });

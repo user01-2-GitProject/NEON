@@ -1,13 +1,13 @@
 import type { MetadataRoute } from "next";
 import { sql } from "@/lib/db";
 import { sanitizeError } from "@/lib/errors";
-import { GENRES, genreIncludesShow } from "@/lib/genres";
+import { GENRES } from "@/lib/genres";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.needlesslyengineeredonlinenetwork.com";
-const PUBLIC_PAGES = ["/", "/about", "/browse", "/live", "/privacy", "/terms"];
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://needlesslyengineeredonlinenetwork.com";
+const PUBLIC_PAGES = ["/", "/about", "/browse", "/live", "/privacy", "/terms", "/5w", "/plans", "/ask", "/forum"];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = SITE_URL.replace(/\/+$/, "");
@@ -17,8 +17,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const [shows, episodes] = await Promise.all([
       sql`
       select s.id, s.title, max(e.published_at) as latest_at
-      from shows s join episodes e on e.show_id = s.id
-      where s.is_active and e.status = 'published'
+      from shows s left join episodes e on e.show_id = s.id and e.status = 'published'
+      where s.is_active
       group by s.id
     ` as Promise<{ id: string; title: string; latest_at: string | null }[]>,
       sql`
@@ -29,11 +29,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ]);
 
     for (const genre of GENRES) {
-      if (shows.some((show) => genre.slug === "news" || genreIncludesShow(genre, show))) {
-        pages.push({ url: `${base}/${genre.slug}` });
-      }
+      pages.push({ url: `${base}/${genre.slug}` });
     }
     for (const show of shows) {
+      if (/^5W\b/.test(show.title)) continue;
       pages.push({
         url: `${base}/shows/${show.id}`,
         lastModified: show.latest_at ?? undefined,
