@@ -23,7 +23,7 @@ export async function POST(req: Request, { params }: Params) {
   const { id } = await params;
   const body = (await req.json().catch(() => null)) as { notes?: unknown; paid?: unknown; edits?: unknown } | null;
   const answering = body?.edits !== undefined;
-  if (answering ? !runsShows(caller) : caller.role !== "owner") {
+  if (!runsShows(caller)) {
     return NextResponse.json({ error: "You don't have permission to do that." }, { status: 403 });
   }
   const refuse = (outcome: { reason: keyof typeof STATUS; message: string }) =>

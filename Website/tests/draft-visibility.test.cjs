@@ -84,6 +84,29 @@ test("owner-only show reads (briefings, pronunciations, spec) hide from other me
   }
 });
 
+test("every show and episode write route checks the caller owns the show", () => {
+  const gated = [
+    ["app/api/shows/[id]/briefings/route.ts", "POST", /callerCanManageShow\(sql, id, caller\)/],
+    ["app/api/shows/[id]/briefings/[briefingId]/route.ts", "PATCH", /callerCanManageShow\(sql, id, caller\)/],
+    ["app/api/shows/[id]/briefings/[briefingId]/route.ts", "DELETE", /callerCanManageShow\(sql, id, caller\)/],
+    ["app/api/shows/[id]/pronunciations/route.ts", "POST", /callerCanManageShow\(sql, id, caller\)/],
+    ["app/api/shows/[id]/pronunciations/[pid]/route.ts", "DELETE", /callerCanManageShow\(sql, id, caller\)/],
+    ["app/api/episodes/[id]/narrate/route.ts", "POST", /runsShows\(caller\)/],
+    ["app/api/episodes/[id]/splice/route.ts", "POST", /runsShows\(caller\)/],
+    ["app/api/episodes/[id]/regenerate/route.ts", "POST", /runsShows\(caller\)/],
+  ];
+  for (const [file, fn, gate] of gated) {
+    const src = readFileSync(file, "utf8");
+    const start = src.indexOf(`export async function ${fn}`);
+    assert.ok(start >= 0, `${file} has ${fn}`);
+    assert.match(src.slice(start), gate, `${file} ${fn} checks show ownership`);
+  }
+  // The fact-check fix route treats an unapproved owner like a member too.
+  const fix = readFileSync("app/api/episodes/[id]/fact-check/fix/route.ts", "utf8");
+  assert.doesNotMatch(fix, /caller\.role !== "owner"/);
+  assert.match(fix, /!runsShows\(caller\)/);
+});
+
 test("a member manages only the show they made", async () => {
   const { canManageOwnShow } = await import("../lib/show-access.ts");
   assert.equal(canManageOwnShow({ user: { id: "u1" } }, { user_id: "u1" }), true);

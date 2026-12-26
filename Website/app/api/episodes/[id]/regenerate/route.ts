@@ -21,16 +21,18 @@ export async function POST(req: Request, { params }: Params) {
   const { id } = await params;
   const caller = await requireCaller(req);
   if (caller instanceof NextResponse) return caller;
+  const isOwner = runsShows(caller);
 
   const decision = await checkGeneration(sql, {
     userId: caller.userId,
-    isOwner: runsShows(caller),
+    isOwner,
   });
   if (!decision.allowed) return NextResponse.json({ error: decision.reason }, { status: 429 });
 
   try {
     const episodes = (await sql`
-      select id, show_id from episodes where id = ${id}
+      select e.id, e.show_id from episodes e join shows s on s.id = e.show_id
+      where e.id = ${id} and (s.user_id = ${caller.userId} or ${isOwner})
     `) as { id: string; show_id: string }[];
     const episode = episodes[0];
     if (!episode) {

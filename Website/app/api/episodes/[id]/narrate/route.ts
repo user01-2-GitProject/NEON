@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { runsShows } from "@/lib/auth";
+import { requireCaller } from "@/lib/require-caller";
 import { enqueueJob, type Job } from "@/lib/jobs";
 import { claimNarrate, correctionApproved, loadNarrateEpisode, narrateEpisode, narrateState } from "@/lib/narrate-episode";
 
@@ -17,10 +19,15 @@ type Params = { params: Promise<{ id: string }> };
 // whether it is still running or why it failed.
 export async function POST(req: Request, { params }: Params) {
   const { id } = await params;
+  const caller = await requireCaller(req);
+  if (caller instanceof NextResponse) return caller;
   const body = (await req.json().catch(() => ({}))) as { redo?: unknown };
   const redo = body?.redo === true;
   const ep = await loadNarrateEpisode(id);
   if (!ep) return NextResponse.json({ error: "We couldn't find that episode." }, { status: 404 });
+  if (!(runsShows(caller) || (ep.user_id && ep.user_id === caller.userId))) {
+    return NextResponse.json({ error: "We couldn't find that episode." }, { status: 404 });
+  }
   if (ep.audio_url && !redo) return NextResponse.json({ error: "This episode already has audio" }, { status: 409 });
   if (!ep.script?.trim()) return NextResponse.json({ error: "This episode has no script to read" }, { status: 400 });
 
