@@ -3,10 +3,13 @@ import { Newsreader, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import SiteHeader from "@/components/SiteHeader";
 import BottomNav from "@/components/BottomNav";
+import MiniPlayer from "@/components/MiniPlayer";
 import SiteFooter from "@/components/SiteFooter";
 import "./neon-home.css";
 import "./genre-tags.css";
 import "./browse-grid.css";
+import "./buttons.css";
+import "./player.css";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { GoogleTagManagerNoScript, GoogleTagManagerScript } from "@/components/GoogleTagManager";
 
@@ -14,7 +17,7 @@ const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-playfa
 const newsreader = Newsreader({ subsets: ["latin"], variable: "--font-newsreader", axes: ["opsz"] });
 
 // Canonical public domain; override with NEXT_PUBLIC_SITE_URL.
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.needlesslyengineeredonlinenetwork.com";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://needlesslyengineeredonlinenetwork.com";
 const SITE_DESCRIPTION = "Generate podcast episodes from Markdown briefings.";
 
 export const metadata: Metadata = {
@@ -59,13 +62,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     // One look: the navy theme with cream and gold accents.
     <html lang="en" data-theme="dark" className={`${playfair.variable} ${newsreader.variable}`}>
-      <body>
+      <body className="edged">
         <GoogleTagManagerNoScript />
         <GoogleTagManagerScript />
         <ServiceWorkerRegister />
         <SiteHeader />
         {children}
         <SiteFooter />
+        <MiniPlayer />
         <BottomNav />
       </body>
     </html>

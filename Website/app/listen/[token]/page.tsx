@@ -1,3 +1,4 @@
+import OfficialBadge from "@/components/OfficialBadge";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { cache } from "react";
@@ -70,6 +71,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return {
     title,
     description,
+    alternates: { canonical: `/shows/${show.id}` },
+    robots: { index: false },
     openGraph: { title, description, type: "website", images: [{ url: image, alt: `${show.title} artwork` }] },
     twitter: { card: "summary_large_image", title, description, images: [image] },
   };
@@ -101,7 +104,7 @@ export default async function ListenPage({ params }: Params) {
       <div className="container">
         <div className="panel">
           <img className="show-art" src={artworkPath(show)} alt={`${show.title} artwork`} />
-          <h2>{show.title}</h2>
+          <h2>{show.is_official ? <OfficialBadge /> : null}{show.title}</h2>
           <p className="muted" style={{ whiteSpace: "pre-wrap" }}>
             {show.description || "No description."}
           </p>
@@ -120,10 +123,12 @@ export default async function ListenPage({ params }: Params) {
                 <article className="panel" key={episode.id}>
                   {src ? (
                     <EpisodePlayer
+                      id={episode.id}
                       src={src}
                       title={episode.title}
                       episodeHref={`/episodes/${episode.id}`}
                       showTitle={show.title}
+                      official={show.is_official}
                       showHref={`/shows/${show.id}`}
                       artUrl={episodeArtwork(episode) ?? show.default_episode_art_url ?? null}
                       showArt={artworkPath(show)}

@@ -51,6 +51,10 @@ test("show card: day boxes set the schedule", async () => {
   const spec = await import("../lib/show-spec.ts");
   const base = { ...c.EMPTY_SHOW_CARD, title: "A" };
   assert.equal(c.showCardSpec(base, "").cadence, "manual");
+  assert.ok(c.showCardProblems({ ...base, days: [1] }).length);
+  assert.ok(c.showCardProblems({ ...base, time: "06:30" }).length);
+  assert.deepEqual(c.showCardProblems({ ...base, days: [1], time: "06:30" }), []);
+  assert.match(c.showCardSpec({ ...base, text: { anything: "End with trivia" } }, "").body, /End with trivia/);
   assert.equal(c.showCardSpec({ ...base, days: [1, 3] }, "").cadence, "manual"); // no time yet
   const s = c.showCardSpec({ ...base, days: [3, 1], time: "06:30" }, "America/Detroit");
   assert.equal(s.cadence, "days");
@@ -98,6 +102,15 @@ test("show card: episode length pill sets target minutes; none picked = 10", asy
   assert.equal(c.showCardSpec(base, "").target_minutes, 10);
   assert.equal(c.showCardSpec({ ...base, minutes: "45" }, "").target_minutes, 45);
   assert.equal(c.cleanShowCard({ minutes: "7" }).minutes, "");
+});
+
+test("episode length choices top out at about 30 minutes", async () => {
+  const c = await import("../lib/show-card.ts");
+  const w = await import("../lib/wizard-steps.ts");
+  assert.equal(Math.max(...c.CARD_LENGTHS.map(Number)), 30);
+  const step = w.WIZARD_STEPS.find((s) => s.id === "length");
+  assert.equal(step.choices[step.choices.length - 1], "About 30 minutes");
+  assert.equal(c.cleanShowCard({ minutes: "45" }).minutes, "");
 });
 
 test("script length: one pace for the writer, the checker and the duration estimate", async () => {

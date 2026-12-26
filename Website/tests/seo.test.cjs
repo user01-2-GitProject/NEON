@@ -9,8 +9,10 @@ test("robots allows the site, hides private areas, and points at the sitemap", a
   const { default: robots } = await import("../app/robots.ts");
   const r = robots();
   const rule = r.rules[0];
-  assert.equal(rule.allow, "/");
+  assert.ok(rule.allow.includes("/"));
+  assert.ok(rule.allow.includes("/api/episodes/*/audio"));
   for (const p of ["/api/", "/settings", "/login"]) assert.ok(rule.disallow.includes(p), p);
+  assert.ok(!rule.disallow.includes("/feed/"));
   assert.equal(r.sitemap, "https://example.test/sitemap.xml");
 });
 
@@ -19,6 +21,8 @@ test("sitemap lists public pages and never leaks feed tokens", async () => {
   const { default: sitemap } = await import("../app/sitemap.ts");
   const urls = (await sitemap()).map((e) => e.url);
   assert.ok(urls.includes("https://example.test/about"));
+  for (const p of ["/5w", "/plans", "/ask", "/forum"]) assert.ok(urls.includes(`https://example.test${p}`), p);
+  for (const u of urls) assert.doesNotMatch(u, /\/(money|business)\b/);
   for (const u of urls) assert.doesNotMatch(u, /\/listen\//);
   for (const u of urls) assert.doesNotMatch(u, /\/(api|settings|login|feed)\b/);
 });

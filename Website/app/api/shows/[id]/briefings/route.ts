@@ -35,8 +35,10 @@ export async function GET(req: Request, { params }: Params) {
 export async function POST(req: Request, { params }: Params) {
   const { id } = await params;
 
-  const shows = (await sql`select id from shows where id = ${id}`) as { id: string }[];
-  if (!shows[0]) return NextResponse.json({ error: "That show doesn't exist anymore." }, { status: 404 });
+  const caller = await currentCaller({ session: await auth(), authHeader: req.headers.get("authorization"), db: sql });
+  if (!caller || !(await callerCanManageShow(sql, id, caller))) {
+    return NextResponse.json({ error: "We couldn't find that show." }, { status: 404 });
+  }
 
   let filename = "";
   let content = "";

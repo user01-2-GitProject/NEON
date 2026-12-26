@@ -8,12 +8,12 @@ import { isLegacyPublicPath } from "@/lib/legacy-feeds";
 import { bearerForbiddenPath, bearerToken, bearerRequestAllowed, isCreatorPath, isSelfServicePath, isStaffPath, tokenHash, type ApiTokenScope } from "@/lib/api-tokens";
 
 const GENRE_PATHS = new Set(GENRES.map(({ slug }) => `/${slug}`));
-const PUBLIC_PREFIXES = ["/login", "/signup", "/art", "/episode-art", "/privacy", "/terms", "/email-choices", "/api/email-list", "/api/auth", "/api/cron", "/feed", "/listen", "/_next", "/favicon.ico", "/sw.js", "/manifest.webmanifest", "/brand", "/icon-192.png", "/icon-512.png", "/about", "/robots.txt", "/sitemap.xml", "/og-image.png", "/apple-touch-icon.png", "/5w", "/5W", "/blog", "/5w-atlas.html", "/5w.html"];
+const PUBLIC_PREFIXES = ["/login", "/signup", "/art", "/episode-art", "/privacy", "/terms", "/email-choices", "/api/email-list", "/api/auth", "/api/cron", "/feed", "/listen", "/_next", "/favicon.ico", "/sw.js", "/manifest.webmanifest", "/brand", "/icon-192.png", "/icon-512.png", "/about", "/robots.txt", "/sitemap.xml", "/og-image.png", "/apple-touch-icon.png", "/5w", "/5W", "/blog", "/atlas", "/5w-atlas.html", "/5w.html", "/google951da3ab6a76f288.html"];
 // Pages anyone can read without signing in (signing in is optional for
 // listening). Creating, editing, profile and settings still need an account.
 function isGuestPage(pathname: string, method: string): boolean {
   if (method !== "GET" && method !== "HEAD") return false;
-  if (pathname === "/" || pathname === "/browse" || pathname === "/subscriptions" || pathname === "/plans" || pathname === "/live" || GENRE_PATHS.has(pathname)) return true;
+  if (pathname === "/" || pathname === "/browse" || pathname === "/ask" || pathname === "/subscriptions" || pathname === "/plans" || pathname === "/live" || pathname === "/forum" || pathname.startsWith("/forum/") || GENRE_PATHS.has(pathname)) return true;
   if (/^\/episodes\/[0-9a-f-]{36}$/i.test(pathname)) return true;
   return /^\/shows\/[^/]+$/.test(pathname) && pathname !== "/shows/new";
 }
@@ -24,6 +24,7 @@ export default auth(async (req) => {
   const { pathname } = req.nextUrl;
   // The 5W Global Atlas lives at /5w; /5W (as written on the board) lands there too.
   if (pathname === "/5W") return NextResponse.redirect(new URL("/5w", req.nextUrl));
+  if (pathname === "/google951da3ab6a76f288.html") return new NextResponse("google-site-verification: google951da3ab6a76f288.html", { headers: { "content-type": "text/html; charset=utf-8" } });
   if (PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/"))) return NextResponse.next();
   if (isLegacyPublicPath(pathname)) return NextResponse.next();
   if (isGuestPage(pathname, req.method)) return NextResponse.next();
@@ -42,7 +43,7 @@ export default auth(async (req) => {
   if (pathname === "/api/billing/play/rtdn" && req.method === "POST") return NextResponse.next();
   // Stripe's notifications; the route checks their signature.
   if (pathname === "/api/billing/stripe/webhook" && req.method === "POST") return NextResponse.next();
-  if (req.method === "GET" && /^\/api\/episodes\/[^/]+\/audio$/.test(pathname) && req.nextUrl.searchParams.has("feed")) {
+  if ((req.method === "GET" || req.method === "HEAD") && /^\/api\/episodes\/[^/]+\/audio$/.test(pathname) && req.nextUrl.searchParams.has("feed")) {
     return NextResponse.next();
   }
 

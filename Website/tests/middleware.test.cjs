@@ -43,7 +43,7 @@ test("members may manage subscriptions but cannot mutate other APIs", async () =
 test("anonymous, public, and bearer routes keep their policy", async () => {
   assert.equal((await request("/api/shows")).status, 401);
   // Browsing is open to guests; signing in is optional.
-  for (const path of ["/", "/browse", "/subscriptions", "/shows/example"]) assert.equal((await request(path)).status, 200, path);
+  for (const path of ["/", "/browse", "/ask", "/subscriptions", "/shows/example"]) assert.equal((await request(path)).status, 200, path);
   assert.equal((await request("/api/subscriptions")).status, 401);
   const page = await request("/shows/new");
   assert.equal(page.status, 307);
@@ -52,6 +52,8 @@ test("anonymous, public, and bearer routes keep their policy", async () => {
   assert.equal((await request("/profile")).status, 307);
   assert.equal((await request("/feed/example")).status, 200);
   assert.equal((await request("/api/episodes/example/audio?feed=example")).status, 200);
+  assert.equal((await request("/api/episodes/example/audio?feed=example", { method: "HEAD" })).status, 200);
+  assert.equal((await request("/api/episodes/example/audio", { method: "HEAD" })).status, 401);
   assert.equal((await request("/api/shows", { email: "owner@example.com", role: "owner", authorization: "Bearer invalid" })).status, 401);
   assert.equal((await request("/api/tokens", { email: "owner@example.com", role: "owner", authorization: "Bearer invalid" })).status, 403);
 });

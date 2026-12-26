@@ -27,13 +27,16 @@ const EPISODE = {
   voice_id: "voice-7",
 };
 
-function harness({ episode = EPISODE, failVoice = false, failSplice = false } = {}) {
+const OWNER = { userId: "owner-1", role: "owner", ownerApproved: true };
+
+function harness({ episode = EPISODE, failVoice = false, failSplice = false, caller = OWNER, canRun = true } = {}) {
   const calls = { sql: [], tts: [], put: [], splice: [], sanitize: [] };
   const sql = async (strings, ...values) => {
     const text = strings.join("?");
     calls.sql.push({ text, values });
     if (/from episodes e join shows s/.test(text)) return episode ? [episode] : [];
     if (/from show_pronunciations/.test(text)) return [];
+    if (/update runs set/.test(text)) return [];
     if (/update episodes set/.test(text)) return [{ id: "ep-1", script: values[0] }];
     throw new Error(`unexpected query: ${text}`);
   };
@@ -43,12 +46,9 @@ function harness({ episode = EPISODE, failVoice = false, failSplice = false } = 
     url: (key) => `/api/episodes/${key}/audio`,
   };
   const modules = {
-    "next/server": {
-      NextResponse: {
-        json: (data, init) => Response.json(data, init),
-        redirect: (url, status) => new Response(null, { status, headers: { location: String(url) } }),
-      },
-    },
+    "next/server": require("next/server"),
+    "@/lib/auth": { runsShows: () => canRun },
+    "@/lib/require-caller": { requireCaller: async () => caller },
     "@/lib/db": { sql },
     "@/lib/neon-plug": require("./helpers/neon-plug.cjs"),
     "@/lib/recording-length": require("./helpers/recording-length.cjs"),
@@ -89,15 +89,11 @@ const jsonPost = (body) => new Request("https://app.test/api/episodes/ep-1/splic
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify(body),
 });
-const formPost = (body) => new Request("https://app.test/api/episodes/ep-1/splice", {
-  method: "POST",
-  headers: { "Content-Type": "application/x-www-form-urlencoded" },
-  body: new URLSearchParams(body),
-});
+const edited = (from, to) => ({ was: EPISODE.script, script: EPISODE.script.replace(from, to) });
 
 test("a JSON edit re-reads only the tail, flags the stub, and saves audio + script", async () => {
   const { route, calls } = harness();
-  const res = await route(jsonPost({ sentenceIndex: 1, text: "It felt 30 degrees Celsius." }), ctx);
+  const res = await route(jsonPost(edited("It felt warm.", "It felt 30 degrees Celsius.")), ctx);
   assert.equal(res.status, 200);
   const data = await res.json();
   assert.equal(data.stubbed, true);
@@ -122,25 +118,35 @@ test("a JSON edit re-reads only the tail, flags the stub, and saves audio + scri
   assert.equal(update.values[2], Buffer.byteLength("spliced-audio"));
 });
 
-test("a browser form edit redirects to the editor with the stub flag", async () => {
+test("saving every change at once re-reads one time, from the first change", async () => {
   const { route, calls } = harness();
-  const res = await route(formPost({ sentenceIndex: "1", text: "It felt cool." }), ctx);
-  assert.equal(res.status, 303);
-  assert.equal(
-    res.headers.get("location"),
-    "https://app.test/episodes/ep-1/edit?saved=1&fixed=1&stubbed=1",
-  );
-  assert.equal(calls.tts.length, 1);
-  assert.equal(calls.put.length, 1);
+  const script = "It was 30 degrees Celsius. It felt cool. Thanks for tuning in.";
+  assert.equal((await route(jsonPost({ was: EPISODE.script, script }), ctx)).status, 200);
+  assert.deepEqual(calls.tts.map((c) => c.text), ["It felt cool. Thanks for tuning in."]);
+  assert.equal(calls.sql.find((c) => /update episodes set/.test(c.text)).values[0], script);
+});
+
+test("with several hosts the re-read keeps each speaker on their own line", async () => {
+  const script = "Ann: Hi. Welcome.\nBob: Thanks.";
+  const hosts = [{ name: "Ann", voice: "a" }, { name: "Bob", voice: "b" }];
+  const { route, calls } = harness({ episode: { ...EPISODE, script, hosts } });
+  await route(jsonPost({ was: script, script: script.replace("Welcome.", "Hello.") }), ctx);
+  assert.equal(calls.tts[0].text, "Ann: Hi. Hello.\nBob: Thanks.");
+});
+
+test("a transcript that changed meanwhile is not overwritten", async () => {
+  const { route, calls } = harness();
+  assert.equal((await route(jsonPost({ was: "Older text.", script: "Newer text." }), ctx)).status, 409);
+  assert.deepEqual([calls.tts.length, calls.put.length], [0, 0]);
 });
 
 test("bad edits and unchanged text never call TTS or storage", async () => {
   const bodies = [
-    { sentenceIndex: 99, text: "Anything." },
-    { sentenceIndex: -1, text: "Anything." },
-    { sentenceIndex: 0, text: "" },
-    { sentenceIndex: 0, text: "x".repeat(4001) },
-    { sentenceIndex: 0, text: EPISODE.script.split(".")[0] + "." },
+    {},
+    { was: EPISODE.script },
+    { was: EPISODE.script, script: " " },
+    { was: EPISODE.script, script: "x".repeat(300_001) },
+    { was: EPISODE.script, script: EPISODE.script },
   ];
   for (const body of bodies) {
     const { route, calls } = harness();
@@ -152,14 +158,31 @@ test("bad edits and unchanged text never call TTS or storage", async () => {
   }
 });
 
-test("unknown episodes and episodes without audio are refused", async () => {
-  const missing = harness({ episode: null });
-  assert.equal((await missing.route(jsonPost({ sentenceIndex: 0, text: "Hello." }), ctx)).status, 404);
-  assert.equal(missing.calls.put.length, 0);
+test("without audio the edit saves the transcript only", async () => {
+  const { route, calls } = harness({ episode: { ...EPISODE, audio_url: null } });
+  const res = await route(jsonPost(edited("It felt warm.", "It felt cool.")), ctx);
+  assert.equal(res.status, 200);
+  const update = calls.sql.find((c) => /update episodes set/.test(c.text));
+  assert.equal(update.values[0], "It was 30 degrees Celsius. It felt cool. Thanks for listening.");
+  assert.match(update.text, /audio_url is null/);
+  assert.deepEqual([calls.tts.length, calls.splice.length, calls.put.length], [0, 0, 0]);
+});
 
-  const noAudio = harness({ episode: { ...EPISODE, audio_url: null } });
-  assert.equal((await noAudio.route(jsonPost({ sentenceIndex: 0, text: "Hello." }), ctx)).status, 409);
-  assert.equal(noAudio.calls.tts.length, 0);
+test("a member who does not own the episode cannot edit or splice it", async () => {
+  const { route, calls } = harness({
+    caller: { userId: "member-1", role: "member", ownerApproved: false },
+    canRun: false,
+    episode: { ...EPISODE, user_id: "owner-1" },
+  });
+  const res = await route(jsonPost(edited("It felt warm.", "It felt 30 degrees Celsius.")), ctx);
+  assert.equal(res.status, 404);
+  assert.deepEqual([calls.tts.length, calls.splice.length, calls.put.length], [0, 0, 0]);
+});
+
+test("unknown episodes are refused", async () => {
+  const missing = harness({ episode: null });
+  assert.equal((await missing.route(jsonPost(edited("warm", "cool")), ctx)).status, 404);
+  assert.equal(missing.calls.put.length, 0);
 });
 
 test("voice failure and ffmpeg failure leave the stored audio untouched", async () => {
@@ -168,7 +191,7 @@ test("voice failure and ffmpeg failure leave the stored audio untouched", async 
     [{ failSplice: true }, "episode splice ffmpeg"],
   ]) {
     const { route, calls } = harness(options);
-    const res = await route(jsonPost({ sentenceIndex: 1, text: "A corrected sentence." }), ctx);
+    const res = await route(jsonPost(edited("warm", "cool")), ctx);
     assert.equal(res.status, 502);
     assert.match((await res.json()).error, /voice|spliced/);
     assert.equal(calls.put.length, 0);
@@ -180,4 +203,14 @@ test("voice failure and ffmpeg failure leave the stored audio untouched", async 
       [context],
     );
   }
+});
+
+test("additional manual edits of a pending correction save only the text and invalidate approval", async () => {
+  const { route, calls } = harness({ episode: { ...EPISODE, pending_correction: "rev1" } });
+  const res = await route(jsonPost(edited("It felt warm.", "It felt cool.")), ctx);
+  assert.equal(res.status, 200);
+  assert.equal((await res.json()).waitingForReview, true);
+  assert.deepEqual([calls.tts.length, calls.splice.length, calls.put.length], [0, 0, 0]);
+  assert.ok(calls.sql.some(c => c.text.includes("approved_correction = null")));
+  assert.ok(calls.sql.some(c => c.text.includes("json_remove(fact_check")));
 });

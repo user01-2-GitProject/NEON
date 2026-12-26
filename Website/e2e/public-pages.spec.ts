@@ -22,6 +22,7 @@ test("header genres open their own pages for guests", async ({ page }) => {
     ["All", "/browse", null],
     ["News", "/news", "News"],
     ["LIVE", "/live", null],
+    ["Forum", "/forum", null],
     ["Sports", "/sports", "Sports"],
     ["Comedy", "/comedy", "Comedy"],
     ["Sci-Tech", "/tech", "Science, Tech & Space"],
@@ -100,8 +101,18 @@ test("anyone can come off the email list without signing in", async ({ page }) =
   }).toPass();
 });
 
-test("the email box at sign-up is separate from the terms and starts empty", async ({ page }) => {
+test("the email box at sign-up is separate from the terms and starts checked", async ({ page }) => {
   await page.goto("/signup");
-  await expect(page.getByRole("checkbox", { name: /Email me about the next big project/ })).not.toBeChecked();
+  await expect(page.getByRole("checkbox", { name: /Keep my email/ })).toBeChecked();
   await expect(page.getByRole("main").or(page.locator(".login-wrap")).getByRole("link", { name: "Privacy Policy" })).toBeVisible();
+});
+
+test("Ask NEON opens from the bottom bar and offers visitors a way in", async ({ page }) => {
+  await page.goto("/browse");
+  await expect(page.locator("main").getByText(/ask neon/i)).toHaveCount(0);
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Ask N.E.O.N." }).click();
+  await expect(page).toHaveURL(/\/ask$/);
+  await expect(page.getByRole("heading", { name: "Ask NEON", level: 1 })).toBeVisible();
+  await page.getByRole("link", { name: "Sign in to ask" }).click();
+  await expect(page).toHaveURL(/\/login\?next=\/ask$/);
 });

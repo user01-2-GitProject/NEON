@@ -211,9 +211,12 @@ export async function syncSubscription(db: SqlFn, cfg: StripeConfig, subscriptio
   const sub = await stripeRequest<StripeSubscription>(
     cfg.secretKey, "GET", `subscriptions/${encodeURIComponent(subscriptionId)}`, {}, deps,
   );
+  // A provider response or customer mapping from the other mode can never
+  // affect these entitlements. Stripe itself normally separates the two.
+  if (sub.livemode !== cfg.livemode) return false;
   const item = sub.items.data[0];
   const plan = (Object.keys(STRIPE_PLANS) as PaidPlan[]).find((p) => STRIPE_PLANS[p].productId === item?.price.product);
-  const owners = (await db`select user_id from stripe_customers where customer_id = ${sub.customer} limit 1`) as { user_id: string }[];
+  const owners = (await db`select user_id from stripe_customers where customer_id = ${sub.customer} and livemode = ${cfg.livemode} limit 1`) as { user_id: string }[];
   const userId = owners[0]?.user_id;
   if (!plan || !userId) return false;
 
@@ -225,9 +228,10 @@ export async function syncSubscription(db: SqlFn, cfg: StripeConfig, subscriptio
     on conflict (subscription_id) do update set
       plan = excluded.plan, status = excluded.status, period_end = excluded.period_end, ends_at = excluded.ends_at,
       updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
-    where stripe_subscriptions.status <> 'canceled' and excluded.status <> 'incomplete'
+    where stripe_subscriptions.livemode = excluded.livemode
+      and stripe_subscriptions.status <> 'canceled' and excluded.status <> 'incomplete'
   `;
-  await refreshUserPlan(db, userId);
+  await refreshUserPlan(db, userId, cfg.livemode);
   return true;
 }
 

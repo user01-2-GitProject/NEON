@@ -7,7 +7,7 @@ import { CONTACT_EMAIL } from "@/lib/contact";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 // no-referrer: the address of this page can hold someone's private opt-out link.
-export const metadata: Metadata = { title: "Email choices | NEON", robots: { index: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Email choices | NEON", alternates: { canonical: "/email-choices" }, robots: { index: false }, referrer: "no-referrer" };
 
 // The one place to get on or off the email list. Links in emails land here with
 // ?t=, which takes the person off without a sign-in or another click.

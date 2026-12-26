@@ -1,0 +1,92 @@
+/* The site-wide podcast player: the bar above the bottom buttons
+   (components/MiniPlayer.tsx) and the small play bar in episode lists
+   (components/EpisodeAudio.tsx). Square boxes, thin three-tone edges with a
+   gold light (see buttons.css); only the play button is round. */
+.mini-player,
+.episode-audio,
+.mini-player .mini-player-btn {
+  --face: #1E3D4D;
+  --edge: #3D6B80;
+  --lit: #D9C79A;
+  --shade: #071720;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background:
+    linear-gradient(var(--face), var(--face)) padding-box,
+    linear-gradient(to bottom right, var(--lit) 0 42%, var(--edge) 50%, var(--shade) 58%) border-box;
+  color: #F9F2E2;
+}
+
+.mini-player {
+  position: fixed;
+  bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+  left: 0;
+  right: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 560px;
+  min-height: 60px;
+  margin-inline: auto;
+  padding: 7px 8px;
+  box-shadow: 0 -6px 18px rgba(4, 14, 20, 0.45);
+}
+/* Room to scroll the end of the page clear of the bar. */
+body:has(.mini-player) { padding-bottom: calc(124px + env(safe-area-inset-bottom, 0px)); }
+.mini-player-progress { position: absolute; top: -1px; left: 0; height: 2px; background: #F6E2A4; pointer-events: none; }
+.mini-player-open { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; color: inherit; text-decoration: none; }
+.mini-player-art { flex: none; width: 44px; height: 44px; object-fit: cover; border: 1px solid #A8895E; }
+.mini-player-info { display: grid; gap: 1px; min-width: 0; }
+.mini-player-title,
+.mini-player-subtitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-player-title { font-size: 14px; font-weight: 700; }
+.mini-player-subtitle { font-size: 12px; color: #D9C79A; }
+.mini-player-btn { display: grid; flex: none; place-items: center; width: 40px; height: 40px; min-height: 0; padding: 0; font-size: 13px; font-weight: 700; cursor: pointer; }
+.mini-player-btn:disabled { opacity: 0.45; cursor: default; }
+.mini-player .mini-player-btn:active:not(:disabled) { --lit: #071720; --shade: #D9C79A; }
+@media (max-width: 519px) { .mini-player-skip { display: none; } }
+
+.player-round {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #E4D3A8, #A8895E);
+  color: #0B2230;
+  cursor: pointer;
+}
+.player-round[aria-busy="true"] { animation: player-wait 900ms ease-in-out infinite alternate; }
+@keyframes player-wait { to { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .player-round[aria-busy="true"] { animation: none; opacity: 0.7; } }
+:is(.mini-player, .episode-audio) :is(button, a, input):focus-visible { outline: 2px solid #F6E2A4; outline-offset: 2px; }
+
+.episode-audio { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; width: min(100%, 32rem); margin-top: 8px; padding: 6px 12px 6px 6px; }
+.genre-card .episode-audio { margin-inline: auto; }
+.episode-audio-error { flex-basis: 100%; margin: 0; font-size: 13px; color: #F2B8A8; }
+.player-time { min-width: 34px; font-size: 13px; font-variant-numeric: tabular-nums; color: rgba(249, 242, 226, 0.8); }
+.player-seek {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+.player-seek:disabled { opacity: 0.6; cursor: default; }
+.player-seek::-webkit-slider-runnable-track { height: 4px; background: linear-gradient(90deg, #D9C79A var(--progress, 0%), rgba(249, 242, 226, 0.22) var(--progress, 0%)); }
+.player-seek::-moz-range-track { height: 4px; background: rgba(249, 242, 226, 0.22); }
+.player-seek::-moz-range-progress { height: 4px; background: #D9C79A; }
+.player-seek::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: #F9F2E2; }
+.player-seek::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #F9F2E2; }

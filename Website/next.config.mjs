@@ -26,6 +26,7 @@ const nextConfig = {
     return [
       { source: "/business", destination: "/money", permanent: true },
       { source: "/culture", destination: "/parenting", permanent: true },
+      { source: "/blog/one-shot-atlas", destination: "/atlas", permanent: true },
     ];
   },
   // The 5W Global Atlas is one standalone page (public/5w.html), open to

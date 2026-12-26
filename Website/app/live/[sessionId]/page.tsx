@@ -8,6 +8,11 @@ import LiveRoom from "@/components/LiveRoom";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata({ params }: { params: Promise<{ sessionId: string }> }) {
+  const { sessionId } = await params;
+  return { alternates: { canonical: `/live/${sessionId}` }, robots: { index: false } };
+}
+
 export default async function LiveSessionPage({ params }: { params: Promise<{ sessionId: string }> }) {
   const { sessionId } = await params;
   const session = await auth();

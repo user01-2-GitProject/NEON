@@ -46,6 +46,9 @@ export function isSelfServicePath(pathname: string): boolean {
     pathname === "/api/me" ||
     // NEON Glow: confirming your own Google Play purchase.
     pathname === "/api/billing/play/verify" ||
+    // Community message board: any signed-in user may start threads and reply.
+    pathname === "/api/forum/threads" ||
+    pathname.startsWith("/api/forum/") ||
     // Buying and managing your own plan on the website (the routes refuse app keys).
     pathname === "/api/billing/stripe/checkout" ||
     pathname === "/api/billing/stripe/portal" ||
@@ -97,7 +100,7 @@ export function isStaffPath(pathname: string, method: string): boolean {
   if (/^\/api\/shows\/[^/]+$/.test(pathname)) return method === "PATCH";
   if (method !== "POST") return false;
   return (
-    /^\/api\/episodes\/[^/]+\/(audio|regenerate)$/.test(pathname) ||
+    /^\/api\/episodes\/[^/]+\/(audio|regenerate|fact-check\/fix)$/.test(pathname) ||
     /^\/api\/shows\/[^/]+\/generate$/.test(pathname) ||
     /^\/api\/runs\/[^/]+\/cancel$/.test(pathname) ||
     pathname === "/api/fact-check/bench" ||

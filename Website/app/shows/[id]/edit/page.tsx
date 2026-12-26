@@ -8,6 +8,11 @@ import ShowSpecForm from "@/components/ShowSpecForm";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return { alternates: { canonical: `/shows/${id}/edit` }, robots: { index: false } };
+}
+
 // Edit a show: the same questions as a new show, filled in with what the show
 // has now. Saving never touches episodes. Saving goes through PUT /api/shows/[id]/spec,
 // which lets in owners and the show's maker, and validates like create.

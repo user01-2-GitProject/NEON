@@ -11,7 +11,7 @@ on:
 
 jobs:
   changes:
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: ubuntu-latest  # GitHub's free machines (public repo); keeps checks and deploys off omarchy (PLAN.md R1)
     permissions:
       contents: read
     outputs:
@@ -35,7 +35,7 @@ jobs:
   check:
     needs: changes
     if: needs.changes.outputs.run == 'true'
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: ubuntu-latest  # GitHub's free machines (public repo); keeps checks and deploys off omarchy (PLAN.md R1)
     permissions:
       contents: read
     defaults:
@@ -58,7 +58,7 @@ jobs:
   mobile:
     needs: changes
     if: needs.changes.outputs.run == 'true'
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: ubuntu-latest  # GitHub's free machines (public repo); keeps checks and deploys off omarchy (PLAN.md R1)
     permissions:
       contents: read
     defaults:
@@ -78,7 +78,7 @@ jobs:
   web-smoke:
     needs: changes
     if: needs.changes.outputs.run == 'true'
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: ubuntu-latest  # GitHub's free machines (public repo); keeps checks and deploys off omarchy (PLAN.md R1)
     permissions:
       contents: read
     defaults:
@@ -106,7 +106,7 @@ jobs:
   secret-drop:
     needs: changes
     if: needs.changes.outputs.run == 'true'
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: ubuntu-latest  # GitHub's free machines (public repo); keeps checks and deploys off omarchy (PLAN.md R1)
     permissions:
       contents: read
     defaults:

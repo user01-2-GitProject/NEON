@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import OfficialBadge from "@/components/OfficialBadge";
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 import { shortDate } from "@/lib/format-date";
@@ -148,6 +149,7 @@ export default function HomeSquareCarousel({ episodes }: { episodes: HomeSquareT
           <span className="home-square-body">
             <span className="home-square-title episode-title-text">{episode.title}</span>
             <span className="home-square-meta show-title-text">
+              <OfficialBadge size={22} />
               {episode.show_title}
               {episode.published_at ? `, ${shortDate(episode.published_at)}` : episode.href.startsWith("/shows/") ? ", first episode soon" : ""}
             </span>

@@ -14,8 +14,7 @@ export default function LoginForm({ error, next, signup = false }: { error?: str
   // They typed an idea on the home page: show it's safe while they sign up.
   const [idea, setIdea] = useState("");
   useEffect(() => { if (next === IDEA_START) setIdea(savedIdea().trim()); }, [next]);
-  // Starts empty on purpose: a yes only counts if they tick it themselves.
-  const [emailMe, setEmailMe] = useState(false);
+  const [emailMe, setEmailMe] = useState(true);
   const message = error ? "Sign-in failed. Try again." : "";
 
   return (
@@ -36,7 +35,7 @@ export default function LoginForm({ error, next, signup = false }: { error?: str
         {signup ? (
           <label className="signup-email">
             <input type="checkbox" checked={emailMe} onChange={(e) => setEmailMe(e.target.checked)} />
-            <span>{CONSENT_TEXT} <span className="muted">Optional. You can leave with one click.</span></span>
+            <span>{CONSENT_TEXT} <span className="muted">Uncheck if you don&apos;t want us keeping your email. You can leave with one click.</span></span>
           </label>
         ) : null}
         <button type="button" autoFocus onClick={() => {

@@ -23,7 +23,7 @@ export async function runJob(job: Job): Promise<void> {
   }
 
   if (job.kind === "narrate") {
-    await narrateEpisode(job.episodeId, job.redo === true, { lane: job.lane, tries: job.tries });
+    await narrateEpisode(job.episodeId, job.redo === true, { lane: job.lane, tries: job.tries, ...(job.correction ? { correction: job.correction } : {}) });
     return;
   }
 

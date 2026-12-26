@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { pauseEpisode } from "@/lib/player-store";
 import { voiceSampleLine } from "@/lib/preview";
 import { FISH_GET_KEY_URL, type CatalogVoice } from "@/lib/voices";
 
@@ -45,6 +46,7 @@ export default function VoiceAudition() {
     player.current = audio;
     setPlaying(id);
     audio.onended = () => setPlaying((p) => (p === id ? null : p));
+    pauseEpisode();
     void audio.play().catch(() => setPlaying(null));
   }
 

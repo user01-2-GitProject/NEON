@@ -61,7 +61,7 @@ const MARKUP: { re: RegExp; what: string }[] = [
 // The host reading the show's setup out loud ("the only rule on this show
 // is...", "as instructed") instead of just following it.
 const BEHIND_THE_SCENES =
-  /\b(?:the|our) (?:only |one |main |first |golden )?rules? (?:of|on|for|in) (?:the|this|our) (?:show|podcast|program|episode)\b|\b(?:the|my|our) style guide\b|\bas (?:instructed|directed|requested in the brief)\b|\b(?:per|according to) (?:the|my) (?:brief|instructions|show notes)\b|\bI(?:'m| am) (?:an AI|a language model|instructed|told to)\b/i;
+  /\b(?:the|our) (?:only |one |main |first |golden )?rules? (?:of|on|for|in) (?:the|this|our) (?:show|podcast|program|episode)\b|\b(?:the|my|our) style guide\b|\bas (?:instructed|directed|requested in the brief)\b|\b(?:per|according to) (?:the|my) (?:brief|instructions|show notes)\b|\bI(?:'m| am) (?:an AI|a language model|instructed|told to)\b|\bthe (?:briefing|source material|sources provided)(?: docs?)? (?:names|says|notes|mentions|provides|gives|lists|includes|shows|does not|doesn't|did not|didn't)\b|\bthe source material\b/i;
 
 // Years as a script spells them: "2024", "twenty twenty-four",
 // "two thousand and twenty-four", "twenty fifteen".

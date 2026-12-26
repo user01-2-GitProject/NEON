@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   push:
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: ubuntu-latest  # GitHub's free machines (public repo); keeps checks and deploys off omarchy (PLAN.md R1)
     defaults:
       run:
         working-directory: Website

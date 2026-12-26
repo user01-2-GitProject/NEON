@@ -28,15 +28,20 @@ const EPISODE = {
   hold_for_council: false,
 };
 
-function harness({ failVoice = false, pieces = 1, claimTaken = false, episode = EPISODE } = {}) {
+const OWNER = { userId: "owner-1", role: "owner", ownerApproved: true };
+
+function harness({ failVoice = false, pieces = 1, claimTaken = false, episode = EPISODE, caller = OWNER, canRun = true } = {}) {
   let recorded = 0;
-  const calls = { dropped: [], put: [], sanitize: [], markers: [], queued: [] };
+  let live = episode && { ...episode };
+  let lock = false;
+  const calls = { renders: 0, dropped: [], put: [], sanitize: [], markers: [], queued: [] };
   const sql = async (strings, ...values) => {
     const text = strings.join("?");
-    if (/from episodes e join shows s/.test(text)) return episode ? [episode] : [];
+    if (/from episodes e join shows s/.test(text)) return live ? [live] : [];
     if (/from show_pronunciations/.test(text)) return [];
-    if (/update episodes set/.test(text)) return [{ ...EPISODE, audio_url: "/api/episodes/ep-1/audio" }];
+    if (/update episodes set/.test(text)) { live.pending_correction = null; return [{ ...EPISODE, audio_url: "/api/episodes/ep-1/audio" }]; }
     if (/insert into app_settings/.test(text)) {
+      if (String(values[0]).startsWith("correction_render:")) { if (lock) return []; lock = true; return [{ key: values[0] }]; }
       calls.markers.push("claim");
       return claimTaken ? [] : [{ key: values[0] }];
     }
@@ -46,6 +51,7 @@ function harness({ failVoice = false, pieces = 1, claimTaken = false, episode = 
       return [];
     }
     if (/delete from app_settings/.test(text)) {
+      if (String(values[0]).startsWith("correction_render:")) { lock = false; return []; }
       calls.markers.push("cleared");
       return [];
     }
@@ -59,6 +65,7 @@ function harness({ failVoice = false, pieces = 1, claimTaken = false, episode = 
     "@/lib/episode-pieces": {
       planPieces: async () => Array.from({ length: pieces }, (_, i) => ({ id: String(i), line: { text: "", voice: null } })),
       recordNextPiece: async () => {
+        calls.renders++;
         if (failVoice) throw new Error("no key");
         return ++recorded >= pieces;
       },
@@ -83,7 +90,9 @@ function harness({ failVoice = false, pieces = 1, claimTaken = false, episode = 
     },
   });
   const route = load("app/api/episodes/[id]/narrate/route.ts", {
-    "next/server": { NextResponse: { json: (data, init) => Response.json(data, init) } },
+    "next/server": require("next/server"),
+    "@/lib/auth": { runsShows: () => canRun },
+    "@/lib/require-caller": { requireCaller: async () => caller },
     "@/lib/jobs": {
       enqueueJob: async (job) => {
         calls.queued.push(job);
@@ -91,7 +100,13 @@ function harness({ failVoice = false, pieces = 1, claimTaken = false, episode = 
     },
     "@/lib/narrate-episode": lib,
   });
-  return { lib, route, calls };
+  const start = load("lib/start-audio.ts", {
+    "@/lib/db": { sql: async () => live ? [live] : [] },
+    "@/lib/clone-render": { startCloneRender: async () => assert.fail("no new episode generation") },
+    "@/lib/narrate-episode": lib,
+    "@/lib/jobs": { enqueueJob: async (job) => void calls.queued.push(job) },
+  });
+  return { lib, route, calls, start };
 }
 
 const ctx = { params: Promise.resolve({ id: "ep-1" }) };
@@ -108,6 +123,17 @@ test("Make audio is queued on the server and answers straight away", async () =>
   assert.equal(res.status, 202);
   assert.deepEqual(calls.queued, [{ kind: "narrate", episodeId: "ep-1", redo: true }]);
   assert.deepEqual(calls.put, []);
+});
+
+test("a member who does not own the episode cannot start narration", async () => {
+  const { route, calls } = harness({
+    caller: { userId: "member-1", role: "member", ownerApproved: false },
+    canRun: false,
+    episode: { ...EPISODE, user_id: "owner-1" },
+  });
+  const res = await route.POST(post({ redo: true }), ctx);
+  assert.equal(res.status, 404);
+  assert.deepEqual(calls.queued, []);
 });
 
 test("a second tap while the server is working doesn't queue it twice", async () => {
@@ -164,4 +190,55 @@ test("a long episode is narrated one piece per queue message", async () => {
   assert.equal(calls.queued.length, 2);
   assert.deepEqual(calls.put, ["ep-1"]);
   assert.deepEqual(calls.dropped, ["narrate-ep-1"]);
+});
+
+test("held or stale correction jobs never call the renderer or overwrite live audio", async () => {
+  const { createHash } = require("node:crypto");
+  const hash = createHash("sha256").update(EPISODE.script).digest("hex");
+  const pending = { ...EPISODE, audio_url: "/old", pending_correction: "rev1", approved_correction: hash, correction_grade_a: true };
+  for (const episode of [
+    { ...pending, correction_grade_a: false },
+    { ...pending, approved_correction: null },
+    { ...pending, script: "A later edit" },
+  ]) {
+    const { lib, route, calls } = harness({ episode });
+    assert.equal((await route.POST(post({ redo: true }), ctx)).status, 409);
+    assert.equal((await lib.narrateEpisode("ep-1", true, { correction: "rev1" })).ok, false);
+    assert.equal(calls.renders, 0);
+    assert.deepEqual(calls.put, []);
+    assert.deepEqual(calls.queued, []);
+  }
+  const { lib, calls } = harness({ episode: pending });
+  await lib.narrateEpisode("ep-1", true, { correction: "older" });
+  await lib.narrateEpisode("ep-1", true);
+  assert.equal(calls.renders, 0);
+  assert.deepEqual(calls.put, []);
+});
+
+test("an approved correction swaps the audio once, even when the completed message is replayed", async () => {
+  const { createHash } = require("node:crypto");
+  const { lib, route, calls } = harness({ episode: {
+    ...EPISODE, audio_url: "/old", pending_correction: "rev1",
+    approved_correction: createHash("sha256").update(EPISODE.script).digest("hex"), correction_grade_a: true,
+  } });
+  assert.equal((await route.POST(post({ redo: true }), ctx)).status, 202);
+  assert.deepEqual(calls.queued, [{ kind: "narrate", episodeId: "ep-1", redo: true, correction: "rev1" }]);
+  assert.deepEqual(calls.put, []);
+  await Promise.all([lib.narrateEpisode("ep-1", true, { correction: "rev1" }), lib.narrateEpisode("ep-1", true, { correction: "rev1" })]);
+  await lib.narrateEpisode("ep-1", true, { correction: "rev1" });
+  assert.equal(calls.renders, 1);
+  assert.deepEqual(calls.put, ["ep-1"]);
+});
+
+test("after a fresh A the check route's startAudio queues replacement, not a new episode", async () => {
+  const { createHash } = require("node:crypto");
+  const pending = { ...EPISODE, audio_url: "/old", pending_correction: "rev1", correction_grade_a: true,
+    approved_correction: createHash("sha256").update(EPISODE.script).digest("hex") };
+  const held = harness({ episode: { ...pending, correction_grade_a: false } });
+  assert.equal(await held.start.startAudio("ep-1", "r1"), false);
+  assert.deepEqual(held.calls.queued, []);
+  const approved = harness({ episode: pending });
+  assert.equal(await approved.start.startAudio("ep-1", "r1"), true);
+  assert.deepEqual(approved.calls.queued, [{ kind: "narrate", episodeId: "ep-1", redo: true, correction: "rev1" }]);
+  assert.deepEqual(approved.calls.put, []);
 });

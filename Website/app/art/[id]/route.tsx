@@ -29,7 +29,7 @@ export async function GET(req: Request, { params }: Params) {
       },
     });
   }
-  const rows = (await sql`select id, title from shows where id = ${id}`) as { id: string; title: string }[];
+  const rows = (await sql`select id, title, is_official from shows where id = ${id}`) as { id: string; title: string; is_official: boolean | number | null }[];
   const show = rows[0];
   if (!show) return new Response("Not found", { status: 404 });
 
@@ -100,7 +100,7 @@ export async function GET(req: Request, { params }: Params) {
             display: "flex",
           }}
         />
-        <div style={{ display: "flex", fontSize: 56, letterSpacing: 18, color: p.glow }}>NEON</div>
+        <div style={{ display: "flex", fontSize: 56, letterSpacing: 18, color: p.glow }}>{show.is_official ? "NEON" : ""}</div>
         <div
           style={{
             display: "flex",

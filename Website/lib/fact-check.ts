@@ -44,7 +44,7 @@ export interface FactCheck {
   dismissed?: CouncilDismissal[];
   /** What the gate before the council decided, and how sure it was. */
   decider?: DeciderRecord;
-  /** Sentences corrected after the council flagged them, before it passed or failed the result. */
+  /** Sentences corrected from the flags, by the council or by the owner's "Make these changes". */
   corrected?: { find: string; replace: string }[];
 }
 
@@ -84,17 +84,19 @@ export interface CouncilDismissal {
 }
 
 /** Lite (default) fails only on: a wrong or outdated fact, or an unsupported
- * claim with no source link. Missing context never fails Lite. */
-export function liteBlocks(kind: FactCheckKind, source?: string): boolean {
+ * claim with no source link. Missing context never fails Lite. `past`
+ * (history and true crime, lib/research.ts isPastShow): an unsupported claim
+ * doesn't fail either, it only lowers the grade to a B. */
+export function liteBlocks(kind: FactCheckKind, source?: string, past = false): boolean {
   if (kind === "wrong" || kind === "outdated") return true;
-  if (kind === "unsupported") return !source;
+  if (kind === "unsupported") return !source && !past;
   return false;
 }
 
 /** Strict: every disputed dismissal fails. Lite: see liteBlocks. */
-export function disputeBlocks(d: CouncilDismissal, strict = false): boolean {
+export function disputeBlocks(d: CouncilDismissal, strict = false, past = false): boolean {
   if (d.flagger_agrees) return false;
-  return strict || liteBlocks(d.flag.kind, d.source ?? d.flag.source);
+  return strict || liteBlocks(d.flag.kind, d.source ?? d.flag.source, past);
 }
 
 export interface CouncilMemberResult {
@@ -175,6 +177,7 @@ export function buildFactCheckPrompt(
       '- "outdated": the script uses a fact the sources show has changed or been superseded.',
       '- "missing-context": the script leaves out important context that changes the meaning of a claim.',
       "Do NOT flag opinions, style choices, summaries that simplify without distorting, or general knowledge.",
+      "A date said relative to today (\"earlier this year\", \"in February\", \"last spring\") is wrong only if the date itself contradicts a source. Do NOT flag it for sounding recent or not recent enough.",
       "Scripts are read aloud, so numbers, dates and years are written as spoken words (\"twenty twenty-six\" is 2026). Do NOT flag that, or rounding and phrasing that keep the same meaning.",
       "If there are no factual problems, return an empty notes list.",
       "Return ONLY a JSON object: {\"notes\":[{\"kind\":...,\"message\":...,\"excerpt\":...}]}.",
@@ -398,9 +401,9 @@ export function buildCouncilPrompt(
 
 /** One upheld flag fails the script, and so does a disputed dismissal unless
  * the claim was traced to a source (disputeBlocks). Everyone clean = pass. */
-export function councilVerdict(s: Pick<CouncilSubmission, "upheld" | "dismissed">, strict = false): "pass" | "fail" {
-  if (s.upheld.some((f) => strict || liteBlocks(f.kind, f.source))) return "fail";
-  if (s.dismissed.some((d) => disputeBlocks(d, strict))) return "fail";
+export function councilVerdict(s: Pick<CouncilSubmission, "upheld" | "dismissed">, strict = false, past = false): "pass" | "fail" {
+  if (s.upheld.some((f) => strict || liteBlocks(f.kind, f.source, past))) return "fail";
+  if (s.dismissed.some((d) => disputeBlocks(d, strict, past))) return "fail";
   return "pass";
 }
 
@@ -448,6 +451,7 @@ function normalizeFlag(value: unknown): CouncilFlag | null {
 export function validateCouncilSubmission(
   body: unknown,
   strict = false,
+  past = false,
 ): { ok: true; value: CouncilSubmission } | { ok: false; error: string } {
   const reject = (error: string) => ({ ok: false as const, error });
   if (!body || typeof body !== "object" || Array.isArray(body)) {
@@ -530,7 +534,7 @@ export function validateCouncilSubmission(
 
   const verdict = obj.verdict;
   if (verdict !== "pass" && verdict !== "fail") return reject("Verdict must be pass or fail.");
-  if (verdict !== councilVerdict({ upheld, dismissed }, strict)) {
+  if (verdict !== councilVerdict({ upheld, dismissed }, strict, past)) {
     return reject("verdict does not follow the unanimous rule");
   }
 
@@ -575,7 +579,8 @@ function personaLabel(persona: CouncilPersona): string {
 
 /** F10 auto grading. A = pass with every flag settled: each one the Lead
  * dismissed was accepted as mistaken by the checker that raised it (jimmy,
- * Dec 22). B = pass while a checker still disputes a dismissal, C = minor-only fail, D = one major (or >2 minor flags), F = two
+ * Dec 22). B = pass while a checker still disputes a dismissal or a claim no
+ * source backs is left (history and true crime), C = minor-only fail, D = one major (or >2 minor flags), F = two
  * or more major errors. `wrong` and `outdated` are major; `unsupported` and
  * `missing-context` are minor. */
 export function gradeScript(s: CouncilSubmission, layer1: FactCheckNote[]): ScriptGrade {
@@ -583,8 +588,11 @@ export function gradeScript(s: CouncilSubmission, layer1: FactCheckNote[]): Scri
   const majors = unresolved.filter((f) => MAJOR_KINDS.includes(f.kind));
   const disputed = s.dismissed.filter((d) => !d.flagger_agrees).length;
   let score: ScriptGrade["score"];
+  // A pass that still has a claim no source backs (a history or true-crime
+  // show, see liteBlocks) is a B: not every flag is settled.
+  const untraced = unresolved.some((f) => f.kind === "unsupported" && !f.source);
   if (s.verdict === "pass") {
-    score = disputed ? "B" : "A";
+    score = disputed || untraced ? "B" : "A";
   } else if (majors.length >= 2) {
     score = "F";
   } else if (majors.length === 1 || unresolved.length > 2) {

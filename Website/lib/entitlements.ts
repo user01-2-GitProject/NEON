@@ -5,8 +5,15 @@
 // source and is never taken away here.
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 
-/** Sets the user's plan from their live subscriptions. Returns whether they have a paid one. */
-export async function refreshUserPlan(db: SqlFn, userId: string): Promise<boolean> {
+/** Only an explicitly configured Stripe test key selects sandbox access. If
+ * Stripe is off or its key is unavailable, still honor existing live purchases
+ * but never turn a stored test purchase into a production entitlement. */
+export function stripeEntitlementLivemode(env: Record<string, string | undefined> = process.env): boolean {
+  return !/^[sr]k_test_/.test(env.STRIPE_SECRET_KEY?.trim() ?? "");
+}
+
+/** Sets the user's plan from their active subscriptions in the configured mode. */
+export async function refreshUserPlan(db: SqlFn, userId: string, livemode = stripeEntitlementLivemode()): Promise<boolean> {
   // past_due keeps access while Stripe retries the card. The 3 days after
   // period_end cover a renewal webhook that arrives late.
   const live = (await db`
@@ -17,6 +24,7 @@ export async function refreshUserPlan(db: SqlFn, userId: string): Promise<boolea
     union all
     select plan, 'stripe' as source from stripe_subscriptions
     where user_id = ${userId}
+      and livemode = ${livemode}
       and status in ('active', 'trialing', 'past_due')
       and period_end > strftime('%Y-%m-%dT%H:%M:%fZ','now','-3 days')
   `) as { plan: string; source: string }[];
@@ -33,23 +41,34 @@ export async function refreshUserPlan(db: SqlFn, userId: string): Promise<boolea
   return false;
 }
 
-/** Hourly: end plans whose last paid period ran out without a notification reaching us. */
-export async function sweepLapsedPlans(db: SqlFn): Promise<number> {
+/** Hourly: reconcile bought-plan flags even when no notification arrived.
+ * In particular a stale sandbox Glow must not mask a live Light, and a
+ * sandbox-only row cannot extend a lapsed live purchase. Manual grants (no
+ * plus_source) are untouched. Prefer Play on a tie, as refreshUserPlan does. */
+export async function sweepLapsedPlans(db: SqlFn, livemode = stripeEntitlementLivemode()): Promise<number> {
   const rows = (await db`
-    update users set is_subscriber = 0, is_lights = 0, plus_source = null
-    where plus_source is not null
-      and not exists (
-        select 1 from play_subscriptions p
-        where p.user_id = users.id
-          and p.state in ('SUBSCRIPTION_STATE_ACTIVE', 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD', 'SUBSCRIPTION_STATE_CANCELED')
-          and p.expires_at > strftime('%Y-%m-%dT%H:%M:%fZ','now')
-      )
-      and not exists (
-        select 1 from stripe_subscriptions s
-        where s.user_id = users.id
-          and s.status in ('active', 'trialing', 'past_due')
-          and s.period_end > strftime('%Y-%m-%dT%H:%M:%fZ','now','-3 days')
-      )
+    with active_paid as (
+      select user_id, 3 as priority from play_subscriptions
+      where state in ('SUBSCRIPTION_STATE_ACTIVE', 'SUBSCRIPTION_STATE_IN_GRACE_PERIOD', 'SUBSCRIPTION_STATE_CANCELED')
+        and expires_at > strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      union all
+      select user_id, case when plan = 'glow' then 2 else 1 end as priority from stripe_subscriptions
+      where livemode = ${livemode}
+        and status in ('active', 'trialing', 'past_due')
+        and period_end > strftime('%Y-%m-%dT%H:%M:%fZ','now','-3 days')
+    ), best as (
+      select user_id, max(priority) as priority from active_paid group by user_id
+    ), desired as (
+      select u.id, coalesce(b.priority, 0) >= 2 as glow,
+        coalesce(b.priority, 0) = 1 as light,
+        case when b.priority = 3 then 'play' when b.priority in (1, 2) then 'stripe' else null end as source
+      from users u left join best b on b.user_id = u.id
+      where u.plus_source is not null
+    )
+    update users set is_subscriber = desired.glow, is_lights = desired.light, plus_source = desired.source
+    from desired
+    where users.id = desired.id and users.plus_source is not null
+      and (users.is_subscriber is not desired.glow or users.is_lights is not desired.light or users.plus_source is not desired.source)
     returning id
   `) as unknown[];
   return rows.length;

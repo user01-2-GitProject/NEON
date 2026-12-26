@@ -46,7 +46,7 @@ function route() {
     if (name === "@/lib/require-caller") return { requireCaller: async () => caller ?? Response.json({ error: "Please sign in first." }, { status: 401 }) };
     throw new Error(`Unexpected import: ${name}`);
   }, exports);
-  return exports.GET;
+  return exports;
 }
 
 // The range tests stream a published episode. The draft gate below flips
@@ -55,7 +55,7 @@ let episodeStatus = "published";
 let caller = null;
 
 async function get(headers = {}, url = "https://podcasts.example/api/episodes/episode-1/audio") {
-  return route()(new Request(url, { headers }), { params: Promise.resolve({ id: "episode-1" }) });
+  return route().GET(new Request(url, { headers }), { params: Promise.resolve({ id: "episode-1" }) });
 }
 
 test("audio GET returns the full body when no Range header is present", async () => {
@@ -125,4 +125,26 @@ test("audio GET streams a draft to the owner", async () => {
     episodeStatus = "published";
     caller = null;
   }
+});
+
+test("audio GET honours suffix ranges", async () => {
+  const response = await get({ Range: "bytes=-3" });
+  assert.equal(response.status, 206);
+  assert.equal(response.headers.get("content-range"), "bytes 7-9/10");
+  assert.equal(await response.text(), "789");
+  const whole = await get({ Range: "bytes=-999" });
+  assert.equal(whole.headers.get("content-range"), "bytes 0-9/10");
+  assert.equal((await get({ Range: "bytes=-0" })).status, 416);
+  assert.equal((await get({ Range: "bytes=-" })).status, 416);
+});
+
+test("audio HEAD returns GET headers with no body", async () => {
+  const response = await route().HEAD(
+    new Request("https://podcasts.example/api/episodes/episode-1/audio?feed=public-token", { method: "HEAD" }),
+    { params: Promise.resolve({ id: "episode-1" }) },
+  );
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("content-length"), "10");
+  assert.equal(response.headers.get("accept-ranges"), "bytes");
+  assert.equal(await response.text(), "");
 });

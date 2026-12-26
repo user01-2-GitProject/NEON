@@ -9,7 +9,7 @@ export default function TermsPage() {
     <main className="container">
       <p><Link href="/">← NEON Podcasts</Link></p>
       <h1>Terms of Service</h1>
-      <p>Last updated: December 22, 2026</p>
+      <p>Last updated: December 24, 2026</p>
 
       <h2>Using NEON Podcasts</h2>
       <p>
@@ -83,8 +83,9 @@ export default function TermsPage() {
 
       <h2>Emails about our next project</h2>
       <p>
-        Agreeing to these terms does not sign you up for marketing email. We email you about the next big project from
-        the people behind NEON only if you separately say yes. Saying no changes nothing about your account, and you can
+        Agreeing to these terms does not sign you up for marketing email. The sign-up form has a pre-checked box to
+        hear about the next big project from the people behind NEON; uncheck it and we don&apos;t keep your email for
+        that. Saying no changes nothing about your account, and you can
         leave with one click from any of those emails or on <Link href="/email-choices">Email choices</Link>. The details
         are in the <Link href="/privacy#emails">Privacy Policy</Link>.
       </p>

@@ -2,13 +2,13 @@ import Link from "next/link";
 import ShowWizard from "@/components/ShowWizard";
 import QuickShow from "@/components/QuickShow";
 import ShowCard from "@/components/ShowCard";
-// The card is a blank show page, so it borrows the show page layout.
-import "../[id]/show-detail.css";
 import { auth } from "@/auth";
 import { IDEA_START } from "@/lib/show-idea";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+export const metadata = { title: "New show | NEON", alternates: { canonical: "/shows/new" }, robots: { index: false } };
 
 // New show. The simple one-page show card is the default (jimmy, Dec 17);
 // the one-question-per-page wizard is optional, at /shows/new?guided=1.

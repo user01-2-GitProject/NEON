@@ -3,7 +3,7 @@ import { cache } from "react";
 import { viewingAsOwner } from "@/lib/view-as-server";
 import { canManageOwnShow } from "@/lib/show-access";
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { artworkPath } from "@/lib/cover";
 import { isCurrentShow } from "@/lib/show-kind";
 import { sql } from "@/lib/db";
@@ -47,9 +47,6 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   }
 }
 
-// 5W Global and 5W USA.
-const FIVE_W_SHOWS = new Set(["1136dc44-f883-4254-bd4f-e4c866ef88a9", "77ca5686-7334-4202-bacd-028cd40be353"]);
-
 export default async function ShowPage({
   params,
   searchParams,
@@ -61,8 +58,6 @@ export default async function ShowPage({
   const owner = await viewingAsOwner(session);
   const guest = !session?.user;
   const { id } = await params;
-  // Both 5W shows live on the 5W Global Atlas; owners keep this workbench.
-  if (FIVE_W_SHOWS.has(id) && !owner) redirect("/5w");
   const query = await searchParams;
   const justSaved = query.saved === "1";
 
@@ -110,7 +105,7 @@ export default async function ShowPage({
     // run-history limit. The briefing snapshot also feeds the copyable prompts.
     (async () =>
       (await sql`
-        select episode_id, script_qa, fact_check, briefing_snapshot from runs
+        select episode_id, script_qa, fact_check, fix_request, briefing_snapshot from runs
         where show_id = ${id} and episode_id is not null and ${owner}
           and (script_qa is not null or fact_check is not null or briefing_snapshot is not null)
         order by started_at desc
@@ -141,10 +136,11 @@ export default async function ShowPage({
 
   // Only the finished prompts cross to the client; briefing snapshots stay on
   // the server. The card needs the QA and fact-check columns, not the source.
-  const qaRuns: FactCheckRunView[] = qaRunRows.map(({ episode_id, script_qa, fact_check }) => ({
+  const qaRuns: FactCheckRunView[] = qaRunRows.map(({ episode_id, script_qa, fact_check, fix_request }) => ({
     episode_id,
     script_qa,
     fact_check,
+    fix_request,
   }));
 
   const councilEnabled = !!show.fact_check_council;
@@ -207,6 +203,7 @@ export default async function ShowPage({
 
           <EpisodesPanel
             initialEpisodes={episodes}
+            showTitle={show.title}
             showArt={artworkPath(show)}
             defaultEpisodeArt={show.default_episode_art_url}
             runs={runs}

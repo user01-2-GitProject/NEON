@@ -12,13 +12,13 @@ export default function PrivacyPage() {
     <main className="container">
       <p><Link href="/">← NEON Podcasts</Link></p>
       <h1>Privacy Policy</h1>
-      <p>Last updated: December 22, 2026</p>
+      <p>Last updated: December 24, 2026</p>
 
       <section className="panel" aria-label="The short version">
         <h2>The short version</h2>
         <ul>
           <li>We use your email to run your account.</li>
-          <li>We only email you about our next big project if you say yes. You can leave with one click, right below.</li>
+          <li>Sign-up has a pre-checked box to hear about our next big project. Uncheck it and we don&apos;t keep your email for that. You can leave with one click, right below.</li>
           <li>We never sell your information.</li>
           <li>You can delete your account yourself, anytime. The shows you made stay with NEON, including any cloned voices in them.</li>
         </ul>
@@ -26,12 +26,13 @@ export default function PrivacyPage() {
 
       <h2 id="emails">Emails about our next project</h2>
       <p>
-        We keep a separate list of people who want to hear about the next big project from the people behind NEON. You
-        are on it only if you agreed to this: &ldquo;{CONSENT_TEXT}&rdquo; Having an account does not put you on it, and
-        saying no changes nothing about your account.
+        We keep a separate list of people who want to hear about the next big project from the people behind NEON. The
+        sign-up form has a pre-checked box that says: &ldquo;{CONSENT_TEXT}&rdquo; Leave it checked and you are on the
+        list; uncheck it and you are not, and we don&apos;t keep your email for that. Saying no changes nothing about
+        your account.
       </p>
       <p>
-        For that list we keep your email address, when and where you said yes, and the words you agreed to. If you say no
+        For that list we keep your email address, when and where you joined, and the words you agreed to. If you say no
         or leave, we keep your address marked &ldquo;off&rdquo; so we don&apos;t ask or email you again. We don&apos;t
         sell the list or give it to anyone for their own use. If we use a mailing company to send the emails, it gets the
         addresses only to send them for us. Every email will have a link that takes you off as soon as you open it, with

@@ -3,7 +3,6 @@
   color: #f9f2e2;
   border: 1px solid #b69760;
   padding: clamp(14px, 3vw, 24px);
-  scroll-margin-top: 180px;
   margin: 18px 0;
 }
 .panel h2 {

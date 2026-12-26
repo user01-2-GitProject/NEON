@@ -18,7 +18,7 @@ export const runtime = "nodejs";
 type Params = { params: Promise<{ id: string }> };
 
 // Streams the stored mp3. ?download=1 forces a file download.
-export async function GET(req: Request, { params }: Params) {
+async function serveAudio(req: Request, { params }: Params, headOnly: boolean) {
   const { id } = await params;
   const feedToken = new URL(req.url).searchParams.get("feed");
   const rows = (await sql`
@@ -78,18 +78,21 @@ export async function GET(req: Request, { params }: Params) {
 
   const range = req.headers.get("range");
   if (range) {
-    const match = /^bytes=(\d+)-(\d*)$/.exec(range);
-    if (!match || size === 0) {
+    const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+    if (!match || (!match[1] && !match[2]) || size === 0) {
       return new Response(null, {
         status: 416,
         headers: { ...headers, "Content-Length": "0", "Content-Range": `bytes */${size}` },
       });
     }
 
-    const requestedStart = BigInt(match[1]);
-    const requestedEnd = match[2] ? BigInt(match[2]) : BigInt(size - 1);
+    const suffix = !match[1];
+    const requestedStart = suffix
+      ? BigInt(Math.max(0, size - Number(BigInt(match[2]) > BigInt(size) ? BigInt(size) : BigInt(match[2]))))
+      : BigInt(match[1]);
+    const requestedEnd = suffix || !match[2] ? BigInt(size - 1) : BigInt(match[2]);
     const lastByte = BigInt(size - 1);
-    if (requestedStart >= BigInt(size) || requestedStart > requestedEnd) {
+    if ((suffix && BigInt(match[2]) === 0n) || requestedStart >= BigInt(size) || requestedStart > requestedEnd) {
       return new Response(null, {
         status: 416,
         headers: { ...headers, "Content-Length": "0", "Content-Range": `bytes */${size}` },
@@ -103,13 +106,21 @@ export async function GET(req: Request, { params }: Params) {
       "Content-Length": String(end - start + 1),
       "Content-Range": `bytes ${start}-${end}/${size}`,
     };
-    return new Response(await storage.read(id, start, end - start + 1), {
+    return new Response(headOnly ? null : await storage.read(id, start, end - start + 1), {
       status: 206,
       headers: partialHeaders,
     });
   }
 
-  return new Response(await storage.read(id, 0, size), { status: 200, headers });
+  return new Response(headOnly ? null : await storage.read(id, 0, size), { status: 200, headers });
+}
+
+export async function GET(req: Request, params: Params) {
+  return serveAudio(req, params, false);
+}
+
+export async function HEAD(req: Request, params: Params) {
+  return serveAudio(req, params, true);
 }
 
 // Upload a finished mp3 into this episode (Pattern A: narrate externally, e.g.
@@ -121,7 +132,8 @@ export async function POST(req: Request, { params }: Params) {
   const { id } = await params;
 
   // JSON starts the recording of a generated draft; multipart and raw bodies remain uploads.
-  if (req.headers.get("content-type")?.includes("application/json")) {
+  // Lowercase both sides here and in middleware (lib/api-tokens.ts) so the layers always agree.
+  if ((req.headers.get("content-type") || "").toLowerCase().includes("application/json")) {
     const body = await req.json().catch(() => null);
     const runId = typeof body?.runId === "string" ? body.runId : "";
     if (!runId) return NextResponse.json({ error: "A run id is required to make audio." }, { status: 400 });
@@ -158,7 +170,15 @@ export async function POST(req: Request, { params }: Params) {
     return NextResponse.json({ runId, complete: false, recording: "server" }, { status: 202 });
   }
 
-  const episodeRows = (await sql`select id from episodes where id = ${id}`) as { id: string }[];
+  // Uploads stay owner-only: check the caller owns this episode's show here,
+  // not only in middleware. Every branch checks the caller.
+  const caller = await requireCaller(req);
+  if (caller instanceof NextResponse) return caller;
+  const isOwner = runsShows(caller);
+  const episodeRows = (await sql`
+    select e.id from episodes e join shows s on s.id = e.show_id
+    where e.id = ${id} and (s.user_id = ${caller.userId} or ${isOwner})
+  `) as { id: string }[];
   if (!episodeRows[0]) return NextResponse.json({ error: "We couldn't find that episode." }, { status: 404 });
 
   let bytes: Buffer;
@@ -226,9 +246,10 @@ export async function POST(req: Request, { params }: Params) {
       select coalesce((
         select (coalesce(r.error, '') like 'Held %'
           or (s.fact_check_council and coalesce(r.fact_check->'council'->>'verdict', '') <> 'pass')
-          -- News and sports also need the A (same rule as publishIfReady).
+          -- Current news and sports also need the A (same rule as publishIfReady);
+          -- history and true crime don't (lib/research.ts needsGradeA).
           or (coalesce(r.fact_check->'grade'->>'score', '') <> 'A'
-            and exists (select 1 from json_each(s.genres) g where g.value in ('news', 'sports'))))
+            and (exists (select 1 from json_each(s.genres) g where g.value in ('news', 'sports')) and not exists (select 1 from json_each(s.genres) h where h.value in ('history', 'true-crime')))))
         from runs r where r.episode_id = e.id order by r.started_at desc, r.id desc limit 1
       ), s.fact_check_council) as hold
       from episodes e join shows s on s.id = e.show_id

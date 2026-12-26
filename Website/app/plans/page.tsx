@@ -11,7 +11,7 @@ import "../neon-home.css";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Plans | NEON", description: "Make your own podcasts with NEON. Start free, or get more shows and episodes each month." };
+export const metadata = { title: "Plans | NEON", alternates: { canonical: "/plans" }, description: "Make your own podcasts with NEON. Start free, or get more shows and episodes each month." };
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 const PLANS: Plan[] = ["free", "light", "glow"];

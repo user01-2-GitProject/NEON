@@ -21,8 +21,10 @@ test("home uses one cream feature card inside the gold latest section", () => {
   assert.match(homeCss, /\.home-card-featured \{[\s\S]*background: #F9F2E2/);
 });
 
-test("featured shows: one tall card beside two stacked squares, on gold, above the carousel", () => {
-  assert.match(home, /className="blend-gold home-band home-featured-band"/);
+test("new episodes and shortcuts precede featured shows and the full carousel", () => {
+  assert.ok(home.indexOf("home-premieres") > home.indexOf("<HomeVideo "));
+  assert.ok(home.indexOf("home-shortcuts") > home.indexOf("home-premieres"));
+  assert.ok(home.indexOf("home-featured-band") > home.indexOf("home-shortcuts"));
   assert.match(home, /home-featured-tall/);
   assert.ok(home.indexOf("home-featured-band") < home.indexOf("<HomeSquareCarousel"));
   assert.match(homeCss, /\.home-featured-tall \{ grid-row: 1 \/ span 2/);

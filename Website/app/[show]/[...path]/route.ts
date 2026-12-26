@@ -1,5 +1,5 @@
 import { readFeedText, serveFeedFile } from "@/lib/feed-store";
-import { isLegacyShow, legacyUpstreamUrl, looksLikeFeed, rewriteLegacyFeed } from "@/lib/legacy-feeds";
+import { capLegacyFeed, isLegacyShow, legacyUpstreamUrl, looksLikeFeed, rewriteLegacyFeed } from "@/lib/legacy-feeds";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,7 +20,7 @@ async function handle(req: Request, { params }: Params) {
   if (isFeed) {
     const stored = await readFeedText(show);
     if (stored && looksLikeFeed("application/xml", stored)) {
-      return new Response(req.method === "HEAD" ? null : rewriteLegacyFeed(stored), {
+      return new Response(req.method === "HEAD" ? null : capLegacyFeed(rewriteLegacyFeed(stored), show), {
         status: 200,
         headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=60, stale-while-revalidate=600" },
       });
@@ -46,7 +46,7 @@ async function handle(req: Request, { params }: Params) {
     const body = await upstream.text();
     // The upstream serves an HTML fallback page for shows with no feed.
     if (!looksLikeFeed(upstream.headers.get("content-type"), body)) return notFound();
-    const out = rewriteLegacyFeed(body);
+    const out = capLegacyFeed(rewriteLegacyFeed(body), show);
     return new Response(req.method === "HEAD" ? null : out, {
       status: 200,
       headers: {

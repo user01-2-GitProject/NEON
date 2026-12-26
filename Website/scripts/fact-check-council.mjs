@@ -231,6 +231,7 @@ export function buildSubmission(item, memberResults, lead, rebuttals = []) {
     verdict: councilVerdict({ upheld: lead.upheld, dismissed }),
     tags: lead.tags,
     added_sources: allSources,
+    ...(item.pending_correction ? { correction: item.pending_correction } : {}),
   };
   return submission;
 }

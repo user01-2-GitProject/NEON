@@ -43,6 +43,8 @@ export default function SiteFooter() {
           ))}
         </nav>
         <nav className="site-footer-legal" aria-label="Legal and about">
+          <Link href="/forum" className="site-footer-link">Forum</Link>
+          <span className="site-footer-sep" aria-hidden="true">·</span>
           <Link href="/about" className="site-footer-link">About</Link>
           <span className="site-footer-sep" aria-hidden="true">·</span>
           <Link href="/terms" className="site-footer-link">Terms</Link>

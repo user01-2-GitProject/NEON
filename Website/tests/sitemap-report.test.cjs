@@ -62,6 +62,6 @@ test("a healthy lookup lists the show and its genres and reports nothing", async
   assert.ok(urls.includes(`https://example.test/shows/${SHOW_ID}`));
   assert.ok(urls.includes("https://example.test/news"));
   assert.ok(urls.includes("https://example.test/money"));
-  assert.ok(!urls.includes("https://example.test/comedy"));
+  assert.ok(urls.includes("https://example.test/comedy"));
   assert.equal(calls.sanitize.length, 0);
 });

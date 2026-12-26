@@ -134,6 +134,7 @@ test("staff keys can run episodes and runs, never Settings or shows", async () =
   assert.equal(ask("PATCH", "/api/episodes/abc"), true);
   assert.equal(ask("DELETE", "/api/episodes/abc"), true);
   assert.equal(ask("POST", "/api/episodes/abc/audio"), true);
+  assert.equal(ask("POST", "/api/episodes/abc/fact-check/fix"), true);
   assert.equal(ask("POST", "/api/shows/abc/generate"), true);
   assert.equal(ask("POST", "/api/runs/abc/cancel"), true);
   assert.equal(ask("POST", "/api/fact-check/bench"), true);

@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   preview:
-    runs-on: ${{ fromJSON(vars.RUNS_ON || '"ubuntu-latest"') }}
+    runs-on: ubuntu-latest  # GitHub's free machines (public repo); keeps checks and deploys off omarchy (PLAN.md R1)
     name: Preview deployment
     permissions:
       contents: read
@@ -32,6 +32,15 @@ jobs:
         run: npx opennextjs-cloudflare build
         env:
           NEON_WORKER_BUILD: "1"
+      # wrangler won't deploy to a bucket that doesn't exist yet.
+      - name: Make sure the preview buckets exist
+        run: |
+          for b in neon-preview-audio neon-preview-backups neon-preview-next-cache; do
+            npx wrangler r2 bucket info "$b" >/dev/null 2>&1 || npx wrangler r2 bucket create "$b"
+          done
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: e67e83b7bfef8bed7cfb691b9c9421fc
       - name: Deploy preview
         id: preview
         uses: cloudflare/wrangler-action@v4
