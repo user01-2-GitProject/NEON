@@ -77,3 +77,67 @@ test("live schedule: who can schedule, the pinned thread, and on-time start and 
   await sql.query(due.LIVE_START_DUE_SQL);
   assert.equal((await s.getScheduled(sql, later.session.id)).status, "ended");
 });
+
+test("live special: the hosts get the topic and the board's questions, and the checker sees them", async () => {
+  const ch = await import("../lib/live-channel.ts");
+  const special = { title: "Diamond Hands live", topic: "The Fed and your 401k", questions: [{ name: "Sam", body: "Should I worry about rates?" }] };
+  const p = ch.buildHostPrompt({ genre: "news", headlines: [], recent: [], joiners: [], opening: true, special });
+  assert.match(p.system, /scheduled live special, "Diamond Hands live"/);
+  assert.match(p.user, /Topic: The Fed and your 401k/);
+  assert.match(p.user, /- Sam: Should I worry about rates\?/);
+  assert.match(p.user, /Open the special/);
+  const plain = ch.buildHostPrompt({ genre: "news", headlines: ["A (B)"], recent: [], joiners: [], opening: true });
+  assert.doesNotMatch(plain.system, /special/);
+  const check = ch.buildCheckPrompt([{ speaker: "rex", text: "Hi" }], [], [], special);
+  assert.match(check.user, /Live special topic: The Fed and your 401k/);
+  assert.match(check.user, /Sam: Should I worry about rates\?/);
+});
+
+test("live special: board questions come from the live's thread, hidden ones left out", async () => {
+  const { createSqliteClient } = await import("../lib/db-sqlite.ts");
+  const { useDriver, sql } = await import("../lib/db.ts");
+  const s = await import("../lib/live-schedule.ts");
+  const forum = await import("../lib/forum.ts");
+  useDriver(createSqliteClient(":memory:"));
+  await sql`insert into users (id, email, role, owner_approved, display_name) values ('o1', 'o@x.com', 'owner', 1, 'Jimmy'), ('m1', 'm@x.com', 'member', 0, 'Sam')`;
+  const member = { userId: "m1", email: "m@x.com", role: "member", ownerApproved: false, tokenId: null, tokenLabel: null };
+  const ownerC = { userId: "o1", email: "o@x.com", role: "owner", ownerApproved: true, tokenId: null, tokenLabel: null };
+  const t = await forum.createThread(sql, ownerC, { title: "LIVE", category: "live", body: "Ask here" });
+  await forum.createReply(sql, member, t.id, { body: "Will rates drop?" });
+  const hidden = await forum.createReply(sql, member, t.id, { body: "spam" });
+  await forum.updateReply(sql, ownerC, hidden.id, { hidden: true });
+  assert.deepEqual(await s.boardQuestions(sql, t.id), [{ name: "Sam", body: "Will rates drop?" }]);
+  assert.deepEqual(await s.boardQuestions(sql, null), []);
+});
+
+test("live special: when it goes on air the channel switches to its topic", async () => {
+  const { createSqliteClient } = await import("../lib/db-sqlite.ts");
+  const { useDriver, sql } = await import("../lib/db.ts");
+  const ch = await import("../lib/live-channel.ts");
+  const due = await import("../lib/live-due.ts");
+  useDriver(createSqliteClient(":memory:"));
+  await sql`insert into users (id, email, role, owner_approved) values ('o1', 'o@x.com', 'owner', 1)`;
+  const ids = await ch.ensureChannel(sql);
+  // Genre talk queued a few minutes before the special.
+  const old = await ch.queueLines(sql, ids, [{ speaker: "rex", text: "Old genre line one", segment: "host" }, { speaker: "nova", text: "Old genre line two", segment: "host" }], Date.now() + 120_000);
+  await sql`update live_turns set created_at = strftime('%Y-%m-%dT%H:%M:%fZ','now','-3 minutes') where id in (select value from json_each(${JSON.stringify(old)}))`;
+  await sql`insert into live_sessions (title, starts_at, length_minutes, topic, created_by) values ('Diamond Hands live', strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 minutes'), 45, 'The Fed and your 401k', 'o1')`;
+  await sql.query(due.LIVE_START_DUE_SQL);
+  assert.equal((await ch.specialOnAir(sql)).title, "Diamond Hands live");
+
+  const prompts = [];
+  const chat = async (model, system, user) => {
+    prompts.push(user);
+    if (system.includes("review lines")) return '{"drop":[]}';
+    return "REX: Welcome to the special.\nNOVA: Today it's the Fed and your 401k.";
+  };
+  const created = await ch.topUp(sql, ids, chat, { force: true });
+  assert.equal(created.length, 2);
+  assert.match(prompts[0], /Topic: The Fed and your 401k/);
+  assert.match(prompts[0], /Open the special/);
+  const dropped = await sql`select count(*) as n from live_turns where dropped and id in (select value from json_each(${JSON.stringify(old)}))`;
+  assert.equal(Number(dropped[0].n), 2);
+  const feed = await ch.feed(sql, ids, 0, false);
+  assert.equal(feed.special.title, "Diamond Hands live");
+  assert.equal(feed.special.topic, "The Fed and your 401k");
+});

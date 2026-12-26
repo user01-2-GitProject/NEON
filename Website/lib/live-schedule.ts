@@ -23,6 +23,7 @@ export type ScheduledLive = {
   topic: string | null;
   status: "scheduled" | "live" | "ended";
   starts_at: string;
+  started_at: string | null;
   length_minutes: number;
   show_id: string | null;
   show_title: string | null;
@@ -143,7 +144,7 @@ export async function scheduleLive(db: SqlFn, caller: Caller, input: NewSchedule
 export async function getScheduled(db: SqlFn, id: string): Promise<ScheduledLive | null> {
   if (!UUID_RE.test(id)) return null;
   const rows = (await db`
-    select s.id, s.title, s.topic, s.status, s.starts_at, s.length_minutes, s.show_id, sh.title as show_title, s.forum_thread_id
+    select s.id, s.title, s.topic, s.status, s.starts_at, s.started_at, s.length_minutes, s.show_id, sh.title as show_title, s.forum_thread_id
     from live_sessions s left join shows sh on sh.id = s.show_id
     where s.id = ${id} and s.starts_at is not null limit 1
   `) as ScheduledLive[];
@@ -153,7 +154,7 @@ export async function getScheduled(db: SqlFn, id: string): Promise<ScheduledLive
 /** On air now first, then what's coming up, soonest first. */
 export async function listUpcoming(db: SqlFn, limit = 12): Promise<ScheduledLive[]> {
   return (await db`
-    select s.id, s.title, s.topic, s.status, s.starts_at, s.length_minutes, s.show_id, sh.title as show_title, s.forum_thread_id
+    select s.id, s.title, s.topic, s.status, s.starts_at, s.started_at, s.length_minutes, s.show_id, sh.title as show_title, s.forum_thread_id
     from live_sessions s left join shows sh on sh.id = s.show_id
     where s.starts_at is not null and s.status in ('scheduled', 'live') and not s.is_channel
     order by s.status = 'live' desc, s.starts_at asc
@@ -164,10 +165,22 @@ export async function listUpcoming(db: SqlFn, limit = 12): Promise<ScheduledLive
 /** The scheduled live on air right now, if any (L2 has it take over the LIVE window). */
 export async function liveNow(db: SqlFn): Promise<ScheduledLive | null> {
   const rows = (await db`
-    select s.id, s.title, s.topic, s.status, s.starts_at, s.length_minutes, s.show_id, sh.title as show_title, s.forum_thread_id
+    select s.id, s.title, s.topic, s.status, s.starts_at, s.started_at, s.length_minutes, s.show_id, sh.title as show_title, s.forum_thread_id
     from live_sessions s left join shows sh on sh.id = s.show_id
     where s.starts_at is not null and s.status = 'live' and not s.is_channel
     order by s.starts_at desc limit 1
   `) as ScheduledLive[];
   return rows[0] ?? null;
+}
+
+/** Questions members posted on the live's message board thread, newest last, for the hosts. */
+export async function boardQuestions(db: SqlFn, threadId: string | null, limit = 6): Promise<{ name: string; body: string }[]> {
+  if (!threadId || !UUID_RE.test(threadId)) return [];
+  const rows = (await db`
+    select coalesce(nullif(u.display_name, ''), nullif(u.username, ''), 'A listener') as name, r.body
+    from forum_replies r join users u on u.id = r.user_id
+    where r.thread_id = ${threadId} and not r.hidden
+    order by r.created_at desc limit ${limit}
+  `) as { name: string; body: string }[];
+  return rows.reverse().map((r) => ({ name: r.name.slice(0, 40), body: r.body.replace(/\s+/g, " ").slice(0, 400) }));
 }
