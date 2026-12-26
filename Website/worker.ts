@@ -114,7 +114,16 @@ async function pruneEpisodePieces(env: Env, now: number) {
 }
 
 const app = {
-  fetch: handler.fetch,
+  async fetch(request: Request, env: Env, ctx: ExecutionContext) {
+    // Google ownership check must answer at the exact .html URL; the assets
+    // layer otherwise 307s it to the extensionless path before Next runs.
+    if (new URL(request.url).pathname === "/google951da3ab6a76f288.html") {
+      return new Response("google-site-verification: google951da3ab6a76f288.html", {
+        headers: { "content-type": "text/html; charset=utf-8" },
+      });
+    }
+    return handler.fetch(request, env, ctx);
+  },
 
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
     if (event.cron === "0 4 * * *") {
