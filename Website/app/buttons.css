@@ -79,19 +79,23 @@ button.danger {
   .edged .bottom-nav-tab:hover .bottom-nav-icon { filter: brightness(1.08); }
 }
 
-.edged .genre-chip { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; }
-.edged a.genre-tag { display: inline-flex; align-items: center; min-height: 40px; padding: 0 15px; }
+/* Sizes. Kept snug, with little space between (Jimmy, 2026-12-25). */
+.edged .genre-chip { min-height: 34px; padding: 4px 12px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; }
+.edged :is(.genre-track, .genre-set) { gap: 5px; }
+.edged a.genre-tag { display: inline-flex; align-items: center; min-height: 34px; padding: 0 11px; }
+.edged .genre-tags { gap: 5px; }
 .edged .btn,
 .edged .browse-page .browse-grid-listen {
   display: inline-flex; align-items: center; justify-content: center;
-  min-height: 44px; padding: 8px 20px; border-radius: 8px;
-  font-size: 15px; font-weight: 700;
+  min-height: 38px; padding: 6px 15px; border-radius: 8px;
+  font-size: 14px; font-weight: 700;
 }
+.edged .browse-grid-actions { gap: 6px; }
+.edged .site-signup { min-height: 36px; padding: 0 14px; font-size: 14px; }
 .edged .live-stage-cta { border-radius: 8px; }
-.edged .bottom-nav { height: calc(60px + env(safe-area-inset-bottom, 0px)); }
-.edged .mini-player { bottom: calc(60px + env(safe-area-inset-bottom, 0px)); }
-.edged .bottom-nav-icon { width: 46px; height: 42px; border-radius: 10px; }
-.edged .bottom-nav-create .bottom-nav-icon { width: 50px; height: 46px; border-radius: 12px; }
+.edged .bottom-nav { padding-inline: 14px; }
+.edged .bottom-nav-icon { width: 42px; height: 38px; border-radius: 9px; }
+.edged .bottom-nav-create .bottom-nav-icon { width: 46px; height: 42px; border-radius: 11px; }
 
 @media (prefers-reduced-motion: reduce) {
   .edged :is(.genre-chip, a.genre-tag, button.genre-tag, .site-signup, .btn, .home-btn, .forum-btn, .share-button, .live-stage-cta, .browse-grid-listen, .bottom-nav-icon) { transition: none; }
