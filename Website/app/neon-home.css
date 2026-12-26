@@ -1850,10 +1850,14 @@
    blends into the page. */
 .site-header { border-bottom: 0; }
 .site-header-row { border-bottom: 2px solid #A8895E; }
-.site-header .genre-carousel {
+.site-header-desks {
+  display: flex; align-items: center;
   background: #3D5A7E;
   border-bottom: 6px solid #0F2531;
 }
+.site-header .genre-carousel { flex: 1 1 auto; min-width: 0; background: none; }
+/* Visitors: Sign up keeps its place at the right end while the genres slide. */
+.site-header-desks .site-signup { margin: 0 10px 0 6px; }
 .site-header .genre-chip { background: #183341; }
 
 /* Footer: icons only (names live in aria-label and the tooltip). */
@@ -1949,11 +1953,15 @@
 .home-newest-band .home-section-head { padding-inline: 20px; }
 
 @media (min-width: 720px) {
-  .site-header .genre-track, .home-video-frame, .home-premieres, .home-shortcuts, .home-featured {
+  .site-header-desks { padding-inline: max(24px, (100% - 960px) / 2); }
+  .site-header .genre-track { width: 100%; padding-inline: 0; }
+  .site-header-desks .site-signup { margin-right: 0; }
+  .home-video-frame, .home-premieres, .home-shortcuts, .home-featured {
     width: min(100% - 48px, 960px);
     padding-inline: 0;
   }
   .site-header .genre-chip { flex-grow: 1; text-align: center; padding-inline: 8px; }
+  .site-header-desks:has(.site-signup) .genre-chip { padding-inline: 7px; }
 }
 
 /* Sign up: a visible gold button for visitors in the header. */
