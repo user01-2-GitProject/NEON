@@ -52,6 +52,8 @@ test("anonymous, public, and bearer routes keep their policy", async () => {
   assert.equal((await request("/profile")).status, 307);
   assert.equal((await request("/feed/example")).status, 200);
   assert.equal((await request("/api/episodes/example/audio?feed=example")).status, 200);
+  assert.equal((await request("/api/episodes/example/audio?feed=example", { method: "HEAD" })).status, 200);
+  assert.equal((await request("/api/episodes/example/audio", { method: "HEAD" })).status, 401);
   assert.equal((await request("/api/shows", { email: "owner@example.com", role: "owner", authorization: "Bearer invalid" })).status, 401);
   assert.equal((await request("/api/tokens", { email: "owner@example.com", role: "owner", authorization: "Bearer invalid" })).status, 403);
 });
