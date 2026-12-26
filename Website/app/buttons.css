@@ -5,6 +5,8 @@
    ("to bottom right" puts the 50% point on those corners at any size).
    2026-12-25: the lines are thin on purpose, and the light is gold, never
    white. To add a button, give it --face, --edge, --lit and --shade.
+   Corners are square (Jimmy, 2026-12-25: "this is a newspaper inspired work
+   so square"); only round picture controls, like play, stay round.
    layout.tsx puts .edged on the body. */
 
 /* Navy is the usual button. */
@@ -79,23 +81,27 @@ button.danger {
   .edged .bottom-nav-tab:hover .bottom-nav-icon { filter: brightness(1.08); }
 }
 
+button { border-radius: 0; }
+.edged :is(.genre-chip, a.genre-tag, button.genre-tag, .site-signup, .btn, .home-btn, .forum-btn, .share-button, .live-stage-cta, .browse-grid-listen, .bottom-nav-icon, .bottom-nav-create .bottom-nav-icon, .fivew-edition-chip, .episode-player-listen, .settings-back, .idea-examples button, .forum-actions button, .live-chat-mod-menu button, .show-card-day, .wizard-choice, .appearance-toggle, .episode-player-skip, .episode-player-speed) {
+  border-radius: 0;
+}
+
 /* Sizes. Kept snug, with little space between (Jimmy, 2026-12-25). */
-.edged .genre-chip { min-height: 34px; padding: 4px 12px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; }
+.edged .genre-chip { min-height: 34px; padding: 4px 12px; display: inline-flex; align-items: center; justify-content: center; }
 .edged :is(.genre-track, .genre-set) { gap: 5px; }
 .edged a.genre-tag { display: inline-flex; align-items: center; min-height: 34px; padding: 0 11px; }
 .edged :is(.genre-tags, .forum-tabs) { gap: 5px; }
 .edged .btn,
 .edged .browse-page .browse-grid-listen {
   display: inline-flex; align-items: center; justify-content: center;
-  min-height: 38px; padding: 6px 15px; border-radius: 8px;
+  min-height: 38px; padding: 6px 15px;
   font-size: 14px; font-weight: 700;
 }
 .edged .browse-grid-actions { gap: 6px; }
 .edged .site-signup { min-height: 36px; padding: 0 14px; font-size: 14px; }
-.edged .live-stage-cta { border-radius: 8px; }
 .edged .bottom-nav { padding-inline: 14px; }
-.edged .bottom-nav-icon { width: 42px; height: 38px; border-radius: 9px; }
-.edged .bottom-nav-create .bottom-nav-icon { width: 46px; height: 42px; border-radius: 11px; }
+.edged .bottom-nav-icon { width: 42px; height: 38px; }
+.edged .bottom-nav-create .bottom-nav-icon { width: 46px; height: 42px; }
 
 @media (prefers-reduced-motion: reduce) {
   .edged :is(.genre-chip, a.genre-tag, button.genre-tag, .site-signup, .btn, .home-btn, .forum-btn, .share-button, .live-stage-cta, .browse-grid-listen, .bottom-nav-icon) { transition: none; }
