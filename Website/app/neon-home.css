@@ -30,6 +30,8 @@
   pointer-events: none;
 }
 .blend-cream::after { background-position: 64px 64px; }
+.home-community::before,
+.home-community::after { content: none; }
 .blend-cream .muted { color: #55666E; }
 .blend-cream a { color: #3D5A7E; }
 
