@@ -11,6 +11,7 @@ import { sql } from "@/lib/db";
 import { parseCorrections } from "@/lib/corrections";
 import { CorrectionFlag } from "@/components/CorrectionFlag";
 import EpisodePlayer from "@/components/EpisodePlayer";
+import ShareButton from "@/components/ShareButton";
 import { episodePlayStats, playsLabel } from "@/lib/plays";
 import "./episode-player.css";
 
@@ -122,6 +123,7 @@ export default async function EpisodePage({ params }: Props) {
           </div>
         </section>
       )}
+      <ShareButton shareUrl={`/episodes/${episode.id}`} title={episode.title} />
       {parseCorrections(episode.corrections)?.length || episode.show_notes?.trim() || episode.script?.trim() ? (
       <article className="panel">
         <CorrectionFlag corrections={parseCorrections(episode.corrections)} />
