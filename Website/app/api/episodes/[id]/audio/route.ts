@@ -121,7 +121,8 @@ export async function POST(req: Request, { params }: Params) {
   const { id } = await params;
 
   // JSON starts the recording of a generated draft; multipart and raw bodies remain uploads.
-  if (req.headers.get("content-type")?.includes("application/json")) {
+  // Lowercase both sides here and in middleware (lib/api-tokens.ts) so the layers always agree.
+  if ((req.headers.get("content-type") || "").toLowerCase().includes("application/json")) {
     const body = await req.json().catch(() => null);
     const runId = typeof body?.runId === "string" ? body.runId : "";
     if (!runId) return NextResponse.json({ error: "A run id is required to make audio." }, { status: 400 });
@@ -158,7 +159,15 @@ export async function POST(req: Request, { params }: Params) {
     return NextResponse.json({ runId, complete: false, recording: "server" }, { status: 202 });
   }
 
-  const episodeRows = (await sql`select id from episodes where id = ${id}`) as { id: string }[];
+  // Uploads stay owner-only: check the caller owns this episode's show here,
+  // not only in middleware. Every branch checks the caller.
+  const caller = await requireCaller(req);
+  if (caller instanceof NextResponse) return caller;
+  const isOwner = runsShows(caller);
+  const episodeRows = (await sql`
+    select e.id from episodes e join shows s on s.id = e.show_id
+    where e.id = ${id} and (s.user_id = ${caller.userId} or ${isOwner})
+  `) as { id: string }[];
   if (!episodeRows[0]) return NextResponse.json({ error: "We couldn't find that episode." }, { status: 404 });
 
   let bytes: Buffer;
