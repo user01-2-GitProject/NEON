@@ -43,6 +43,7 @@ export function buildReputationPrompt(
   briefingSnapshot: string,
   showTitle: string,
   showDescription: string,
+  airDate?: string,
 ): { system: string; user: string } {
   return {
     system: [
@@ -74,6 +75,11 @@ export function buildReputationPrompt(
       '{"grade":"A","verdict":"pass","notes":[],"rewrite_guidance":""}',
       "verdict is 'pass' for A/B grades, 'revise' for C/D, 'hold' for F.",
       `Report at most ${MAX_NOTES} notes, most serious first.`,
+      // It doesn't know what day it is otherwise: on Dec 25, 2026 it called a
+      // February 2026 report "impossible" and had the writer change it.
+      ...(airDate ? [
+        `TODAY'S DATE (the day this episode airs): ${airDate}. Dates up to today are in the past, not the future. Never call a date wrong or impossible because it is later than what you know; check it against the source material.`,
+      ] : []),
     ].join("\n"),
     user: [
       `SHOW: ${showTitle}`,
@@ -178,6 +184,8 @@ export interface RunReputationCheckOptions {
   briefingSnapshot: string;
   showTitle: string;
   showDescription: string;
+  /** The day the episode airs, e.g. "2026-12-25". */
+  airDate?: string;
   requiredGrade?: ReputationResult["grade"];
   config?: { openRouterApiKey: string | null };
   fetchImpl?: typeof fetch;
@@ -200,7 +208,7 @@ export async function runReputationCheck(opts: RunReputationCheckOptions): Promi
 
     const model = process.env.REPUTATION_MODEL || DEFAULT_REPUTATION_MODEL;
     const { system, user } = buildReputationPrompt(
-      opts.script, opts.briefingSnapshot, opts.showTitle, opts.showDescription,
+      opts.script, opts.briefingSnapshot, opts.showTitle, opts.showDescription, opts.airDate,
     );
     const doFetch = opts.fetchImpl ?? fetch;
     const res = await llmFetch("reputation", {
