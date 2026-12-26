@@ -94,6 +94,7 @@ export default async function EpisodePage({ params }: Props) {
     <main className="container episode-page">
       {audio ? (
         <EpisodePlayer
+          id={episode.id}
           src={audio}
           title={episode.title}
           showTitle={episode.show_title}

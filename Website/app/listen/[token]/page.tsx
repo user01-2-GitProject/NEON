@@ -121,6 +121,7 @@ export default async function ListenPage({ params }: Params) {
                 <article className="panel" key={episode.id}>
                   {src ? (
                     <EpisodePlayer
+                      id={episode.id}
                       src={src}
                       title={episode.title}
                       episodeHref={`/episodes/${episode.id}`}

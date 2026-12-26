@@ -5,6 +5,7 @@ import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState 
 import type { Bumper, ChannelFeed, FeedEpisode, FeedTurn } from "@/lib/live-channel";
 import { shouldFill } from "@/lib/live-fill";
 import { GENRES } from "@/lib/genres";
+import { EPISODE_PLAY_EVENT } from "@/lib/player-store";
 import LiveChat from "@/components/LiveChat";
 
 const HEARTBEAT_MS = 20_000;
@@ -269,6 +270,13 @@ export default function LiveChannelPlayer({ signedIn, isOwner, variant = "page",
     setTunedIn(false);
     setPlaying(null);
   }
+
+  // A podcast episode started in the site-wide player: one thing at a time.
+  useEffect(() => {
+    const onEpisode = () => { if (tunedInRef.current) tuneOut(); };
+    window.addEventListener(EPISODE_PLAY_EVENT, onEpisode);
+    return () => window.removeEventListener(EPISODE_PLAY_EVENT, onEpisode);
+  }, []);
 
   // While listening, the badge follows the audio too (lead-in = warming up).
   const playingLeadIn = playing?.kind === "turn" && playing.turn.segment === "leadin";

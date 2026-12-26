@@ -408,98 +408,6 @@
   text-underline-offset: 2px;
 }
 
-/* --- Mini Player --- */
-.mini-player {
-  position: fixed;
-  bottom: calc(56px + env(safe-area-inset-bottom, 0px));
-  left: 0;
-  right: 0;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  background: #1E3D4D;
-  border-top: 1px solid #A8895E;
-  color: #F9F2E2;
-  min-height: 56px;
-}
-:root[data-theme="light"] .mini-player {
-  background: #2a4f61;
-}
-
-.mini-player-art {
-  width: 40px;
-  height: 40px;
-  border-radius: 6px;
-  object-fit: cover;
-  flex-shrink: 0;
-}
-.mini-player-art-placeholder {
-  background: #36586A;
-}
-
-.mini-player-info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-.mini-player-title {
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.mini-player-subtitle {
-  font-size: 11px;
-  color: #B9C3C5;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.mini-player-waveform {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  height: 32px;
-  flex-shrink: 0;
-}
-.mini-player-bar {
-  display: block;
-  width: 2px;
-  border-radius: 1px;
-  background: #A8895E;
-  opacity: 0.6;
-  transition: height 300ms ease;
-}
-
-.mini-player-controls {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-}
-.mini-player-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: none;
-  background: transparent;
-  color: #F9F2E2;
-  cursor: pointer;
-  padding: 0;
-}
-.mini-player-btn:hover {
-  background: rgba(249, 242, 226, 0.1);
-}
-
 /* --- Bottom Nav --- */
 .bottom-nav {
   position: fixed;
@@ -726,12 +634,6 @@
     border-radius: 16px 16px 0 0;
     box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15);
   }
-  .mini-player {
-    max-width: 560px;
-    left: 50%;
-    transform: translateX(-50%);
-    border-radius: 12px 12px 0 0;
-  }
 }
 @media (min-width: 1200px) {
   .home-feed { max-width: none; }
@@ -817,7 +719,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mini-player-bar { transition: none; }
   .genre-chip { transition: none; }
   .grid-card { transition: none; }
   .bottom-nav-tab { transition: none; }

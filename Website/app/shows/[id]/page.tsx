@@ -208,6 +208,7 @@ export default async function ShowPage({
 
           <EpisodesPanel
             initialEpisodes={episodes}
+            showTitle={show.title}
             showArt={artworkPath(show)}
             defaultEpisodeArt={show.default_episode_art_url}
             runs={runs}

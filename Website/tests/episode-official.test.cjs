@@ -135,6 +135,7 @@ const EpisodesPanel = compile("components/EpisodesPanel.tsx", {
   "next/link": { default: ({ children, ...props }) => React.createElement("a", props, children) },
   "next/navigation": { useRouter: () => ({ refresh() {} }) },
   "@/components/OfficialBadge": { default: badge },
+  "@/components/EpisodeAudio": { default: ({ track }) => React.createElement("play-bar", { src: track.src }) },
   "@/lib/episode-art": require("../lib/episode-art.ts"),
   "@/lib/catalog": require("../lib/catalog.ts"),
   "./generation-client": { readJson: async () => ({}) },
@@ -220,7 +221,8 @@ test("visitors who aren't signed in can play published episodes on the show page
   }));
   // The bare path needs an account; the feed token makes published audio public.
   const guest = row({ guest: true }, { status: "published" });
-  assert.ok(guest.includes(`src="${path}?feed=feed-token&amp;src=web"`));
+  // The site-wide player adds its own src=web tag (tests/player-store.test.cjs).
+  assert.ok(guest.includes(`<play-bar src="${path}?feed=feed-token"`));
   assert.ok(guest.includes(`href="${path}?feed=feed-token&amp;download=1"`));
   assert.doesNotMatch(guest, /Download script/);
   assert.match(row({}, { status: "published" }), /Download script/);

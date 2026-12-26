@@ -3,11 +3,13 @@ import { Newsreader, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import SiteHeader from "@/components/SiteHeader";
 import BottomNav from "@/components/BottomNav";
+import MiniPlayer from "@/components/MiniPlayer";
 import SiteFooter from "@/components/SiteFooter";
 import "./neon-home.css";
 import "./genre-tags.css";
 import "./browse-grid.css";
 import "./buttons.css";
+import "./player.css";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { GoogleTagManagerNoScript, GoogleTagManagerScript } from "@/components/GoogleTagManager";
 
@@ -67,6 +69,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteHeader />
         {children}
         <SiteFooter />
+        <MiniPlayer />
         <BottomNav />
       </body>
     </html>
