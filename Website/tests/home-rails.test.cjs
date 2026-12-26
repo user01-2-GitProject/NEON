@@ -70,7 +70,7 @@ test("anonymous visitors skip the personal rail and caps are respected", async (
 });
 
 test("the home page renders the four shelves in the intended order", () => {
-  assert.match(page, /getHomeRails\(sql, email, \{ tiles: true \}\)/);
+  assert.match(page, /getHomeRails\(sql, email, \{ tiles: true, episodes: 36 \}\)/);
   assert.match(page, /rails\.show_tiles/);
   assert.match(page, /rails\.official/);
   assert.match(page, /rails\.fresh_episodes/);
@@ -80,6 +80,13 @@ test("the home page renders the four shelves in the intended order", () => {
   assert.match(readFileSync("app/layout.tsx", "utf8"), /<BottomNav \/>/);
   assert.doesNotMatch(page, /MiniPlayer|LiveChannelPlayer|<audio/);
   assert.match(page, /href="\/live"/);
+});
+
+test("community shows stay off NEON's shelves and get their own section", () => {
+  assert.match(page, /Boolean\(show\?\.is_official\)/);
+  assert.match(page, /officialEpisodes = rails\.fresh_episodes\.filter\(\(ep\) => ep\.is_official\)/);
+  assert.match(page, /communityTiles = .*filter\(\(tile\) => !tile\.is_official\)/);
+  assert.match(page, /<h2>Community<\/h2>/);
 });
 
 test("/api/browse can return the whole home payload in one request", () => {
