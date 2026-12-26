@@ -83,7 +83,7 @@ button.danger {
 .edged .genre-chip { min-height: 34px; padding: 4px 12px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; }
 .edged :is(.genre-track, .genre-set) { gap: 5px; }
 .edged a.genre-tag { display: inline-flex; align-items: center; min-height: 34px; padding: 0 11px; }
-.edged .genre-tags { gap: 5px; }
+.edged :is(.genre-tags, .forum-tabs) { gap: 5px; }
 .edged .btn,
 .edged .browse-page .browse-grid-listen {
   display: inline-flex; align-items: center; justify-content: center;
