@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { sql } from "@/lib/db";
 import { CATEGORIES, categoryLabel, listThreads } from "@/lib/forum";
 import { shortDate } from "@/lib/format-date";
+import { viewingAsOwner } from "@/lib/view-as-server";
 import "./forum.css";
 
 export const runtime = "nodejs";
@@ -20,6 +21,8 @@ export default async function ForumPage({ searchParams }: { searchParams: Promis
   const picked = CATEGORIES.find((c) => c.slug === wanted)?.slug;
   const session = await auth();
   const signedIn = Boolean(session?.user?.email);
+  // jimmy, Matt and the agents they ask can schedule a live (PLAN.md L1).
+  const canSchedule = signedIn && (await viewingAsOwner(session).catch(() => false));
   let threads: Awaited<ReturnType<typeof listThreads>> = [];
   let dbError: string | null = null;
   try {
@@ -37,6 +40,11 @@ export default async function ForumPage({ searchParams }: { searchParams: Promis
         <Link className="forum-btn" href={signedIn ? "/forum/new" : "/login?next=/forum/new"}>
           {signedIn ? "New thread" : "Sign in to post"}
         </Link>
+        {canSchedule ? (
+          <Link className="forum-btn forum-live-btn" href="/forum/live/new">
+            Schedule a live
+          </Link>
+        ) : null}
       </header>
       <section className="forum-content">
         <nav className="forum-tabs" aria-label="Categories">

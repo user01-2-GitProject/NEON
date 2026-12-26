@@ -7,6 +7,7 @@ import { Container } from "@cloudflare/containers";
 import * as Sentry from "@sentry/cloudflare";
 import { artworkVersion, isEpisodeId } from "./lib/episode-art";
 import { PUBLISH_DUE_SQL } from "./lib/publish-due";
+import { LIVE_END_DUE_SQL, LIVE_START_DUE_SQL } from "./lib/live-due";
 
 // ffmpeg sidecar (containers/audio); sleeps when idle.
 export class AudioTools extends Container {
@@ -123,9 +124,13 @@ const app = {
       await pruneEpisodePieces(env, event.scheduledTime);
       return;
     }
-    // Every minute: episodes made ahead come out exactly at their slot.
+    // Every minute: episodes made ahead come out exactly at their slot, and
+    // scheduled lives start and end on time.
     if (event.cron === "* * * * *") {
       await env.DB.prepare(PUBLISH_DUE_SQL).all();
+      // Scheduled lives go on air at their time and end when their length is up.
+      await env.DB.prepare(LIVE_END_DUE_SQL).all();
+      await env.DB.prepare(LIVE_START_DUE_SQL).all();
       return;
     }
     const res = await handler.fetch(internal(env, "/api/cron/dispatch"), env, ctx);

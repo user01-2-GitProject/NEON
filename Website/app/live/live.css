@@ -213,3 +213,16 @@
   .live-replay-drafts li { flex-direction: column; align-items: stretch; }
   .live-replay-overlay-caption { padding: 6px 8px; }
 }
+
+/* Scheduled lives (PLAN.md L1): "Coming up" under the LIVE window. */
+.live-upcoming { list-style: none; margin: 0 0 18px; padding: 0; display: grid; border-block-start: 3px double var(--hairline); }
+.live-upcoming li { display: grid; grid-template-columns: minmax(150px, 210px) 1fr auto; gap: 14px; align-items: center; padding-block: 12px; border-block-end: 1px solid var(--hairline); }
+.live-upcoming-when { font-family: var(--font-display); color: #D9C79A; }
+.live-upcoming-on { display: inline-block; padding: 3px 8px; font-family: var(--font-body); font-size: 12px; color: #F9F2E2; background: #A3202F; border: 1px solid #4A0913; }
+.live-upcoming-text { display: flex; flex-direction: column; gap: 2px; }
+.live-upcoming-text .muted { font-size: 13px; }
+.live-upcoming-ask { padding: 6px 12px; font-size: 13px; white-space: nowrap; }
+@media (max-width: 620px) {
+  .live-upcoming li { grid-template-columns: 1fr; gap: 6px; }
+  .live-upcoming-ask { justify-self: start; }
+}

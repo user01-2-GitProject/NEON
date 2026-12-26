@@ -10,6 +10,7 @@ import { viewingAsOwner } from "@/lib/view-as-server";
 import { AgentHowTo } from "@/components/LiveSessions";
 import LiveReplays, { type ReplayCard } from "@/components/LiveReplays";
 import { listReplays } from "@/lib/live-replays";
+import { easternLabel, listUpcoming, type ScheduledLive } from "@/lib/live-schedule";
 
 import "../neon-home.css";
 import "./live.css";
@@ -46,7 +47,7 @@ export default async function LivePage({
   // three on every signed-in owner load. Fire them together and keep each
   // one's own fallback (allSettled, not all: a failed sessions read must
   // not drop the catch-up rail or the channel id).
-  const [ownerResult, sessionsResult, railsResult, channelResult, studioResult, replaysResult] = await Promise.allSettled([
+  const [ownerResult, sessionsResult, railsResult, channelResult, studioResult, replaysResult, upcomingResult] = await Promise.allSettled([
     signedIn ? viewingAsOwner(session) : Promise.resolve(false),
     listSessions(sql),
     getHomeRails(sql, null),
@@ -62,10 +63,14 @@ export default async function LivePage({
     })(),
     // Recorded lives; owners also get drafts (filtered below if not an owner).
     listReplays(sql, { includeDrafts: signedIn }),
+    // Scheduled lives: on air now, then coming up (PLAN.md L1).
+    listUpcoming(sql),
   ]);
   const studio: Studio = studioResult.status === "fulfilled" ? studioResult.value : defaultStudio;
   const isOwner = ownerResult.status === "fulfilled" ? ownerResult.value : false;
-  const special: LiveSession[] = sessionsResult.status === "fulfilled" ? sessionsResult.value : [];
+  const upcoming: ScheduledLive[] = upcomingResult.status === "fulfilled" ? upcomingResult.value : [];
+  const scheduledIds = new Set(upcoming.map((l) => l.id));
+  const special: LiveSession[] = (sessionsResult.status === "fulfilled" ? sessionsResult.value : []).filter((s) => !scheduledIds.has(s.id));
   const rails = railsResult.status === "fulfilled" ? railsResult.value : null;
   const episodes: RailEpisode[] = rails?.fresh_episodes.slice(0, 3) ?? [];
   const officialShows = rails?.official ?? [];
@@ -110,6 +115,33 @@ export default async function LivePage({
             <LiveDeskView studio={studio} signedIn={signedIn} isOwner={isOwner} title={episodes[0]?.title} art={episodes[0]?.image_url} />
           )}
         </section>
+
+        {upcoming.length > 0 ? (
+          <section className="live-section" aria-labelledby="live-coming-up">
+            <h2 id="live-coming-up">Coming up</h2>
+            <ul className="live-upcoming">
+              {upcoming.map((l) => (
+                <li key={l.id}>
+                  <span className="live-upcoming-when">
+                    {l.status === "live" ? <span className="live-upcoming-on">On air now</span> : easternLabel(l.starts_at)}
+                  </span>
+                  <span className="live-upcoming-text">
+                    <strong className="show-title-text">{l.title}</strong>
+                    <span className="description-text">{l.topic}</span>
+                    <span className="muted">
+                      {[l.show_title, `${l.length_minutes} minutes`].filter(Boolean).join(" · ")}
+                    </span>
+                  </span>
+                  {l.forum_thread_id ? (
+                    <Link className="btn secondary live-upcoming-ask" href={`/forum/${l.forum_thread_id}`}>
+                      Ask a question
+                    </Link>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         <LiveReplays replays={replays} isOwner={isOwner} />
 

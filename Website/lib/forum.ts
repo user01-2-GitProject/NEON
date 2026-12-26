@@ -16,6 +16,8 @@ export const CATEGORIES = [
   { slug: "shows", label: "Shows & episodes" },
   { slug: "ideas", label: "Ideas" },
   { slug: "help", label: "Help" },
+  // Scheduled lives post here (PLAN.md L1); members ask questions ahead of time.
+  { slug: "live", label: "Live" },
 ] as const;
 
 export type ForumCategory = (typeof CATEGORIES)[number]["slug"];
