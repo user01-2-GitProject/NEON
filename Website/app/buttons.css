@@ -1,97 +1,98 @@
 /* Button edges (Jimmy, 2026-12-24): "the edges need 3 colors ... the color,
    the darker color, and one representing light". Light always comes from the
    top left, so the top and left edges are lit, the bottom and right edges are
-   in shade, and the other two corners pass through the button's own color.
-   The light is gold, never white (Jimmy, 2026-12-25), a brighter gold on
-   the gold buttons. The lines are thin on purpose (Jimmy, 2026-12-25: "maybe thinner on the
-   accent lines"). "to bottom right" puts the 50% point on those two corners at any size. */
-.edged .genre-chip,
-.edged .genre-tag,
-.edged .site-signup,
-.edged .btn,
-.edged .browse-grid-listen,
-.edged .bottom-nav-icon {
+   in shade, and the other two corners pass through the button's own color
+   ("to bottom right" puts the 50% point on those corners at any size).
+   2026-12-25: the lines are thin on purpose, and the light is gold, never
+   white. To add a button, give it --face, --edge, --lit and --shade.
+   layout.tsx puts .edged on the body. */
+
+/* Navy is the usual button. */
+button.secondary,
+.edged :is(.genre-chip, a.genre-tag, button.genre-tag, .site-signup, .btn, .home-btn, .forum-btn, .share-button, .live-stage-cta, .browse-grid-listen, .bottom-nav-icon) {
   --face: #214859;
   --edge: #3D6B80;
   --lit: #D9C79A;
   --shade: #071720;
 }
-/* The off-air LIVE chip is repeated here because its older rules are very
-   specific; this has to win over them. */
-.edged :is(.genre-chip, .genre-tag, .site-signup, .btn, .browse-grid-listen, .bottom-nav-icon,
-  .genre-chip-live.genre-chip-live.genre-chip-off-air.genre-chip-off-air) {
-  border: 1px solid transparent !important;
-  background:
-    linear-gradient(var(--face), var(--face)) padding-box,
-    linear-gradient(to bottom right, var(--lit) 0 42%, var(--edge) 50%, var(--shade) 58%) border-box !important;
-  box-shadow: 0 1px 3px rgba(4, 14, 20, 0.4) !important;
-  transition: transform 90ms ease, filter 120ms ease;
-}
-
 /* Gold: selected, or the main thing to press. */
-.edged .genre-chip-active:not(.genre-chip-live),
-.edged .genre-tag-active,
-.edged .site-signup,
-.edged .btn:not(.secondary),
-.edged .bottom-nav-active .bottom-nav-icon {
+button:not(.secondary, .danger, .btn),
+.edged :is(.genre-chip-active:not(.genre-chip-live), a.genre-tag-active, button.genre-tag-active, .site-signup, .btn:not(.secondary, .danger), .forum-btn:not(.forum-btn-ghost), .live-stage-cta, .bottom-nav-active .bottom-nav-icon) {
   --face: #D9C79A;
   --edge: #C2A972;
   --lit: #F6E2A4;
   --shade: #7A5C2E;
-  color: #183341 !important;
 }
-
-/* Red: Create, and LIVE. */
-.edged .bottom-nav-create .bottom-nav-icon {
+/* Red: Create, LIVE and anything that can't be undone. */
+button.danger,
+.edged :is(.btn.danger, .bottom-nav-create .bottom-nav-icon) {
   --face: #A3202F;
   --edge: #A3202F;
   --lit: #D9C79A;
   --shade: #4A0913;
-  color: #FFFFFF !important;
 }
-.edged .genre-chip.genre-chip-live {
-  --face: #C9343C;
-  --edge: #E5484D;
-  --lit: #D9C79A;
-  --shade: #5E1016;
+.edged .genre-chip.genre-chip-live { --face: #C9343C; --edge: #E5484D; --lit: #D9C79A; --shade: #5E1016; }
+/* Off air: the red is shaded, the lettering stays bright. */
+.edged .genre-chip.genre-chip-live.genre-chip-off-air { --face: #6E2B2F; --shade: #2E080C; }
+
+/* Plain <button>s. Kept weak, so a button that a page draws its own way
+   (player controls, picture buttons, wizard choices) stays as it is. */
+button {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--face), var(--face)) padding-box,
+    linear-gradient(to bottom right, var(--lit) 0 42%, var(--edge) 50%, var(--shade) 58%) border-box;
 }
-/* Off air: the red is shaded, the edge stays bright. */
-.edged .genre-chip.genre-chip-live.genre-chip-off-air {
-  --face: #6E2B2F;
-  --edge: #E5484D;
-  --lit: #D9C79A;
-  --shade: #2E080C;
+button.secondary,
+button.danger {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--face), var(--face)) padding-box,
+    linear-gradient(to bottom right, var(--lit) 0 42%, var(--edge) 50%, var(--shade) 58%) border-box;
+  color: #F9F2E2;
+}
+
+.edged :is(.genre-chip, a.genre-tag, button.genre-tag, .site-signup, .btn, .home-btn, .forum-btn, .share-button, .live-stage-cta, .browse-grid-listen, .bottom-nav-icon) {
+  border: 1px solid transparent !important;
+  background:
+    linear-gradient(var(--face), var(--face)) padding-box,
+    linear-gradient(to bottom right, var(--lit) 0 42%, var(--edge) 50%, var(--shade) 58%) border-box !important;
+  box-shadow: 0 1px 3px rgba(4, 14, 20, 0.4);
+  color: #F9F2E2 !important;
+  text-decoration: none;
+  transition: transform 90ms ease, filter 120ms ease;
+}
+.edged :is(.genre-chip-active:not(.genre-chip-live), a.genre-tag-active, button.genre-tag-active, .site-signup, .btn:not(.secondary, .danger), .forum-btn:not(.forum-btn-ghost), .live-stage-cta, .bottom-nav-active .bottom-nav-icon) {
+  color: #183341 !important;
 }
 
 /* Pressed: the light flips, so the button sinks. */
-.edged :is(.genre-chip, .genre-tag, .site-signup, .btn, .browse-grid-listen,
-  .genre-chip-live.genre-chip-live.genre-chip-off-air.genre-chip-off-air):active,
-.edged .bottom-nav-tab.bottom-nav-tab.bottom-nav-tab:active .bottom-nav-icon.bottom-nav-icon {
+.edged :is(.genre-chip, a.genre-tag, button.genre-tag, .site-signup, .btn, .home-btn, .forum-btn, .share-button, .live-stage-cta, .browse-grid-listen):active:not(:disabled),
+.edged .bottom-nav-tab:active .bottom-nav-icon {
   background:
     linear-gradient(var(--face), var(--face)) padding-box,
     linear-gradient(to bottom right, var(--shade) 0 42%, var(--edge) 50%, var(--lit) 58%) border-box !important;
-  box-shadow: none !important;
   transform: translateY(1px);
 }
 @media (hover: hover) and (pointer: fine) {
-  .edged :is(.genre-chip, .genre-tag, .site-signup, .btn, .browse-grid-listen):hover,
+  .edged :is(.genre-chip, a.genre-tag, button.genre-tag, .site-signup, .btn, .home-btn, .forum-btn, .share-button, .live-stage-cta, .browse-grid-listen):hover:not(:disabled),
   .edged .bottom-nav-tab:hover .bottom-nav-icon { filter: brightness(1.08); }
 }
 
 .edged .genre-chip { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; }
-.edged a.genre-tag { display: inline-flex; align-items: center; min-height: 40px; padding: 0 15px; color: #F9F2E2; }
-.edged a.genre-tag-active { color: #183341; }
+.edged a.genre-tag { display: inline-flex; align-items: center; min-height: 40px; padding: 0 15px; }
 .edged .btn,
 .edged .browse-page .browse-grid-listen {
   display: inline-flex; align-items: center; justify-content: center;
-  min-height: 44px; padding: 0 20px; border-radius: 8px;
-  font-size: 15px; font-weight: 700; text-decoration: none;
+  min-height: 44px; padding: 8px 20px; border-radius: 8px;
+  font-size: 15px; font-weight: 700;
 }
-.edged .browse-page .browse-grid-listen { color: #F9F2E2; }
+.edged .live-stage-cta { border-radius: 8px; }
 .edged .bottom-nav { height: calc(60px + env(safe-area-inset-bottom, 0px)); }
-.edged .bottom-nav-icon { width: 46px; height: 42px; border-radius: 10px; color: #F9F2E2; }
+.edged .mini-player { bottom: calc(60px + env(safe-area-inset-bottom, 0px)); }
+.edged .bottom-nav-icon { width: 46px; height: 42px; border-radius: 10px; }
 .edged .bottom-nav-create .bottom-nav-icon { width: 50px; height: 46px; border-radius: 12px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .edged :is(.genre-chip, .genre-tag, .site-signup, .btn, .browse-grid-listen, .bottom-nav-icon) { transition: none !important; }
+  .edged :is(.genre-chip, a.genre-tag, button.genre-tag, .site-signup, .btn, .home-btn, .forum-btn, .share-button, .live-stage-cta, .browse-grid-listen, .bottom-nav-icon) { transition: none; }
 }
