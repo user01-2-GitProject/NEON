@@ -17,7 +17,8 @@ class FakeAudio extends EventTarget {
 const made = [];
 globalThis.Audio = class extends FakeAudio { constructor() { super(); made.push(this); } };
 globalThis.window = new EventTarget();
-globalThis.document = Object.assign(new EventTarget(), { querySelectorAll: () => [] });
+let onPage = {};
+globalThis.document = Object.assign(new EventTarget(), { querySelectorAll: (tag) => onPage[tag] ?? [] });
 
 const store = require("../lib/player-store.ts");
 const track = (id) => ({ id, src: `/api/audio/${id}.mp3?token=t`, title: `Episode ${id}`, showTitle: "Show", art: "/art.png" });
@@ -65,13 +66,26 @@ test("a failed load is loaded again from the same place", () => {
   assert.deepEqual([el.loads, el.currentTime, store.playerState().failed], [loads + 1, 50, false]);
 });
 
-test("only one thing plays at a time", () => {
+test("only one thing plays at a time, and silent videos don't count", () => {
   let told = 0;
   window.addEventListener(store.EPISODE_PLAY_EVENT, () => { told += 1; });
+  const preview = Object.assign(new FakeAudio(), { paused: false });
+  onPage = { audio: [preview] };
   store.toggleEpisode(track("a"));
+  assert.equal(preview.paused, true);
   assert.equal(told, 1, "NEON Live is told to tune out");
-  document.dispatchEvent(new Event("play"));
-  assert.equal(store.playerState().playing, false, "anything else that starts pauses the episode");
+
+  const starts = (tagName) => {
+    const event = new Event("play");
+    Object.defineProperty(event, "target", { value: { tagName } });
+    document.dispatchEvent(event);
+  };
+  // The spinning official badge starts when it scrolls into view, which paused
+  // the podcast every time someone scrolled the home page.
+  starts("VIDEO");
+  assert.equal(store.playerState().playing, true);
+  starts("AUDIO");
+  assert.equal(store.playerState().playing, false);
 });
 
 test("public episodes play through the site-wide player, not a page's own audio", () => {

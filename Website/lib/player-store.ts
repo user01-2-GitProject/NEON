@@ -70,9 +70,11 @@ function element(): HTMLAudioElement {
   el.addEventListener("pause", () => set({ playing: false, loading: false }));
   el.addEventListener("ended", () => set({ playing: false, loading: false }));
   el.addEventListener("error", () => { if (state.track) set({ playing: false, loading: false, failed: true }); });
-  // Anything else that starts on the page (NEON Live, a preview) takes over.
-  // This element is never in the document, so its own play event isn't seen here.
-  document.addEventListener("play", () => el.pause(), true);
+  // Any other audio that starts on the page (NEON Live, a preview) takes over.
+  // Not video: the spinning official badges and hover covers are silent, and
+  // start by themselves as they scroll into view. This element is never in the
+  // document, so its own play event isn't seen here.
+  document.addEventListener("play", (event) => { if ((event.target as Element).tagName === "AUDIO") el.pause(); }, true);
   return el;
 }
 
@@ -97,7 +99,7 @@ export function toggleEpisode(track: Track) {
       navigator.mediaSession.metadata = new MediaMetadata({ title: track.title, artist: track.showTitle, artwork: [{ src: track.art }] });
     }
   }
-  document.querySelectorAll<HTMLMediaElement>("audio, video").forEach((other) => other.pause());
+  document.querySelectorAll("audio").forEach((other) => other.pause());
   window.dispatchEvent(new Event(EPISODE_PLAY_EVENT));
   set({ loading: true, failed: false });
   el.play().catch((err: unknown) => {
