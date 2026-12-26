@@ -8,6 +8,8 @@ import { showHref } from "@/lib/genres";
 import { listSessions, type LiveSession } from "@/lib/live";
 import { viewingAsOwner } from "@/lib/view-as-server";
 import { AgentHowTo } from "@/components/LiveSessions";
+import LiveReplays, { type ReplayCard } from "@/components/LiveReplays";
+import { listReplays } from "@/lib/live-replays";
 
 import "../neon-home.css";
 import "./live.css";
@@ -44,7 +46,7 @@ export default async function LivePage({
   // three on every signed-in owner load. Fire them together and keep each
   // one's own fallback (allSettled, not all: a failed sessions read must
   // not drop the catch-up rail or the channel id).
-  const [ownerResult, sessionsResult, railsResult, channelResult, studioResult] = await Promise.allSettled([
+  const [ownerResult, sessionsResult, railsResult, channelResult, studioResult, replaysResult] = await Promise.allSettled([
     signedIn ? viewingAsOwner(session) : Promise.resolve(false),
     listSessions(sql),
     getHomeRails(sql, null),
@@ -58,6 +60,8 @@ export default async function LivePage({
       const saved = rows[0] ? (JSON.parse(rows[0].document) as Studio) : null;
       return saved && validStudio(saved) ? saved : defaultStudio;
     })(),
+    // Recorded lives; owners also get drafts (filtered below if not an owner).
+    listReplays(sql, { includeDrafts: signedIn }),
   ]);
   const studio: Studio = studioResult.status === "fulfilled" ? studioResult.value : defaultStudio;
   const isOwner = ownerResult.status === "fulfilled" ? ownerResult.value : false;
@@ -69,6 +73,9 @@ export default async function LivePage({
   const tickerShows = [...officialShows, ...(rails?.everything ?? []).filter((show) => !officialIds.has(show.id))].slice(0, 8);
   const channelId: string | undefined =
     channelResult.status === "fulfilled" ? channelResult.value : undefined;
+  const replays: ReplayCard[] = replaysResult.status === "fulfilled"
+    ? replaysResult.value.filter((r) => isOwner || r.status === "approved")
+    : [];
   const roomHref = (id: string) => (signedIn ? `/live/${id}` : `/login?next=${encodeURIComponent(`/live/${id}`)}`);
 
   return (
@@ -103,6 +110,8 @@ export default async function LivePage({
             <LiveDeskView studio={studio} signedIn={signedIn} isOwner={isOwner} title={episodes[0]?.title} art={episodes[0]?.image_url} />
           )}
         </section>
+
+        <LiveReplays replays={replays} isOwner={isOwner} />
 
         {special.length > 0 ? (
           <section className="live-section">
