@@ -222,13 +222,14 @@ jimmy's idea, Dec 24: a live show is set for a time from the message board. At t
 ### L4. Replays on the LIVE tab, player over the desk (small)
 - **Where:** `app/live/page.tsx`, `app/live/LiveDeskView.tsx`, `app/live/live.css`.
 - **The work:** a **Previously recorded live** row on the LIVE tab: a card per approved replay with its picture, title, topic, date, length and the tag. Pressing play lays a video player over the LIVE window (the desk and its art), with the "Previously recorded live" tag in the corner and a close button that puts the desk back. The channel's sound pauses while a replay plays.
+- **Who can watch (decided Dec 26):** everyone, signed in or not.
 - **Done when:** phone and desktop screenshots of the row and of a replay playing over the desk.
 
 ### Questions for jimmy (one at a time, in this order)
 1. ~~Who can schedule a live?~~ **Decided Dec 24:** jimmy, Matt, and the agents jimmy asks (Claude, iggy, Rockefeller).
 2. ~~Does it take over the LIVE window?~~ **Decided Dec 24:** yes, it takes over.
-3. Can everyone watch replays, or only signed-in members or subscribers?
-4. OK to add the new database columns and a storage folder for videos to the live website when L1 and L3 are ready (rule 5)?
+3. ~~Who can watch replays?~~ **Decided Dec 26:** everyone.
+4. OK to add the new database columns and a storage folder for videos to the live website? Ask when L1 and L3 are built (rule 5).
 
 ## 5. Who's who
 
