@@ -32,7 +32,9 @@ export interface ReputationResult {
 const MAX_NOTES = 10;
 // Two hours of speech: the longest episode is read whole.
 const MAX_SCRIPT_CHARS = 100_000;
-const MAX_BRIEFING_CHARS = 8_000;
+// Everything looked up for a long story (lib/research.ts lookUpStory): a fact
+// whose source is cut off here reads as made up.
+const MAX_BRIEFING_CHARS = 50_000;
 const MAX_MESSAGE = 300;
 const MAX_EXCERPT = 160;
 const REPUTATION_TIMEOUT_MS = 45_000;

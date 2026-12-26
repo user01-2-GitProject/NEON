@@ -16,12 +16,12 @@ import { withPlugAudio } from "@/lib/neon-plug";
 import { runFactCheck } from "@/lib/fact-check";
 import { runReputationCheck, type ReputationResult } from "@/lib/reputation-check";
 import { showSubject } from "@/lib/limits";
-import { needsFreshEpisodes, needsSources } from "@/lib/show-kind";
+import { isPastShow, needsFreshEpisodes, needsSources } from "@/lib/show-kind";
 import { runCrewForEpisode } from "@/lib/council-runner";
 import { setCostRun, trackCosts } from "@/lib/cost-log";
 import { getStorage } from "@/lib/storage";
 import { selectBriefings, todayIn } from "@/lib/episode-spec";
-import { researchBrief, defaultResearchBrief, isCurrentShow, councilRequired, needsGradeA, lookUp, researchBriefing, sourcesNote, SEARCH_COST_CENTS } from "@/lib/research";
+import { researchBrief, defaultResearchBrief, isCurrentShow, councilRequired, needsGradeA, lookUp, lookUpStory, researchBriefing, sourcesNote, SEARCH_COST_CENTS } from "@/lib/research";
 import type { Show, Briefing, Episode, NarrationMode, Pronunciation } from "@/lib/types";
 import { captureServerException } from "@/sentry.server.config";
 
@@ -163,7 +163,7 @@ async function writeEpisode(
     const ownBrief = researchBrief(show.style_guide);
     const brief = ownBrief ?? defaultResearchBrief(show.style_guide, show.description, !selection.docs.length && needsSources(show));
     let docs = selection.docs;
-    let research: Awaited<ReturnType<typeof lookUp>> | null = null;
+    let research: (Awaited<ReturnType<typeof lookUp>> & { subject?: string; lookUps?: number }) | null = null;
     if (brief) {
       const args = {
         showTitle: show.title,
@@ -175,7 +175,13 @@ async function writeEpisode(
         episodeTitle: selection.plan?.title || undefined,
         priority: mostImportant(show.style_guide),
       };
-      if (ownBrief) {
+      if (ownBrief && !currentShow && isPastShow(show)) {
+        // One true story per episode: pick it, then look the story itself up.
+        const past = (await sql`
+          select title from episodes where show_id = ${showId} order by created_at desc limit 40
+        `) as { title: string }[];
+        research = await lookUpStory(args, { minutes: show.target_minutes, pastTitles: past.map((e) => e.title) });
+      } else if (ownBrief) {
         research = await lookUp(args);
       } else {
         // The owner didn't ask for this look-up, so its failure doesn't stop
@@ -343,7 +349,7 @@ async function writeEpisode(
     }
 
     let duration = estimateDurationSeconds(result.script);
-    const costCents = estimateCostCents(inputTokens, outputTokens, model) + (research ? SEARCH_COST_CENTS : 0);
+    const costCents = estimateCostCents(inputTokens, outputTokens, model) + (research ? SEARCH_COST_CENTS * (research.lookUps ?? 1) : 0);
 
     // No audio until the script is correct: when a check still has to pass (or
     // already failed), the script is saved first and read aloud only after.
