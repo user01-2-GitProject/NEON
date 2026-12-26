@@ -7,6 +7,7 @@ import SiteFooter from "@/components/SiteFooter";
 import "./neon-home.css";
 import "./genre-tags.css";
 import "./browse-grid.css";
+import "./buttons.css";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import { GoogleTagManagerNoScript, GoogleTagManagerScript } from "@/components/GoogleTagManager";
 
@@ -59,7 +60,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     // One look: the navy theme with cream and gold accents.
     <html lang="en" data-theme="dark" className={`${playfair.variable} ${newsreader.variable}`}>
-      <body>
+      <body className="edged">
         <GoogleTagManagerNoScript />
         <GoogleTagManagerScript />
         <ServiceWorkerRegister />
