@@ -24,6 +24,7 @@ export default auth(async (req) => {
   const { pathname } = req.nextUrl;
   // The 5W Global Atlas lives at /5w; /5W (as written on the board) lands there too.
   if (pathname === "/5W") return NextResponse.redirect(new URL("/5w", req.nextUrl));
+  if (pathname === "/google951da3ab6a76f288.html") return NextResponse.rewrite(new URL("/google951da3ab6a76f288", req.nextUrl));
   if (PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/"))) return NextResponse.next();
   if (isLegacyPublicPath(pathname)) return NextResponse.next();
   if (isGuestPage(pathname, req.method)) return NextResponse.next();
