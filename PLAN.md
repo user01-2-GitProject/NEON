@@ -176,6 +176,11 @@ jimmy's list from Dec 19, written as cards the crew can build from. **Build orde
 - Local Chromium checks passed at 320, 390 and 1440 pixels using sample episode art and test audio. After deployment, verify a published episode with distinct artwork and one without it on the live site.
 - Native player and episode row changes are paused.
 
+### C6b. Dated covers made by the website (Dec 26 2026)
+- Each new 5W USA and 5W Global episode gets its show's existing episode art with the air date on it, stamped by the website before it airs. Nobody stamps them by hand any more. The show covers don't change, and a cover somebody uploads by hand is never replaced.
+- **Where:** `Website/lib/dated-cover.ts` lists the shows. To add one: put its blank picture in `Website/public/dated-covers/` and add one line to that list.
+- **Done when:** a day's 5W USA and 5W Global episodes are out on the website and in their feeds with the right date on each cover.
+
 ### C7. Owners can upload past sources
 - **Where:** website `Website/components/BriefingsPanel.tsx`, `Website/app/api/shows/[id]/briefings/`, `Website/lib/documents.ts`; mobile app (no sources screen yet) under `MobileApp/app/create/`.
 - **Today:** a show page takes one note, link or document at a time, on the website only.

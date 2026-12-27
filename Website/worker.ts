@@ -5,6 +5,7 @@
 import { default as handler } from "./.open-next/worker.js";
 import { Container } from "@cloudflare/containers";
 import * as Sentry from "@sentry/cloudflare";
+import { DATED_COVERS_DUE_SQL } from "./lib/dated-cover";
 import { artworkVersion, isEpisodeId } from "./lib/episode-art";
 import { PUBLISH_DUE_SQL } from "./lib/publish-due";
 import { LIVE_END_DUE_SQL, LIVE_START_DUE_SQL } from "./lib/live-due";
@@ -131,6 +132,12 @@ const app = {
       // Scheduled lives go on air at their time and end when their length is up.
       await env.DB.prepare(LIVE_END_DUE_SQL).all();
       await env.DB.prepare(LIVE_START_DUE_SQL).all();
+      // Shows with dated covers: stamp the ones made ahead before they air.
+      const { results } = await env.DB.prepare(DATED_COVERS_DUE_SQL).all();
+      if (!results.length) return;
+      const res = await handler.fetch(internal(env, "/api/cron/dated-covers", { method: "POST" }), env, ctx);
+      // Tried again every minute, but reported once an hour at most.
+      if (!res.ok && new Date(event.scheduledTime).getUTCMinutes() === 0) throw new Error(`dated covers failed: ${res.status} ${await res.text()}`);
       return;
     }
     const res = await handler.fetch(internal(env, "/api/cron/dispatch"), env, ctx);
