@@ -73,7 +73,7 @@ export default async function HomePage() {
   const played = playedResult.status === "fulfilled" ? playedResult.value.map((r) => byId.get(r.show_id)) : [];
   const featured = [...played, ...rails.official]
     .filter((show, i, all): show is NonNullable<typeof show> => Boolean(show?.is_official) && all.findIndex((x) => x?.id === show?.id) === i)
-    .slice(0, 7);
+    .slice(0, 6);
   // The lead carousel carries every active show: its newest episode, or the
   // show page for a show still waiting on its first one (jimmy, 2026-12-15).
   // The carousel is the full catalogue of official shows (Jimmy, 2026-12-21).
@@ -162,6 +162,10 @@ export default async function HomePage() {
                     </span>
                   </Link>
                 ))}
+                <Link href="/5w" className="home-featured-card home-featured-atlas">
+                  <Image className="home-featured-art" src="/5w-assets/atlas-globe.webp" alt="" width={480} height={480} unoptimized />
+                  <span className="home-featured-name">The 5W Global Atlas</span>
+                </Link>
               </div>
             </div>
           </section>
