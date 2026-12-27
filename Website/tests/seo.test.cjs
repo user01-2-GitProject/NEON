@@ -28,7 +28,8 @@ test("addresses from the old website lead to the page that replaced them", async
   const to = new Map((await config.redirects()).map((r) => [r.source, r]));
   const { GENRES } = await import("../lib/genres.ts");
   for (const r of to.values()) {
-    assert.equal(r.permanent, true, r.source);
+    // The Going Rate may get its own page back, so only that one is temporary.
+    assert.equal(r.permanent, r.source !== "/shows/the-going-rate", r.source);
     assert.ok(!to.has(r.destination), `${r.source} takes two hops`);
   }
   for (const p of ["/money", "/business", "/culture"]) {
@@ -36,6 +37,7 @@ test("addresses from the old website lead to the page that replaced them", async
   }
   assert.equal(to.get("/shows/rarely-make-history").destination, "/shows/d2d90acd-7d69-4d19-83b8-3dfaa3236129");
   assert.equal(to.get("/feed-the-going-rate.xml").destination, "/the-going-rate/feed.xml");
+  assert.equal(to.get("/shows/the-going-rate").destination, "/news");
   assert.equal(to.get("/archive").destination, "/browse");
 });
 

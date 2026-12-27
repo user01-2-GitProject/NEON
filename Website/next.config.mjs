@@ -14,8 +14,9 @@ try {
 const workerBuild = process.env.NEON_WORKER_BUILD === "1";
 const workerUnused = "./lib/worker-unused.ts";
 
-// Addresses the old website used, still known to Google and to anyone who saved
-// a link. Without these they answered "not found" or the sign-in page.
+// Addresses the old website used. Google still knows them, and each show's
+// podcast feed gives its old show page as the show's website. Without these
+// they answered "not found" or the sign-in page.
 const OLD_SHOW_PAGES = {
   "501-diamond-hands": "c311cb0e-cea5-47dc-af10-26dce371ed51",
   "district-daily-dose": "f3f0fc02-dac5-4310-b25a-163fa8b6b861",
@@ -43,6 +44,8 @@ const nextConfig = {
       { source: "/blog/one-shot-atlas", destination: "/atlas", permanent: true },
       { source: "/archive", destination: "/browse", permanent: true },
       { source: "/dashboard", destination: "/browse", permanent: true },
+      // The Going Rate has a feed but no show page of its own today.
+      { source: "/shows/the-going-rate", destination: "/news", permanent: false },
       ...Object.entries(OLD_SHOW_PAGES).map(([slug, id]) => ({ source: `/shows/${slug}`, destination: `/shows/${id}`, permanent: true })),
       ...OLD_FEEDS.map((slug) => ({ source: `/feed-${slug}.xml`, destination: `/${slug}/feed.xml`, permanent: true })),
     ];
