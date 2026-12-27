@@ -14,6 +14,18 @@ try {
 const workerBuild = process.env.NEON_WORKER_BUILD === "1";
 const workerUnused = "./lib/worker-unused.ts";
 
+// Addresses the old website used, still known to Google and to anyone who saved
+// a link. Without these they answered "not found" or the sign-in page.
+const OLD_SHOW_PAGES = {
+  "501-diamond-hands": "c311cb0e-cea5-47dc-af10-26dce371ed51",
+  "district-daily-dose": "f3f0fc02-dac5-4310-b25a-163fa8b6b861",
+  "four-season-parenting": "345925cc-0982-410c-9709-dac134f042c5",
+  "never-hurt-a-fly": "f6f1d1e2-af6e-482a-8a76-38103f1f8e73",
+  "rarely-make-history": "d2d90acd-7d69-4d19-83b8-3dfaa3236129",
+};
+// These were in vercel.json, which the website's current host doesn't read.
+const OLD_FEEDS = [...Object.keys(OLD_SHOW_PAGES), "the-going-rate"];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   ...(workerBuild
@@ -24,9 +36,15 @@ const nextConfig = {
   // add-ons don't break the build.
   async redirects() {
     return [
-      { source: "/business", destination: "/money", permanent: true },
+      // The Money desk closed; its shows are on News.
+      { source: "/business", destination: "/news", permanent: true },
+      { source: "/money", destination: "/news", permanent: true },
       { source: "/culture", destination: "/parenting", permanent: true },
       { source: "/blog/one-shot-atlas", destination: "/atlas", permanent: true },
+      { source: "/archive", destination: "/browse", permanent: true },
+      { source: "/dashboard", destination: "/browse", permanent: true },
+      ...Object.entries(OLD_SHOW_PAGES).map(([slug, id]) => ({ source: `/shows/${slug}`, destination: `/shows/${id}`, permanent: true })),
+      ...OLD_FEEDS.map((slug) => ({ source: `/feed-${slug}.xml`, destination: `/${slug}/feed.xml`, permanent: true })),
     ];
   },
   // The 5W Global Atlas is one standalone page (public/5w.html), open to

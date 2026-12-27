@@ -4,6 +4,7 @@ import { viewingAsOwner } from "@/lib/view-as-server";
 import { canManageOwnShow } from "@/lib/show-access";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { publicAudioPath } from "@/lib/catalog";
 import { artworkPath } from "@/lib/cover";
 import { isCurrentShow } from "@/lib/show-kind";
 import { sql } from "@/lib/db";
@@ -202,7 +203,9 @@ export default async function ShowPage({
           {owner && show.narration_mode !== "external" ? <VoiceClonesPanel showId={id} showTitle={show.title} /> : null}
 
           <EpisodesPanel
-            initialEpisodes={episodes}
+            // Published audio goes out with its public address. The bare one needs a
+            // sign-in, and Google finds it in the page data and reports a 401.
+            initialEpisodes={episodes.map((e) => (e.status === "published" ? { ...e, audio_url: publicAudioPath(e.audio_url, show.rss_token) } : e))}
             showTitle={show.title}
             showArt={artworkPath(show)}
             defaultEpisodeArt={show.default_episode_art_url}
