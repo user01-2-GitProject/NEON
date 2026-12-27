@@ -52,6 +52,8 @@ export const CREW_CONTEXT_LIMIT = 250_000;
 /** A long script can have more flags than 1,500 tokens hold, and a cut-off
  * answer can't be read. */
 const CHECKER_MAX_TOKENS = 4000;
+/** Eight minutes or so: longer scripts may be corrected twice. */
+const LONG_SCRIPT_CHARS = 8000;
 
 export interface CrewOptions {
   script: string;
@@ -441,7 +443,7 @@ async function correctEpisode(
     where id = ${ep.episode_id} and script = ${ep.script} and status = 'draft' and audio_url is null
     returning id
   `) as { id: string }[];
-  return saved[0] ? { script, edits: applied } : null;
+  return saved[0] ? { script, showNotes, edits: applied } : null;
 }
 
 export type FixSource = "fact-check" | "qa";
@@ -655,16 +657,22 @@ async function checkEpisode(
     const baseline = ep.pending_correction && stored ? { ...stored, notes: [], decider: undefined } : stored;
     let merged = mergeCouncilResult(baseline, submission, deps.now ?? new Date());
     if (ep.pending_correction && stored?.corrected) merged.corrected = stored.corrected;
-    const flags = [...submission.upheld, ...submission.dismissed.filter((d) => !d.flagger_agrees).map((d) => d.flag)];
-    const good = submission.verdict === "pass" && (merged.grade?.score === "A" || !needsGradeA(ep));
-    if (deps.correct && !good && !ep.audio_url && briefing.trim() && flags.length) {
+    const corrected: ScriptEdit[] = [];
+    let text = { script: ep.script, show_notes: ep.show_notes };
+    // A long script has more to get wrong, so it gets a second round: one more
+    // stray date must not cost a 20-minute episode its slot.
+    for (let round = ep.script.length > LONG_SCRIPT_CHARS ? 2 : 1; round > 0; round--) {
+      const flags = [...submission.upheld, ...submission.dismissed.filter((d) => !d.flagger_agrees).map((d) => d.flag)];
+      const good = submission.verdict === "pass" && (merged.grade?.score === "A" || !needsGradeA(ep));
+      if (!deps.correct || good || ep.audio_url || !briefing.trim() || !flags.length) break;
       // Saved first, so a correction that breaks off leaves the failed check.
       await saveCouncilFactCheck(sql, ep.run_id, ep.show_id, merged);
-      const fixed = await correctEpisode(sql, ep, { briefing, webCheck: trace.web_check ?? "", flags, airDate: airDate.label }, apiKey, deps.fetchImpl ?? fetch);
-      if (fixed) {
-        submission = await check(fixed.script);
-        merged = { ...mergeCouncilResult(stored, submission, deps.now ?? new Date()), corrected: fixed.edits };
-      }
+      const fixed = await correctEpisode(sql, { ...ep, ...text }, { briefing, webCheck: trace.web_check ?? "", flags, airDate: airDate.label }, apiKey, deps.fetchImpl ?? fetch);
+      if (!fixed) break;
+      text = { script: fixed.script, show_notes: fixed.showNotes };
+      corrected.push(...fixed.edits);
+      submission = await check(fixed.script);
+      merged = { ...mergeCouncilResult(stored, submission, deps.now ?? new Date()), corrected };
     }
     await saveCouncilFactCheck(sql, ep.run_id, ep.show_id, merged);
     await approveCorrection(sql, ep, merged);

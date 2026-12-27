@@ -9,10 +9,12 @@ function nextSlotIso(show: { cadence: string; schedule_time: string; timezone: s
 import { generateScript, estimateCostCents, mostImportant } from "@/lib/claude";
 import { synthesize, estimateDurationSeconds } from "@/lib/tts";
 import { recordingSeconds } from "@/lib/recording-length";
+import { PLUG_SECONDS } from "@/lib/script-length";
 import { applyPronunciations, isNeverSay } from "@/lib/pronounce";
 import { checkScript, needsRewrite, rewriteNotes } from "@/lib/script-check";
 import { runScriptQa, type ScriptQa } from "@/lib/script-qa";
 import { withPlugAudio } from "@/lib/neon-plug";
+import { showPace } from "@/lib/show-pace";
 import { runFactCheck } from "@/lib/fact-check";
 import { runReputationCheck, type ReputationResult } from "@/lib/reputation-check";
 import { showSubject } from "@/lib/limits";
@@ -21,13 +23,15 @@ import { runCrewForEpisode } from "@/lib/council-runner";
 import { setCostRun, trackCosts } from "@/lib/cost-log";
 import { getStorage } from "@/lib/storage";
 import { selectBriefings, todayIn } from "@/lib/episode-spec";
-import { researchBrief, defaultResearchBrief, isCurrentShow, councilRequired, needsGradeA, lookUp, lookUpStory, researchBriefing, sourcesNote, SEARCH_COST_CENTS } from "@/lib/research";
+import { researchBrief, defaultResearchBrief, isCurrentShow, councilRequired, needsGradeA, lookUp, lookUpStory, lookUpTopics, pastShowBrief, researchBriefing, sourcesNote, SEARCH_COST_CENTS } from "@/lib/research";
 import type { Show, Briefing, Episode, NarrationMode, Pronunciation } from "@/lib/types";
 import { captureServerException } from "@/sentry.server.config";
 
 export const MAX_SCHEDULED_ATTEMPTS = 5;
 /** About 13 minutes of speech: the most this run reads aloud itself. */
 const INLINE_AUDIO_CHARS = 10_000;
+/** A member's story gets fewer look-ups than NEON's own: three at most. */
+const memberStoryMinutes = (minutes: number) => Math.min(24, Math.ceil((minutes * 2) / 3));
 
 const SHOW_DELETED_MID_RUN = "This show was deleted while the episode was being made.";
 
@@ -158,12 +162,21 @@ async function writeEpisode(
     // Shows that ask for it get one web look-up first; what it found becomes
     // one more briefing (and the episode's sources). Shows about now (news,
     // markets, "this week") are looked up even without that section, from
-    // the rest of their setup, so they're never written from memory. So is a
-    // news or sports show that was given no source material.
+    // the rest of their setup, so they're never written from memory. So are a
+    // news or sports show that was given no source material and a long history
+    // or true-crime show.
     const ownBrief = researchBrief(show.style_guide);
-    const brief = ownBrief ?? defaultResearchBrief(show.style_guide, show.description, !selection.docs.length && needsSources(show));
     let docs = selection.docs;
-    let research: (Awaited<ReturnType<typeof lookUp>> & { subject?: string; lookUps?: number }) | null = null;
+    let research: (Awaited<ReturnType<typeof lookUp>> & { inParts?: boolean; lookUps?: number }) | null = null;
+    // Members' plans pay for about one look-up an episode (lib/plans.ts), so
+    // only NEON's own shows get as many as their length needs. A failed lookup
+    // counts as a member show (fail closed); null means an owner-less legacy
+    // show, which only owners could have made.
+    const subject = await showSubject(sql, show.id).catch(() => "unknown" as const);
+    const memberShow = subject === "unknown" || subject?.isOwner === false;
+    const tellsStory = !currentShow && isPastShow(show);
+    const storyBrief = !ownBrief && tellsStory && !memberShow ? pastShowBrief(show, selection.docs) : null;
+    const brief = ownBrief ?? storyBrief ?? defaultResearchBrief(show.style_guide, show.description, !selection.docs.length && needsSources(show));
     if (brief) {
       const args = {
         showTitle: show.title,
@@ -175,19 +188,21 @@ async function writeEpisode(
         episodeTitle: selection.plan?.title || undefined,
         priority: mostImportant(show.style_guide),
       };
-      if (ownBrief && !currentShow && isPastShow(show)) {
-        // One true story per episode: pick it, then look the story itself up.
+      // One true story per episode: pick it, then look the story itself up.
+      const story = async () => {
         const past = (await sql`
           select title from episodes where show_id = ${showId} order by created_at desc limit 40
         `) as { title: string }[];
-        research = await lookUpStory(args, { minutes: show.target_minutes, pastTitles: past.map((e) => e.title) });
-      } else if (ownBrief) {
-        research = await lookUp(args);
+        return lookUpStory(args, { minutes: memberShow ? memberStoryMinutes(show.target_minutes) : show.target_minutes, pastTitles: past.map((e) => e.title) });
+      };
+      const topics = () => (memberShow ? lookUp(args) : lookUpTopics(args, { minutes: show.target_minutes }));
+      if (ownBrief) {
+        research = await (tellsStory ? story() : topics());
       } else {
         // The owner didn't ask for this look-up, so its failure doesn't stop
-        // the run; the episode is held as a draft below instead.
+        // the run; a show about now is held as a draft below instead.
         try {
-          research = await lookUp(args);
+          research = await (storyBrief ? story() : topics());
         } catch (err) {
           console.warn(`[research] default look-up failed: ${err instanceof Error ? err.message : String(err)}`);
           captureServerException(err, "default research");
@@ -216,10 +231,12 @@ async function writeEpisode(
     // (a list of trusted outlets, say) aren't today's news.
     const freshFacts = Boolean(research) || (!currentShow && selection.docs.length > 0);
 
+    const pace = await showPace(sql, showId);
     const scriptArgs = {
       showTitle: show.title,
       showDescription: show.description,
       targetMinutes: show.target_minutes,
+      wordsPerMinute: pace,
       briefings: docs,
       styleGuide: show.style_guide,
       episodeTitle: selection.plan?.title || undefined,
@@ -239,13 +256,13 @@ async function writeEpisode(
     // (repeats, leftover blanks or markup, cut off) gets one rewrite; what's
     // still wrong after that is noted on the run for the owner to see.
     const dateCheck = { airDate, currentShow };
-    let issues = checkScript(result.script, show.target_minutes, dateCheck);
+    let issues = checkScript(result.script, show.target_minutes, dateCheck, pace);
     if (needsRewrite(issues)) {
       console.warn(`[script-check] rewriting: ${issues.map((i) => i.kind).join(", ")}`);
       const second = await generateScript({ ...scriptArgs, previous: result, fixNotes: rewriteNotes(issues) });
       inputTokens += second.inputTokens;
       outputTokens += second.outputTokens;
-      const secondIssues = checkScript(second.result.script, show.target_minutes, dateCheck);
+      const secondIssues = checkScript(second.result.script, show.target_minutes, dateCheck, pace);
       if (secondIssues.length <= issues.length) {
         result = second.result;
         model = second.model;
@@ -299,7 +316,7 @@ async function writeEpisode(
         outputTokens += revised.outputTokens;
         result = revised.result;
         model = revised.model;
-        issues = checkScript(result.script, show.target_minutes, dateCheck);
+        issues = checkScript(result.script, show.target_minutes, dateCheck, pace);
         reputationCheck = await runReputationCheck({
           script: result.script,
           briefingSnapshot: storedSnapshot,
@@ -319,10 +336,6 @@ async function writeEpisode(
     // keeps the episode as a draft.
     // Members' episodes also wait as drafts when the review couldn't run, so
     // nothing unchecked from a member goes public.
-    // A failed lookup counts as a member show (fail closed); null means an
-    // owner-less legacy show, which only owners could have made.
-    const subject = await showSubject(sql, show.id).catch(() => "unknown" as const);
-    const memberShow = subject === "unknown" || subject?.isOwner === false;
     const reputationHold = reputationCheck?.verdict === "hold" || (memberShow && !reputationCheck?.model);
     const reputationNote = reputationCheck
       ? `Reputation: grade ${reputationCheck.grade}${reputationCheck.verdict === "hold" ? " (held)" : ""}${reputationCheck.notes?.length ? ` — ${reputationCheck.notes.map((n) => n.message).join("; ")}` : ""}.`
@@ -348,7 +361,7 @@ async function writeEpisode(
       result.show_notes = `${result.show_notes}${sourcesNote(research.sources)}`;
     }
 
-    let duration = estimateDurationSeconds(result.script);
+    let duration = estimateDurationSeconds(result.script, pace) + PLUG_SECONDS;
     const costCents = estimateCostCents(inputTokens, outputTokens, model) + (research ? SEARCH_COST_CENTS * (research.lookUps ?? 1) : 0);
 
     // No audio until the script is correct: when a check still has to pass (or

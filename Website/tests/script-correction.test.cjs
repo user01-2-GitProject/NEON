@@ -211,3 +211,19 @@ test("a public correction needs a fresh A bound to its exact script, not the old
   assert.equal(held.approved_correction, null);
   assert.equal(held.audio_url, "/audio");
 });
+
+test("a long script that is still wrong gets a second correction before its slot is lost", async () => {
+  const t = await setup({ edits: edit("Good morning.", "Good day.") });
+  const long = `${SCRIPT} ${"The senate met again. ".repeat(500)}`;
+  await t.sql`update episodes set script = ${long}`;
+  let round = 0;
+  const fetchImpl = async (url, init) => {
+    if (!/correct a podcast script/i.test(JSON.parse(init.body).messages[0].content)) return t.fetchImpl(url, init);
+    return Response.json({ choices: [{ message: { content: round++ ? edit("Reed discussed a pressure campaign on Cuba.", "Reed warned against invading Cuba.") : edit("Good morning.", "Good day.") } }] });
+  };
+  const out = await t.run({ fetchImpl });
+  assert.equal(out.fact_check.verdict, "pass");
+  assert.match((await t.episode()).script, /^Good day\. Reed warned against invading Cuba\./);
+  assert.equal(out.fact_check.corrected.length, 2, "both rounds are on record");
+  assert.equal(round, 2);
+});

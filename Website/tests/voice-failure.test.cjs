@@ -52,6 +52,8 @@ function generate(db, synthesize, generateScript = okScript) {
     // B1 QA is a separate pass; stub it so these generation tests stay offline.
     "@/lib/neon-plug": require("./helpers/neon-plug.cjs"),
     "@/lib/recording-length": require("./helpers/recording-length.cjs"),
+    "@/lib/script-length": require("../lib/script-length.ts"),
+    "@/lib/show-pace": require("../lib/show-pace.ts"),
     "@/lib/script-qa": { runScriptQa: async () => ({ notes: [], model: null, checked_at: "2026-01-01T00:00:00.000Z" }) },
     "@/lib/fact-check": { runFactCheck: async () => ({ notes: [], model: null, checked_at: "2026-01-01T00:00:00.000Z" }) },
     "@/lib/reputation-check": { runReputationCheck: async () => ({ grade: "A", verdict: "pass", notes: [], rewrite_guidance: null }) },

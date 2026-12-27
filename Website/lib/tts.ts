@@ -431,6 +431,6 @@ function splitLong(sentence: string, limit: number): string[] {
 }
 
 // We do not decode the mp3 to measure exact duration in the MVP.
-export function estimateDurationSeconds(script: string): number {
-  return estimateSecondsFromWords(script);
+export function estimateDurationSeconds(script: string, pace?: number): number {
+  return estimateSecondsFromWords(script, pace);
 }

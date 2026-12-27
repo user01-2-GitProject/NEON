@@ -113,11 +113,14 @@ test("episode length choices top out at about 30 minutes", async () => {
   assert.equal(c.cleanShowCard({ minutes: "45" }).minutes, "");
 });
 
-test("script length: one pace for the writer, the checker and the duration estimate", async () => {
+test("script length: the script fills what the plugs leave, at the pace the show reads", async () => {
   const l = await import("../lib/script-length.ts");
   const tts = await import("../lib/tts.ts");
-  assert.deepEqual(l.targetWords(10), { target: 1250, min: 1125, max: 1375 });
-  const script = "word ".repeat(1250);
+  assert.deepEqual(l.targetWords(10), { target: 1650, min: 1485, max: 1815 });
+  // Ten minutes with 50 seconds of plugs leaves 9:10 to talk.
+  assert.equal(l.episodeWords(10, 180).target, 1650);
+  const script = "word ".repeat(1650);
   assert.equal(l.estimateSecondsFromWords(script), 600);
-  assert.equal(tts.estimateDurationSeconds(script), 600);
+  assert.equal(tts.estimateDurationSeconds(script, 180) + l.PLUG_SECONDS, 600);
+  assert.equal(l.episodeWords(1).target, 83, "a one-minute episode still says something");
 });
