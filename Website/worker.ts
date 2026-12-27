@@ -5,6 +5,7 @@
 import { default as handler } from "./.open-next/worker.js";
 import { Container } from "@cloudflare/containers";
 import * as Sentry from "@sentry/cloudflare";
+import { DATED_COVERS_DUE_SQL } from "./lib/dated-cover";
 import { artworkVersion, isEpisodeId } from "./lib/episode-art";
 import { PUBLISH_DUE_SQL } from "./lib/publish-due";
 
@@ -126,6 +127,12 @@ const app = {
     // Every minute: episodes made ahead come out exactly at their slot.
     if (event.cron === "* * * * *") {
       await env.DB.prepare(PUBLISH_DUE_SQL).all();
+      // Shows with dated covers: stamp the ones made ahead before they air.
+      const { results } = await env.DB.prepare(DATED_COVERS_DUE_SQL).all();
+      if (!results.length) return;
+      const res = await handler.fetch(internal(env, "/api/cron/dated-covers", { method: "POST" }), env, ctx);
+      // Tried again every minute, but reported once an hour at most.
+      if (!res.ok && new Date(event.scheduledTime).getUTCMinutes() === 0) throw new Error(`dated covers failed: ${res.status} ${await res.text()}`);
       return;
     }
     const res = await handler.fetch(internal(env, "/api/cron/dispatch"), env, ctx);
