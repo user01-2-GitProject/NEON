@@ -33,6 +33,18 @@ export function isCurrentShow(styleGuide: string | null | undefined): boolean {
   return /^(news|markets)\b/i.test(format);
 }
 
+/** Shows about the past (history, true crime). */
+export const PAST_GENRES = ["history", "true-crime"];
+
+/** History and true-crime shows. Each episode tells one true story from the
+ * past, so its facts don't go stale (made ahead, below), and the story itself
+ * is looked up before it's written (lib/research.ts lookUpStory).
+ * jimmy, Dec 24: "History needs a B": a fact the episode's sources don't
+ * mention doesn't hold them. A fact the crew finds wrong still does. */
+export function isPastShow(show: { genres?: string[] | null }): boolean {
+  return (show.genres ?? []).some((g) => PAST_GENRES.includes(g));
+}
+
 /** News and sports shows are about real, recent events, so their episodes
  * can't be written or passed without sources. Sports history can. */
 export function needsSources(show: ShowKindInput): boolean {
@@ -51,9 +63,13 @@ export interface ShowKindInput {
   genres?: string[] | null;
 }
 
-/** News, sports and current-events shows: made close to air so they stay fresh. */
+/** News, sports and current-events shows: made close to air so they stay
+ * fresh. History and true crime aren't, even with a second genre that is:
+ * Rarely Make History is also tagged Global, so it started two hours before
+ * air, and its cloned voices need more than three. */
 export function needsFreshEpisodes(show: ShowKindInput): boolean {
   if (isCurrentShow(show.style_guide)) return true;
+  if (isPastShow(show)) return false;
   const target = { id: show.id || "", title: show.title || "", genres: Array.isArray(show.genres) ? show.genres : null };
   return FRESH_GENRES.some((slug) => {
     const genre = GENRES.find((g) => g.slug === slug);
