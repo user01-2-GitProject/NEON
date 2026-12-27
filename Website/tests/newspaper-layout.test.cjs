@@ -26,6 +26,7 @@ test("new episodes and shortcuts precede featured shows and the full carousel", 
   assert.ok(home.indexOf("home-shortcuts") > home.indexOf("home-premieres"));
   assert.ok(home.indexOf("home-featured-band") > home.indexOf("home-shortcuts"));
   assert.match(home, /home-featured-tall/);
+  assert.match(home, /featured\.map\([\s\S]*?\)\)\}\s*<Link href="\/5w" className="home-featured-card home-featured-atlas">/);
   assert.ok(home.indexOf("home-featured-band") < home.indexOf("<HomeSquareCarousel"));
   assert.match(homeCss, /\.home-featured-tall \{ grid-row: 1 \/ span 2/);
   assert.match(homeCss, /\.blend-cream \{[^}]*background: #F9F2E2/);
