@@ -7,8 +7,9 @@ import { countEmailList } from "@/lib/email-list";
 import { ADMIN_TIMEZONE, WEEK_DAYS, adminListing, airingTime, scheduleSummary, weekGrid } from "@/lib/admin-schedule";
 import { GENRES } from "@/lib/genres";
 import { playsLabel } from "@/lib/plays";
-import { PLAN_NAMES, type Plan } from "@/lib/plans";
+import type { Plan } from "@/lib/plans";
 import AdminShowRow from "@/components/AdminShowRow";
+import AdminUserPlan from "@/components/AdminUserPlan";
 
 import "../neon-home.css";
 import "./admin.css";
@@ -195,7 +196,7 @@ export default async function AdminPage() {
                         "Member"
                       )}
                     </td>
-                    <td>{PLAN_NAMES[u.plan]}</td>
+                    <td><AdminUserPlan userId={u.id} current={u.plan} /></td>
                     <td>{u.show_count}</td>
                     <td className="admin-user-date">{new Intl.DateTimeFormat("en-US", { timeZone: ADMIN_TIMEZONE, month: "short", day: "numeric", year: "numeric" }).format(new Date(u.created_at))}</td>
                   </tr>
