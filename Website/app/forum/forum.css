@@ -30,3 +30,7 @@
 .forum-hidden-note { margin: 0 0 10px; color: var(--danger); font-size: 13px; font-weight: 700; }
 .forum-signin { margin: 0; color: var(--muted); }
 .forum-signin a { color: var(--accent); }
+/* Schedule a live (PLAN.md L1): date, time and length side by side. */
+.forum-form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.forum-form-row > span { display: grid; gap: 6px; }
+.forum-live-btn { margin-inline-start: 8px; }

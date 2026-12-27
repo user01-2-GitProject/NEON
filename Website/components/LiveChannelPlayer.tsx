@@ -291,6 +291,8 @@ export default function LiveChannelPlayer({ signedIn, isOwner, variant = "page",
   // hosts are warming up (it is often a replay).
   const badge = data || playingLeadIn ? { live: "ON AIR", warming: "WARMING UP", episodes: "NEON REPLAY", off: "OFF AIR" }[mode] : "TUNING IN";
   const art = data?.episodes.map((e) => e.image_url).filter(Boolean) as string[] | undefined;
+  // A scheduled live on air takes over the LIVE window (PLAN.md L2).
+  const special = data?.special ?? null;
 
   useImperativeHandle(transport,()=>({toggle:tunedIn?tuneOut:tuneIn}));
 
@@ -300,8 +302,8 @@ export default function LiveChannelPlayer({ signedIn, isOwner, variant = "page",
   const episode = playing?.kind === "episode" ? playing.episode : undefined;
   useEffect(() => {
     onSignal?.({badge, tuned:tunedIn, error, active: audible && tunedIn && !!playing, speaker,
-      title:episode?.title, art:episode?.image_url ?? undefined});
-  }, [onSignal, badge, error, audible, tunedIn, playing, speaker, episode]);
+      title:episode?.title ?? special?.title, art:episode?.image_url ?? undefined});
+  }, [onSignal, badge, error, audible, tunedIn, playing, speaker, episode, special]);
 
   // Home page: the big clean player. Just the play button; no lettering. Same playback as /live.
   if (variant === "home") {
@@ -348,14 +350,15 @@ export default function LiveChannelPlayer({ signedIn, isOwner, variant = "page",
               <div className="live-leadin-art" aria-hidden="true">
                 {Array.from(new Set(art ?? [])).slice(0, 3).map((src) => <img key={src} src={src} alt="" />)}
               </div>
-              <h1 className="live-stage-title">NEON Live</h1>
+              <h1 className="live-stage-title">{special ? `NEON Live · ${special.title}` : "NEON Live"}</h1>
               <p className="live-stage-sub">
-                {leadIn?.text ?? (data ? `Today: ${data.genre_label ?? "News"}. The hosts are getting ready…` : "Checking what's on…")}
+                {special?.topic ?? leadIn?.text ?? (data ? `Today: ${data.genre_label ?? "News"}. The hosts are getting ready…` : "Checking what's on…")}
               </p>
             </>
           ) : mode === "live" ? (
             <>
-              <h1 className="live-stage-title">NEON Live · {data?.genre_label}</h1>
+              <h1 className="live-stage-title">NEON Live · {special?.title ?? data?.genre_label}</h1>
+              {special?.topic ? <p className="live-stage-sub live-special-topic">{special.topic}</p> : null}
               <div className="live-captions" aria-live="polite">
                 {captions.length === 0 ? (
                   <p className="live-caption muted-light">The hosts are about to start…</p>

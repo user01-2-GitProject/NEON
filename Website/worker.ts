@@ -8,6 +8,7 @@ import * as Sentry from "@sentry/cloudflare";
 import { DATED_COVERS_DUE_SQL } from "./lib/dated-cover";
 import { artworkVersion, isEpisodeId } from "./lib/episode-art";
 import { PUBLISH_DUE_SQL } from "./lib/publish-due";
+import { LIVE_END_DUE_SQL, LIVE_START_DUE_SQL } from "./lib/live-due";
 
 // ffmpeg sidecar (containers/audio); sleeps when idle.
 export class AudioTools extends Container {
@@ -43,7 +44,7 @@ const TABLES = [
   "users", "api_tokens", "shows", "show_briefings", "show_pronunciations", "episodes", "runs",
   "subscriptions", "push_tokens", "app_settings", "live_sessions", "live_participants", "live_turns",
   "live_channel_state", "live_chat_messages", "live_chat_mutes", "live_studio", "play_subscriptions", "stripe_customers", "stripe_subscriptions", "voice_clones", "moderation_actions", "llm_calls", "email_list",
-  "forum_threads", "forum_replies",
+  "forum_threads", "forum_replies", "live_replays",
 ];
 
 function internal(env: Env, path: string, init: RequestInit = {}) {
@@ -124,9 +125,13 @@ const app = {
       await pruneEpisodePieces(env, event.scheduledTime);
       return;
     }
-    // Every minute: episodes made ahead come out exactly at their slot.
+    // Every minute: episodes made ahead come out exactly at their slot, and
+    // scheduled lives start and end on time.
     if (event.cron === "* * * * *") {
       await env.DB.prepare(PUBLISH_DUE_SQL).all();
+      // Scheduled lives go on air at their time and end when their length is up.
+      await env.DB.prepare(LIVE_END_DUE_SQL).all();
+      await env.DB.prepare(LIVE_START_DUE_SQL).all();
       // Shows with dated covers: stamp the ones made ahead before they air.
       const { results } = await env.DB.prepare(DATED_COVERS_DUE_SQL).all();
       if (!results.length) return;

@@ -12,6 +12,7 @@ import { skipFinishedSlots } from "@/lib/finished-slots";
 import { captureServerException } from "@/sentry.server.config";
 import { AHEAD_MAX_HOURS, shouldStartEpisode, type UpcomingShow } from "@/lib/make-ahead";
 import { PUBLISH_DUE_SQL } from "@/lib/publish-due";
+import { LIVE_END_DUE_SQL, LIVE_START_DUE_SQL } from "@/lib/live-due";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -86,6 +87,8 @@ export async function GET(req: Request) {
   // Episodes made ahead whose slot has come go out now (worker.ts also does
   // this every minute, so they come out on the minute).
   await sql.query(PUBLISH_DUE_SQL).catch((err) => captureServerException(err, "publish due episodes"));
+  await sql.query(LIVE_END_DUE_SQL).catch((err) => captureServerException(err, "end due lives"));
+  await sql.query(LIVE_START_DUE_SQL).catch((err) => captureServerException(err, "start due lives"));
 
   // Which shows start their next episode now (lib/make-ahead.ts): fresh shows
   // in the hour before air, the rest ahead of time at their own quiet hour.

@@ -142,16 +142,17 @@ test("the one-minute cron stamps covers right after it releases episodes, only w
     "./lib/episode-art": {},
     "./lib/publish-due": { PUBLISH_DUE_SQL: "publish" },
     "./lib/dated-cover": { DATED_COVERS_DUE_SQL: "covers" },
+    "./lib/live-due": { LIVE_END_DUE_SQL: "live-end", LIVE_START_DUE_SQL: "live-start" },
   };
   new Function("require", "exports", js)((name) => imports[name], worker);
   const env = { CRON_SECRET: "s", DB: { prepare: (q) => ({ all: async () => (calls.push(q), { results: q === "covers" ? waiting : [] }) }) } };
   const tick = (minute) => worker.default.scheduled({ cron: "* * * * *", scheduledTime: Date.UTC(2026, 11, 27, 22, minute) }, env, {});
 
   await tick(0);
-  assert.deepEqual(calls.splice(0), ["publish", "covers"], "nothing waiting, nothing drawn");
+  assert.deepEqual(calls.splice(0), ["publish", "live-end", "live-start", "covers"], "nothing waiting, nothing drawn");
   waiting = [{ id: "x" }];
   await tick(0);
-  assert.deepEqual(calls.splice(0), ["publish", "covers", "POST /api/cron/dated-covers Bearer s"]);
+  assert.deepEqual(calls.splice(0), ["publish", "live-end", "live-start", "covers", "POST /api/cron/dated-covers Bearer s"]);
   status = 500;
   await tick(1); // quiet: tried again next minute
   await assert.rejects(tick(0), /dated covers failed/); // reported on the hour

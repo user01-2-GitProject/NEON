@@ -39,6 +39,11 @@ export default auth(async (req) => {
   if (pathname === "/api/live/channel" || pathname === "/api/live/channel/heartbeat" || /^\/api\/live\/turns\/[^/]+\/audio$/.test(pathname)) {
     return NextResponse.next();
   }
+  // Recorded lives and the live schedule: anyone can read them. The routes
+  // check drafts themselves (owners only), and every write stays owner-only below.
+  if ((req.method === "GET" || req.method === "HEAD") && (pathname === "/api/live/replays" || pathname === "/api/live/schedule" || /^\/api\/live\/replays\/[^/]+\/(video|poster)$/.test(pathname))) {
+    return NextResponse.next();
+  }
   // Google Play's notifications (Pub/Sub push); the route checks its shared secret.
   if (pathname === "/api/billing/play/rtdn" && req.method === "POST") return NextResponse.next();
   // Stripe's notifications; the route checks their signature.
