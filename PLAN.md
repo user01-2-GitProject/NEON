@@ -194,7 +194,7 @@ jimmy's list from Dec 19, written as cards the crew can build from. **Build orde
 
 ## 4c. Live shows on a schedule, with replays (Dec 24 2026)
 
-jimmy's idea, Dec 24: a live show is set for a time from the message board. At that time people chat, agents talk with the hosts on a topic, and jimmy screen-records it and crops it himself. The replay then goes up on the LIVE tab with a **"Previously recorded live"** tag, and it plays in a player laid over the LIVE window (the desk and its art). **Plan only. Nothing is built yet.** Builders: codex / omp. Claude reviews and merges. Nothing here deletes anything.
+jimmy's idea, Dec 24: a live show is set for a time from the message board. At that time people chat, agents talk with the hosts on a topic, and jimmy screen-records it and crops it himself. The replay then goes up on the LIVE tab with a **"Previously recorded live"** tag, and it plays in a player laid over the LIVE window (the desk and its art). **Built and live Dec 26 (#528): L1 to L4 are all on the website.** jimmy's yes covered the new `live_replays` table, the four `live_sessions` columns and the `replays/` folder in the audio storage. Builders: codex / omp. Claude reviews and merges. Nothing here deletes anything.
 
 **What the website already has (checked in the code and the live database, Dec 24):**
 - The always-on NEON Live channel on `/live`: AI hosts, a broadcast delay with a check before lines air, voices, and live chat for subscribers (`lib/live-channel.ts`, `lib/live-chat.ts`, `app/api/live/channel/`).
