@@ -12,8 +12,12 @@ export function stripeEntitlementLivemode(env: Record<string, string | undefined
   return !/^[sr]k_test_/.test(env.STRIPE_SECRET_KEY?.trim() ?? "");
 }
 
-/** Sets the user's plan from their active subscriptions in the configured mode. */
+/** Sets the user's plan from their active subscriptions in the configured mode.
+ *  Admin-granted plans (plus_source = 'admin') are never overwritten. */
 export async function refreshUserPlan(db: SqlFn, userId: string, livemode = stripeEntitlementLivemode()): Promise<boolean> {
+  const src = (await db`select plus_source from users where id = ${userId} limit 1`) as { plus_source: string | null }[];
+  if (src[0]?.plus_source === "admin") return true;
+
   // past_due keeps access while Stripe retries the card. The 3 days after
   // period_end cover a renewal webhook that arrives late.
   const live = (await db`
@@ -63,7 +67,7 @@ export async function sweepLapsedPlans(db: SqlFn, livemode = stripeEntitlementLi
         coalesce(b.priority, 0) = 1 as light,
         case when b.priority = 3 then 'play' when b.priority in (1, 2) then 'stripe' else null end as source
       from users u left join best b on b.user_id = u.id
-      where u.plus_source is not null
+      where u.plus_source is not null and u.plus_source != 'admin'
     )
     update users set is_subscriber = desired.glow, is_lights = desired.light, plus_source = desired.source
     from desired
