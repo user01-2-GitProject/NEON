@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { sql } from "@/lib/db";
 import { sanitizeError } from "@/lib/errors";
-import { GENRES } from "@/lib/genres";
+import { GENRES, isFiveWShow } from "@/lib/genres";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,7 +32,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       pages.push({ url: `${base}/${genre.slug}` });
     }
     for (const show of shows) {
-      if (/^5W\b/.test(show.title)) continue;
+      // The two retired 5W shows live at /5w. Today's 5W USA and 5W Global
+      // have their own show pages, so they are listed like every other show.
+      if (isFiveWShow(show.id)) continue;
       pages.push({
         url: `${base}/shows/${show.id}`,
         lastModified: show.latest_at ?? undefined,

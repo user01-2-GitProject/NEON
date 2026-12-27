@@ -11,9 +11,44 @@ test("robots allows the site, hides private areas, and points at the sitemap", a
   const rule = r.rules[0];
   assert.ok(rule.allow.includes("/"));
   assert.ok(rule.allow.includes("/api/episodes/*/audio"));
-  for (const p of ["/api/", "/settings", "/login"]) assert.ok(rule.disallow.includes(p), p);
-  assert.ok(!rule.disallow.includes("/feed/"));
+  assert.deepEqual(rule.disallow, ["/api/"]);
   assert.equal(r.sitemap, "https://example.test/sitemap.xml");
+});
+
+// Google must be able to open these to see that they ask not to be listed.
+// Blocked and noindexed at once, they turn up as "Indexed, though blocked".
+test("sign-in and account pages say noindex instead of being blocked", () => {
+  for (const p of ["login", "subscriptions", "settings", "profile", "mobile-connect", "shows/new", "admin", "voices", "fact-check", "email-choices"]) {
+    assert.match(readFileSync(`app/${p}/page.tsx`, "utf8"), /robots: \{ index: false \}/, p);
+  }
+});
+
+test("addresses from the old website lead to the page that replaced them", async () => {
+  const { default: config } = await import("../next.config.mjs");
+  const to = new Map((await config.redirects()).map((r) => [r.source, r]));
+  const { GENRES } = await import("../lib/genres.ts");
+  for (const r of to.values()) {
+    // The Going Rate may get its own page back, so only that one is temporary.
+    assert.equal(r.permanent, r.source !== "/shows/the-going-rate", r.source);
+    assert.ok(!to.has(r.destination), `${r.source} takes two hops`);
+  }
+  for (const p of ["/money", "/business", "/culture"]) {
+    assert.ok(GENRES.some((g) => `/${g.slug}` === to.get(p).destination), p);
+  }
+  assert.equal(to.get("/shows/rarely-make-history").destination, "/shows/d2d90acd-7d69-4d19-83b8-3dfaa3236129");
+  assert.equal(to.get("/feed-the-going-rate.xml").destination, "/the-going-rate/feed.xml");
+  assert.equal(to.get("/shows/the-going-rate").destination, "/news");
+  assert.equal(to.get("/archive").destination, "/browse");
+});
+
+test("the 5W page names one address for itself", () => {
+  assert.match(readFileSync("public/5w.html", "utf8"), /<link rel="canonical" href="https:\/\/needlesslyengineeredonlinenetwork\.com\/5w" \/>/);
+});
+
+test("the show page never hands out audio addresses that need a sign-in", () => {
+  const page = readFileSync("app/shows/[id]/page.tsx", "utf8");
+  assert.match(page, /e\.status === "published" \? \{ \.\.\.e, audio_url: publicAudioPath\(e\.audio_url, show\.rss_token\) \} : e/);
+  assert.doesNotMatch(page, /initialEpisodes=\{episodes\}/);
 });
 
 test("sitemap lists public pages and never leaks feed tokens", async () => {

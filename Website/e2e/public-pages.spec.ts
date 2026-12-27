@@ -50,7 +50,11 @@ test("header genres open their own pages for guests", async ({ page }) => {
 });
 
 test("old genre URLs redirect permanently to their canonical pages", async ({ request }) => {
-  for (const [oldPath, canonical] of [["/business", "/money"], ["/culture", "/parenting"]]) {
+  for (const [oldPath, canonical] of [
+    ["/business", "/news"], ["/money", "/news"], ["/culture", "/parenting"],
+    ["/shows/district-daily-dose", "/shows/f3f0fc02-dac5-4310-b25a-163fa8b6b861"],
+    ["/feed-501-diamond-hands.xml", "/501-diamond-hands/feed.xml"],
+  ]) {
     const response = await request.get(oldPath, { maxRedirects: 0 });
     expect(response.status()).toBe(308);
     expect(response.headers().location).toBe(canonical);
