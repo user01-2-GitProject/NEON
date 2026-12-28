@@ -11,6 +11,7 @@
 // book. Layer-1 notes are never replaced by a council submission — only
 // council-owned fields (agent_notes/verdict/grade/council/...) are.
 
+import { NEWER_THAN_YOU } from "@/lib/current-facts";
 import { sanitizeError } from "@/lib/errors";
 import { resolveLlmConfig } from "@/lib/settings";
 import { FACT_CHECK_TRUSTED_SOURCES } from "@/lib/fact-check-trusted-sources";
@@ -170,6 +171,7 @@ export function buildFactCheckPrompt(
         "A claim stated in the source material with a link to a credible outlet or an official page is supported. Do NOT flag it because the web check doesn't mention it: same-day news often isn't indexed yet.",
         "Before you flag a claim as unsupported, find the source line about it. Do flag a claim when evidence contradicts it or shows it is out of date, or when it appears in no source.",
       ]),
+      NEWER_THAN_YOU,
       "Separate estimates, allegations, projections and historical figures from confirmed current facts.",
       "Compare what the script says to what the evidence says. Report only concrete factual problems:",
       '- "wrong": the script states something that directly contradicts a source (wrong name, wrong number, wrong date, wrong outcome).',

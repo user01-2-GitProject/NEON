@@ -1,3 +1,4 @@
+import { saysItIsMadeUp } from "@/lib/current-facts";
 import { cleanEpisodeTitle, shortDateLabel } from "@/lib/episode-title";
 import { randomUUID } from "node:crypto";
 import { getSql, sql } from "@/lib/db";
@@ -271,7 +272,7 @@ async function writeEpisode(
     }
     // A show about now is held as a draft when it had no fresh facts or still
     // gives the wrong date, so a stale episode never publishes by itself.
-    const holdReason = currentShow && !freshFacts
+    const draftHold = currentShow && !freshFacts
       ? "Held as a draft: no current facts could be found for this episode, so it may be out of date."
       : issues.some((i) => i.kind === "wrong-date")
         ? "Held as a draft: the script still gives the wrong date."
@@ -340,6 +341,10 @@ async function writeEpisode(
     const reputationNote = reputationCheck
       ? `Reputation: grade ${reputationCheck.grade}${reputationCheck.verdict === "hold" ? " (held)" : ""}${reputationCheck.notes?.length ? ` — ${reputationCheck.notes.map((n) => n.message).join("; ")}` : ""}.`
       : null;
+    // Written twice and still telling listeners that looked-up news is fiction.
+    const holdReason = draftHold ?? (research && saysItIsMadeUp(result.script)
+      ? "Held as a draft: the script tells listeners its news is made up."
+      : null);
     const checkNote = [
       ...(holdReason ? [holdReason] : []),
       ...(reputationHold ? ["Held by reputation manager: the script didn't pass brand review."] : []),
