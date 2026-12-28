@@ -18,7 +18,7 @@ export interface ScriptIssue {
   message: string;
 }
 
-import { WORDS_PER_MINUTE } from "@/lib/script-length";
+import { PLUG_SECONDS, WORDS_PER_MINUTE, episodeWords } from "@/lib/script-length";
 
 function words(text: string): string[] {
   return text.trim().split(/\s+/).filter(Boolean);
@@ -107,11 +107,12 @@ function wrongDate(script: string, check?: DateCheck): ScriptIssue | null {
   };
 }
 
-export function checkScript(script: string, targetMinutes: number, dateCheck?: DateCheck): ScriptIssue[] {
+export function checkScript(script: string, targetMinutes: number, dateCheck?: DateCheck, pace = WORDS_PER_MINUTE): ScriptIssue[] {
   const issues: ScriptIssue[] = [];
   const text = script.trim();
   const wordCount = words(text).length;
-  const target = Math.max(1, targetMinutes) * WORDS_PER_MINUTE;
+  const { target } = episodeWords(targetMinutes, pace);
+  const minutes = Math.max(1, Math.round(wordCount / pace + PLUG_SECONDS / 60));
 
   const repeats = repeatedSentences(text);
   if (repeats.length) {
@@ -140,15 +141,15 @@ export function checkScript(script: string, targetMinutes: number, dateCheck?: D
     });
   }
 
-  if (wordCount < target * 0.5) {
+  if (wordCount < target * 0.8) {
     issues.push({
       kind: "too-short",
-      message: `The script is much shorter than asked (about ${Math.max(1, Math.round(wordCount / WORDS_PER_MINUTE))} of ${targetMinutes} minutes).`,
+      message: `The script is shorter than asked (about ${minutes} of ${targetMinutes} minutes).`,
     });
   } else if (wordCount > target * 1.6) {
     issues.push({
       kind: "too-long",
-      message: `The script is much longer than asked (about ${Math.round(wordCount / WORDS_PER_MINUTE)} of ${targetMinutes} minutes).`,
+      message: `The script is much longer than asked (about ${minutes} of ${targetMinutes} minutes).`,
     });
   }
 
@@ -162,8 +163,8 @@ export function checkScript(script: string, targetMinutes: number, dateCheck?: D
   return issues;
 }
 
-// Issues worth one rewrite. Length alone isn't: a short script on a slow news
-// day is fine.
+// Issues worth one rewrite. Length alone isn't: a short script was already asked
+// for again (lib/claude.ts atLength), so its facts ran out.
 export function needsRewrite(issues: ScriptIssue[]): boolean {
   return issues.some((i) => i.kind !== "too-short" && i.kind !== "too-long");
 }

@@ -53,16 +53,16 @@ test("the subject is picked first, then its story is looked up from beginning to
   const r = await lookUpStory(ARGS, { minutes: 30, pastTitles: ["Sacagawea", "Hürrem Sultan"] }, fetchImpl);
 
   assert.equal(r.subject, "Grace Fryer");
-  assert.deepEqual(asked.map((q) => q.picking), [true, false, false, false]);
+  assert.deepEqual(asked.map((q) => q.picking), [true, false, false, false, false]);
   assert.match(asked[0].user, /trending on social media/, "the owner's own words choose the subject");
   assert.match(asked[0].system, /Never pick the subject of an earlier episode .*Sacagawea; Hürrem Sultan/);
   for (const q of asked.slice(1)) {
     assert.match(q.user, /The true story of Grace Fryer/);
     assert.doesNotMatch(q.user, /trending on social media/);
   }
-  assert.equal(new Set(asked.map((q) => q.user)).size, 4, "each look-up asks for a different part");
-  assert.equal(r.lookUps, 4);
-  assert.equal(r.inputTokens, 40);
+  assert.equal(new Set(asked.map((q) => q.user)).size, 5, "each look-up asks for a different part");
+  assert.equal(r.lookUps, 5);
+  assert.equal(r.inputTokens, 50);
 });
 
 test("the writer gets the story and its sources, never the trend numbers", async () => {
@@ -71,12 +71,12 @@ test("the writer gets the story and its sources, never the trend numbers", async
   const r = await lookUpStory(ARGS, { minutes: 30, pastTitles: [] }, fetchImpl);
   const doc = researchBriefing(r, "2026-12-26").content_md;
   assert.match(doc, /THIS EPISODE IS ABOUT: Grace Fryer/);
-  for (const n of [2, 3, 4]) {
+  for (const n of [2, 3, 4, 5]) {
     assert.match(doc, new RegExp(`- Story fact ${n} \\[1\\]\\n\\nSources:\\n\\[1\\] Source ${n}: https://archive\\.example/${n}`), "each part keeps its own source numbers");
   }
-  assert.equal(doc.match(/^Sources:$/gm).length, 3, "sources aren't listed twice");
+  assert.equal(doc.match(/^Sources:$/gm).length, 4, "sources aren't listed twice");
   assert.doesNotMatch(doc + sourcesNote(r.sources), /million views|trends\.example/);
-  assert.equal(r.sources.length, 3);
+  assert.equal(r.sources.length, 4);
 });
 
 test("a planned episode already has its subject, and a short one needs fewer look-ups", async () => {
@@ -85,7 +85,7 @@ test("a planned episode already has its subject, and a short one needs fewer loo
   const r = await lookUpStory({ ...ARGS, episodeTitle: "Mary Anning" }, { minutes: 5, pastTitles: [] }, fetchImpl);
   assert.equal(r.subject, "Mary Anning");
   assert.deepEqual(asked.map((q) => q.picking), [false]);
-  assert.deepEqual([5, 12, 20, 30, 90].map((m) => storyBriefs("x", m).length), [1, 1, 2, 3, 3]);
+  assert.deepEqual([5, 12, 20, 30, 90].map((m) => storyBriefs("x", m).length), [1, 2, 3, 4, 5]);
   for (const m of [5, 20, 30]) {
     const all = storyBriefs("x", m).map((b) => b.brief).join("\n");
     for (const part of [/the world they came from/, /step by step/, /still matters/]) assert.match(all, part, `${m} minutes covers the whole story`);
@@ -154,7 +154,7 @@ test("a scheduled history episode is written from its subject's story", async ()
     assert.doesNotMatch(looked, /million views/);
     assert.match(search.asked[0].system, /Sacagawea/, "earlier episodes are left out of the pick");
     const [run] = await sql`select cost_cents, briefing_snapshot from runs where id = ${runId}`;
-    assert.equal(run.cost_cents, 2 + 4 * 3, "every look-up is counted");
+    assert.equal(run.cost_cents, 2 + 5 * 3, "every look-up is counted");
     assert.match(run.briefing_snapshot, /Story fact 4/, "the checkers see what the writer saw");
     assert.match(episode.show_notes, /\*\*Sources\*\*\n- Source \d: https:\/\/archive\.example/);
   } finally {

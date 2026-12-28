@@ -53,10 +53,11 @@ test("an episode plan title is requested in the user text only", () => {
   assert.doesNotMatch(buildPrompt(baseArgs).userText, /EPISODE TITLE/);
 });
 
-test("a 30-minute episode requests 3750 words in both prompts", () => {
-  const { system, userText } = buildPrompt({ ...baseArgs, targetMinutes: 30 });
-  assert.match(system, /about 3750 words/);
-  assert.match(userText, /TARGET LENGTH: ~30 minute.*about 3750 words/);
+test("a 30-minute episode asks for the words its own voice reads in that time, in both prompts", () => {
+  const { system, userText } = buildPrompt({ ...baseArgs, targetMinutes: 30, wordsPerMinute: 180 });
+  assert.match(system, /about 5250 words/);
+  assert.match(userText, /TARGET LENGTH: ~30 minute.*about 5250 words/);
+  assert.match(buildPrompt({ ...baseArgs, targetMinutes: 30 }).system, /about 4813 words/, "a show with no recordings yet gets the usual pace");
 });
 
 test("the owner's 'most important' answer leads the writer's direction", () => {
@@ -110,9 +111,10 @@ test("a show that looks things up gets the first-try fact rules, and may run sho
   assert.match(system, /only names the topic/);
   assert.match(system, /Never talk about the research/);
   assert.match(system, /Count only what is in the script/);
-  assert.match(system, /stop early/);
+  assert.match(system, /Stop short only when it has no more facts\. Never pad/);
+  assert.match(system, /who, what, when, where, why and how/);
   assert.doesNotMatch(system, /Stay between/);
-  assert.match(system, /never more than 688 words/);
+  assert.match(system, /never more than 757\./);
   // Stories and other shows keep their length and aren't told to cite.
   const plain = buildPrompt(baseArgs).system;
   assert.doesNotMatch(plain, /Never talk about the research/);

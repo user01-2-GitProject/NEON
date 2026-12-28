@@ -70,11 +70,12 @@ test("word-count timing divides measured audio between sentences", () => {
   close(estimateSentenceStart(sentences, 2, 60), (60 * 6) / 10);
 });
 
-test("without a measured length the estimate falls back to words/125", () => {
+test("without a measured length the estimate falls back to the usual pace", () => {
   const sentences = splitIntoSentences("one two. three four five six. seven eight nine ten.");
   const times = estimateSentenceTimes(sentences);
-  assert.ok(Math.abs(times[times.length - 1].end - 5) < 1e-9);
-  assert.ok(Math.abs(times[1].start - (5 * 2) / 10) < 1e-9);
+  // 10 words at 165 a minute.
+  assert.ok(Math.abs(times[times.length - 1].end - 4) < 1e-9);
+  assert.ok(Math.abs(times[1].start - (4 * 2) / 10) < 1e-9);
 });
 
 test("re-reading starts at the first changed sentence", () => {

@@ -1,19 +1,22 @@
 // Long scripts are written in parts. One answer from a model can't hold an
-// hour of speech: it runs out of room or time and stops mid-sentence.
+// hour of speech: it runs out of room or time and stops mid-sentence. Well
+// before that it comes back shorter than asked, so a part is about as many
+// words as a model reliably writes in one go.
 //
 // An outline first shares the material out, so no two parts cover the same
 // thing. The parts are then written at the same time and joined into one
 // script, which every check reads whole. Only the first part opens the episode
 // and only the last one closes it. Pure: lib/claude.ts makes the calls.
 
-import { WORDS_PER_MINUTE, targetWords } from "@/lib/script-length";
+import { episodeWords, partWords, wordCount } from "@/lib/script-length";
 
-/** Episodes up to this long are written in one go. */
-export const LONG_MINUTES = 20;
-const PART_MINUTES = 12;
+/** Scripts up to this many words are written in one go. */
+export const LONG_WORDS = 2000;
+const PART_WORDS = 1500;
 
-export function partCount(targetMinutes: number): number {
-  return targetMinutes > LONG_MINUTES ? Math.ceil(targetMinutes / PART_MINUTES) : 1;
+export function partCount(targetMinutes: number, pace?: number): number {
+  const { target } = episodeWords(targetMinutes, pace);
+  return target > LONG_WORDS ? Math.ceil(target / PART_WORDS) : 1;
 }
 
 export interface Outline {
@@ -29,10 +32,10 @@ export function parseOutline(obj: Record<string, unknown>, count: number): Outli
   return { title: String(obj.title || "Untitled episode"), show_notes: String(obj.show_notes || ""), parts };
 }
 
-export function outlineRequest(count: number, targetMinutes: number): string {
+export function outlineRequest(count: number, targetMinutes: number, pace?: number): string {
   return [
-    `This episode is too long to write in one go. Don't write the script yet: plan it as ${count} parts of about ${Math.round(targetMinutes / count)} minutes each, which will be written separately and joined into one continuous episode.`,
-    "For each part say which stories, facts, figures and quotes from the source material it covers, in order, and the point it ends on. Put every story and fact in one part only. The parts must flow into each other as one conversation.",
+    `This episode is too long to write in one go. Don't write the script yet: plan it as ${count} parts of about ${partWords(targetMinutes, count, pace).target} words each, which will be written separately and joined into one continuous episode.`,
+    "For each part say which stories, facts, figures and quotes from the source material it covers, in order, and the point it ends on. Share out everything the source material has, so that every part has enough to fill it, and put every story and fact in one part only. The parts must flow into each other as one conversation.",
     `Return ONLY a JSON object with exactly these keys: title (string), show_notes (string), parts (array of exactly ${count} strings).`,
     "Do not wrap it in markdown fences. Do not add any other keys or commentary.",
   ].join("\n");
@@ -51,9 +54,32 @@ export function edgeRule(i: number, count: number): string {
   return `- You are writing ${ordinal(i, count)} of one continuous episode. ${open} ${close} Never mention parts.`;
 }
 
-export function partLengthRule(targetMinutes: number, count: number): string {
-  const w = targetWords(targetMinutes / count);
-  return `- Length: this part is ${Math.round(targetMinutes / count)} minutes of speech. At ${WORDS_PER_MINUTE} spoken words a minute that is about ${w.target} words in the script field. Stay between ${w.min} and ${w.max} words; count them before you answer.`;
+/** The length rule for the writer. `lookedUp`: the script may only hold facts
+ * from its sources, so it reaches its length by using all of them. */
+export function lengthRule(what: string, w: { target: number; min: number; max: number }, lookedUp: boolean): string {
+  if (!lookedUp) return `- Length: ${what} about ${w.target} words in the script field. Stay between ${w.min} and ${w.max} words; count them before you answer.`;
+  return `- Length: ${what} about ${w.target} words in the script field, and never more than ${w.max}. Get there with the source material: before you leave a story, tell who, what, when, where, why and how, how it came to this, the numbers, what each person said and what happens next, as far as the source material gives them. Stop short only when it has no more facts. Never pad and never make anything up.`;
+}
+
+/** Shorter than this share of the words asked for, a script is asked again. */
+const SHORT = 0.9;
+
+export const isShort = (script: string, target: number) => wordCount(script) < target * SHORT;
+
+/** Asks for a script that came back too short again, with what it left out. */
+export function longerRequest(script: string, target: number, what: string, lookedUp: boolean): string {
+  return [
+    `Your last try at ${what} is ${wordCount(script)} words long and should be about ${target}. HERE IT IS:`,
+    "---",
+    script,
+    "---",
+    `Write ${what} again at the right length. Keep what is there, and work in what it left out: ${lookedUp
+      ? "the facts, names, figures, quotes, background and next steps in the source material that it skipped. Every added sentence needs its fact in the source material."
+      : "more of the story, with details, examples and background you are certain of."}`,
+    "Never repeat a point, add filler or remarks about how important something is, or make anything up. A shorter script is better than that.",
+    `If there is nothing true left to add, answer {"script":"UNCHANGED"}.`,
+    ...SCRIPT_ONLY,
+  ].join("\n");
 }
 
 const SCRIPT_ONLY = [

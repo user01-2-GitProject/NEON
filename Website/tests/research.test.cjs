@@ -182,6 +182,8 @@ test("a show that asks for it gets its look-up as a briefing, sources in the not
     // B1 QA is a separate pass; stub it so this test stays offline.
     "@/lib/neon-plug": require("./helpers/neon-plug.cjs"),
     "@/lib/recording-length": require("./helpers/recording-length.cjs"),
+    "@/lib/script-length": require("../lib/script-length.ts"),
+    "@/lib/show-pace": require("../lib/show-pace.ts"),
     "@/lib/script-qa": { runScriptQa: async () => ({ notes: [], model: null, checked_at: "2026-01-01T00:00:00.000Z" }) },
     "@/lib/fact-check": { runFactCheck: async () => ({ notes: [], model: null, checked_at: "2026-01-01T00:00:00.000Z" }) },
     "@/lib/reputation-check": { runReputationCheck: async () => ({ grade: "A", verdict: "pass", notes: [], rewrite_guidance: null }) },
@@ -191,7 +193,7 @@ test("a show that asks for it gets its look-up as a briefing, sources in the not
     "@/lib/council-runner": { runCrewForEpisode: async () => ({ ok: false, reason: "no-key", message: "" }) },
     "@/lib/research": {
       ...research,
-      lookUp: async (a) => {
+      lookUpTopics: async (a) => {
         assert.match(a.brief, /Tonight.s top US news/);
         assert.equal(a.priority, "Be fair.");
         assert.equal(a.airDate, a.today);
@@ -294,6 +296,8 @@ function loadGenerate(show, lookUp, onWrite, onStep = () => {}) {
     "@/lib/script-check": require("../lib/script-check.ts"),
     "@/lib/neon-plug": require("./helpers/neon-plug.cjs"),
     "@/lib/recording-length": require("./helpers/recording-length.cjs"),
+    "@/lib/script-length": require("../lib/script-length.ts"),
+    "@/lib/show-pace": require("../lib/show-pace.ts"),
     "@/lib/script-qa": { runScriptQa: async () => ({ notes: [], model: null, checked_at: "2026-01-01T00:00:00.000Z" }) },
     "@/lib/cost-log": require("../lib/cost-log.ts"),
     "@/lib/council-runner": { runCrewForEpisode: async () => { onStep("check"); return { ok: false, reason: "no-key", message: "" }; } },
@@ -303,7 +307,7 @@ function loadGenerate(show, lookUp, onWrite, onStep = () => {}) {
     "@/lib/reputation-check": { runReputationCheck: async () => ({ grade: "A", verdict: "pass", notes: [], rewrite_guidance: null }) },
     "@/lib/limits": { showSubject: async () => null },
     "@/lib/show-kind": require("../lib/show-kind.ts"),
-    "@/lib/research": { ...research, lookUp },
+    "@/lib/research": { ...research, lookUp, lookUpTopics: lookUp },
     "@/sentry.server.config": { captureServerException: () => {} },
   });
   return { gen, calls };

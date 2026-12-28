@@ -10,14 +10,17 @@ mock.module("../lib/llm-router.ts", {
     llmFetch: async (job, init) => {
       const { messages } = JSON.parse(init.body);
       const ask = { job, system: messages[0].content, user: messages[1].content };
-      asked.push(ask);
-      const out = await answer(ask);
+      // These parts are a few words long; being asked for more has its own test
+      // (tests/episode-length.test.cjs).
+      const longer = /Your last try at/.test(ask.user);
+      if (!longer) asked.push(ask);
+      const out = longer ? { script: "UNCHANGED" } : await answer(ask);
       return Response.json({ choices: [{ message: { content: typeof out === "string" ? out : JSON.stringify(out) } }], usage: { prompt_tokens: 10, completion_tokens: 5 } });
     },
   },
 });
 
-const args = { showTitle: "History Hour", showDescription: "d", targetMinutes: 60, briefings: [{ filename: "b.md", content_md: "Facts." }] };
+const args = { showTitle: "History Hour", showDescription: "d", targetMinutes: 60, wordsPerMinute: 125, briefings: [{ filename: "b.md", content_md: "Facts." }] };
 const partOf = (ask) => Number(/writing part (\d+) of/.exec(ask.system)?.[1] ?? 0);
 const outline = { title: "The Long Story", show_notes: "Notes.", parts: ["one", "two", "three", "four", "five"] };
 const body = (n) => `Part ${n} opens on its own story here. It has a middle that says something. It ends on the point of story ${n}.`;
@@ -27,9 +30,9 @@ const start = async (fn) => {
   return (await import("../lib/claude.ts")).generateScript;
 };
 
-test("an episode up to 20 minutes is still written in one go", async () => {
+test("a ten-minute episode is still written in one go", async () => {
   const generateScript = await start(() => ({ title: "T", script: "Hello.", show_notes: "n" }));
-  await generateScript({ ...args, targetMinutes: 20 });
+  await generateScript({ ...args, targetMinutes: 10 });
   assert.equal(asked.length, 1);
   assert.match(asked[0].system, /Open with a brief intro/);
   assert.match(asked[0].user, /title, script, show_notes/);
@@ -52,14 +55,14 @@ test("an hour is outlined, written in five parts and joined in order as one scri
   assert.equal(asked.length, 6);
   assert.equal(most, 5, "the parts are written side by side");
   assert.ok(asked.every((a) => a.job === "writer"), "every call is logged as writing");
-  assert.deepEqual([out.inputTokens, out.outputTokens, out.model], [60, 30, "m"]);
+  assert.deepEqual([out.inputTokens, out.outputTokens, out.model], [110, 55, "m"], "asking for more is counted too");
 
   const rules = asked.slice(1).sort((a, b) => partOf(a) - partOf(b)).map((a) => a.system);
   assert.match(rules[0], /Open with a brief intro/);
   for (const r of rules.slice(1)) assert.match(r, /already under way.*No greeting/);
   for (const r of rules.slice(0, 4)) assert.match(r, /No sign-off/);
   assert.match(rules[4], /Close with a short outro/);
-  assert.match(rules[2], /12 minutes of speech.*about 1500 words/);
+  assert.match(rules[2], /this part is about 1479 words/);
 });
 
 test("a part that greets or signs off is asked again, and trimmed if it still does", async () => {
