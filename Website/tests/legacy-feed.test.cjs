@@ -9,6 +9,9 @@ const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.Modu
 const exportsObj = {};
 new Function("require", "exports", compiled)((name) => {
   if (name === "@/lib/feed-store") return { readFeedText: async () => null, serveFeedFile: async () => null };
+  if (name === "@/lib/website-feed") return { ...require("../lib/website-feed.ts"), websiteFedShowId: () => null, websiteAudio: async () => null };
+  if (name === "@/lib/db") return { sql: async () => { throw new Error("hand-made feeds never read the database"); } };
+  if (name === "@/app/api/episodes/[id]/audio/route") return {};
   assert.equal(name, "@/lib/legacy-feeds");
   return lib;
 }, exportsObj);
