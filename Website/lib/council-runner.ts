@@ -30,6 +30,7 @@ import { recordCall, trackCosts } from "@/lib/cost-log";
 import { applyEdits, correctionPrompts, parseEdits, wordingPrompts, type ScriptEdit } from "@/lib/script-correction";
 import { runScriptQa, type ScriptQa } from "@/lib/script-qa";
 import { askDecider, decide, likeliestGrade } from "@/lib/decider";
+import { cutPrompts, cutSentences, MAX_DISPUTES, parseCuts, settledPrompts } from "@/lib/settle-disputes";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 
@@ -438,12 +439,51 @@ async function correctEpisode(
   const fixed = correctedText(ep, edits, true);
   if (!fixed) return null;
   const { script, showNotes, applied } = fixed;
+  return await saveDraft(sql, ep, script, showNotes) ? { script, showNotes, edits: applied } : null;
+}
+
+/** Only over the text that was checked, and only while it is a draft with no audio. */
+async function saveDraft(sql: SqlFn, ep: { episode_id: string; script: string }, script: string, showNotes: string): Promise<boolean> {
   const saved = (await sql`
     update episodes set script = ${script}, show_notes = ${showNotes}
     where id = ${ep.episode_id} and script = ${ep.script} and status = 'draft' and audio_url is null
     returning id
   `) as { id: string }[];
-  return saved[0] ? { script, showNotes, edits: applied } : null;
+  return Boolean(saved[0]);
+}
+
+/** Cut the lines the checkers still argue about, so every flag is settled.
+ * Null, with nothing saved, unless every checker who disputed one agrees.
+ * Any failure keeps the check as it was. */
+async function settleDisputes(
+  sql: SqlFn,
+  ep: EpisodeForCrew & { script: string },
+  submission: CouncilSubmission,
+  apiKey: string,
+  doFetch: typeof fetch,
+) {
+  const open = submission.dismissed.filter((d) => !d.flagger_agrees);
+  if (!open.length || open.length > MAX_DISPUTES) return null;
+  try {
+    const models = crewModels();
+    const p = cutPrompts(ep.script, open);
+    const cut = cutSentences(ep.script, parseCuts(extractJson(await chat(doFetch, apiKey, models.lead, p.system, p.user))));
+    if (!cut) return null;
+    const cuts = cut.edits.map((e) => e.find);
+    const settled = await Promise.all(open.map(async (d) => {
+      const q = settledPrompts(d, cuts, cut.script);
+      return parseAgrees(await chat(doFetch, apiKey, models[d.flag.persona as "quickdraw" | "scholar"], q.system, q.user, 100));
+    }));
+    if (!settled.every(Boolean)) return null;
+    const showNotes = applyEdits(ep.show_notes ?? "", cut.edits).text;
+    if (!await saveDraft(sql, ep, cut.script, showNotes)) return null;
+    const dismissed = submission.dismissed.map((d) => (d.flagger_agrees ? d
+      : { ...d, reason: `${d.reason} The line was cut from the script.`.trim(), flagger_agrees: true }));
+    return { script: cut.script, showNotes, edits: cut.edits, submission: { ...submission, dismissed, verdict: "pass" as const } };
+  } catch (err) {
+    sanitizeError(err, "settle-disputes");
+    return null;
+  }
 }
 
 export type FixSource = "fact-check" | "qa";
@@ -673,6 +713,16 @@ async function checkEpisode(
       corrected.push(...fixed.edits);
       submission = await check(fixed.script);
       merged = { ...mergeCouncilResult(stored, submission, deps.now ?? new Date()), corrected };
+    }
+    if (deps.correct && !ep.audio_url && needsGradeA(ep) && ep.fact_check_strict !== true
+      && councilVerdict({ upheld: submission.upheld, dismissed: [] }) === "pass") {
+      const settled = await settleDisputes(sql, { ...ep, ...text }, submission, apiKey, deps.fetchImpl ?? fetch);
+      if (settled) {
+        text = { script: settled.script, show_notes: settled.showNotes };
+        corrected.push(...settled.edits);
+        submission = settled.submission;
+        merged = { ...mergeCouncilResult(stored, submission, deps.now ?? new Date()), corrected };
+      }
     }
     await saveCouncilFactCheck(sql, ep.run_id, ep.show_id, merged);
     await approveCorrection(sql, ep, merged);
