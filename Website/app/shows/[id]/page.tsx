@@ -99,7 +99,7 @@ export default async function ShowPage({
     // the source snapshot and check notes are owner-only.
     (async () =>
       (await sql`
-        select id, show_id, episode_id, status, cost_cents, error, attempt_count, scheduled_for, started_at
+        select id, show_id, episode_id, status, cost_cents, error, attempt_count, started_at
         from runs where show_id = ${id} and ${manager} order by started_at desc limit 10
       `) as Run[])(),
     // QA and fact-check notes belong to the episode card, which outlives the

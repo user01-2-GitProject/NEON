@@ -47,8 +47,6 @@ export interface FactCheck {
   decider?: DeciderRecord;
   /** Sentences corrected from the flags, by the council or by the owner's "Make these changes". */
   corrected?: { find: string; replace: string }[];
-  /** The crew is correcting the script and will check it again. */
-  correcting?: boolean;
 }
 
 // Council personas. Only quickdraw and scholar check a script directly; the

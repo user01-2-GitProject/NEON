@@ -17,9 +17,6 @@ export async function scriptReview(runId: string, db: SqlFn = sql): Promise<Scri
     select case
         when coalesce(r.error, '') like 'Held %' then 'held'
         when exists (select 1 from runs n where n.episode_id = r.episode_id and (n.started_at, n.id) > (r.started_at, r.id)) then 'held'
-        -- The crew is still correcting the script (lib/council-runner.ts).
-        when s.fact_check_council and r.fact_check->>'correcting' = 1
-          and coalesce(r.finished_at, r.started_at) > strftime('%Y-%m-%dT%H:%M:%fZ','now','-10 minutes') then 'pending'
         when s.fact_check_council and r.fact_check->'council'->>'verdict' is null then
           case when coalesce(r.finished_at, r.started_at) > strftime('%Y-%m-%dT%H:%M:%fZ','now','-10 minutes') then 'pending' else 'held' end
         when s.fact_check_council and r.fact_check->'council'->>'verdict' <> 'pass' then 'held'

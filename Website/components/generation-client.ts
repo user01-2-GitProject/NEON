@@ -32,7 +32,7 @@ export async function makeEpisodeAudio(
   runId: string,
   fetcher = fetch,
   delay = (ms: number) => new Promise((r) => setTimeout(r, ms)),
-): Promise<{ held: boolean; remakeRunId?: string }> {
+): Promise<{ held: boolean }> {
   for (let i = 0; i < 2400; i++) {
     const res = await fetcher(`/api/episodes/${episodeId}/audio`, {
       method: "POST",
@@ -40,11 +40,10 @@ export async function makeEpisodeAudio(
       // The first ask restarts a recording that had stopped; the rest only watch.
       body: JSON.stringify(i ? { runId } : { runId, resume: true }),
     });
-    const result = await readJson<{ complete: boolean; held?: boolean; remakeRunId?: string }>(res, "make-episode-audio");
+    const result = await readJson<{ complete: boolean; held?: boolean }>(res, "make-episode-audio");
     if (typeof result.complete !== "boolean") throw new Error("Audio generation didn't finish — try again");
     // held: the script did not pass its checks, so it was not read aloud.
-    // remakeRunId: NEON is making it again, and that run is the one to follow.
-    if (result.complete) return { held: result.held === true, ...(result.remakeRunId ? { remakeRunId: result.remakeRunId } : {}) };
+    if (result.complete) return { held: result.held === true };
     await delay(3000);
   }
   throw new Error("Audio is taking longer than expected. Check back in a few minutes.");

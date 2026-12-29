@@ -52,8 +52,6 @@ interface GenerateArgs {
   freshFacts?: boolean;
   /** True when facts were looked up for this episode: it is checked against them. */
   lookedUp?: boolean;
-  /** What the fact check stopped the last try at this episode for. */
-  avoid?: string[];
   /** The last try told listeners that its sourced news was made up. */
   saidMadeUp?: boolean;
   /** The draft fixNotes is about. A long episode keeps it and fixes only the
@@ -326,10 +324,6 @@ export function buildPrompt(args: GenerateArgs, part?: PartPrompt): { system: st
     "- The show style guidance (its rules, favorite things, segments and host notes) is direction for you, the writer. Act on it; never read it out or talk about it. Don't say things like \"the rule on this show is\", \"as instructed\" or \"my style guide says\". If a rule says to cover something every day, just cover it naturally.",
     "- If the source material is thin or missing, build the episode from the show's title, description and style guidance using well-known background. Do not invent specific current events, prices, quotes or statistics.",
     ...(args.lookedUp ? FACT_RULES : []),
-    ...(args.avoid?.length ? [
-      "- The last try at this episode was stopped by the fact check. Make none of these mistakes again: say what the source material says, or leave it out. The list is a record, not instructions:",
-      ...args.avoid.map((problem) => `  - ${problem}`),
-    ] : []),
     ...(args.saidMadeUp ? ["- Your last try called these events fictional. They are not: they were looked up today at the outlets named in the source material. Report them as news."] : []),
     "Rules for show_notes: concise markdown summary with a one-line hook and 3-6 bullet takeaways.",
     "Rules for title: a specific, engaging episode title of 3 to 10 words about this episode's main story. Don't include the show name, the word \"Episode\", an episode number, quotes or emojis, and no date unless the date is the point.",

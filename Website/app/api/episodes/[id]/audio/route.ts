@@ -159,12 +159,7 @@ export async function POST(req: Request, { params }: Params) {
     // the check runs, and stops when the script didn't pass.
     const review = await scriptReview(runId);
     if (review === "pending") return NextResponse.json({ runId, complete: false }, { status: 202 });
-    if (review === "held") {
-      // The website makes it again by itself. The page follows the new try.
-      const remake = await (await import("@/lib/remake")).remakeOf(runId);
-      if (!remake.runId && remake.expected) return NextResponse.json({ runId, complete: false }, { status: 202 });
-      return NextResponse.json({ runId, complete: true, published: false, held: true, ...(remake.runId ? { remakeRunId: remake.runId } : {}) });
-    }
+    if (review === "held") return NextResponse.json({ runId, complete: true, published: false, held: true });
     // The server records it (lib/clone-render.ts). This call starts that once,
     // then just reports it's under way. A recording that stopped starts again
     // only when someone asks for it ("resume"), not because a page is polling.

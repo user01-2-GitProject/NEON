@@ -157,9 +157,7 @@ export async function getUsage(db: SqlFn, userId: string, excludeRunIds: string[
   const rows = (await db`
     select
       count(*) filter (
-        -- A remake (lib/remake.ts) stands in for an episode that's already counted.
-        where not (r.scheduled_for is null and r.attempt_count > 0)
-          and (r.status = 'done' or (r.status = 'running' and r.id not in (select value from json_each(${excludeRunIds}))))
+        where r.status = 'done' or (r.status = 'running' and r.id not in (select value from json_each(${excludeRunIds})))
       ) as episodes,
       coalesce(sum(r.cost_cents) filter (where r.status = 'done'), 0) as cost_cents
     from runs r
@@ -325,7 +323,7 @@ export async function cloneEpisodeRefusal(db: SqlFn, showId: string): Promise<st
   if (subject.plan !== "glow") return CLONES_NEED_GLOW;
   const rows = (await db`
     select count(*) as n from runs r join shows s on s.id = r.show_id
-    where s.user_id = ${subject.userId} and r.status = 'done' and not (r.scheduled_for is null and r.attempt_count > 0)
+    where s.user_id = ${subject.userId} and r.status = 'done'
       and r.started_at > strftime('%Y-%m-%dT%H:%M:%fZ','now','-30 days')
       and (s.voice_id like 'clone:%' or s.hosts like '%"clone:%')
   `) as { n: string | number }[];

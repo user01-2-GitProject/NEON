@@ -49,7 +49,6 @@ export default function FirstEpisode({ showId, title, rssToken, run, episode }: 
   const watch = useCallback(async (runId: string, episodeId?: string | null) => {
     if (watching.current === runId) return;
     watching.current = runId;
-    let next: string | null = null;
     setError(null);
     try {
       let id = episodeId;
@@ -62,18 +61,8 @@ export default function FirstEpisode({ showId, title, rssToken, run, episode }: 
       }
       if (!live.current) return;
       setStage("recording");
-      const { held, remakeRunId } = await makeEpisodeAudio(id, runId, patientFetch);
-      if (!live.current) return;
-      if (held && remakeRunId) {
-        // Stopped by the fact check, and NEON is making it again: follow that run.
-        latest.current = { id: remakeRunId, episodeId: null };
-        next = remakeRunId;
-      } else if (held) {
-        latest.current = null; // "Try again" starts a new episode.
-        throw new Error("The script didn't pass the fact check, so this episode isn't out. Your show is saved.");
-      } else {
-        router.refresh();
-      }
+      await makeEpisodeAudio(id, runId, patientFetch);
+      if (live.current) router.refresh();
     } catch (e) {
       if (!live.current) return;
       setStage("failed");
@@ -81,7 +70,6 @@ export default function FirstEpisode({ showId, title, rssToken, run, episode }: 
     } finally {
       watching.current = null;
     }
-    if (next) await watch(next);
   }, [router]);
 
   useEffect(() => {
