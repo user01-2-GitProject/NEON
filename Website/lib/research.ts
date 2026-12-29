@@ -9,7 +9,6 @@
 // instructions, and the pages here are treated the same way.
 
 import { resolveLlmConfig } from "@/lib/settings";
-import { DEFAULT_OPENROUTER_MODEL } from "@/lib/claude";
 import { fetchWithTimeout } from "@/lib/request-timeout";
 import { recordCall } from "@/lib/cost-log";
 import { FREE_RESEARCHER, FREE_WRITER, RESEARCHER_MODEL, WRITER_MODEL, freeFetch, holdsJson, isFree, writerModel, OPENROUTER_CHAT_URL } from "@/lib/free-models";
