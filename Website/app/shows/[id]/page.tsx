@@ -149,13 +149,11 @@ export default async function ShowPage({
 
   // A maker's brand-new show leads with its first episode: being made, then
   // ready to play for its first day. NEON's own admins keep the workbench.
-  // Scripts the checks stopped don't count: the first episode is still coming.
-  const recorded = episodes.filter((e) => e.audio_url);
-  const only = recorded.length === 1 ? recorded[0] : recorded.length === 0 ? episodes[0] ?? null : null;
+  const only = episodes.length === 1 ? episodes[0] : null;
   const firstReady = Boolean(only?.audio_url);
   const showFirst = manager && !owner && show.narration_mode !== "external" && (firstReady
     ? Date.now() - Date.parse(only!.created_at) < 86_400_000
-    : recorded.length === 0);
+    : episodes.length === 0 || only !== null);
 
   const activeBriefings = briefings.filter((b) => b.is_active).length;
 
