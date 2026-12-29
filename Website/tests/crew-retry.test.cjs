@@ -17,7 +17,7 @@ async function crew({ checker = () => clean, lead = () => JSON.stringify({ decis
     if (content instanceof Error) throw content;
     return Response.json({ choices: [{ message: { content } }] });
   };
-  return { calls, out: await runCrew({ script: "The senate met.", briefing: "https://example.test/a The senate met.", apiKey: "k", fetchImpl }).catch((err) => err) };
+  return { calls, out: await runCrew({ script: "The senate met.", briefing: "https://example.test/a The senate met.", apiKey: "k", fetchImpl, models: { quickdraw: "q", scholar: "s", lead: "l" } }).catch((err) => err) };
 }
 
 test("one unreadable or failed answer is asked for again", async () => {

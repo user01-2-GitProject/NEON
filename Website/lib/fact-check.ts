@@ -11,6 +11,7 @@
 // book. Layer-1 notes are never replaced by a council submission — only
 // council-owned fields (agent_notes/verdict/grade/council/...) are.
 
+import { FREE_CHECKERS, holdsJson } from "@/lib/free-models";
 import { NEWER_THAN_YOU } from "@/lib/current-facts";
 import { sanitizeError } from "@/lib/errors";
 import { resolveLlmConfig } from "@/lib/settings";
@@ -136,15 +137,8 @@ export interface CouncilRecord {
 }
 
 // Free models for the MoA panel. Diverse providers reduce correlated errors.
-const FREE_MODELS = [
-  "google/gemma-4-31b-it:free",
-  "nvidia/nemotron-3-ultra-550b-a55b:free",
-  "baidu/ernie-5.5-flash-preview:free",
-];
-const PAID_FALLBACK = "openai/gpt-4o-mini";
+const PANEL = [FREE_CHECKERS.scholar, FREE_CHECKERS.lead, FREE_CHECKERS.quickdraw];
 const MIN_AGREEMENT = 2;
-/** Per-call cap so one hung free model cannot stall episode generation. */
-export const FACT_CHECK_TIMEOUT_MS = 25_000;
 
 const MAX_NOTES = 8;
 const MAX_SCRIPT_CHARS = 10_000;
@@ -309,7 +303,7 @@ async function callModel(
           { role: "user", content: user },
         ],
       }),
-    }, { send: doFetch, timeoutMs: FACT_CHECK_TIMEOUT_MS });
+    }, { send: doFetch, usable: holdsJson, only: true });
     if (!res.ok) return null;
     const data = (await res.json()) as {
       choices?: { message?: { content?: string } }[];
@@ -343,7 +337,7 @@ export async function runFactCheck(opts: RunFactCheckOptions): Promise<FactCheck
 
     // MoA: ask all free models in parallel.
     const results = await Promise.all(
-      FREE_MODELS.map((m) => callModel(m, system, user, key, doFetch)),
+      PANEL.map((m) => callModel(m, system, user, key, doFetch)),
     );
     const succeeded = results.filter((r): r is NonNullable<typeof r> => r !== null);
 
@@ -359,11 +353,7 @@ export async function runFactCheck(opts: RunFactCheckOptions): Promise<FactCheck
       };
     }
 
-    // Not enough free models answered — fall back to paid model (single call).
-    const fallback = await callModel(PAID_FALLBACK, system, user, key, doFetch);
-    if (fallback) {
-      return { notes: fallback.notes, model: fallback.model, checked_at: checkedAt };
-    }
+    if (succeeded[0]) return { ...succeeded[0], checked_at: checkedAt };
 
     return { notes: [], model: null, checked_at: checkedAt, skipped: "failed" };
   } catch (err) {

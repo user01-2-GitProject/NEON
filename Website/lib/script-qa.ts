@@ -7,6 +7,7 @@
 // lib/script-check.ts is a different check (repeats, placeholders, markup,
 // length, cut-off) and can trigger a rewrite. Leave it alone.
 
+import { FREE_CHECKERS, holdsJson } from "@/lib/free-models";
 import { sanitizeError } from "@/lib/errors";
 import { resolveLlmConfig } from "@/lib/settings";
 import { llmFetch } from "@/lib/llm-router";
@@ -38,7 +39,7 @@ export interface QaConfig {
 
 // Deliberately a small/cheap model, independent of the (possibly expensive)
 // model used to write the script. Owners can override it if they want.
-export const DEFAULT_QA_MODEL = "openai/gpt-4o-mini";
+export const DEFAULT_QA_MODEL = FREE_CHECKERS.quickdraw;
 export const MAX_QA_LINE = 400;
 const MAX_NOTES = 10;
 // Two hours of speech: the longest episode is read whole.
@@ -269,7 +270,7 @@ export async function runScriptQa(opts: RunScriptQaOptions): Promise<ScriptQa> {
           { role: "user", content: user },
         ],
       }),
-    }, { send: doFetch });
+    }, { send: doFetch, usable: holdsJson });
     if (!res.ok) throw new Error(`QA model request failed (${res.status})`);
     const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
     const notes = parseQaNotes(data.choices?.[0]?.message?.content || "");

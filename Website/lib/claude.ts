@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { resolveLlmConfig } from "@/lib/settings";
 import { episodeWords, partWords, wordCount } from "@/lib/script-length";
 import { fetchWithTimeout, withRequestTimeout } from "@/lib/request-timeout";
+import { FREE_WRITER } from "@/lib/free-models";
 import { llmFetch } from "@/lib/llm-router";
 import { modelOptions, modelTimeoutMs } from "@/lib/model-options";
 import { inBatches } from "@/lib/in-batches";
@@ -19,7 +20,7 @@ export interface GeneratedScript {
 export const DEFAULT_MODEL = "claude-haiku-5-5";
 // Default model slug used when routing through OpenRouter. Override with
 // OPENROUTER_MODEL (any slug from https://openrouter.ai/models, e.g. openai/gpt-4o).
-export const DEFAULT_OPENROUTER_MODEL = "openai/gpt-6-luna";
+export const DEFAULT_OPENROUTER_MODEL = FREE_WRITER;
 
 interface GenerateArgs {
   showTitle: string;
@@ -477,7 +478,7 @@ async function viaOpenRouter(
         { role: "user", content: userText },
       ],
     }),
-  }, { send: (u, i) => fetchWithTimeout(u, i, "AI request", fetch, modelTimeoutMs(model)) });
+  }, { send: (u, i) => fetchWithTimeout(u, i, "AI request", fetch, modelTimeoutMs(model)), usable: isJsonObject });
 
   if (!res.ok) {
     let detail = "";
@@ -564,6 +565,14 @@ function parseJsonObject(text: string): Record<string, unknown> {
   }
 }
 
+const isJsonObject = (text: string): boolean => {
+  try {
+    return Boolean(parseJsonObject(text));
+  } catch {
+    return false;
+  }
+};
+
 function parseScriptJson(text: string): GeneratedScript {
   const obj = parseJsonObject(text);
   if (!obj.script || typeof obj.script !== "string") {
@@ -581,6 +590,7 @@ function parseScriptJson(text: string): GeneratedScript {
 // US dollars per million tokens [input, output], matched by model name. An
 // unknown model is priced like Sonnet 4.x so the daily cost caps err high.
 const PRICES: [RegExp, number, number][] = [
+  [/:free$/, 0, 0],
   [/gpt-6-luna(?!-pro)/, 0.1, 0.5],
   [/haiku-5[.-]5/, 0.1, 0.5],
   [/haiku/, 1, 5],

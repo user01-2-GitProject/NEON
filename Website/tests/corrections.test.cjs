@@ -49,7 +49,7 @@ test("a failed fact check publishes on its slot with the flags stored on the epi
     await sql`insert into runs (id, show_id, episode_id, started_at, briefing_snapshot, error)
       values (${`r-${id}`}, 's1', ${id}, '2026-12-05T13:00:00Z', 'Source', ${id === "e3" ? "Held as a draft: no current facts" : null})`;
   }
-  const config = { apiKey: "k", independentLookup: false, fetchImpl: fakeFetch({ "openai/gpt-4o-mini": clean, "anthropic/claude-sonnet-4.5": clean }) };
+  const config = { apiKey: "k", independentLookup: false, fetchImpl: fakeFetch(Object.fromEntries(require("../lib/free-models.ts").FREE_MODELS.map((m) => [m, clean]))) };
 
   const past = await runCrewForEpisode(sql, "e1", "u1", config);
   assert.equal(past.fact_check.verdict, "fail");

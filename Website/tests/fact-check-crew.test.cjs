@@ -21,6 +21,7 @@ function fakeFetch(answers) {
 
 const wrong = JSON.stringify({ notes: [{ kind: "wrong", message: "Year is 1998 not 1999", excerpt: "in 1999" }] });
 const clean = JSON.stringify({ notes: [] });
+const ALL_CLEAN = Object.fromEntries(require("../lib/free-models.ts").FREE_MODELS.map((m) => [m, clean]));
 
 test("clean checkers pass without calling the Lead", async () => {
   const { runCrew } = await load();
@@ -76,17 +77,26 @@ test("a disputed unsupported flag passes only when the Lead traces it to a link 
 
 test("every flag the Lead dismisses gets reviewed, however many there are", async () => {
   const { runCrew } = await load();
+  const agreeAll = JSON.stringify({ answers: Array.from({ length: 8 }, (_, id) => ({ id, agrees: true })) });
   const many = (who) => JSON.stringify({ notes: Array.from({ length: 8 }, (_, i) => ({ kind: "unsupported", message: `${who} claim ${i}`, excerpt: `${who} ${i}` })) });
   const lead = JSON.stringify({ decisions: Array.from({ length: 16 }, (_, id) => ({ id, uphold: false, reason: "The source says exactly this." })) });
   const f = fakeFetch({
-    "q-model": (b) => (b.max_tokens === 100 ? '{"agrees":true}' : many("q")),
-    "s-model": (b) => (b.max_tokens === 100 ? '{"agrees":true}' : many("s")),
+    "q-model": (b) => (/You raised these/.test(b.messages[0].content) ? agreeAll : many("q")),
+    "s-model": (b) => (/You raised these/.test(b.messages[0].content) ? agreeAll : many("s")),
     "l-model": lead,
   });
   const s = await runCrew({ script: "s", briefing: "b", apiKey: "k", fetchImpl: f, models });
+  assert.equal(f.calls.length, 5, "two checkers, the Lead, and one question back to each checker");
   assert.equal(s.dismissed.length, 16);
   assert.equal(s.upheld.length, 0);
   assert.equal(s.verdict, "pass");
+});
+
+test("a flag its checker doesn't answer for stands", async () => {
+  const { parseRebuttals } = await load();
+  assert.deepEqual(parseRebuttals('{"answers":[{"id":0,"agrees":true},{"id":2,"agrees":"yes"}]}', 3), [true, false, false]);
+  assert.deepEqual(parseRebuttals('{"answers":[{"id":0,"agrees":true},{"id":0,"agrees":false}]}', 1), [false]);
+  assert.deepEqual(parseRebuttals('{"agrees":true}', 2), [false, false]);
 });
 
 test("Lite tells the Lead that silent web evidence isn't a reason to uphold; Strict doesn't", async () => {
@@ -116,13 +126,13 @@ test("runCrewForEpisode holds a draft on failure and publishes on pass", async (
   const sql = async (strings, ...values) => {
     const q = strings.join("?");
     if (q.includes("from episodes e")) return [ep];
-    writes.push(q);
+    if (!q.includes("llm_calls") && !q.includes("heartbeat_at")) writes.push(q);
     return q.includes("returning id") ? [{ id: "e1" }] : [];
   };
   const bad = await runCrewForEpisode(sql, "e1", "u1", { apiKey: "k", independentLookup: false, fetchImpl: fakeFetch({}) });
   assert.equal(bad.ok, false);
   assert.equal(writes.length, 0);
-  const good = await runCrewForEpisode(sql, "e1", "u1", { apiKey: "k", independentLookup: false, fetchImpl: fakeFetch({ "openai/gpt-4o-mini": clean, "anthropic/claude-sonnet-4.5": clean }) });
+  const good = await runCrewForEpisode(sql, "e1", "u1", { apiKey: "k", independentLookup: false, fetchImpl: fakeFetch(ALL_CLEAN) });
   assert.equal(good.ok, true);
   assert.equal(good.published, true);
   const none = await runCrewForEpisode(sql, "e1", "u1", { apiKey: null });
@@ -163,7 +173,7 @@ test("the D1 crew checks the scheduled date and frozen sources, and respects a s
     values ('e1', 's1', 'News', 'Happy Friday!', '/audio', '2026-12-11T13:00:00Z')`;
   await sql`insert into runs (id, show_id, episode_id, started_at, briefing_snapshot, error)
     values ('r1', 's1', 'e1', '2026-12-10T13:00:00Z', 'Frozen source', 'Held as a draft: no current facts')`;
-  const f = fakeFetch({ "openai/gpt-4o-mini": clean, "anthropic/claude-sonnet-4.5": clean });
+  const f = fakeFetch(ALL_CLEAN);
   const config = { apiKey: "k", fetchImpl: f, independentLookup: false };
   assert.equal((await runCrewForEpisode(sql, "e1", "other", config)).reason, "not-found");
   const held = await runCrewForEpisode(sql, "e1", "u1", config);

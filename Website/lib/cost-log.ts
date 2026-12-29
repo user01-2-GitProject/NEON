@@ -17,6 +17,19 @@ export function setCostRun(runId: string): void {
   if (t) t.runId = runId;
 }
 
+/** A free model that gave no usable answer, so it shows which ones to drop. */
+export async function recordFailure(job: string, model: string, why: string): Promise<void> {
+  const t = tracking.getStore();
+  console.warn(`[free-models] ${job}: ${model} ${why}`);
+  if (!t?.runId) return;
+  try {
+    await t.sql`insert into llm_calls (run_id, job, model, usd) values (${t.runId}, ${job}, ${`${model} (${why})`}, 0)`;
+    await t.sql`update runs set heartbeat_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') where id = ${t.runId} and status = 'running'`;
+  } catch (err) {
+    console.warn(`[cost-log] ${job}: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
 /** Never throws: a logging problem must not cost anyone an episode. */
 export async function recordCall(job: string, init: RequestInit, res: Response): Promise<void> {
   const t = tracking.getStore();

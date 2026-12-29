@@ -81,6 +81,13 @@ export function generateEpisode(...args: Parameters<typeof writeEpisode>): Retur
   return trackCosts(sql, null, () => writeEpisode(...args));
 }
 
+/** A run is cut off after 15 minutes, and a correction with its new check takes
+ * up to four. */
+const LAST_ROUND_MS = 10 * 60_000;
+/** The reviewer's rewrite and its second look: skipped when they would leave
+ * the fact check no time. */
+const REWRITE_MS = 3 * 60_000;
+
 async function writeEpisode(
   showId: string,
   modeOverride?: NarrationMode,
@@ -88,6 +95,7 @@ async function writeEpisode(
   target?: RegenerateTarget,
   existingRunId?: string,
 ): Promise<{ episode: Episode; runId: string; voiceError?: string; scriptQa?: ScriptQa | null }> {
+  const lastRoundBy = Date.now() + LAST_ROUND_MS;
   const showRows = (await sql`select * from shows where id = ${showId}`) as Show[];
   const show = showRows[0];
   if (!show) throw new Error("Show not found");
@@ -306,7 +314,7 @@ async function writeEpisode(
         airDate,
         requiredGrade,
       });
-      if (reputationCheck.verdict === "revise" && reputationCheck.rewrite_guidance) {
+      if (reputationCheck.verdict === "revise" && reputationCheck.rewrite_guidance && Date.now() < lastRoundBy - REWRITE_MS) {
         console.warn(`[reputation] ${show.title}: grade ${reputationCheck.grade}, rewriting`);
         const revised = await generateScript({
           ...scriptArgs,
@@ -367,7 +375,7 @@ async function writeEpisode(
     }
 
     let duration = estimateDurationSeconds(result.script, pace) + PLUG_SECONDS;
-    const costCents = estimateCostCents(inputTokens, outputTokens, model) + (research ? SEARCH_COST_CENTS * (research.lookUps ?? 1) : 0);
+    const costCents = estimateCostCents(inputTokens, outputTokens, model) + (research && !research.model?.endsWith(":free") ? SEARCH_COST_CENTS * (research.lookUps ?? 1) : 0);
 
     // No audio until the script is correct: when a check still has to pass (or
     // already failed), the script is saved first and read aloud only after.
@@ -399,7 +407,7 @@ async function writeEpisode(
           `,
         ]);
         const draft = (results[0] as Episode[])[0];
-        await runBuiltInCrew(show.fact_check_council, draft.id);
+        await runBuiltInCrew(show.fact_check_council, draft.id, lastRoundBy);
         if (queuedAudio) await startCloneRender(draft.id, runId);
         if (checkFirst) await startAudio(draft.id, runId);
         return finish({ episode: draft, runId, scriptQa });
@@ -446,7 +454,7 @@ async function writeEpisode(
       if (!saved[0] && !target) {
         await sql`delete from episodes where id = ${episode.id} and status = 'draft'`;
       }
-      if (saved[0]) await runBuiltInCrew(show.fact_check_council, episode.id);
+      if (saved[0]) await runBuiltInCrew(show.fact_check_council, episode.id, lastRoundBy);
       if (saved[0] && queuedAudio) await startCloneRender(episode.id, runId);
       if (saved[0] && checkFirst) await startAudio(episode.id, runId);
 
@@ -541,7 +549,7 @@ async function writeEpisode(
         await storage.delete(episodeId);
         throw new Error(SHOW_DELETED_MID_RUN);
       }
-      await runBuiltInCrew(show.fact_check_council, published.id);
+      await runBuiltInCrew(show.fact_check_council, published.id, lastRoundBy);
       return finish({ episode: published, runId, scriptQa });
     }
 
@@ -596,7 +604,7 @@ async function writeEpisode(
       where id = ${runId}
     `;
 
-    await runBuiltInCrew(show.fact_check_council, episode.id);
+    await runBuiltInCrew(show.fact_check_council, episode.id, lastRoundBy);
     return finish({ episode, runId, scriptQa });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -632,10 +640,10 @@ async function writeEpisode(
  * saved. A pass lets it be read aloud and published; any failure leaves it a
  * draft with no audio for the owner. It
  * never fails the run: the script is already saved. */
-async function runBuiltInCrew(optedIn: boolean | null | undefined, episodeId: string): Promise<void> {
+async function runBuiltInCrew(optedIn: boolean | null | undefined, episodeId: string, lastRoundBy: number): Promise<void> {
   if (!optedIn) return;
   try {
-    const outcome = await runCrewForEpisode(sql, episodeId, null, { decider: true, correct: true });
+    const outcome = await runCrewForEpisode(sql, episodeId, null, { decider: true, correct: true, lastRoundBy });
     if (!outcome.ok) console.warn(`[fact-check-crew] ${episodeId}: ${outcome.reason}`);
   } catch (err) {
     console.error(`[fact-check-crew] ${episodeId}: ${err instanceof Error ? err.message : String(err)}`);

@@ -12,9 +12,10 @@
 
 import { getSettings, maskSecret } from "@/lib/settings";
 import { recordCall } from "@/lib/cost-log";
+import { freeFetch, isFree, OPENROUTER_CHAT_URL } from "@/lib/free-models";
 import { available as canSeal, open, seal } from "@/lib/provider-secrets";
 
-export const OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions";
+export { OPENROUTER_CHAT_URL };
 
 export const LLM_JOBS = ["writer", "helper", "factcheck", "council", "qa", "live", "reputation", "moderation"] as const;
 export type LlmJob = (typeof LLM_JOBS)[number];
@@ -148,12 +149,24 @@ export interface LlmFetchOptions {
   send?: Send;
   /** Per-try timeout for OpenRouter. Each try gets a fresh one. */
   timeoutMs?: number;
+  /** Free models only: is this answer in the right shape? */
+  usable?: (text: string) => boolean;
+  /** Free models only: never ask another one instead. */
+  only?: boolean;
   /** Skip the settings lookup (tests, or a caller that already has it). */
   route?: HermesRoute | null;
 }
 
 function withTimeout(init: RequestInit, ms: number | undefined): RequestInit {
   return ms ? { ...init, signal: AbortSignal.timeout(ms) } : init;
+}
+
+function modelOf(init: RequestInit): unknown {
+  try {
+    return (JSON.parse(String(init.body)) as { model?: unknown }).model;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -177,6 +190,8 @@ export async function llmFetch(job: LlmJob, init: RequestInit, opts: LlmFetchOpt
       console.warn(`[llm-router] Hermes failed for ${job}; using OpenRouter`, err instanceof Error ? err.name : "");
     }
   }
+  // Live rooms keep their own list, with its own order and a paid backup.
+  if (job !== "live" && job !== "moderation" && isFree(modelOf(init))) return freeFetch(job, init, { send: opts.send, usable: opts.usable, only: opts.only });
   const res = await send(OPENROUTER_CHAT_URL, withTimeout(init, opts.timeoutMs));
   await recordCall(job, init, res);
   return res;
