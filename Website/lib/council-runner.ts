@@ -13,6 +13,7 @@ import { needsSources } from "@/lib/show-kind";
 import { resolveLlmConfig } from "@/lib/settings";
 import {
   buildCouncilPrompt,
+  FACT_CHECK_KINDS,
   councilVerdict,
   mergeCouncilResult,
   parseFactCheckNotes,
@@ -45,6 +46,9 @@ export function crewModels(env: Record<string, string | undefined> = process.env
 }
 
 const CALL_TIMEOUT_MS = 60_000;
+/** The Lead rules on every flag with a reason and a link: on a 15-20 minute
+ * script that is a long answer. */
+const LEAD_TIMEOUT_MS = 150_000;
 /** Room for 16 flags with a reason and a link each. A reply that is cut off
  * can't be read, and then every flag counts as upheld. */
 const LEAD_MAX_TOKENS = 8000;
@@ -94,6 +98,7 @@ async function chat(
   system: string,
   user: string,
   maxTokens = CHECKER_MAX_TOKENS,
+  timeoutMs = CALL_TIMEOUT_MS,
 ): Promise<string> {
   const res = await llmFetch("council", {
     method: "POST",
@@ -112,7 +117,7 @@ async function chat(
         { role: "user", content: user },
       ],
     }),
-  }, { send: doFetch, timeoutMs: CALL_TIMEOUT_MS });
+  }, { send: doFetch, timeoutMs });
   if (!res.ok) throw new Error(`${model} answered ${res.status}`);
   const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
   const text = data.choices?.[0]?.message?.content;
@@ -181,12 +186,32 @@ function extractJson(text: string): unknown {
 function parseCrewNotes(text: string): FactCheckNote[] {
   const payload = extractJson(text) as { notes?: unknown } | null;
   if (!Array.isArray(payload?.notes)) throw new Error("Checker returned invalid notes");
+  // A real complaint under a kind of its own ("misleading") is still a flag:
+  // the Lead rules on it like any other.
+  for (const note of payload.notes) {
+    if (note && typeof note === "object" && !(FACT_CHECK_KINDS as readonly unknown[]).includes((note as { kind?: unknown }).kind)) {
+      (note as { kind?: unknown }).kind = "unsupported";
+    }
+  }
   for (const note of payload.notes) {
     if (parseFactCheckNotes(JSON.stringify({ notes: [note] })).length !== 1) {
       throw new Error("Checker returned an invalid flag");
     }
   }
   return parseFactCheckNotes(JSON.stringify(payload));
+}
+
+const READ_AGAIN = "\n\nYour last answer could not be read. Return only the JSON object, complete and valid.";
+
+/** One slow or garbled answer shouldn't cost an episode its slot (Political
+ * Coffee Break, Dec 29): ask once more. A second failure still holds it. */
+async function twice<T>(what: string, attempt: (again: string) => Promise<T>): Promise<T> {
+  try {
+    return await attempt("");
+  } catch (err) {
+    console.warn(`[fact-check-crew] ${what}, asking again: ${err instanceof Error ? err.message : String(err)}`);
+    return attempt(READ_AGAIN);
+  }
 }
 
 /** Every member flag, numbered, so the Lead refers to flags by id and cannot
@@ -267,13 +292,13 @@ export async function runCrew(opts: CrewOptions): Promise<CouncilSubmission> {
   }
   const doFetch = opts.fetchImpl ?? fetch;
   const models = opts.models ?? crewModels();
-  const ask = (model: string, p: { system: string; user: string }, max?: number) =>
-    chat(doFetch, opts.apiKey, model, p.system, p.user, max);
+  const ask = (model: string, p: { system: string; user: string }, max?: number, timeoutMs?: number) =>
+    chat(doFetch, opts.apiKey, model, p.system, p.user, max, timeoutMs);
 
   const trace = opts.trace;
   const air = opts.airDate;
   // The checkers can't know the date unless we tell them.
-  const evidence = opts.independentLookup ? await findIndependentEvidence(opts, models.scholar) : null;
+  const evidence = opts.independentLookup ? await twice("web check", () => findIndependentEvidence(opts, models.scholar)) : null;
   const briefing = air
     ? `TODAY'S DATE (the day this episode airs): ${air.label}. Any claim about what day, date or year it is must match this.\n\n${opts.briefing}`
     : opts.briefing;
@@ -292,14 +317,18 @@ export async function runCrew(opts: CrewOptions): Promise<CouncilSubmission> {
 
   const personas = ["quickdraw", "scholar"] as const;
   const answers = await Promise.all(
-    personas.map((p) => ask(models[p], withWebCheck(buildCouncilPrompt(p, opts.script, briefing, true, opts.strict === true)))),
+    personas.map((p) => twice(p, async (again) => {
+      const { system, user } = withWebCheck(buildCouncilPrompt(p, opts.script, briefing, true, opts.strict === true));
+      const raw = await ask(models[p], { system: system + again, user });
+      return { raw, notes: parseCrewNotes(raw) };
+    })),
   );
   const members: CouncilMemberResult[] = personas.map((persona, i) => ({
     persona,
     model: models[persona],
-    notes: parseCrewNotes(answers[i]),
+    notes: answers[i].notes,
   }));
-  if (trace) trace.members = members.map((m, i) => ({ ...m, raw: answers[i] }));
+  if (trace) trace.members = members.map((m, i) => ({ ...m, raw: answers[i].raw }));
 
   const flags = numberedFlags(members);
   // Datekeeper flags are code, not opinion: upheld without a Lead vote, and
@@ -313,7 +342,14 @@ export async function runCrew(opts: CrewOptions): Promise<CouncilSubmission> {
   let tags: string[] = [];
 
   if (flags.length) {
-    const leadText = await ask(models.lead, withWebCheck(leadPrompts(opts.title || "", flags, opts.script, briefing, opts.strict)), LEAD_MAX_TOKENS);
+    // No readable decision at all is a garbled answer. One that is missing
+    // counts as upheld, as before.
+    const leadText = await twice("lead", async (again) => {
+      const { system, user } = withWebCheck(leadPrompts(opts.title || "", flags, opts.script, briefing, opts.strict));
+      const raw = await ask(models.lead, { system: system + again, user }, LEAD_MAX_TOKENS, LEAD_TIMEOUT_MS);
+      if (!again && !parseLeadDecisions(raw, flags.length).decisions.size) throw new Error("Lead returned no decisions");
+      return raw;
+    });
     if (trace) trace.lead = { model: models.lead, raw: leadText };
     const lead = parseLeadDecisions(leadText, flags.length);
     tags = lead.tags;
