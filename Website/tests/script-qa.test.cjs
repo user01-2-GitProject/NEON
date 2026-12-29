@@ -85,7 +85,7 @@ test("the cheap prompt asks about years, acronyms and the Who's going rule", asy
   assert.match(user, /Sarah/);
 });
 
-test("the model pass uses a small OpenRouter model and merges local cross-checks", async () => {
+test("the model pass uses a free OpenRouter model and merges local cross-checks", async () => {
   const { runScriptQa, DEFAULT_QA_MODEL } = await load();
   const calls = [];
   const fakeFetch = async (url, init) => {
@@ -109,7 +109,7 @@ test("the model pass uses a small OpenRouter model and merges local cross-checks
   assert.equal(calls[0].init.headers.Authorization, "Bearer test-key");
   const body = JSON.parse(calls[0].init.body);
   assert.equal(body.model, process.env.OPENROUTER_QA_MODEL || DEFAULT_QA_MODEL);
-  assert.ok(body.max_tokens <= 1000, "the QA pass stays cheap");
+  assert.match(body.model, /:free$/);
   assert.equal(qa.model, body.model);
   assert.ok(qa.checked_at);
   assert.deepEqual(qa.notes.map((n) => n.kind).sort(), ["number", "swear"]);

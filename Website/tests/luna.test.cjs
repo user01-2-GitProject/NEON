@@ -1,10 +1,15 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 
+test("the default model is a free one, and costs nothing", async () => {
+  const { DEFAULT_OPENROUTER_MODEL, estimateCostCents } = await import("../lib/claude.ts");
+  assert.match(DEFAULT_OPENROUTER_MODEL, /:free$/);
+  assert.equal(estimateCostCents(1_000_000, 1_000_000, DEFAULT_OPENROUTER_MODEL), 0);
+});
+
 test("GPT-6 Luna writes at high reasoning with room left for the script", async () => {
   const { modelOptions, modelTimeoutMs } = await import("../lib/model-options.ts");
-  const { DEFAULT_OPENROUTER_MODEL, estimateCostCents } = await import("../lib/claude.ts");
-  assert.equal(DEFAULT_OPENROUTER_MODEL, "openai/gpt-6-luna");
+  const { estimateCostCents } = await import("../lib/claude.ts");
   const o = modelOptions("openai/gpt-6-luna", 8000);
   assert.deepEqual(o.reasoning, { effort: "high" });
   assert.ok(o.max_tokens * 0.2 >= 8000, "high effort may use 80% of the limit for thinking");

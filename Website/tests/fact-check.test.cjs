@@ -113,11 +113,8 @@ test("aggregateNotes caps at 8 notes sorted by agreement descending", async () =
   for (let i = 1; i < out.length; i++) assert.ok(out[i - 1].agreed >= out[i].agreed);
 });
 
-const FREE = [
-  "google/gemma-4-31b-it:free",
-  "nvidia/nemotron-3-ultra-550b-a55b:free",
-  "baidu/ernie-5.5-flash-preview:free",
-];
+const { FREE_CHECKERS } = require("../lib/free-models.ts");
+const FREE = [FREE_CHECKERS.scholar, FREE_CHECKERS.lead, FREE_CHECKERS.quickdraw];
 
 function reply(notes) {
   return {
@@ -203,12 +200,11 @@ test("runFactCheck keeps agreed notes when two free models answer", async () => 
   assert.equal(out.notes[0].agreed, 2);
 });
 
-test("runFactCheck falls back to one gpt-4o-mini call when only one free model answers", async () => {
+test("runFactCheck uses the one free model that answers, and never a paid one", async () => {
   const { runFactCheck } = await load();
   const n = note("wrong", "Bad number", "ten");
   const { fetchImpl, calls } = mockFetch((model) => {
     if (model === FREE[0]) return reply([n]);
-    if (model === "openai/gpt-4o-mini") return reply([n]);
     return { ok: false, json: async () => ({}) };
   });
   const out = await runFactCheck({
@@ -217,8 +213,8 @@ test("runFactCheck falls back to one gpt-4o-mini call when only one free model a
     config: { openRouterApiKey: "k" },
     fetchImpl,
   });
-  assert.equal(calls.filter((m) => m === "openai/gpt-4o-mini").length, 1);
-  assert.equal(out.model, "openai/gpt-4o-mini");
+  assert.deepEqual(calls, FREE);
+  assert.equal(out.model, FREE[0]);
   assert.equal(out.notes.length, 1);
 });
 
@@ -234,7 +230,7 @@ test("runFactCheck returns empty when every model fails", async () => {
   assert.deepEqual(out.notes, []);
   assert.equal(out.model, null);
   assert.equal(out.skipped, "failed", "an unanswered check must not read as clean");
-  assert.equal(calls.length, 4);
+  assert.equal(calls.length, 3);
 });
 
 test("runFactCheck swallows a fetch throw and returns empty notes", async () => {
@@ -251,7 +247,7 @@ test("runFactCheck swallows a fetch throw and returns empty notes", async () => 
   assert.deepEqual(out.notes, []);
   assert.equal(out.model, null);
   assert.ok(Number.isNaN(Date.parse(out.checked_at)) === false);
-  assert.equal(calls.length, 4, "three free models and the paid fallback were tried");
+  assert.equal(calls.length, 3, "each free model was tried once");
 });
 
 test("runFactCheck passes a timeout signal and treats a timed-out model as failed", async () => {

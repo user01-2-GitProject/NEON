@@ -12,5 +12,5 @@ export function modelOptions(model: string, visibleTokens: number): { max_tokens
 
 /** Undefined keeps the caller's normal timeout. */
 export function modelTimeoutMs(model: string): number | undefined {
-  return thinksHard(model) ? 180_000 : undefined;
+  return thinksHard(model) || model.endsWith(":free") ? 180_000 : undefined;
 }

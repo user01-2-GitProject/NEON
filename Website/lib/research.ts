@@ -12,6 +12,7 @@ import { resolveLlmConfig } from "@/lib/settings";
 import { DEFAULT_OPENROUTER_MODEL } from "@/lib/claude";
 import { fetchWithTimeout } from "@/lib/request-timeout";
 import { recordCall } from "@/lib/cost-log";
+import { freeFetch, isFree } from "@/lib/free-models";
 import { modelOptions, modelTimeoutMs } from "@/lib/model-options";
 import { isCurrentShow, isPastShow, setupAnswer, setupSection } from "@/lib/show-kind";
 
@@ -20,8 +21,8 @@ export const MAX_SOURCES = 20;
 const MAX_NOTES_CHARS = 12_000;
 // One search missed a whole day's news (Dec 22), so the model may run a few.
 export const MAX_SEARCHES = 4;
-// Exa search through OpenRouter: $0.007 each (up to 10 results), so 3 cents at most.
-export const SEARCH_COST_CENTS = 3;
+// Parallel's turbo search through OpenRouter: $0.001 each (up to 10 results).
+export const SEARCH_COST_CENTS = 1;
 
 export interface ResearchSource {
   url: string;
@@ -261,7 +262,7 @@ export async function lookUp(a: ResearchArgs, fetchImpl: typeof fetch = fetch): 
   const sites = researchSites(a.brief);
   const searchTool = {
     type: "openrouter:web_search",
-    parameters: { engine: "exa", max_results: 8, max_uses: MAX_SEARCHES, ...(sites.length ? { allowed_domains: sites } : {}) },
+    parameters: { engine: "parallel", mode: "turbo", max_results: 8, max_uses: MAX_SEARCHES, ...(sites.length ? { allowed_domains: sites } : {}) },
   };
 
   const ask = async (search: Record<string, unknown>): Promise<Research> => {
@@ -283,8 +284,13 @@ export async function lookUp(a: ResearchArgs, fetchImpl: typeof fetch = fetch): 
         ],
       }),
     };
-    const res = await fetchWithTimeout("https://openrouter.ai/api/v1/chat/completions", init, "Research request", fetchImpl, modelTimeoutMs(model));
-    await recordCall("research", init, res);
+    const send = (u: string, i: RequestInit) => fetchWithTimeout(u, i, "Research request", fetchImpl, modelTimeoutMs(model));
+    let res: Response;
+    if (isFree(model)) res = await freeFetch("research", init, { send });
+    else {
+      res = await send("https://openrouter.ai/api/v1/chat/completions", init);
+      await recordCall("research", init, res);
+    }
     if (!res.ok) {
       console.error(`[research] OpenRouter ${res.status}: ${(await res.text().catch(() => "")).slice(0, 300)}`);
       throw new Error(`Couldn't look things up for this episode (search service error ${res.status}).`);

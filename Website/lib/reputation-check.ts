@@ -8,6 +8,7 @@
 // model than the writer or the fact-check panel.
 
 import { NEWER_THAN_YOU } from "@/lib/current-facts";
+import { FREE_CHECKERS } from "@/lib/free-models";
 import { sanitizeError } from "@/lib/errors";
 import { resolveLlmConfig } from "@/lib/settings";
 import { llmFetch } from "@/lib/llm-router";
@@ -39,7 +40,7 @@ const MAX_BRIEFING_CHARS = 80_000;
 const MAX_MESSAGE = 300;
 const MAX_EXCERPT = 160;
 const REPUTATION_TIMEOUT_MS = 45_000;
-const DEFAULT_REPUTATION_MODEL = "anthropic/claude-sonnet-4.5";
+const DEFAULT_REPUTATION_MODEL = FREE_CHECKERS.lead;
 
 export function buildReputationPrompt(
   script: string,
@@ -232,7 +233,7 @@ export async function runReputationCheck(opts: RunReputationCheckOptions): Promi
           { role: "user", content: user },
         ],
       }),
-    }, { send: doFetch, timeoutMs: REPUTATION_TIMEOUT_MS });
+    }, { send: doFetch, timeoutMs: REPUTATION_TIMEOUT_MS, usable: (text) => Boolean(parseReputationResult(text).grade) });
 
     if (!res.ok) return fallback;
     const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };

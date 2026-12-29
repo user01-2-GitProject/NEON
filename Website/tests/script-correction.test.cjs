@@ -123,7 +123,8 @@ test("a published episode keeps its audio until the new recording is ready", asy
 
 test("the button changes nothing without a usable edit, notes, or ownership, or after a newer edit", async () => {
   for (const [options, reason, script] of [
-    [{ edits: "sorry" }, "no-change", SCRIPT],
+    [{ edits: JSON.stringify({ edits: [] }) }, "no-change", SCRIPT],
+    [{ edits: "sorry" }, "failed", SCRIPT],
     [{ factCheck: JSON.stringify({ notes: [], model: null, checked_at: "x" }) }, "no-notes", SCRIPT],
     [{ user: "someone-else" }, "not-found", SCRIPT],
     [{ onEdit: (sql) => sql`update episodes set script = 'Mine now.'` }, "changed", "Mine now."],
