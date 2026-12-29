@@ -1,6 +1,7 @@
-const { test } = require("node:test");
+const { test, beforeEach } = require("node:test");
 const assert = require("node:assert/strict");
-const { freeFetch, FREE_MODELS, FREE_WRITER, FREE_CHECKERS } = require("../lib/free-models.ts");
+const { freeFetch, FREE_MODELS, FREE_WRITER, FREE_CHECKERS, wakeAll } = require("../lib/free-models.ts");
+beforeEach(wakeAll);
 const { llmFetch } = require("../lib/llm-router.ts");
 
 const init = (over = {}) => ({
@@ -39,9 +40,9 @@ test("a model that is gone, silent, cut off or off its format is passed over for
   assert.deepEqual(new Set(bodies.map((b) => b.model)), new Set(FREE_MODELS));
 });
 
-test("a busy answer waits and asks the same model once more", async () => {
+test("over the shared limit it waits and asks the same model once more", async () => {
   const waits = [];
-  const { bodies, send } = sender((_b, n) => (n === 1 ? new Response("", { status: 429 }) : say("ok")));
+  const { bodies, send } = sender((_b, n) => (n === 1 ? Response.json({ error: { message: "Rate limit exceeded: free-models-per-min." } }, { status: 429 }) : say("ok")));
   await freeFetch("writer", init(), { send, wait: async (ms) => { waits.push(ms); } });
   assert.equal(waits.length, 1);
   assert.deepEqual(bodies.map((b) => b.model), [FREE_WRITER, FREE_WRITER]);
@@ -105,4 +106,29 @@ test("an episode that used up its money is finished on the free models", async (
     await trackCosts(sql, "r1", () => llmFetch("council", init({ model: "a/paid" }), { send, route: null }));
     assert.deepEqual(bodies.map((b) => b.model), [model]);
   }
+});
+
+test("busy models are passed over at once, and asked last for the next five minutes", async () => {
+  let clock = 0;
+  const up = ["nvidia/nemotron-3.5-super-vl:free", "nvidia/nemotron-3.5-lightning:free"];
+  const answer = (b) => (up.includes(b.model) ? say("ok") : Response.json({ error: { message: "Provider returned error" } }, { status: 429 }));
+  const wait = async () => assert.fail("no waiting for a busy maker");
+  const ask = async (job, model) => {
+    const t = sender(answer);
+    await freeFetch(job, init({ model }), { send: t.send, now: () => clock, wait });
+    return t.bodies.map((b) => b.model);
+  };
+  assert.deepEqual(await ask("writer", FREE_WRITER), [FREE_MODELS[0], FREE_MODELS[1], up[0]]);
+  assert.deepEqual(await ask("writer", FREE_WRITER), [up[0]], "straight to the one that answers");
+  assert.deepEqual(await ask("council", FREE_CHECKERS.scholar), [up[1]], "a checker's stand-in isn't the writer's");
+  clock = 6 * 60_000;
+  assert.equal((await ask("writer", FREE_WRITER))[0], FREE_WRITER, "asked again later");
+});
+
+test("when every model is resting they are still asked", async () => {
+  const bad = sender(() => new Response("", { status: 503 }));
+  await assert.rejects(freeFetch("writer", init(), { send: bad.send }));
+  const { bodies, send } = sender(() => say("ok"));
+  await freeFetch("writer", init(), { send });
+  assert.deepEqual(bodies.map((b) => b.model), [FREE_WRITER]);
 });

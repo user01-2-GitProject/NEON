@@ -51,6 +51,23 @@ const TRY_MS = 150_000;
 const TOTAL_MS = 270_000;
 /** All free models share 20 requests a minute. */
 const BUSY_WAIT_MS = 15_000;
+/** A model that is busy, down or silent is asked last for this long. On Dec 29
+ * four of the six were busy at once: asking them each time would use up the
+ * 15 minutes an episode has. */
+const REST_MS = 5 * 60_000;
+const resting = new Map<string, number>();
+/** For tests. */
+export const wakeAll = () => resting.clear();
+
+/** Who to ask, in order. A checker's stand-in comes from the other end of the
+ * list than a writer's, so they aren't the same model when many are busy. */
+function lineUp(job: string, asked: string, now: number): string[] {
+  const others = FREE_MODELS.filter((m) => m !== asked);
+  if (["council", "factcheck", "qa", "reputation"].includes(job)) others.reverse();
+  const all = [asked, ...others];
+  const rests = (m: string) => (resting.get(m) ?? 0) > now;
+  return [...all.filter((m) => !rests(m)), ...all.filter(rests)];
+}
 
 type Send = (url: string, init: RequestInit) => Promise<Response>;
 type Answer = { error?: { message?: string }; choices?: { finish_reason?: string; error?: { message?: string }; message?: { content?: string } }[] };
@@ -81,9 +98,16 @@ function requestFor(id: string, init: RequestInit, body: Record<string, unknown>
   };
 }
 
+const TOO_FAST = "429, over 20 a minute";
+const OWN_ANSWER = ["empty", "cut off", "unreadable", TOO_FAST];
+
 /** Why an answer can't be used, or null when it can. */
 async function trouble(res: Response, usable: FreeOptions["usable"]): Promise<string | null> {
-  if (!res.ok) return String(res.status);
+  if (!res.ok) {
+    if (res.status !== 429) return String(res.status);
+    // Our own limit a minute, or this model's maker being busy?
+    return /per-min/i.test(await (res.clone?.() ?? res).text().catch(() => "")) ? TOO_FAST : "429";
+  }
   const data = (await (res.clone?.() ?? res).json().catch(() => null)) as Answer | null;
   const choice = data?.choices?.[0];
   if (data?.error || choice?.error) return "error";
@@ -103,7 +127,7 @@ export async function freeFetch(job: string, init: RequestInit, opts: FreeOption
   const asked = String(body.model);
   const until = now() + TOTAL_MS;
   const failed: string[] = [];
-  for (const id of [asked, ...(opts.only ? [] : FREE_MODELS.filter((m) => m !== asked))]) {
+  for (const id of opts.only ? [asked] : lineUp(job, asked, now())) {
     for (let busy = 0; ; busy++) {
       const left = until - now();
       if (left < 5_000) throw new Error(`No free AI model answered in time (${failed.join(", ")}).`);
@@ -121,8 +145,9 @@ export async function freeFetch(job: string, init: RequestInit, opts: FreeOption
       }
       failed.push(`${id} ${why}`);
       await recordFailure(job, id, why);
-      if (why !== "429" || busy) break;
-      // Often the shared limit, which the next model would hit as well.
+      if (!OWN_ANSWER.includes(why)) resting.set(id, now() + REST_MS);
+      if (why !== TOO_FAST || busy) break;
+      // The next model would hit the shared limit as well.
       await wait(BUSY_WAIT_MS);
     }
   }
