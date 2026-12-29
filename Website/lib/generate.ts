@@ -87,6 +87,8 @@ async function writeEpisode(
   scheduledRun?: ScheduledRunContext,
   target?: RegenerateTarget,
   existingRunId?: string,
+  /** A new try after one the checks stopped (lib/remake.ts), and what stopped it. */
+  remake?: { avoid: string[] },
 ): Promise<{ episode: Episode; runId: string; voiceError?: string; scriptQa?: ScriptQa | null }> {
   const showRows = (await sql`select * from shows where id = ${showId}`) as Show[];
   const show = showRows[0];
@@ -120,8 +122,9 @@ async function writeEpisode(
     .join("\n\n");
 
   // A used plan is switched off so the next run doesn't repeat it.
+  // While the checks stopped this try and a new one follows, the plan stays on for it.
   const finish = async <T,>(result: T): Promise<T> => {
-    if (planBriefingId) {
+    if (planBriefingId && (target || !(await (await import("@/lib/remake")).remakeFollows(runId!)))) {
       await sql`update show_briefings set is_active = false where id = ${planBriefingId}`;
     }
     return result;
@@ -223,6 +226,8 @@ async function writeEpisode(
     const recentEpisodes = (await sql`
       select title, show_notes from episodes
       where show_id = ${showId}
+        -- Listeners never heard a script that was stopped, so its topics aren't used up.
+        and not (status = 'draft' and audio_url is null)
       order by created_at desc
       limit 5
     `) as { title: string; show_notes: string }[];
@@ -250,8 +255,12 @@ async function writeEpisode(
       currentShow,
       freshFacts,
       lookedUp: Boolean(research),
+      avoid: remake?.avoid,
     };
+    await stillAtWork(runId);
     let { result, model, inputTokens, outputTokens } = await generateScript(scriptArgs);
+
+    await stillAtWork(runId);
 
     // Check the script before it becomes audio. A draft with a real problem
     // (repeats, leftover blanks or markup, cut off) gets one rewrite; what's
@@ -368,6 +377,19 @@ async function writeEpisode(
 
     let duration = estimateDurationSeconds(result.script, pace) + PLUG_SECONDS;
     const costCents = estimateCostCents(inputTokens, outputTokens, model) + (research ? SEARCH_COST_CENTS * (research.lookUps ?? 1) : 0);
+
+    // One episode per show and slot: the draft the checks stopped gives its slot
+    // to this one. A slot that was filled in the meantime stays filled.
+    if (remake && scheduledRun) {
+      await sql`
+        update episodes set scheduled_for = null
+        where show_id = ${showId} and scheduled_for = ${scheduledRun.scheduledFor} and status = 'draft' and audio_url is null
+      `;
+      const filled = (await sql`
+        select id from episodes where show_id = ${showId} and scheduled_for = ${scheduledRun.scheduledFor}
+      `) as { id: string }[];
+      if (filled[0]) throw new Error("This slot got its episode while a new one was being written.");
+    }
 
     // No audio until the script is correct: when a check still has to pass (or
     // already failed), the script is saved first and read aloud only after.
@@ -627,6 +649,11 @@ async function writeEpisode(
     throw err;
   }
 }
+
+/** Look-ups, a long script and its rewrites can take over 10 minutes, and a run
+ * that shows no sign of life for that long is stopped (lib/reap-runs.ts). */
+const stillAtWork = (runId: string) =>
+  sql`update runs set heartbeat_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') where id = ${runId} and status = 'running'`;
 
 /** Opted-in shows get the built-in fact check crew as soon as the script is
  * saved. A pass lets it be read aloud and published; any failure leaves it a

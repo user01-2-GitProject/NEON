@@ -8,7 +8,7 @@ const source = ts.transpileModule(readFileSync("lib/run-job.ts", "utf8"), {
 }).outputText;
 
 function load({ runRows = [], start = async () => true } = {}) {
-  const log = { generated: [], captured: [], started: [] };
+  const log = { generated: [], captured: [], started: [], remakes: [] };
   const modules = {
     "@/lib/db": { sql: async () => runRows },
     "@/lib/generate": { generateEpisode: async (...args) => void log.generated.push(args) },
@@ -19,6 +19,7 @@ function load({ runRows = [], start = async () => true } = {}) {
       },
     },
     "@/lib/narrate-episode": { narrateEpisode: async (...args) => void (log.narrated = args) },
+    "@/lib/remake": { remakeIfHeld: async (runId, slot) => void log.remakes.push([runId, slot]) },
     "@/lib/run-generation": {
       runGenerationInBackground: async (_runId, generate) => {
         await generate();

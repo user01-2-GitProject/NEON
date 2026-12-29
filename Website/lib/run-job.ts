@@ -3,6 +3,7 @@ import { generateEpisode } from "@/lib/generate";
 import { startCloneRender } from "@/lib/clone-render";
 import type { Job, Lane } from "@/lib/jobs";
 import { narrateEpisode } from "@/lib/narrate-episode";
+import { remakeIfHeld } from "@/lib/remake";
 import { runGenerationInBackground } from "@/lib/run-generation";
 import { captureServerException } from "@/sentry.server.config";
 
@@ -28,9 +29,11 @@ export async function runJob(job: Job): Promise<void> {
   }
 
   if (job.kind !== "generate") return; // live-channel runs in /api/cron/job
-  const [showId, mode, scheduledRun, target, existingRunId] = job.args as Parameters<typeof generateEpisode>;
-  await runGenerationInBackground(job.runId, () => generateEpisode(showId, mode, scheduledRun, target, existingRunId));
+  const [showId, mode, scheduledRun, target, existingRunId, remake] = job.args as Parameters<typeof generateEpisode>;
+  await runGenerationInBackground(job.runId, () => generateEpisode(showId, mode, scheduledRun, target, existingRunId, remake));
   if (job.finishAudio) await startRecording(job.runId, job.lane);
+  // Stopped by its checks: make it again (never a rewrite of an episode that's already there).
+  if (!target) await remakeIfHeld(job.runId, scheduledRun?.scheduledFor ?? null, sql, job.lane);
 }
 
 /** Records the draft a finished script step left, if there is one. */

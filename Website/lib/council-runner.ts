@@ -745,7 +745,7 @@ async function checkEpisode(
       const good = submission.verdict === "pass" && (merged.grade?.score === "A" || !needsGradeA(ep));
       if (!deps.correct || good || ep.audio_url || !briefing.trim() || !flags.length) break;
       // Saved first, so a correction that breaks off leaves the failed check.
-      await saveCouncilFactCheck(sql, ep.run_id, ep.show_id, merged);
+      await saveCouncilFactCheck(sql, ep.run_id, ep.show_id, { ...merged, correcting: true });
       const fixed = await correctEpisode(sql, { ...ep, ...text }, { briefing, webCheck: trace.web_check ?? "", flags, airDate: airDate.label }, apiKey, deps.fetchImpl ?? fetch);
       if (!fixed) break;
       text = { script: fixed.script, show_notes: fixed.showNotes };

@@ -17,7 +17,7 @@ export type Job = { lane?: Lane } & (
   | {
       kind: "generate";
       runId: string;
-      args: [showId: string, modeOverride?: string, scheduledRun?: unknown, target?: unknown, existingRunId?: string];
+      args: [showId: string, modeOverride?: string, scheduledRun?: unknown, target?: unknown, existingRunId?: string, remake?: { avoid: string[] }];
       // After the script is saved, also make the audio on the server, so the
       // episode finishes even if the page that asked for it is gone.
       finishAudio?: boolean;

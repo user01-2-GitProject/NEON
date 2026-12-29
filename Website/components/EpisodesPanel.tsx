@@ -1046,7 +1046,7 @@ export default function EpisodesPanel({
                 </span>{" "}
                 <span className="muted">
                   {fmtDuration(episode?.duration_seconds ?? null)} · {cost}
-                  {run.attempt_count > 0 ? ` · attempt ${run.attempt_count}/5` : ""}
+                  {run.attempt_count > 0 ? (run.scheduled_for ? ` · attempt ${run.attempt_count}/5` : ` · remake ${run.attempt_count}`) : ""}
                 </span>
                 {run.error ? <div className={run.status === "done" ? "muted" : "error"}>{run.error}</div> : null}
               </div>

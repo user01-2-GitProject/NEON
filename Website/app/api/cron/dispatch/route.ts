@@ -9,6 +9,7 @@ import { purgeExpiredSignInCodes } from "@/lib/app-sign-in";
 import { sweepLapsedPlans } from "@/lib/entitlements";
 import { expireStaleEpisodes } from "@/lib/expire-episodes";
 import { skipFinishedSlots } from "@/lib/finished-slots";
+import { remakeIfHeld, remakeMissedSlots } from "@/lib/remake";
 import { captureServerException } from "@/sentry.server.config";
 import { AHEAD_MAX_HOURS, shouldStartEpisode, type UpcomingShow } from "@/lib/make-ahead";
 import { PUBLISH_DUE_SQL } from "@/lib/publish-due";
@@ -68,6 +69,8 @@ export async function GET(req: Request) {
   }
 
   await resumeRecordings().catch((err) => captureServerException(err, "resume recordings"));
+  // Slots whose last try was stopped by its checks and got no new one.
+  await remakeMissedSlots().catch((err) => captureServerException(err, "remake missed slots"));
 
   // Shows without a slot yet (older shows, or ones just switched on) get their first future slot.
   const unscheduled = (await sql`
@@ -157,6 +160,10 @@ export async function GET(req: Request) {
         generateEpisode(run.show_id, undefined, {
           id: run.id,
           scheduledFor: run.scheduled_for,
+        }).then(async (made) => {
+          // Stopped by its checks: a new try starts right away, on the queue.
+          await remakeIfHeld(run.id, run.scheduled_for);
+          return made;
         }),
       ),
   );

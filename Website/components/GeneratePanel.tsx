@@ -26,6 +26,8 @@ export default function GeneratePanel({
   const [progress, setProgress] = useState<string | null>(null);
   const [runId, setRunId] = useState<string | null>(searchParams.get("runId"));
   const [runMode, setRunMode] = useState<NarrationMode>(narrationMode);
+  // A script the checks stop is made again by itself: which try this page is on.
+  const [tryNumber, setTryNumber] = useState(1);
 
   useEffect(() => {
     if (!runId) return;
@@ -33,18 +35,30 @@ export default function GeneratePanel({
     setBusy(true);
     (async () => {
       try {
-        setProgress("Writing script…");
+        setProgress(tryNumber > 1 ? `Didn't pass the fact check. Making it again (try ${tryNumber})…` : "Writing script…");
         const run = await pollRun(runId);
         if (!active) return;
         if (run.status === "failed") throw new Error(run.error || "Generation didn't finish — try again");
         let held = false;
+        let remakeRunId: string | undefined;
         if (runMode === "auto") {
           if (!run.episodeId) throw new Error("The episode didn't come through. Check the show page — if it's not there, try generating it again.");
           setProgress("Checking the script, then making audio…");
-          ({ held } = await makeEpisodeAudio(run.episodeId, runId));
+          ({ held, remakeRunId } = await makeEpisodeAudio(run.episodeId, runId));
         }
         if (!active) return;
-        setDone(held ? "Script saved without audio: it hasn't passed its checks yet" : runMode === "auto" ? "Episode generated with audio" : "Episode script generated");
+        if (held && remakeRunId) {
+          setTryNumber((n) => n + 1);
+          setRunId(remakeRunId);
+          router.refresh();
+          return;
+        }
+        if (held) {
+          setError(`This episode isn't out. ${tryNumber > 1 ? `NEON made it ${tryNumber} times and it` : "It"} didn't pass the fact check. The script and what stopped it are in the list of episodes.`);
+          router.refresh();
+          return;
+        }
+        setDone(runMode === "auto" ? "Episode generated with audio" : "Episode script generated");
         router.refresh();
       } catch (e) {
         if (active) setError(e instanceof Error ? e.message : String(e));
@@ -53,6 +67,8 @@ export default function GeneratePanel({
       }
     })();
     return () => { active = false; };
+    // tryNumber only changes together with runId.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runId, router, runMode]);
 
   async function generate() {
@@ -66,6 +82,7 @@ export default function GeneratePanel({
         body: JSON.stringify({ mode }),
       });
       const data = await readJson<{ runId: string }>(res, "start-generation");
+      setTryNumber(1);
       setRunMode(mode);
       setRunId(data.runId);
     } catch (err) {
