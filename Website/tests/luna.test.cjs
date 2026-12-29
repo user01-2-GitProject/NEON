@@ -1,10 +1,10 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 
-test("the default model is a free one, and costs nothing", async () => {
+test("the default writer is DeepSeek Flash, priced cheap", async () => {
   const { DEFAULT_OPENROUTER_MODEL, estimateCostCents } = await import("../lib/claude.ts");
-  assert.match(DEFAULT_OPENROUTER_MODEL, /:free$/);
-  assert.equal(estimateCostCents(1_000_000, 1_000_000, DEFAULT_OPENROUTER_MODEL), 0);
+  assert.equal(DEFAULT_OPENROUTER_MODEL, "deepseek/deepseek-v4.1-flash");
+  assert.equal(estimateCostCents(1_000_000, 1_000_000, DEFAULT_OPENROUTER_MODEL), 29);
 });
 
 test("GPT-6 Luna writes at high reasoning with room left for the script", async () => {
