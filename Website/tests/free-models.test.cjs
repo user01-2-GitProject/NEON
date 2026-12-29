@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { freeFetch, FREE_MODELS, FREE_WRITER, FREE_CHECKERS } = require("../lib/free-models.ts");
+const { freeFetch, FREE_MODELS, FREE_WRITER, FREE_CHECKERS, WRITER_MODEL, RESEARCHER_MODEL, writerModel } = require("../lib/free-models.ts");
 const { llmFetch } = require("../lib/llm-router.ts");
 
 const init = (over = {}) => ({
@@ -14,10 +14,19 @@ function sender(answer) {
   return { bodies, send: async (_url, i) => { const b = JSON.parse(i.body); bodies.push(b); return answer(b, bodies.length); } };
 }
 
-test("the writer and the three checkers are four different free models", () => {
-  const seats = [FREE_WRITER, ...Object.values(FREE_CHECKERS)];
-  assert.equal(new Set(seats).size, 4);
+test("the three checkers are different free models, off the paid writer", () => {
+  const seats = Object.values(FREE_CHECKERS);
+  assert.equal(new Set(seats).size, 3);
   for (const m of [...seats, ...FREE_MODELS]) assert.match(m, /:free$/);
+  assert.equal(WRITER_MODEL, "deepseek/deepseek-v4.1-flash");
+  assert.equal(RESEARCHER_MODEL, WRITER_MODEL);
+  assert.ok(!seats.includes(WRITER_MODEL));
+});
+
+test("the stored free-writer default now means the paid writer", () => {
+  assert.equal(writerModel(FREE_WRITER), WRITER_MODEL);
+  assert.equal(writerModel(null), WRITER_MODEL);
+  assert.equal(writerModel("openai/gpt-6-luna"), "openai/gpt-6-luna");
 });
 
 test("the model asked for answers, with room to think", async () => {
