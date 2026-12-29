@@ -7,6 +7,7 @@
 // model assignment in Settings, so it can use a different (possibly stronger)
 // model than the writer or the fact-check panel.
 
+import { NEWER_THAN_YOU } from "@/lib/current-facts";
 import { sanitizeError } from "@/lib/errors";
 import { resolveLlmConfig } from "@/lib/settings";
 import { llmFetch } from "@/lib/llm-router";
@@ -81,6 +82,7 @@ export function buildReputationPrompt(
       // February 2026 report "impossible" and had the writer change it.
       ...(airDate ? [
         `TODAY'S DATE (the day this episode airs): ${airDate}. Dates up to today are in the past, not the future. Never call a date wrong or impossible because it is later than what you know; check it against the source material.`,
+        NEWER_THAN_YOU,
       ] : []),
     ].join("\n"),
     user: [

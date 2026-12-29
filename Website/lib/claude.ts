@@ -1,3 +1,4 @@
+import { NEWER_THAN_YOU, saysItIsMadeUp } from "@/lib/current-facts";
 import Anthropic from "@anthropic-ai/sdk";
 import { resolveLlmConfig } from "@/lib/settings";
 import { episodeWords, partWords, wordCount } from "@/lib/script-length";
@@ -51,6 +52,8 @@ interface GenerateArgs {
   freshFacts?: boolean;
   /** True when facts were looked up for this episode: it is checked against them. */
   lookedUp?: boolean;
+  /** The last try told listeners that its sourced news was made up. */
+  saidMadeUp?: boolean;
   /** The draft fixNotes is about. A long episode keeps it and fixes only the
    * parts with a problem, instead of writing an hour again. */
   previous?: GeneratedScript;
@@ -91,6 +94,7 @@ export function dateLines(args: Pick<GenerateArgs, "today" | "airDate" | "timezo
 const FACT_RULES = [
   "FACT RULES. Fact checkers compare every sentence with the source material, and one wrong or vague claim stops the episode:",
   "- Every fact must be in the source material: names, offices, parties, dates, numbers and what people said. Keep its meaning exactly. Don't make it stronger or broader, and don't add a cause, motive or consequence it doesn't give.",
+  `- This is real news and real history from real outlets. ${NEWER_THAN_YOU} Never tell listeners that it is fictional, speculative or a scenario.`,
   "- Say what a person actually said or argued, for or against what. If the source material only names the topic they spoke about, leave them out completely.",
   "- Never say or imply that nothing happened, or that nobody spoke, because the source material doesn't show it. It only shows what was found.",
   "- Never talk about the research. Don't mention sources, briefings, records or available information, and don't tell listeners what is unknown, unconfirmed or missing. Skip everything listed under \"Couldn't confirm\". Naming the outlet or place where someone spoke is fine.",
@@ -130,6 +134,15 @@ interface LlmAnswer {
 // Script generation. Routes to Anthropic (default) or OpenRouter based on
 // LLM_PROVIDER. OpenRouter lets one key reach Claude *and* OpenAI (and others).
 export async function generateScript(args: GenerateArgs): Promise<LlmResult> {
+  const written = await writeScript(args);
+  if (!args.lookedUp || !saysItIsMadeUp(written.result.script)) return written;
+  // Asked again once from the start. If it still says so, lib/generate.ts holds it.
+  console.warn("[script] called its own news made up, writing it again");
+  const again = await writeScript({ ...args, saidMadeUp: true });
+  return { ...again, inputTokens: written.inputTokens + again.inputTokens, outputTokens: written.outputTokens + again.outputTokens };
+}
+
+async function writeScript(args: GenerateArgs): Promise<LlmResult> {
   // In-app Settings (DB) override the env vars when present.
   const cfg = await resolveLlmConfig();
   const ask: Ask = (system, userText) =>
@@ -143,8 +156,8 @@ export async function generateScript(args: GenerateArgs): Promise<LlmResult> {
   const { text, ...used } = await ask(system, userText);
   const result = parseScriptJson(text);
   const { target } = episodeWords(args.targetMinutes, args.wordsPerMinute);
-  result.script = await atLength(result.script, target, startedAt, async (short) => {
-    const again = buildPrompt(args, { request: long.longerRequest(short, target, "the script", Boolean(args.lookedUp)) });
+  result.script = await atLength(result.script, target, startedAt, async (now) => {
+    const again = buildPrompt(args, { request: long.lengthRequest(now, target, "the script", Boolean(args.lookedUp)) });
     const answer = await ask(again.system, again.userText);
     used.inputTokens += answer.inputTokens;
     used.outputTokens += answer.outputTokens;
@@ -153,21 +166,23 @@ export async function generateScript(args: GenerateArgs): Promise<LlmResult> {
   return { result, ...used };
 }
 
-/** Times a script that came back too short is asked for again. */
-const LONGER_TRIES = 2;
+/** Times a script that came back too short or too long is asked for again. */
+const LENGTH_TRIES = 2;
 /** After this long a slow model gets no more asks: airing on time comes first. */
-const LONGER_WITHIN_MS = 4 * 60_000;
+const LENGTH_WITHIN_MS = 4 * 60_000;
 
 /**
  * Models write less than they're asked for, so a short script goes back with
- * the words it has and the words it needs. It stays as it is when there is
- * nothing true left to add, and a failed try never loses the script in hand.
+ * the words it has and the words it needs, and so does one far over its length.
+ * It stays as it is when there is nothing true left to add, and a failed try
+ * never loses the script in hand.
  */
-async function atLength(script: string, target: number, startedAt: number, longer: (script: string) => Promise<string>): Promise<string> {
-  for (let i = 0; i < LONGER_TRIES && long.isShort(script, target) && Date.now() - startedAt < LONGER_WITHIN_MS; i++) {
+async function atLength(script: string, target: number, startedAt: number, again: (script: string) => Promise<string>): Promise<string> {
+  for (let i = 0; i < LENGTH_TRIES && (long.isShort(script, target) || long.isLong(script, target)) && Date.now() - startedAt < LENGTH_WITHIN_MS; i++) {
     try {
-      const next = (await longer(script)).trim();
-      if (long.isUnchanged(next) || wordCount(next) <= wordCount(script)) break;
+      const next = (await again(script)).trim();
+      const off = (text: string) => Math.abs(wordCount(text) - target);
+      if (long.isUnchanged(next) || off(next) >= off(script)) break;
       script = next;
     } catch (err) {
       console.warn(`[script-length] kept the shorter script: ${err instanceof Error ? err.message : String(err)}`);
@@ -222,8 +237,8 @@ async function writeInParts(args: GenerateArgs, ask: Ask): Promise<LlmResult> {
     script = long.trimSeams(script, i, count);
     // A fix only touches what was wrong, so it isn't stretched.
     if (drafts) return script;
-    return atLength(script, words.target, startedAt, async (short) =>
-      long.trimSeams(await request(system, `${userText}\n\n${long.longerRequest(short, words.target, "this part", Boolean(args.lookedUp))}`, read), i, count));
+    return atLength(script, words.target, startedAt, async (now) =>
+      long.trimSeams(await request(system, `${userText}\n\n${long.lengthRequest(now, words.target, "this part", Boolean(args.lookedUp))}`, read), i, count));
   };
   const indexes = Array.from({ length: count }, (_, i) => i);
 
@@ -309,6 +324,7 @@ export function buildPrompt(args: GenerateArgs, part?: PartPrompt): { system: st
     "- The show style guidance (its rules, favorite things, segments and host notes) is direction for you, the writer. Act on it; never read it out or talk about it. Don't say things like \"the rule on this show is\", \"as instructed\" or \"my style guide says\". If a rule says to cover something every day, just cover it naturally.",
     "- If the source material is thin or missing, build the episode from the show's title, description and style guidance using well-known background. Do not invent specific current events, prices, quotes or statistics.",
     ...(args.lookedUp ? FACT_RULES : []),
+    ...(args.saidMadeUp ? ["- Your last try called these events fictional. They are not: they were looked up today at the outlets named in the source material. Report them as news."] : []),
     "Rules for show_notes: concise markdown summary with a one-line hook and 3-6 bullet takeaways.",
     "Rules for title: a specific, engaging episode title of 3 to 10 words about this episode's main story. Don't include the show name, the word \"Episode\", an episode number, quotes or emojis, and no date unless the date is the point.",
   );

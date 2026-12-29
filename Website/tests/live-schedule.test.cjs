@@ -54,6 +54,9 @@ test("live schedule: who can schedule, the pinned thread, and on-time start and 
   const upcoming = await s.listUpcoming(sql);
   assert.deepEqual(upcoming.map((l) => l.title), ["Diamond Hands live", "5W live"]);
 
+  // The timer runs on the real clock, so its starts can't be fixed dates.
+  await sql`update live_sessions set starts_at = strftime('%Y-%m-%dT%H:%M:%fZ','now','+1 day') where id = ${session.id}`;
+  await sql`update live_sessions set starts_at = strftime('%Y-%m-%dT%H:%M:%fZ','now','+2 days') where id = ${later.session.id}`;
   // The timer: nothing before the start; on air at the start; ended after its length.
   await sql.query(due.LIVE_END_DUE_SQL);
   await sql.query(due.LIVE_START_DUE_SQL);

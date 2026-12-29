@@ -66,6 +66,27 @@ const SHORT = 0.9;
 
 export const isShort = (script: string, target: number) => wordCount(script) < target * SHORT;
 
+/** Longer than this share of the words asked for, a script is asked again: on
+ * Dec 28, 5W Global ran 27 minutes in a 20-minute slot. */
+const LONG = 1.2;
+
+export const isLong = (script: string, target: number) => wordCount(script) > target * LONG;
+
+/** Asks again for a script that is far off its length, whichever way. */
+export const lengthRequest = (script: string, target: number, what: string, lookedUp: boolean): string =>
+  isLong(script, target) ? shorterRequest(script, target, what) : longerRequest(script, target, what, lookedUp);
+
+function shorterRequest(script: string, target: number, what: string): string {
+  return [
+    `Your last try at ${what} is ${wordCount(script)} words long and must be about ${target}. HERE IT IS:`,
+    "---",
+    script,
+    "---",
+    `Write ${what} again at the right length. Leave out the least important details, or a whole smaller story, and keep the rest exactly as true as it is: same facts, names, figures and quotes. Never add anything. If you leave a story out, fix any line that counts or announces it.`,
+    ...SCRIPT_ONLY,
+  ].join("\n");
+}
+
 /** Asks for a script that came back too short again, with what it left out. */
 export function longerRequest(script: string, target: number, what: string, lookedUp: boolean): string {
   return [
