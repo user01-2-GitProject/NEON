@@ -28,8 +28,8 @@ test("addresses from the old website lead to the page that replaced them", async
   const to = new Map((await config.redirects()).map((r) => [r.source, r]));
   const { GENRES } = await import("../lib/genres.ts");
   for (const r of to.values()) {
-    // The Going Rate may get its own page back, so only that one is temporary.
-    assert.equal(r.permanent, r.source !== "/shows/the-going-rate", r.source);
+    // These two shows may get their own pages back, so only they are temporary.
+    assert.equal(r.permanent, !/^(\/shows)?\/(the-going-rate|unsuspected-killers)$/.test(r.source), r.source);
     assert.ok(!to.has(r.destination), `${r.source} takes two hops`);
   }
   for (const p of ["/money", "/business", "/culture"]) {
@@ -39,6 +39,19 @@ test("addresses from the old website lead to the page that replaced them", async
   assert.equal(to.get("/feed-the-going-rate.xml").destination, "/the-going-rate/feed.xml");
   assert.equal(to.get("/shows/the-going-rate").destination, "/news");
   assert.equal(to.get("/archive").destination, "/browse");
+  for (const p of ["/opinion", "/home-and-garden"]) {
+    assert.equal(to.get(p).destination, "/browse");
+    assert.ok(!GENRES.some((g) => `/${g.slug}` === p), `${p} is a live section again`);
+  }
+  // Every old show name works with and without /shows, and its feed is left alone.
+  const { LEGACY_SHOWS } = await import("../lib/legacy-feeds.ts");
+  for (const show of LEGACY_SHOWS) {
+    assert.ok(to.has(`/${show}`), show);
+    assert.equal(to.get(`/${show}`).destination, to.get(`/shows/${show}`).destination, show);
+    assert.ok(!to.has(`/${show}/feed.xml`), show);
+  }
+  assert.ok([...to.keys()].every((source) => !source.includes(":") && !source.includes("*")));
+  assert.ok(GENRES.some((g) => `/${g.slug}` === to.get("/unsuspected-killers").destination));
 });
 
 test("the 5W page names one address for itself", () => {

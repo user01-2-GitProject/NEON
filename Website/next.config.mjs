@@ -46,7 +46,16 @@ const nextConfig = {
       { source: "/dashboard", destination: "/browse", permanent: true },
       // The Going Rate has a feed but no show page of its own today.
       { source: "/shows/the-going-rate", destination: "/news", permanent: false },
+      { source: "/the-going-rate", destination: "/news", permanent: false },
+      // Unsuspected Killers has no show page today either; Justice is its desk.
+      { source: "/shows/unsuspected-killers", destination: "/true-crime", permanent: false },
+      { source: "/unsuspected-killers", destination: "/true-crime", permanent: false },
+      // Closed sections Google still lists.
+      { source: "/opinion", destination: "/browse", permanent: true },
+      { source: "/home-and-garden", destination: "/browse", permanent: true },
       ...Object.entries(OLD_SHOW_PAGES).map(([slug, id]) => ({ source: `/shows/${slug}`, destination: `/shows/${id}`, permanent: true })),
+      // The exact address only: the podcast feeds live under these names.
+      ...Object.entries(OLD_SHOW_PAGES).map(([slug, id]) => ({ source: `/${slug}`, destination: `/shows/${id}`, permanent: true })),
       ...OLD_FEEDS.map((slug) => ({ source: `/feed-${slug}.xml`, destination: `/${slug}/feed.xml`, permanent: true })),
     ];
   },
