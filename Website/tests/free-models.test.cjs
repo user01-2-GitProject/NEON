@@ -96,3 +96,13 @@ test("the daily check saves who answered, once a day", async () => {
   assert.equal(await checkFreeModels(send, t + 3_600_000), null);
   assert.equal(calls, FREE_MODELS.length);
 });
+
+test("an episode that used up its money is finished on the free models", async () => {
+  const { trackCosts, MAX_EPISODE_USD } = await import("../lib/cost-log.ts");
+  for (const [spent, model] of [[MAX_EPISODE_USD - 0.01, "a/paid"], [MAX_EPISODE_USD, FREE_WRITER]]) {
+    const { bodies, send } = sender(() => say("hi"));
+    const sql = async (strings) => (/^select/.test(strings[0]) ? [{ usd: spent }] : []);
+    await trackCosts(sql, "r1", () => llmFetch("council", init({ model: "a/paid" }), { send, route: null }));
+    assert.deepEqual(bodies.map((b) => b.model), [model]);
+  }
+});

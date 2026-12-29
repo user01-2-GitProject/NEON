@@ -3,6 +3,7 @@ import { sql } from "@/lib/db";
 import { generateEpisode, MAX_SCHEDULED_ATTEMPTS } from "@/lib/generate";
 import { decideScheduledBatch, skipScheduledRun } from "@/lib/limits";
 import { SCHEDULED_CADENCES, advanceShowSlot, firstSlot } from "@/lib/cadence";
+import { recheckHeld } from "@/lib/recheck";
 import { reapStuckRuns } from "@/lib/reap-runs";
 import { resumeRecordings } from "@/lib/clone-render";
 import { purgeExpiredSignInCodes } from "@/lib/app-sign-in";
@@ -152,6 +153,9 @@ export async function GET(req: Request) {
   }
   const allowed = new Set(plan.allowed);
 
+  // Beside the new episodes: both only wait for the free models.
+  const rechecking = recheckHeld().catch((err) => captureServerException(err, "recheck held episodes"));
+
   const settled = await Promise.allSettled(
     claimed
       .filter((run) => allowed.has(run.id))
@@ -171,6 +175,8 @@ export async function GET(req: Request) {
   for (const result of settled) {
     if (result.status === "rejected") captureServerException(result.reason, "scheduled generation");
   }
+
+  await rechecking;
 
   return NextResponse.json({
     dispatched: claimed.length,

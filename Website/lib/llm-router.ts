@@ -11,8 +11,8 @@
 // go to OpenRouter.
 
 import { getSettings, maskSecret } from "@/lib/settings";
-import { recordCall } from "@/lib/cost-log";
-import { freeFetch, isFree, OPENROUTER_CHAT_URL } from "@/lib/free-models";
+import { overBudget, recordCall } from "@/lib/cost-log";
+import { FREE_WRITER, freeFetch, isFree, OPENROUTER_CHAT_URL } from "@/lib/free-models";
 import { available as canSeal, open, seal } from "@/lib/provider-secrets";
 
 export { OPENROUTER_CHAT_URL };
@@ -192,6 +192,11 @@ export async function llmFetch(job: LlmJob, init: RequestInit, opts: LlmFetchOpt
   }
   // Live rooms keep their own list, with its own order and a paid backup.
   if (job !== "live" && job !== "moderation" && isFree(modelOf(init))) return freeFetch(job, init, { send: opts.send, usable: opts.usable, only: opts.only });
+  // Past its limit an episode is finished on the free models, not on more money.
+  if (job !== "live" && await overBudget()) {
+    const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+    return freeFetch(job, { ...init, body: JSON.stringify({ ...body, model: FREE_WRITER }) }, { send: opts.send, usable: opts.usable });
+  }
   const res = await send(OPENROUTER_CHAT_URL, withTimeout(init, opts.timeoutMs));
   await recordCall(job, init, res);
   return res;

@@ -29,12 +29,12 @@ import { approveCorrection, parseStoredFactCheck, publishIfReady, publishWithCor
 import { FREE_CHECKERS, freeFetch, isFree } from "@/lib/free-models";
 import { asResults, matching, readPages, sharedHeadlines, topicsOf, wikipedia, type Doc } from "@/lib/free-sources";
 import { llmFetch } from "@/lib/llm-router";
-import { recordCall, trackCosts } from "@/lib/cost-log";
+import { overBudget, recordCall, trackCosts } from "@/lib/cost-log";
 import { applyEdits, correctionPrompts, parseEdits, sourcedEdits, wordingPrompts, type ScriptEdit } from "@/lib/script-correction";
 import { runScriptQa, type ScriptQa } from "@/lib/script-qa";
 import { askDecider, decide, likeliestGrade } from "@/lib/decider";
 import { NEWER_THAN_YOU } from "@/lib/current-facts";
-import { cutPrompts, cutSentences, MAX_DISPUTES, parseCuts, settledPrompts } from "@/lib/settle-disputes";
+import { cutPrompts, cutSentences, MAX_DISPUTES, MAX_UPHELD, MAX_UPHELD_SHARE, parseCuts, settledManyPrompts, settledPrompts } from "@/lib/settle-disputes";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 
@@ -150,7 +150,8 @@ async function otherReports(opts: CrewOptions): Promise<Doc[]> {
 
 const NOTHING_FOUND = "No contradictions found.";
 
-async function findIndependentEvidence(opts: CrewOptions, model: string): Promise<WebEvidence> {
+async function findIndependentEvidence(opts: CrewOptions, chosen: string): Promise<WebEvidence> {
+  const model = !isFree(chosen) && await overBudget() ? FREE_CHECKERS.scholar : chosen;
   const free = isFree(model);
   const reports = free ? await otherReports(opts) : [];
   if (free && !reports.length) {
@@ -559,7 +560,8 @@ async function saveDraft(sql: SqlFn, ep: { episode_id: string; script: string },
   return Boolean(saved[0]);
 }
 
-/** Cut the lines the checkers still argue about, so every flag is settled.
+/** Cut the lines the checkers still argue about, and the ones they agree are
+ * wrong and no correction fixed, so every flag is settled and the rest airs.
  * Null, with nothing saved, unless every checker who disputed one agrees.
  * Any failure keeps the check as it was. */
 async function settleDisputes(
@@ -569,24 +571,30 @@ async function settleDisputes(
   apiKey: string,
   doFetch: typeof fetch,
 ) {
-  const open = submission.dismissed.filter((d) => !d.flagger_agrees);
-  if (!open.length || open.length > MAX_DISPUTES) return null;
+  const upheld = submission.upheld.map((flag) => ({ flag, reason: "The crew upheld this flag.", flagger_agrees: false }));
+  const open = [...upheld, ...submission.dismissed.filter((d) => !d.flagger_agrees)];
+  if (!open.length || open.length > (upheld.length ? MAX_UPHELD : MAX_DISPUTES)) return null;
   try {
     const models = crewModels();
     const p = cutPrompts(ep.script, open);
-    const cut = cutSentences(ep.script, parseCuts(extractJson(await chat(doFetch, apiKey, models.lead, p.system, p.user))));
+    const pick = async () => cutSentences(ep.script, parseCuts(extractJson(await chat(doFetch, apiKey, models.lead, p.system, p.user))), upheld.length ? MAX_UPHELD_SHARE : undefined);
+    // A sentence that isn't copied letter for letter can't be cut: ask once more.
+    const cut = await pick() ?? (upheld.length ? await pick() : null);
     if (!cut) return null;
     const cuts = cut.edits.map((e) => e.find);
-    const settled = await Promise.all(open.map(async (d) => {
-      const q = settledPrompts(d, cuts, cut.script);
-      return parseAgrees(await chat(doFetch, apiKey, models[d.flag.persona as "quickdraw" | "scholar"], q.system, q.user, 100));
-    }));
+    const settled = (await Promise.all((["quickdraw", "scholar"] as const).map(async (persona) => {
+      const mine = open.filter((d) => d.flag.persona === persona);
+      if (!mine.length) return [];
+      const q = mine.length === 1 ? settledPrompts(mine[0], cuts, cut.script) : settledManyPrompts(mine, cuts, cut.script);
+      const answer = await chat(doFetch, apiKey, models[persona], q.system, q.user, 100 + mine.length * 40);
+      return mine.length === 1 ? [parseAgrees(answer)] : parseRebuttals(answer, mine.length);
+    }))).flat();
     if (!settled.every(Boolean)) return null;
     const showNotes = applyEdits(ep.show_notes ?? "", cut.edits).text;
     if (!await saveDraft(sql, ep, cut.script, showNotes)) return null;
-    const dismissed = submission.dismissed.map((d) => (d.flagger_agrees ? d
+    const dismissed = [...upheld, ...submission.dismissed].map((d) => (d.flagger_agrees ? d
       : { ...d, reason: `${d.reason} The line was cut from the script.`.trim(), flagger_agrees: true }));
-    return { script: cut.script, showNotes, edits: cut.edits, submission: { ...submission, dismissed, verdict: "pass" as const } };
+    return { script: cut.script, showNotes, edits: cut.edits, submission: { ...submission, upheld: [], dismissed, verdict: "pass" as const } };
   } catch (err) {
     sanitizeError(err, "settle-disputes");
     return null;
@@ -824,8 +832,10 @@ async function checkEpisode(
       submission = await check(fixed.script);
       merged = { ...mergeCouncilResult(stored, submission, deps.now ?? new Date()), corrected };
     }
-    if (deps.correct && !ep.audio_url && needsGradeA(ep) && ep.fact_check_strict !== true
-      && councilVerdict({ upheld: submission.upheld, dismissed: [] }) === "pass") {
+    // Nothing is read aloud until this check passes (lib/script-review.ts), so
+    // flags left here would keep the episode off the air.
+    const heldByFlags = needsGradeA(ep) || submission.verdict === "fail";
+    if (deps.correct && !ep.audio_url && heldByFlags && ep.fact_check_strict !== true) {
       const settled = await settleDisputes(sql, { ...ep, ...text }, submission, apiKey, deps.fetchImpl ?? fetch);
       if (settled) {
         text = { script: settled.script, show_notes: settled.showNotes };

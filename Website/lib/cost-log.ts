@@ -30,6 +30,23 @@ export async function recordFailure(job: string, model: string, why: string): Pr
   }
 }
 
+/** What one episode may ever cost in AI calls, new checks included. Everything
+ * is free by default, so this only matters when a paid model is chosen. */
+export const MAX_EPISODE_USD = 0.25;
+
+/** Has this episode used up its money? */
+export async function overBudget(): Promise<boolean> {
+  const t = tracking.getStore();
+  if (!t?.runId) return false;
+  try {
+    const rows = (await t.sql`select coalesce(sum(usd), 0) as usd from llm_calls where run_id = ${t.runId}`) as { usd: number }[];
+    return Number(rows[0]?.usd ?? 0) >= MAX_EPISODE_USD;
+  } catch (err) {
+    console.warn(`[cost-log] budget: ${err instanceof Error ? err.message : String(err)}`);
+    return false;
+  }
+}
+
 /** Never throws: a logging problem must not cost anyone an episode. */
 export async function recordCall(job: string, init: RequestInit, res: Response): Promise<void> {
   const t = tracking.getStore();

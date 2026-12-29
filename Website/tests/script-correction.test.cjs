@@ -25,6 +25,7 @@ async function setup({ genres = '["news"]', edits, agrees = true, onEdit = async
     if (/correct a podcast script/i.test(system)) { calls.edit.push(user); await onEdit(sql); return reply(edits); }
     if (/fix how a podcast script reads aloud/.test(system)) { calls.edit.push(user); return reply(edits); }
     if (/You proofread a finished/.test(system)) { calls.qa = user; return reply(clean); }
+    if (/You cut disputed lines/.test(system)) return reply(JSON.stringify({ cuts: [] }));
     if (/You raised a fact-check flag/.test(system)) return reply(JSON.stringify({ agrees }));
     if (/"decisions"/.test(system)) return reply(JSON.stringify({ decisions: [{ flag: 1, uphold: agrees, reason: "r" }] }));
     calls.check++;

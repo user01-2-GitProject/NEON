@@ -11,7 +11,7 @@
 import { resolveLlmConfig } from "@/lib/settings";
 import { DEFAULT_OPENROUTER_MODEL } from "@/lib/claude";
 import { fetchWithTimeout } from "@/lib/request-timeout";
-import { recordCall } from "@/lib/cost-log";
+import { overBudget, recordCall } from "@/lib/cost-log";
 import { FREE_RESEARCHER, FREE_WRITER, freeFetch, holdsJson, isFree } from "@/lib/free-models";
 import { asResults, matching, readPages, sharedHeadlines, topicsOf, wikipedia, type Doc, type Headline } from "@/lib/free-sources";
 import { modelOptions, modelTimeoutMs } from "@/lib/model-options";
@@ -386,6 +386,7 @@ export async function lookUp(a: ResearchArgs, fetchImpl: typeof fetch = fetch): 
         ],
       }),
     };
+    if (await overBudget()) throw new Error("This episode reached its spending limit, so it gets no more paid look-ups.");
     const send = (u: string, i: RequestInit) => fetchWithTimeout(u, i, "Research request", fetchImpl, modelTimeoutMs(model));
     const res = await send("https://openrouter.ai/api/v1/chat/completions", init);
     await recordCall("research", init, res);

@@ -22,7 +22,7 @@ async function setup({ genres = '["news"]', cuts = [LINE], settles = true, uphol
     const [{ content: system }, { content: user }] = JSON.parse(init.body).messages;
     const reply = (value) => Response.json({ choices: [{ message: { content: typeof value === "string" ? value : JSON.stringify(value) } }] });
     if (/You cut disputed lines/.test(system)) { calls.cut++; await onCut(sql); return reply({ cuts }); }
-    if (/Sentences were cut because of it/.test(system)) { calls.settled++; return reply({ agrees: settles }); }
+    if (/Sentences were cut because of/.test(system)) { calls.settled++; return reply(/"answers"/.test(system) ? { answers: [0, 1].map((id) => ({ id, agrees: settles })) } : { agrees: settles }); }
     if (/correct a podcast script/i.test(system)) return reply({ edits: [] });
     if (/You raised a fact-check flag/.test(system)) return reply({ agrees: false });
     if (/"decisions"/.test(system)) return reply({ decisions: [0, 1].map((id) => ({ id, uphold, reason: "It is fine.", source: "https://example.test/a" })) });
@@ -57,12 +57,32 @@ test("the episode is still held when the checker doesn't agree that the cut sett
   assert.equal((await t.episode()).script, SCRIPT);
 });
 
-test("a flag the Lead upholds is never cut away", async () => {
-  const t = await setup({ uphold: true, kind: "wrong" });
-  const out = await t.run();
-  assert.equal(out.fact_check.verdict, "fail");
-  assert.equal(t.calls.cut, 0);
-  assert.equal((await t.episode()).script, SCRIPT);
+test("a line the crew says is wrong, and no correction fixed, is cut and the rest passes", async () => {
+  for (const genres of ['["news"]', '["sports","history"]', '["comedy"]']) {
+    const t = await setup({ uphold: true, kind: "wrong", genres });
+    const out = await t.run();
+    assert.equal(out.fact_check.verdict, "pass");
+    assert.equal(out.fact_check.grade.score, "A");
+    assert.equal((await t.episode()).script, CUT);
+    const { scriptReview } = await import("../lib/script-review.ts");
+    assert.equal(await scriptReview("r1", t.sql), "passed");
+  }
+});
+
+test("a wrong line stays held when its checker isn't satisfied, or when nothing could be cut", async () => {
+  for (const options of [{ settles: false }, { cuts: ["Not in the script."] }]) {
+    const t = await setup({ uphold: true, kind: "wrong", ...options });
+    const out = await t.run();
+    assert.equal(out.fact_check.verdict, "fail");
+    assert.equal((await t.episode()).script, SCRIPT);
+  }
+});
+
+test("a script that is mostly wrong isn't cut down to nothing", async () => {
+  const { cutSentences, MAX_UPHELD_SHARE } = await import("../lib/settle-disputes.ts");
+  const script = `Good morning. ${"A true thing happened today in town. ".repeat(4)}${"One wrong thing after another was said here today."} Bye now.`;
+  assert.ok(cutSentences(`${script} ${"More true news follows here now. ".repeat(20)}`.trim(), ["One wrong thing after another was said here today."], MAX_UPHELD_SHARE));
+  assert.equal(cutSentences(script, ["One wrong thing after another was said here today."], MAX_UPHELD_SHARE), null);
 });
 
 test("history shows, strict shows, a check someone presses and recorded episodes are left alone", async () => {
