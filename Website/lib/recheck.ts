@@ -34,6 +34,9 @@ async function heldEpisodes(db: SqlFn): Promise<Held[]> {
       and s.is_active = true and s.fact_check_council = true and coalesce(s.narration_mode, 'auto') <> 'external'
       and r.status = 'done' and r.attempt_count < ${MAX_COUNT}
       and coalesce(r.error, '') not like 'Held %'
+      -- Not when someone made another one for this slot meanwhile.
+      and not exists (select 1 from episodes o where o.show_id = e.show_id and o.id <> e.id
+        and (o.scheduled_for = e.scheduled_for or o.created_at > e.created_at) and o.status in ('scheduled', 'published'))
       and max(r.started_at, coalesce(r.heartbeat_at, ''), coalesce(r.finished_at, '')) < strftime('%Y-%m-%dT%H:%M:%fZ','now',${`-${QUIET_MINUTES} minutes`})
     order by e.scheduled_for
     limit 4

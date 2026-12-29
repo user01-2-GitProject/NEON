@@ -56,3 +56,10 @@ test("episodes that are fine, held for another reason, recorded, too late or sti
     assert.equal(t.checks.length, 0, JSON.stringify(options));
   }
 });
+
+test("a slot someone already filled by hand doesn't get a second episode", async () => {
+  const t = await setup();
+  await t.sql`insert into episodes (id, show_id, title, status, created_at) values ('e2', 's1', 'By hand', 'published', ${at(5)})`;
+  await t.go();
+  assert.equal(t.checks.length, 0);
+});
