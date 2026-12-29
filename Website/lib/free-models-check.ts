@@ -1,7 +1,9 @@
-// Once a day, ask every free model one short question and save who answered.
+// Once a day, ask every free model one short question, read every free news feed
+// (lib/free-sources.ts), and save who answered.
 // Free models come and go, and a change in the OpenRouter account's privacy
 // settings can shut them all out at once: this shows it, with OpenRouter's own
 // reason, before an episode needs them.
+import { feedCounts } from "@/lib/free-sources";
 import { FREE_MODELS, OPENROUTER_CHAT_URL } from "@/lib/free-models";
 import { getSettings, resolveLlmConfig, setSettings } from "@/lib/settings";
 
@@ -33,6 +35,7 @@ export async function checkFreeModels(send: typeof fetch = fetch, now = Date.now
     }
   }));
   const models = Object.fromEntries(answers);
-  await setSettings({ [FREE_CHECK_SETTING]: JSON.stringify({ at: new Date(now).toISOString(), models }) });
+  const feeds = await feedCounts(send).catch(() => ({}));
+  await setSettings({ [FREE_CHECK_SETTING]: JSON.stringify({ at: new Date(now).toISOString(), models, feeds }) });
   return models;
 }

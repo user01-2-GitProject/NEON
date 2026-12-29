@@ -22,6 +22,7 @@ const research = load("lib/research.ts", {
   "@/lib/claude": { DEFAULT_OPENROUTER_MODEL: "default/model" },
   "@/lib/cost-log": require("../lib/cost-log.ts"),
   "@/lib/free-models": require("../lib/free-models.ts"),
+  "@/lib/free-sources": require("../lib/free-sources.ts"),
   "@/lib/model-options": require("../lib/model-options.ts"),
   "@/lib/request-timeout": { fetchWithTimeout: (url, init, _label, fetchImpl) => fetchImpl(url, init) },
   "@/lib/show-kind": require("../lib/show-kind.ts"),
@@ -106,7 +107,7 @@ test("lookUp lets the model run several searches and returns notes with sources"
   assert.equal(sent.body.model, "some/model");
   assert.deepEqual(sent.body.tools, [{
     type: "openrouter:web_search",
-    parameters: { engine: "parallel", mode: "turbo", max_results: 8, max_uses: research.MAX_SEARCHES, allowed_domains: ["espn.com"] },
+    parameters: { engine: "exa", max_results: 8, max_uses: research.MAX_SEARCHES, allowed_domains: ["espn.com"] },
   }]);
   assert.equal(sent.body.plugins, undefined);
   assert.equal(r.notes, "- Game at 1 PM [1]");

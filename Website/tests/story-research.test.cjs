@@ -154,7 +154,7 @@ test("a scheduled history episode is written from its subject's story", async ()
     assert.doesNotMatch(looked, /million views/);
     assert.match(search.asked[0].system, /Sacagawea/, "earlier episodes are left out of the pick");
     const [run] = await sql`select cost_cents, briefing_snapshot from runs where id = ${runId}`;
-    assert.equal(run.cost_cents, 2 + 5 * 1, "every look-up is counted");
+    assert.equal(run.cost_cents, 2 + 5 * 3, "every look-up is counted");
     assert.match(run.briefing_snapshot, /Story fact 4/, "the checkers see what the writer saw");
     assert.match(episode.show_notes, /\*\*Sources\*\*\n- Source \d: https:\/\/archive\.example/);
   } finally {

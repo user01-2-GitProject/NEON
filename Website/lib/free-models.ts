@@ -17,8 +17,8 @@ type Effort = "low" | "medium" | "high";
  * them all. `effort` is how hard it thinks: a slow one thinks less. */
 const FREE: { id: string; effort?: Effort }[] = [
   { id: "z-ai/glm-5.3:free", effort: "low" },
-  { id: "prime-intellect/intellect-4:free", effort: "high" },
-  { id: "nvidia/nemotron-3.5-super-vl:free", effort: "medium" },
+  { id: "prime-intellect/intellect-4:free", effort: "low" },
+  { id: "nvidia/nemotron-3.5-super-vl:free", effort: "low" },
   { id: "particle-ai/particle-1:free" },
   { id: "google/gemma-4-31b-it:free" },
   { id: "nvidia/nemotron-3.5-lightning:free", effort: "medium" },
@@ -26,6 +26,8 @@ const FREE: { id: string; effort?: Effort }[] = [
 export const FREE_MODELS = FREE.map((m) => m.id);
 /** The writer, and anything without a seat of its own. */
 export const FREE_WRITER = FREE_MODELS[0];
+/** Look-ups take two questions each and a run has 15 minutes, so the fastest. */
+export const FREE_RESEARCHER = FREE_MODELS[1];
 /** The checkers sit on other models than the writer: nobody marks their own work. */
 export const FREE_CHECKERS = { quickdraw: FREE_MODELS[3], scholar: FREE_MODELS[1], lead: FREE_MODELS[2] };
 

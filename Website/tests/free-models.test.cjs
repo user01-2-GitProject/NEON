@@ -81,7 +81,8 @@ test("the daily check saves who answered, once a day", async () => {
   useDriver(createSqliteClient(":memory:"));
   await setSettings({ openrouter_api_key: "k" });
   let calls = 0;
-  const send = async (_u, i) => {
+  const send = async (u, i) => {
+    if (!String(u).includes("openrouter.ai")) return new Response("", { status: 404 });
     calls++;
     return JSON.parse(i.body).model === FREE_WRITER
       ? Response.json({ error: { message: "No endpoints found matching your data policy" } }, { status: 404 })

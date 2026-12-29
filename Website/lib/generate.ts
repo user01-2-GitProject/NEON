@@ -84,6 +84,9 @@ export function generateEpisode(...args: Parameters<typeof writeEpisode>): Retur
 /** A run is cut off after 15 minutes, and a correction with its new check takes
  * up to four. */
 const LAST_ROUND_MS = 10 * 60_000;
+/** The reviewer's rewrite and its second look: skipped when they would leave
+ * the fact check no time. */
+const REWRITE_MS = 3 * 60_000;
 
 async function writeEpisode(
   showId: string,
@@ -311,7 +314,7 @@ async function writeEpisode(
         airDate,
         requiredGrade,
       });
-      if (reputationCheck.verdict === "revise" && reputationCheck.rewrite_guidance) {
+      if (reputationCheck.verdict === "revise" && reputationCheck.rewrite_guidance && Date.now() < lastRoundBy - REWRITE_MS) {
         console.warn(`[reputation] ${show.title}: grade ${reputationCheck.grade}, rewriting`);
         const revised = await generateScript({
           ...scriptArgs,
@@ -372,7 +375,7 @@ async function writeEpisode(
     }
 
     let duration = estimateDurationSeconds(result.script, pace) + PLUG_SECONDS;
-    const costCents = estimateCostCents(inputTokens, outputTokens, model) + (research ? SEARCH_COST_CENTS * (research.lookUps ?? 1) : 0);
+    const costCents = estimateCostCents(inputTokens, outputTokens, model) + (research && !research.model?.endsWith(":free") ? SEARCH_COST_CENTS * (research.lookUps ?? 1) : 0);
 
     // No audio until the script is correct: when a check still has to pass (or
     // already failed), the script is saved first and read aloud only after.

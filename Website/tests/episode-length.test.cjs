@@ -217,7 +217,7 @@ test("an owner's news show gets its look-ups and its own pace", async () => {
   const { writer, asked, run } = await generate({ genres: ["entertainment"], minutes: 20, style: "## Look up before each episode\nToday's news.", fetchImpl: searcher(TWELVE).fetchImpl });
   assert.equal(writer.wordsPerMinute, 200);
   assert.equal(asked.length, 5);
-  assert.equal(run.cost_cents, 2 + 5 * 1, "every look-up is counted");
+  assert.equal(run.cost_cents, 2 + 5 * 3, "every look-up is counted");
   assert.match(writer.briefings.at(-1).content_md, /Deep fact/);
 });
 
