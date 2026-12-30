@@ -29,8 +29,14 @@ test("only the genre bar sticks after the masthead leaves the viewport", () => {
   assert.match(header, /href="\/shows\/new"/);
 });
 
-test("creation and community lead before Originals, TV and featured shows", () => {
-  const order = ["<IdeaBox ", 'id="discover"', "Latest from NEON Originals", "<HomeVideo ", "home-featured-band"];
+test("creation leads and Originals move below a full community shelf", () => {
+  assert.match(home, /const communityFirst = communityTiles\.length >= 6;/);
+  assert.match(home, /const originals = newEpisodes\.length > 0 && \([\s\S]*Latest from NEON Originals/);
+  const order = [
+    "<IdeaBox ", 'id="discover"', "{!communityFirst && originals}",
+    'id="community-title"', "Community forum", "{communityFirst && originals}",
+    'id="memberships"', "<HomeVideo ", "home-featured-band",
+  ];
   let previous = -1;
   for (const marker of order) {
     assert.ok(home.indexOf(marker) > previous, marker);
