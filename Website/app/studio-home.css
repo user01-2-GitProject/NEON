@@ -23,7 +23,7 @@
 }
 .studio-inner h1 em { color: #ead49e; }
 .studio-label {
-  font: bold 12px/1.5 system-ui;
+  font: bold 12px/1.5 var(--font-body);
   letter-spacing: .16em;
   text-transform: uppercase;
   color: #ead49e;
