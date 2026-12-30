@@ -28,6 +28,14 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
+// Landing page preview only. Checkout and enforcement still use lib/plans.ts.
+const memberships = [
+  { name: "Listener", price: "Free", shows: 3, minutes: 15, premium: 0 },
+  { name: "Creator", price: "$4.99", shows: 5, minutes: 30, premium: 10 },
+  { name: "Producer", price: "$9.99", shows: 15, minutes: 45, premium: 25 },
+  { name: "Network", price: "$19.99", shows: 50, minutes: 60, premium: 60 },
+];
+
 export default async function HomePage() {
   const session = await auth();
   const email = subscriberEmail(session);
@@ -123,12 +131,15 @@ export default async function HomePage() {
           <div className="studio-inner">
             <div>
               <span className="studio-label">NEON Podcast Studio</span>
-              <h1 id="studio-title">Create your own podcast. <em>Find your audience.</em></h1>
+              <h1 id="studio-title">Everyone gets a <em>microphone.</em></h1>
               <p className="studio-copy">
                 Bring an idea. NEON uses AI to write and voice your episode.
                 Publish your show for the community when you’re ready.
               </p>
-              <a className="studio-link" href="#discover">Discover shows ↓</a>
+              <div className="studio-links">
+                <a className="studio-link" href="#discover">Discover shows ↓</a>
+                <a className="studio-link" href="#memberships">Compare plans ↓</a>
+              </div>
             </div>
             <div className="home-video-info">
               <p className="studio-label">1 free episode a day</p>
@@ -181,6 +192,27 @@ export default async function HomePage() {
             </div>
           </section>
         )}
+
+        <section className="studio-plans" id="memberships" aria-labelledby="membership-title">
+          <div className="studio-shelf">
+            <h2 id="membership-title">NEON memberships</h2>
+            <p>Every plan includes one standard episode a day, custom hosts and publishing.</p>
+            <div className="studio-tiers">
+              {memberships.map((tier) => (
+                <article key={tier.name}>
+                  <h3>{tier.name}</h3>
+                  <strong>{tier.price}{tier.premium > 0 && <small> / month</small>}</strong>
+                  <ul>
+                    <li>{tier.shows} shows</li>
+                    <li>Up to {tier.minutes} min per episode</li>
+                    <li>{tier.premium ? `${tier.premium} premium episodes per month` : "No premium episodes"}</li>
+                    <li>{tier.premium ? "Premium resources included" : "Standard resources only"}</li>
+                  </ul>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
 
         <section className="studio-shelf" aria-label="NEON TV">
           <div className="studio-head">
