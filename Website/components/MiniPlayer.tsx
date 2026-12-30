@@ -26,10 +26,13 @@ function useClearOfBars(ref: RefObject<HTMLElement | null>, corner: Corner, shap
     if (!box) return;
     const lay = () => {
       const top = corner.startsWith("top");
-      const bar = document.querySelector(top ? ".site-header" : ".bottom-nav")?.getBoundingClientRect();
       const left = corner.endsWith("left") ? 12 : document.documentElement.clientWidth - 12 - box.offsetWidth;
-      const over = bar && bar.left < left + box.offsetWidth && bar.right > left;
-      box.style.setProperty("--edge-gap", `${12 + (over ? Math.max(0, top ? bar.bottom : window.innerHeight - bar.top) : 0)}px`);
+      // The masthead scrolls away and the row of desks stays: both are headers.
+      const taken = [...document.querySelectorAll(top ? ".site-header" : ".bottom-nav")]
+        .map((bar) => bar.getBoundingClientRect())
+        .filter((bar) => bar.left < left + box.offsetWidth && bar.right > left)
+        .map((bar) => (top ? bar.bottom : window.innerHeight - bar.top));
+      box.style.setProperty("--edge-gap", `${12 + Math.max(0, ...taken)}px`);
     };
     lay();
     window.addEventListener("resize", lay);
