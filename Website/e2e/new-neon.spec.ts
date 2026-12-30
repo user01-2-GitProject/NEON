@@ -10,7 +10,8 @@ import { encode } from "next-auth/jwt";
 // It runs against the throwaway local copy that playwright.config.ts starts,
 // with its own member and shows, and never asks an AI for anything.
 test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), "needs the local copy and its throwaway sign-in key");
-test.describe.configure({ mode: "serial" });
+// One at a time: the second test flips a switch the others read.
+test.describe.configure({ mode: "default" });
 
 const LOCAL_KEY = "smoke-test-dummy-secret-not-for-production-0123456789"; // playwright.config.ts
 const MEMBER = { id: "5a0c0000-0000-4000-8000-000000000001", email: "member@example.com" };
@@ -39,9 +40,12 @@ function silence(seconds = 8, rate = 8000) {
 }
 
 async function signIn(page: Page, baseURL: string) {
-  const name = "authjs.session-token";
-  const value = await encode({ secret: LOCAL_KEY, salt: name, token: { sub: MEMBER.id, email: MEMBER.email, role: "member" } });
-  await page.context().addCookies([{ name, value, url: baseURL, httpOnly: true, sameSite: "Lax" }]);
+  // The local copy thinks it is on https in some places and http in others, and
+  // the sign-in cookie has another name in each, so it gets both.
+  for (const name of ["authjs.session-token", "__Secure-authjs.session-token"]) {
+    const value = await encode({ secret: LOCAL_KEY, salt: name, token: { sub: MEMBER.id, email: MEMBER.email, role: "member" } });
+    await page.context().addCookies([{ name, value, domain: new URL(baseURL).hostname, path: "/", httpOnly: true, sameSite: "Lax", secure: name.startsWith("__Secure-") }]);
+  }
 }
 const shot = (page: Page, name: string, fullPage = false) =>
   page.screenshot({ path: `test-results/shots/${name}-${test.info().project.name}.png`, fullPage });
@@ -154,7 +158,9 @@ test("the player keeps going from page to page, and Share opens the menu", async
   await shot(page, "share-menu");
   await menu.getByText("Put a player on your page").click();
   await expect(menu.getByLabel("Code for the player")).toHaveValue(new RegExp(`<iframe src="[^"]*/embed/episode/${EPISODES[0]}"`));
-  await expect(menu.frameLocator("iframe").getByText("The Man with Two Umbrellas").first()).toBeVisible();
+  // The local copy gives the live address here, so the player itself is asked for directly.
+  await expect(menu.locator("iframe")).toHaveAttribute("src", new RegExp(`/embed/episode/${EPISODES[0]}`));
+  expect(await (await page.request.get(`/embed/episode/${EPISODES[0]}`)).text()).toContain("The Man with Two Umbrellas");
   await shot(page, "share-embed");
   await menu.getByRole("button", { name: "Close" }).click();
 
