@@ -89,7 +89,7 @@ test("staff add, replace and switch off examples; members can't, and nothing is 
 
   const off = route({ rows: [{ key: "writer_example:ferry-gossip", value: JSON.stringify({ on: true, text: form() }) }] });
   assert.equal((await off.put("ferry-gossip", { on: false })).status, 200);
-  assert.deepEqual(JSON.parse(off.writes[0][1]), { on: false, text: form().trim() });
+  assert.deepEqual(JSON.parse(off.writes[0][1]), { on: false, text: form() });
 
   for (const [opts, id, body, status] of [[{ role: "member" }, "a-b", { text: form() }, 403], [{}, "../x", { text: form() }, 400], [{}, "a-b", { text: "Title: x" }, 400], [{}, "a-b", {}, 400]]) {
     const r = route(opts);
