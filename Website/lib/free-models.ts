@@ -1,12 +1,11 @@
-// The shows run on OpenRouter's free models (Jimmy, Dec 29, 2026: "they should
-// cost 0 and keep running"). A free model can be busy, slow or gone, so every
-// request walks this list until one answers. It never falls back to a paid one.
+// The checkers run on OpenRouter's free models. A free model can be busy, slow
+// or gone, so every checker request walks this list until one answers. It
+// never falls back to a paid one.
 //
-// To go back to a paid model: put its name in Settings (openrouter_model) or in
-// COUNCIL_*_MODEL, REPUTATION_MODEL or OPENROUTER_QA_MODEL. Until Dec 29 these
-// were openai/gpt-6-luna for writing and look-ups, anthropic/claude-sonnet-4.5
-// for the Scholar, the Lead and the reputation manager, and openai/gpt-4o-mini
-// for Quickdraw, script QA and the fact-check fallback.
+// The writer and look-ups run on a cheap paid model instead (Jimmy, Dec 29,
+// 2026): the free tier rate-limited hard enough to stall whole episodes.
+// Settings (openrouter_model) or OPENROUTER_MODEL can still name another
+// writer; the stored free-writer default from Dec 29 maps to the paid one.
 
 import { recordCall, recordFailure } from "@/lib/cost-log";
 
@@ -24,10 +23,16 @@ const FREE: { id: string; effort?: Effort }[] = [
   { id: "nvidia/nemotron-3.5-lightning:free", effort: "medium" },
 ];
 export const FREE_MODELS = FREE.map((m) => m.id);
-/** The writer, and anything without a seat of its own. */
+/** The old free writer. Settings may still store it as the default. */
 export const FREE_WRITER = FREE_MODELS[0];
 /** Look-ups take two questions each and a run has 15 minutes, so the fastest. */
 export const FREE_RESEARCHER = FREE_MODELS[1];
+/** The writer and look-ups: cheap paid, so episodes don't stall on 429s. */
+export const WRITER_MODEL = "deepseek/deepseek-v4.1-flash";
+export const RESEARCHER_MODEL = WRITER_MODEL;
+/** The writer a configured name means: the stored free default is retired. */
+export const writerModel = (configured?: string | null): string =>
+  !configured || configured === FREE_WRITER ? WRITER_MODEL : configured;
 /** The checkers sit on other models than the writer: nobody marks their own work. */
 export const FREE_CHECKERS = { quickdraw: FREE_MODELS[3], scholar: FREE_MODELS[1], lead: FREE_MODELS[2] };
 
