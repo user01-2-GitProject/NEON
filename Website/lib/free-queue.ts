@@ -181,6 +181,11 @@ export function allowances(state: MemberState, unlimited: boolean) {
       ...(unlimited ? none(usage.premium) : left(premium, usage.premium)),
       resets_at: unlimited || premium === 0 ? null : state.month.to,
     },
+    voice: {
+      open: unlimited || config.voicesOpen,
+      ...(unlimited ? none(usage.voice) : left(rules.voiceMinutes, usage.voice)),
+      resets_at: unlimited || rules.voiceMinutes === 0 ? null : state.month.to,
+    },
     shows: unlimited ? none(usage.shows) : left(rules.shows, usage.shows),
     max_minutes: unlimited ? null : rules.maxMinutes,
   };

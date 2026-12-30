@@ -66,16 +66,16 @@ test("Create next episode: made at once when there's room, in line when there is
   assert.equal((await sql`select status from runs where id = ${first.runId}`)[0].status, "running");
 });
 
-test("a premium episode starts at once, and a show with a paid voice says what to do", async () => {
+test("a premium episode starts at once, and a show with another voice says what to do", async () => {
   const sql = await fresh({ premiumOpen: true });
   await sql`update users set membership = 'creator' where id = 'ann'`;
   jobs.length = 0;
   caller = member("ann");
-  const [plain, paid] = [await addShow("ann"), await addShow("ann", { voice: "elevenlabs:abc" })];
+  const [plain, paid, cloned] = [await addShow("ann"), await addShow("ann", { voice: "elevenlabs:abc" }), await addShow("ann", { hosts: [{ name: "Cleo", voice: "clone:abc" }] })];
   for (const kind of ["standard", "premium"]) {
     const no = await generate(paid, { kind });
     assert.deepEqual([no.status, no.code], [409, "premium_voice"]);
-    assert.match(no.error, /aren't open yet/);
+    assert.match((await generate(cloned, { kind })).error, /aren't open yet/);
   }
   const yes = await generate(plain, { kind: "premium" });
   assert.deepEqual([yes.status, yes.kind, yes.state], [202, "premium", "making"]);
@@ -84,10 +84,13 @@ test("a premium episode starts at once, and a show with a paid voice says what t
   const mine = await me();
   assert.deepEqual([mine.premium.allowed, mine.premium.used, mine.premium.left, mine.standard.left], [10, 1, 9, 1]);
 
-  await finish(yes.runId, "failed");
-  await saveMembershipConfig({ premiumVoices: true });
-  assert.match((await generate(paid)).error, /Make it a premium episode/);
-  assert.equal((await generate(paid, { kind: "premium" })).status, 202);
+  await saveMembershipConfig({ voicesOpen: true });
+  assert.match((await generate(cloned, { kind: "premium" })).error, /Creator doesn't come with cloned voices/);
+  await sql`update users set membership = 'network' where id = 'ann'`;
+  assert.match((await generate(cloned)).error, /Make this one premium/);
+  assert.equal((await generate(cloned, { kind: "premium" })).status, 202);
+  const { voice } = await me();
+  assert.deepEqual([voice.open, voice.allowed, voice.used, voice.left], [true, 600, 10, 590]);
 });
 
 test("NEON's own team has no limits", async () => {

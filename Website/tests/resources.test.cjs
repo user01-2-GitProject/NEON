@@ -71,10 +71,10 @@ test("the fact-check crew's paid models are never part of a member's plan", asyn
   }
 });
 
-test("paid voices need the setting: a premium episode alone doesn't open them", async () => {
-  assert.equal(r.mayUsePaidVoices(), false);
-  await r.withResources(PREMIUM, async () => assert.equal(r.mayUsePaidVoices(), false));
-  await r.withResources({ ...PREMIUM, paidVoices: true }, async () => assert.equal(r.mayUsePaidVoices(), true));
+test("cloned voices need minutes set aside: a premium episode alone doesn't open them", async () => {
+  assert.equal(r.mayUseClonedVoices(), false);
+  await r.withResources(PREMIUM, async () => assert.equal(r.mayUseClonedVoices(), false));
+  await r.withResources({ ...PREMIUM, clonedVoices: true }, async () => assert.equal(r.mayUseClonedVoices(), true));
 });
 
 test("the limits follow the work through everything it waits for, and don't leak", async () => {

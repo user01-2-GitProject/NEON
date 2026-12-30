@@ -47,6 +47,7 @@ export function publicPlan(config: MembershipConfig, tier: Tier) {
     standard_per_day: p.standardPerDay,
     max_minutes: p.maxMinutes,
     premium_per_month: premiumAllowance(p, config.premiumUnit),
+    voice_minutes: p.voiceMinutes,
   };
 }
 
@@ -57,7 +58,8 @@ export function publicPlans(config: MembershipConfig) {
     on_sale: config.onSale,
     premium_open: config.premiumOpen,
     premium_unit: config.premiumUnit,
-    premium_voices: config.premiumVoices,
+    voices_open: config.voicesOpen,
+    extra_voice_cents: config.extraVoiceCents || null,
     plans: TIERS.map((tier) => publicPlan(config, tier)),
   };
 }
@@ -124,7 +126,7 @@ export function premiumMonth(since: string, now: Date): { from: string; to: stri
 
 // ---------- What was used ----------
 
-export interface MemberUsage { standard: number; premium: number; shows: number }
+export interface MemberUsage { standard: number; premium: number; voice: number; shows: number }
 
 /** What counts against the plan. The view generation_use (db/d1/0026) says what
  * each episode still counts for. */
@@ -135,9 +137,11 @@ export async function memberUsage(db: SqlFn, userId: string, day: string, monthF
         from generation_use where user_id = ${userId} and kind = 'standard' and day = ${day}) as standard,
       (select coalesce(sum(case when ${unit} = 'minutes' then minutes else 1 end), 0)
         from generation_use where user_id = ${userId} and kind = 'premium' and created_at >= ${monthFrom} and state = 'used') as premium,
+      (select coalesce(sum(voice_minutes), 0)
+        from generation_use where user_id = ${userId} and created_at >= ${monthFrom} and state = 'used') as voice,
       (select count(*) from shows where user_id = ${userId}) as shows
-  `) as { standard: number; premium: number; shows: number }[];
-  return { standard: Number(rows[0]?.standard ?? 0), premium: Number(rows[0]?.premium ?? 0), shows: Number(rows[0]?.shows ?? 0) };
+  `) as MemberUsage[];
+  return { standard: Number(rows[0]?.standard ?? 0), premium: Number(rows[0]?.premium ?? 0), voice: Number(rows[0]?.voice ?? 0), shows: Number(rows[0]?.shows ?? 0) };
 }
 
 export interface MemberState extends Membership {
@@ -159,7 +163,7 @@ export async function memberState(db: SqlFn, userId: string, config: MembershipC
 
 // ---------- May they? ----------
 
-export type RefusalCode = "standard_used" | "premium_used" | "premium_plan" | "premium_closed" | "premium_voice" | "shows" | "length";
+export type RefusalCode = "standard_used" | "premium_used" | "premium_plan" | "premium_closed" | "premium_voice" | "voice_used" | "shows" | "length";
 export interface Refusal { code: RefusalCode; error: string; status: number; resets_at?: string }
 
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
@@ -200,29 +204,38 @@ export function refuseLength(state: MemberState, minutes: number, was = 0): Refu
   return { code: "length", status: 400, error: `${state.rules.name} episodes can be up to ${state.rules.maxMinutes} minutes. Pick a shorter length or a bigger plan.` };
 }
 
-/** The answer when a show's voice costs NEON money and this episode may not. */
-export function refuseVoice(config: MembershipConfig, kind: EpisodeKind): Refusal | null {
-  if (kind === "premium" && config.premiumVoices) return null;
+/** clone: the show's own cloned voice. paid: a voice service NEON pays by the
+ * letter, which no plan includes. */
+export type VoiceNeed = "free" | "clone" | "paid";
+
+/** The answer when an episode can't be read in its show's voices. */
+export function refuseVoice(state: MemberState, kind: EpisodeKind, need: VoiceNeed, minutes: number): Refusal | null {
+  const { config, rules, usage } = state;
+  if (need === "free") return null;
+  const no = (error: string): Refusal => ({ code: "premium_voice", status: 409, error });
+  if (need === "paid") return no("This show uses a voice that isn't part of a plan. Pick a free voice for the show, or add your own key for that one.");
+  if (!config.voicesOpen || !config.premiumOpen) return no("This show uses a cloned voice, and those aren't open yet. Pick a free voice for the show.");
+  if (rules.voiceMinutes === 0) return no(`${rules.name} doesn't come with cloned voices. Pick a free voice for the show, or a bigger plan.`);
+  if (kind !== "premium") return no("Cloned voices are part of premium episodes. Make this one premium, or pick a free voice for the show.");
+  if (usage.voice + minutes <= rules.voiceMinutes) return null;
   return {
-    code: "premium_voice", status: 409,
-    error: config.premiumVoices && config.premiumOpen
-      ? "This show uses a premium voice. Make it a premium episode, or pick a free voice for the show."
-      : "This show uses a premium voice, and those aren't open yet. Pick a free voice for the show.",
+    code: "voice_used", status: 429, resets_at: state.month.to,
+    error: `This episode needs ${minutes} cloned-voice minutes and you have ${Math.max(0, rules.voiceMinutes - usage.voice)} left this month.`,
   };
 }
 
 interface VoicedShow { voice_id?: string | null; hosts?: { voice?: string }[] | null }
 
-/** The show reads in a voice that costs NEON money. A paid voice on the
- * member's own key doesn't. */
-export async function usesPremiumVoice(show: VoicedShow, userId: string): Promise<boolean> {
+/** What reading this show takes. A paid voice on the member's own key costs
+ * NEON nothing, so it counts as free. */
+export async function voiceNeed(show: VoicedShow, userId: string): Promise<VoiceNeed> {
   const voices = [show.voice_id, ...(Array.isArray(show.hosts) ? show.hosts.map((h) => h?.voice) : [])].filter((v): v is string => Boolean(v?.trim()));
-  if (voices.some((v) => /^\s*clone:/i.test(v))) return true;
   const paid = [...new Set(voices.map(voiceSource))].filter((s) => s === "fish" || s === "assemblyai" || s === "elevenlabs" || s === "openai");
-  if (!paid.length) return false;
-  const { personalVoiceKey } = await import("@/lib/personal-voice-keys");
-  for (const source of paid) if (!(await personalVoiceKey(userId, source!).catch(() => null))) return true;
-  return false;
+  if (paid.length) {
+    const { personalVoiceKey } = await import("@/lib/personal-voice-keys");
+    for (const source of paid) if (!(await personalVoiceKey(userId, source!).catch(() => null))) return "paid";
+  }
+  return voices.some((v) => /^\s*clone:/i.test(v)) ? "clone" : "free";
 }
 
 // ---------- Asking for an episode ----------
@@ -236,12 +249,13 @@ export async function usesPremiumVoice(show: VoicedShow, userId: string): Promis
 export async function takeEpisode(
   db: SqlFn,
   state: MemberState,
-  ask: { userId: string; showId: string; kind: EpisodeKind; minutes: number; now?: Date },
+  ask: { userId: string; showId: string; kind: EpisodeKind; minutes: number; voiceMinutes?: number; now?: Date },
 ): Promise<string | null> {
   const runId = crypto.randomUUID();
   const now = (ask.now ?? new Date()).toISOString();
   const free = ask.kind === "standard";
   const { rules, config, day, month } = state;
+  const voice = ask.voiceMinutes ?? 0;
   const charge = free
     ? (tx: TxFn) => tx`
         insert into generation_charges (run_id, user_id, kind, day, minutes, created_at)
@@ -254,13 +268,17 @@ export async function takeEpisode(
         returning run_id
       `
     : (tx: TxFn) => tx`
-        insert into generation_charges (run_id, user_id, kind, day, minutes, created_at)
-        select ${runId}, ${ask.userId}, 'premium', ${day}, ${ask.minutes}, ${now}
+        insert into generation_charges (run_id, user_id, kind, day, minutes, voice_minutes, created_at)
+        select ${runId}, ${ask.userId}, 'premium', ${day}, ${ask.minutes}, ${voice}, ${now}
         where not exists (select 1 from runs where show_id = ${ask.showId} and status in ('queued', 'running') and scheduled_for is null)
           and (
             select coalesce(sum(case when ${config.premiumUnit} = 'minutes' then minutes else 1 end), 0)
             from generation_use where user_id = ${ask.userId} and kind = 'premium' and created_at >= ${month.from} and state = 'used'
           ) + ${config.premiumUnit === "minutes" ? ask.minutes : 1} <= ${premiumAllowance(rules, config.premiumUnit)}
+          and (${voice} = 0 or (
+            select coalesce(sum(voice_minutes), 0)
+            from generation_use where user_id = ${ask.userId} and created_at >= ${month.from} and state = 'used'
+          ) + ${voice} <= ${rules.voiceMinutes})
         returning run_id
       `;
   const done = (await (db as Sql).transaction((tx) => [
@@ -302,9 +320,11 @@ export async function resourcesForRun(db: SqlFn, showId: string, runId: string |
   try {
     const rows = (await db`
       select s.user_id, u.role, u.owner_approved,
-        (select g.kind from generation_charges g where g.run_id = ${runId ?? null}) as kind
-      from shows s left join users u on u.id = s.user_id where s.id = ${showId}
-    `) as { user_id: string | null; role: string | null; owner_approved: unknown; kind: EpisodeKind | null }[];
+        g.kind, g.voice_minutes
+      from shows s left join users u on u.id = s.user_id
+        left join generation_charges g on g.run_id = ${runId ?? null}
+      where s.id = ${showId}
+    `) as { user_id: string | null; role: string | null; owner_approved: unknown; kind: EpisodeKind | null; voice_minutes: number | null }[];
     const row = rows[0];
     // A show with no owner on record is one of NEON's from before accounts.
     if (!row || !row.user_id || (row.role === "owner" && Boolean(row.owner_approved))) return undefined;
@@ -312,7 +332,7 @@ export async function resourcesForRun(db: SqlFn, showId: string, runId: string |
     const premium = row.kind === "premium" && config.premiumOpen;
     return {
       kind: premium ? "premium" : "free",
-      paidVoices: premium && config.premiumVoices,
+      clonedVoices: premium && config.voicesOpen && Number(row.voice_minutes ?? 0) > 0,
       maxMinutes: config.plans[tier].maxMinutes,
       freeModels: config.freeModels,
     };

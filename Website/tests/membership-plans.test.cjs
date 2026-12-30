@@ -3,11 +3,13 @@ const assert = require("node:assert/strict");
 const { DEFAULT_MEMBERSHIPS, changeMembershipConfig, parseMembershipConfig, priceLabel, STRIPE_TIERS } = require("../lib/membership-plans.ts");
 
 test("nothing is switched on until someone does it, and everyone gets one free episode a day", () => {
-  const { live, onSale, premiumOpen, premiumVoices, plans } = parseMembershipConfig(null);
-  assert.deepEqual({ live, onSale, premiumOpen, premiumVoices }, { live: false, onSale: false, premiumOpen: false, premiumVoices: false });
+  const { live, onSale, premiumOpen, voicesOpen, plans } = parseMembershipConfig(null);
+  assert.deepEqual({ live, onSale, premiumOpen, voicesOpen }, { live: false, onSale: false, premiumOpen: false, voicesOpen: false });
   assert.deepEqual(Object.values(plans).map((p) => p.standardPerDay), [1, 1, 1, 1]);
   assert.deepEqual(Object.values(plans).map((p) => priceLabel(p.cents)), ["Free", "$4.99", "$9.99", "$19.99"]);
-  assert.deepEqual(Object.values(plans).map((p) => [p.shows, p.maxMinutes]), [[3, 15], [5, 30], [15, 45], [50, 60]]);
+  assert.deepEqual(Object.values(plans).map((p) => [p.shows, p.maxMinutes]), [[3, 15], [5, 30], [15, 45], [50, 45]]);
+  assert.deepEqual(Object.values(plans).map((p) => [p.premiumEpisodes, p.voiceMinutes]), [[0, 0], [10, 0], [25, 0], [30, 600]]);
+  assert.equal(parseMembershipConfig(null).extraVoiceCents, 0, "the price is set in Settings, not in public code");
   assert.deepEqual(Object.values(STRIPE_TIERS).map((s) => s.lookupKey), ["neon_creator_monthly", "neon_producer_monthly", "neon_network_monthly"]);
 });
 

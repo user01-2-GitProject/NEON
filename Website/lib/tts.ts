@@ -19,7 +19,6 @@ import { cloneIdOf, isCloneVoice } from "@/lib/voice-clones";
 import { estimateSecondsFromWords } from "@/lib/script-length";
 import { inBatches } from "@/lib/in-batches";
 import { recordVoice } from "@/lib/cost-log";
-import { mayUsePaidVoices } from "@/lib/resources";
 
 const MAX_CHARS_PER_CHUNK = 3500;
 
@@ -121,6 +120,7 @@ async function clonedTts(script: string, voiceId: string, opts: TtsOptions): Pro
   if (refusal) throw new engine.CloneVoiceError(refusal);
   const buffers: Buffer[] = [];
   for (const chunk of chunkText(script, engine.CLONE_MAX_CHARS)) buffers.push(await engine.speakCloned(chunk, clone));
+  await recordVoice("clone", script.length);
   return { audio: joinMp3(buffers), contentType: "audio/mpeg", provider: "clone" };
 }
 
@@ -138,8 +138,7 @@ async function synthesizeText(script: string, voiceOverride?: string | null, opt
   // Never spend a creator's personal credits for an unspecified voice.
   if (paid && opts.userId && !own) {
     const [{ sql }, { usesNeonVoiceKeys }] = await Promise.all([import("@/lib/db"), import("@/lib/limits")]);
-    // Only an episode that includes NEON's paid voices; anyone else needs a key.
-    if (!mayUsePaidVoices() && !(await usesNeonVoiceKeys(sql, opts.userId))) {
+    if (!(await usesNeonVoiceKeys(sql, opts.userId))) {
       if (voiceOverride?.trim()) throw new Error("That voice needs your own key. Add it on the Voices page, or pick a free voice.");
       provider = "edge";
     }

@@ -5,9 +5,9 @@
 
 import { advanceShowSlot } from "@/lib/cadence";
 import { joinQueue } from "@/lib/free-queue";
-import { liveMemberships, memberState, refuseEpisode, refuseShow, takeScheduled, usesPremiumVoice } from "@/lib/membership";
+import { liveMemberships, memberState, refuseEpisode, refuseShow, takeScheduled, voiceNeed } from "@/lib/membership";
 import type { MembershipConfig } from "@/lib/membership-plans";
-import { mayUsePaidVoices } from "@/lib/resources";
+import { mayUseClonedVoices } from "@/lib/resources";
 import { PLAN_CAPS, PLAN_NAMES, type PaidPlan, type Plan, type PlanCaps } from "@/lib/plans";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
@@ -284,8 +284,8 @@ async function scheduleMembers(db: SqlFn, config: MembershipConfig, candidates: 
       select s.target_minutes, s.voice_id, s.hosts from runs r join shows s on s.id = r.show_id where r.id = ${runId}
     `) as { target_minutes: number; voice_id: string | null; hosts: { voice?: string }[] | null }[];
     const state = await memberState(db, subject.userId, config);
-    if (show && (await usesPremiumVoice(show, subject.userId))) {
-      skipped.push({ runId, reason: "Scheduled episodes are standard ones, and this show uses a premium voice. Pick a free voice to keep the schedule." });
+    if (show && (await voiceNeed(show, subject.userId)) !== "free") {
+      skipped.push({ runId, reason: "Scheduled episodes are standard ones, and this show uses a cloned or paid voice. Pick a free voice to keep the schedule." });
     } else if (await takeScheduled(db, state, { userId: subject.userId, runId, minutes: Math.min(show?.target_minutes ?? 1, state.rules.maxMinutes) })) {
       await joinQueue(db, runId);
     } else {
@@ -347,13 +347,17 @@ export const CLONED_EPISODES_PER_MONTH = 4;
 
 const CLONES_NEED_GLOW = "Cloned voices come with NEON Glow. Get it at /plans, or pick a free voice.";
 
-const CLONES_ARE_PREMIUM = "Cloned voices come with premium episodes. Make this one a premium episode, or pick a free voice.";
+const CLONES_ARE_PREMIUM = "Cloned voices are part of premium episodes on some plans. Pick a free voice for this one.";
 
 /** Why this show's creator can't use cloned voices at all, or null when they can. */
 export async function clonePlanRefusal(db: SqlFn, showId: string): Promise<string | null> {
   const subject = await showSubject(db, showId);
   const memberships = subject && !subject.isOwner ? await liveMemberships() : null;
-  if (memberships) return (await memberState(db, subject!.userId, memberships)).tier === "listener" ? CLONES_ARE_PREMIUM : null;
+  if (memberships) {
+    const { rules } = await memberState(db, subject!.userId, memberships);
+    if (!memberships.voicesOpen) return "Cloned voices aren't open yet. Pick a free voice.";
+    return rules.voiceMinutes > 0 ? null : `${rules.name} doesn't come with cloned voices. Pick a free voice, or a bigger plan.`;
+  }
   return !subject || subject.isOwner || subject.plan === "glow" ? null : CLONES_NEED_GLOW;
 }
 
@@ -362,7 +366,7 @@ export async function cloneEpisodeRefusal(db: SqlFn, showId: string): Promise<st
   const subject = await showSubject(db, showId);
   if (!subject || subject.isOwner) return null;
   // Counted when the premium episode was asked for (lib/membership.ts).
-  if (await liveMemberships()) return mayUsePaidVoices() ? null : CLONES_ARE_PREMIUM;
+  if (await liveMemberships()) return mayUseClonedVoices() ? null : CLONES_ARE_PREMIUM;
   if (subject.plan !== "glow") return CLONES_NEED_GLOW;
   const rows = (await db`
     select count(*) as n from runs r join shows s on s.id = r.show_id

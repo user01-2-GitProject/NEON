@@ -47,7 +47,7 @@ export async function recordCall(job: string, init: RequestInit, res: Response):
   }
 }
 
-/** What a paid voice on NEON's own key read out. Voices are priced by the
+/** What a cloned voice, or a paid one on NEON's own key, read out. Voices are priced by the
  * character, and the services don't say what each request cost. */
 export async function recordVoice(provider: string, characters: number): Promise<void> {
   const t = tracking.getStore();

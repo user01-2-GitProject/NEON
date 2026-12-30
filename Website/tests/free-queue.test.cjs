@@ -121,7 +121,7 @@ test("a member's scheduled episode is that day's free one; NEON's own shows go a
   const { allowed, skipped } = await decideScheduledBatch(sql, Object.entries(shows).map(([id, show_id]) => ({ id, show_id })));
   assert.deepEqual(allowed, ["boss"]);
   assert.deepEqual(skipped.map((s) => s.runId), ["second", "paid"]);
-  assert.match(skipped[1].reason, /premium voice/);
+  assert.match(skipped[1].reason, /cloned or paid voice/);
   assert.equal(await status(sql, "ann"), "queued");
   assert.deepEqual(await pump(sql), ["ann"]);
 });

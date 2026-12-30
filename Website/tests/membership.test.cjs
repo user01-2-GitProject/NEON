@@ -121,6 +121,31 @@ test("a premium episode is given back only when it's cancelled right away", asyn
   assert.equal(await cancelled("2026-12-30T12:05:00.000Z"), "used");
 });
 
+test("Network's cloned-voice minutes: counted by the month, two taps can't overspend, real length counts", async () => {
+  const sql = await fresh({ premiumOpen: true, voicesOpen: true, plans: { network: { voiceMinutes: 60 } } });
+  await sql`update users set membership = 'network', membership_since = '2026-12-05T00:00:00.000Z' where id = 'ann'`;
+  const now = new Date("2026-12-30T12:00:00Z");
+  const [one, two] = [await addShow("ann"), await addShow("ann")];
+  const seen = await state(sql, "ann", now);
+  const ask = (showId) => m.takeEpisode(sql, seen, { userId: "ann", showId, kind: "premium", minutes: 45, voiceMinutes: 45, now });
+  const got = await Promise.all([ask(one), ask(two)]);
+  assert.equal(got.filter(Boolean).length, 1);
+  const refused = async (need, kind = "premium", minutes = 45) => m.refuseVoice(await state(sql, "ann", now), kind, need, minutes)?.code;
+  assert.equal(await refused("clone"), "voice_used");
+  assert.equal(await refused("clone", "premium", 15), undefined);
+  assert.equal(await refused("clone", "standard", 15), "premium_voice");
+  assert.equal(await refused("paid", "premium", 1), "premium_voice", "no plan includes a paid voice service");
+  assert.equal(await refused("free", "standard"), undefined);
+
+  // It came out shorter, so more is left.
+  const run = got.find(Boolean);
+  const [{ show_id }] = await sql`select show_id from runs where id = ${run}`;
+  await sql`insert into episodes (id, show_id, title, status, duration_seconds) values ('e1', ${show_id}, 'One', 'published', 1210)`;
+  await sql`update runs set episode_id = 'e1', status = 'done', model = 'x' where id = ${run}`;
+  assert.equal((await state(sql, "ann", now)).usage.voice, 21);
+  assert.equal((await state(sql, "ann", new Date("2027-01-05T00:00:01Z"))).usage.voice, 0);
+});
+
 test("which plan: the bigger of what was bought and given, and old Glow members count as Creator", async () => {
   const sql = await fresh();
   const tier = async () => (await m.membershipOf(sql, "ann", true)).tier;
@@ -166,13 +191,18 @@ test("what a run may spend: nothing for a member's standard episode, no limits f
   assert.equal((await spend(mine, "unknown")).kind, "free");
   assert.equal(await spend(neons, "any"), undefined);
   await finish(standard, "done", { model: "x" });
-  const premium = await take(sql, "ann", mine, { kind: "premium" });
-  assert.deepEqual([(await spend(mine, premium)).kind, (await spend(mine, premium)).paidVoices], ["premium", false]);
-  await m.saveMembershipConfig({ premiumVoices: true });
-  assert.equal((await spend(mine, premium)).paidVoices, true);
+  await sql`update users set membership = 'network' where id = 'ann'`;
+  const plain = await take(sql, "ann", mine, { kind: "premium" });
+  await finish(plain, "done", { model: "x" });
+  const premium = await take(sql, "ann", mine, { kind: "premium", voiceMinutes: 10 });
+  const allowed = async (run) => { const got = await spend(mine, run); return [got.kind, got.clonedVoices]; };
+  assert.deepEqual(await allowed(premium), ["premium", false], "voices are still closed");
+  await m.saveMembershipConfig({ voicesOpen: true });
+  assert.deepEqual(await allowed(premium), ["premium", true]);
+  assert.deepEqual(await allowed(plain), ["premium", false], "no minutes were set aside for it");
   // Closing premium stops the spending at once, also for one already asked for.
   await m.saveMembershipConfig({ premiumOpen: false });
-  assert.deepEqual([(await spend(mine, premium)).kind, (await spend(mine, premium)).paidVoices], ["free", false]);
+  assert.deepEqual(await allowed(premium), ["free", false]);
   await m.saveMembershipConfig({ live: false });
   assert.equal(await spend(mine, premium), undefined);
 });

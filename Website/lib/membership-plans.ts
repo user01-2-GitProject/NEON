@@ -15,8 +15,8 @@ export const isPaidTier = (value: unknown): value is PaidTier => isTier(value) &
 /** What one unit of a premium allowance is. */
 export type PremiumUnit = "episodes" | "minutes";
 /** standard: made on free resources only. premium: written and researched by
- * NEON's paid writer. Never the fact-check crew's paid models, and paid voices
- * only when premiumVoices says so. */
+ * NEON's paid writer, and in the show's cloned voices while the plan has voice
+ * minutes left. Never the fact-check crew's paid models or other paid voices. */
 export type EpisodeKind = "standard" | "premium";
 
 export interface TierRules {
@@ -29,6 +29,9 @@ export interface TierRules {
   /** A month, for each way of counting; premiumUnit says which one applies. */
   premiumEpisodes: number;
   premiumMinutes: number;
+  /** Minutes a month a premium episode may read in the show's own cloned
+   * voices. 0: the plan has none. */
+  voiceMinutes: number;
 }
 
 export interface MembershipConfig {
@@ -38,9 +41,12 @@ export interface MembershipConfig {
   onSale: boolean;
   /** Premium episodes can be made. */
   premiumOpen: boolean;
-  /** A premium episode may read in NEON's paid voices. Off: those are a charge
-   * of their own, outside the plan. */
-  premiumVoices: boolean;
+  /** Cloned voices can be used, up to the plan's voiceMinutes. */
+  voicesOpen: boolean;
+  /** What a cloned-voice minute beyond the plan's costs a member, in cents.
+   * 0: no extra minutes are sold. Set in Settings, never here: this code is
+   * public and the number follows from what NEON pays. */
+  extraVoiceCents: number;
   premiumUnit: PremiumUnit;
   /** The free episode comes back at midnight here. */
   timeZone: string;
@@ -59,7 +65,8 @@ export const DEFAULT_MEMBERSHIPS: MembershipConfig = {
   live: false,
   onSale: false,
   premiumOpen: false,
-  premiumVoices: false,
+  voicesOpen: false,
+  extraVoiceCents: 0,
   premiumUnit: "episodes",
   timeZone: "America/New_York",
   freeModels: ["z-ai/glm-5.3:free", "prime-intellect/intellect-4:free", "particle-ai/particle-1:free", "google/gemma-4-31b-it:free", "perplexity/pplx-decider-v1.3:free"],
@@ -67,10 +74,10 @@ export const DEFAULT_MEMBERSHIPS: MembershipConfig = {
   freeRequestsReserved: 100,
   freeAtOnce: 2,
   plans: {
-    listener: { name: "Listener", cents: 0, shows: 3, standardPerDay: 1, maxMinutes: 15, premiumEpisodes: 0, premiumMinutes: 0 },
-    creator: { name: "Creator", cents: 499, shows: 5, standardPerDay: 1, maxMinutes: 30, premiumEpisodes: 10, premiumMinutes: 150 },
-    producer: { name: "Producer", cents: 999, shows: 15, standardPerDay: 1, maxMinutes: 45, premiumEpisodes: 25, premiumMinutes: 375 },
-    network: { name: "Network", cents: 1999, shows: 50, standardPerDay: 1, maxMinutes: 60, premiumEpisodes: 60, premiumMinutes: 900 },
+    listener: { name: "Listener", cents: 0, shows: 3, standardPerDay: 1, maxMinutes: 15, premiumEpisodes: 0, premiumMinutes: 0, voiceMinutes: 0 },
+    creator: { name: "Creator", cents: 499, shows: 5, standardPerDay: 1, maxMinutes: 30, premiumEpisodes: 10, premiumMinutes: 150, voiceMinutes: 0 },
+    producer: { name: "Producer", cents: 999, shows: 15, standardPerDay: 1, maxMinutes: 45, premiumEpisodes: 25, premiumMinutes: 375, voiceMinutes: 0 },
+    network: { name: "Network", cents: 1999, shows: 50, standardPerDay: 1, maxMinutes: 45, premiumEpisodes: 30, premiumMinutes: 1350, voiceMinutes: 600 },
   },
 };
 
@@ -109,7 +116,8 @@ const FIELDS: Record<Exclude<keyof MembershipConfig, "plans">, Check> = {
   live: flag,
   onSale: flag,
   premiumOpen: flag,
-  premiumVoices: flag,
+  voicesOpen: flag,
+  extraVoiceCents: (v) => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1000 ? null : "needs to be a number of cents from 0 to 1000"),
   premiumUnit: (v) => (v === "episodes" || v === "minutes" ? null : 'needs to be "episodes" or "minutes"'),
   timeZone: zone,
   // Only a model whose name says it is free can ever be on this list.
@@ -126,6 +134,7 @@ const PLAN_FIELDS: Record<keyof TierRules, Check> = {
   maxMinutes: whole(1, 120),
   premiumEpisodes: whole(0, 10_000),
   premiumMinutes: whole(0, 100_000),
+  voiceMinutes: whole(0, 100_000),
 };
 
 type Loose = Record<string, unknown>;

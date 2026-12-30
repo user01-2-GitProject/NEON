@@ -18,10 +18,11 @@ On the server, call `publicPlans(await getMembershipConfig())` from `lib/members
   "on_sale": false,
   "premium_open": false,
   "premium_unit": "episodes",
-  "premium_voices": false,
+  "voices_open": false,
+  "extra_voice_cents": null,
   "plans": [
     { "id": "listener", "name": "Listener", "price_cents": 0, "price_label": "Free",
-      "shows": 3, "standard_per_day": 1, "max_minutes": 15, "premium_per_month": 0 },
+      "shows": 3, "standard_per_day": 1, "max_minutes": 15, "premium_per_month": 0, "voice_minutes": 0 },
     { "id": "creator", "name": "Creator", "price_cents": 499, "price_label": "$4.99",
       "shows": 5, "standard_per_day": 1, "max_minutes": 30, "premium_per_month": 10 }
   ]
@@ -32,7 +33,9 @@ On the server, call `publicPlans(await getMembershipConfig())` from `lib/members
 - `premium_unit` is `"episodes"` or `"minutes"`. `premium_per_month` is counted in that unit, so write the label from both. Jimmy hasn't chosen yet.
 - `on_sale: false`: show "Coming soon" where the buy button goes.
 - `premium_open: false`: premium episodes can't be made yet.
-- A premium episode is written and researched by NEON's better writer. `premium_voices: false` means paid voices are **not** part of it, so don't promise them. They will be a charge of their own.
+- A premium episode is written and researched by NEON's better writer. It reads in a free voice, unless the plan has voice minutes.
+- `voice_minutes`: minutes a month in the show's own cloned voices (Network: 600). `0` means the plan has none. They only count for premium episodes, and `voices_open: false` means nobody can use them yet.
+- `extra_voice_cents`: the price of a cloned-voice minute beyond the plan's. `null` means none are sold. Buying them isn't built, so show no button.
 
 ## 2. Me: `GET /api/me/membership`
 
@@ -45,6 +48,7 @@ Signed-in people and app keys. 401 when signed out.
   "unlimited": false,
   "standard": { "allowed": 1, "used": 1, "left": 0, "resets_at": "2026-12-31T05:00:00.000Z" },
   "premium":  { "open": false, "unit": "episodes", "allowed": 0, "used": 0, "left": 0, "resets_at": null },
+  "voice":    { "open": false, "allowed": 0, "used": 0, "left": 0, "resets_at": null },
   "shows":    { "allowed": 3, "used": 2, "left": 1 },
   "max_minutes": 15,
   "making": [
@@ -81,7 +85,8 @@ A refusal has `error` (plain words, ready to show), `code`, and `resets_at` when
 | 429 | `premium_used` | The month's premium is used. Bigger plan, or the reset date. |
 | 403 | `premium_plan` | This plan has no premium. Show the plans. |
 | 403 | `premium_closed` | Premium isn't open yet. |
-| 409 | `premium_voice` | The show uses a premium voice. Show `error`: it says to pick a free voice, or to make it premium when `premium_voices` is on. |
+| 409 | `premium_voice` | The show's voice isn't possible here. Show `error`: it says what helps (a free voice, a premium episode or a bigger plan). |
+| 429 | `voice_used` | Not enough cloned-voice minutes left. A free voice, or the reset date. |
 
 ## 4. Watching one episode: `GET /api/runs/{runId}`
 

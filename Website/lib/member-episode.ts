@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { makingRun, pumpFreeQueue, startWith } from "@/lib/free-queue";
 import { enqueueJob, type Job } from "@/lib/jobs";
-import { memberState, refuseEpisode, refuseVoice, takeEpisode, usesPremiumVoice, type Refusal } from "@/lib/membership";
+import { memberState, refuseEpisode, refuseVoice, takeEpisode, voiceNeed, type Refusal } from "@/lib/membership";
 import type { EpisodeKind, MembershipConfig } from "@/lib/membership-plans";
 import { runJob } from "@/lib/run-job";
 import { captureServerException } from "@/sentry.server.config";
@@ -46,15 +46,17 @@ export async function makeMemberEpisode(req: Request, showId: string, userId: st
 
   const refusal = refuseEpisode(state, kind, minutes);
   if (refusal) return refused(refusal);
-  const voice = refuseVoice(config, kind);
-  if (voice && (await usesPremiumVoice(show, userId))) return refused(voice);
+  const need = await voiceNeed(show, userId);
+  const voice = refuseVoice(state, kind, need, minutes);
+  if (voice) return refused(voice);
 
-  const runId = await takeEpisode(sql, state, { userId, showId, kind, minutes });
+  const runId = await takeEpisode(sql, state, { userId, showId, kind, minutes, voiceMinutes: need === "clone" ? minutes : 0 });
   if (!runId) {
     // Someone was faster: this person, in another tab or on their phone.
     const other = await underWay(showId);
     if (other) return answer(other, config, true);
-    const now = refuseEpisode(await memberState(sql, userId, config), kind, minutes);
+    const later = await memberState(sql, userId, config);
+    const now = refuseEpisode(later, kind, minutes) ?? refuseVoice(later, kind, need, minutes);
     return now ? refused(now) : NextResponse.json({ error: "Couldn't start that episode. Try again." }, { status: 503 });
   }
   if (kind === "standard") {

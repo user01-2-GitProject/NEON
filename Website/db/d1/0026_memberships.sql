@@ -21,6 +21,7 @@ create table generation_charges (
   kind text not null check (kind in ('standard', 'premium')),
   day text not null,
   minutes integer not null,
+  voice_minutes integer not null default 0, -- read in a cloned voice
   settled text check (settled in ('used', 'cancelled', 'back')),
   created_at text not null default (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
@@ -35,6 +36,8 @@ create view generation_use as
 select g.run_id, g.user_id, g.kind, g.day, g.created_at,
   case when r.status = 'done' and e.duration_seconds is not null
     then min(g.minutes, (e.duration_seconds + 59) / 60) else g.minutes end as minutes,
+  case when r.status = 'done' and e.duration_seconds is not null
+    then min(g.voice_minutes, (e.duration_seconds + 59) / 60) else g.voice_minutes end as voice_minutes,
   case
     when g.settled is not null then g.settled
     when r.status = 'skipped' or (r.status = 'failed' and r.model is null) then 'back'
@@ -52,7 +55,7 @@ begin
   where run_id = old.id and settled is null;
 end;
 
--- Letters read out by a paid voice on NEON's key, for the job 'voice'.
+-- Letters read out by a cloned voice, or a paid one on NEON's key, for the job 'voice'.
 alter table llm_calls add column characters integer;
 
 -- What each member's episode cost to make. Kept by member even after a show is

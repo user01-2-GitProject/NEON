@@ -10,8 +10,8 @@ import { DEFAULT_MEMBERSHIPS } from "@/lib/membership-plans";
 
 export interface Resources {
   kind: "free" | "premium";
-  /** NEON's paid voices, on NEON's key. */
-  paidVoices: boolean;
+  /** The show's own cloned voices. */
+  clonedVoices: boolean;
   /** The plan's longest episode. */
   maxMinutes: number;
   /** Free AI models this work may ask. */
@@ -25,7 +25,7 @@ export const resources = (): Resources | undefined => store.getStore();
 export const freeOnly = (): boolean => store.getStore()?.kind === "free";
 /** For a member, standard or premium. False for NEON's own shows. */
 export const forMember = (): boolean => store.getStore() !== undefined;
-export const mayUsePaidVoices = (): boolean => store.getStore()?.paidVoices === true;
+export const mayUseClonedVoices = (): boolean => store.getStore()?.clonedVoices === true;
 
 export function withResources<T>(allowed: Resources | undefined, work: () => Promise<T>): Promise<T> {
   return allowed ? store.run(allowed, work) : work();
@@ -34,7 +34,7 @@ export function withResources<T>(allowed: Resources | undefined, work: () => Pro
 /** What a standard episode may use when its plan can't be read. */
 export const FREE_RESOURCES: Resources = {
   kind: "free",
-  paidVoices: false,
+  clonedVoices: false,
   maxMinutes: DEFAULT_MEMBERSHIPS.plans.listener.maxMinutes,
   freeModels: DEFAULT_MEMBERSHIPS.freeModels,
 };
