@@ -85,7 +85,6 @@
 .studio-card strong { font: bold 19px/1.2 var(--font-display); }
 .studio-shelf .home-video-frame { width: 100%; }
 .studio-lead :focus-visible, .studio-shelf :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-#discover { scroll-margin-top: 180px; }
 @media (max-width: 1050px) {
   .studio-list { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
