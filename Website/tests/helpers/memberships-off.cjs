@@ -8,5 +8,6 @@ module.exports = {
     showLengthRefusal: async () => null,
   },
   "@/lib/free-queue": { pumpFreeQueue: async () => 0, startWith: () => async () => {}, waitAgain: async () => false },
+  "@/lib/jobs": { enqueueJob: async () => {} },
   "@/lib/member-episode": { makeMemberEpisode: async () => { throw new Error("memberships are off"); } },
 };
