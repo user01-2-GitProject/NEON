@@ -17,13 +17,14 @@ import { BLOG_POSTS, GALLERY, YOUTUBE_CHANNEL_URL, homeVideoSrc } from "@/lib/ho
 
 import "./neon-home.css";
 import "./live/live.css";
+import "./studio-home.css";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "NEON Podcasts | Needlessly Engineered Online Network",
-  description: "Listen to independent podcasts on news, Washington, DC sports, markets, history, and more from the Needlessly Engineered Online Network.",
+  title: "NEON | Create and discover podcasts",
+  description: "Turn your idea into an AI-assisted podcast, publish your show and discover podcasts from the NEON community.",
   alternates: { canonical: "/" },
 };
 
@@ -85,7 +86,7 @@ export default async function HomePage() {
     published_at: tile.published_at,
     image_url: tile.image_url,
   }));
-  const communityTiles = (rails.show_tiles ?? []).filter((tile) => !tile.is_official);
+  const communityTiles = (rails.show_tiles ?? []).filter((tile) => !tile.is_official && tile.episode_id).slice(0, 6);
   const officialEpisodes = rails.fresh_episodes.filter((ep) => ep.is_official);
   const carouselEpisodes = officialEpisodes.slice(0, 5);
   const newEpisodes = officialEpisodes.slice(0, 6);
@@ -118,36 +119,76 @@ export default async function HomePage() {
           </Link>
         ) : null}
 
-        <section className="blend-navy home-band home-video-band" aria-label="NEON TV">
-          <div className="home-video">
-            <HomeVideo src={homeVideoSrc()} />
+        <section className="studio-lead" aria-labelledby="studio-title">
+          <div className="studio-inner">
+            <div>
+              <span className="studio-label">NEON Podcast Studio</span>
+              <h1 id="studio-title">Create your own podcast. <em>Find your audience.</em></h1>
+              <p className="studio-copy">
+                Bring an idea. NEON uses AI to write and voice your episode.
+                Publish your show for the community when you’re ready.
+              </p>
+              <a className="studio-link" href="#discover">Discover shows ↓</a>
+            </div>
             <div className="home-video-info">
-              <h2 className="home-video-title">Welcome to NEON</h2>
-              <p>Type an idea. NEON writes the episode, reads it aloud and gives you a podcast to share. Free accounts get 3 episodes a month.</p>
+              <p className="studio-label">3 free episodes a month</p>
               <IdeaBox signedIn={Boolean(email)} />
-              <div className="home-video-actions">
-                <a href={YOUTUBE_CHANNEL_URL} className="home-video-yt" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>
-              </div>
             </div>
           </div>
         </section>
 
+        <section className="studio-shelf" id="discover" aria-labelledby="community-title">
+          <div className="studio-head">
+            <h2 id="community-title">Community shows</h2>
+            <Link href="/browse" className="studio-link">Browse all shows →</Link>
+          </div>
+          {communityTiles.length ? (
+            <div className="studio-list">
+              {communityTiles.map((tile) => (
+                <Link href={showHref(tile.show_id)} key={tile.show_id} className="studio-card">
+                  <Image src={tile.image_url} alt="" width={240} height={240} unoptimized />
+                  <span>
+                    <small>{tile.show_title}</small>
+                    <strong>{tile.episode_title ?? "Open show"}</strong>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <p>
+              {dbError ? "Community shows are temporarily unavailable." : "Have a story to tell? Publish your first episode to share it here."}{" "}
+              <Link href="/forum" className="studio-link">Visit the forum →</Link>
+            </p>
+          )}
+        </section>
+
         {newEpisodes.length > 0 && (
-          <section className="home-premieres" aria-label="New episodes">
-            {newEpisodes.map((ep) => (
-              <Link href={`/episodes/${ep.id}`} key={ep.id} className="home-premiere">
-                <Image src={ep.image_url} alt="" width={320} height={320} unoptimized />
-                <span>{ep.title}</span>
-              </Link>
-            ))}
+          <section className="studio-shelf" aria-label="New episodes">
+            <div className="studio-head">
+              <h2>Latest from NEON Originals</h2>
+              <Link href="/live" className="studio-link">NEON Live →</Link>
+            </div>
+            <div className="studio-list">
+              {newEpisodes.map((ep) => (
+                <Link href={`/episodes/${ep.id}`} key={ep.id} className="studio-card">
+                  <Image src={ep.image_url} alt="" width={240} height={240} unoptimized />
+                  <span>
+                    <small>{ep.show_title}</small>
+                    <strong>{ep.title}</strong>
+                  </span>
+                </Link>
+              ))}
+            </div>
           </section>
         )}
 
-        <nav className="home-shortcuts" aria-label="Network shortcuts">
-          <Link href="/browse">Browse</Link>
-          <Link href="/shows/new">Create</Link>
-          <Link href="/live">NEON Live</Link>
-        </nav>
+        <section className="studio-shelf" aria-label="NEON TV">
+          <div className="studio-head">
+            <h2>NEON TV</h2>
+            <a href={YOUTUBE_CHANNEL_URL} className="studio-link" target="_blank" rel="noopener noreferrer">Watch on YouTube ↗</a>
+          </div>
+          <HomeVideo src={homeVideoSrc()} />
+        </section>
 
         {featured.length > 0 ? (
           <section className="home-featured-band" aria-label="Featured shows: most played this week">
@@ -188,33 +229,10 @@ export default async function HomePage() {
           </section>
         ) : null}
 
-        {communityTiles.length > 0 ? (
-          <section className="blend-cream home-band home-community" aria-label="Community shows">
-            <div className="home-wrap">
-              <div className="home-section-head">
-                <div>
-                  <p className="home-section-kicker">Beyond the network</p>
-                  <h2>Community</h2>
-                </div>
-                <Link href="/forum" className="home-section-more">Visit the forum</Link>
-              </div>
-              <div className="home-grid">
-                {communityTiles.map((tile) => (
-                  <Link href={showHref(tile.show_id)} className="home-card" key={tile.show_id}>
-                    <Image className="home-card-art" src={tile.image_url} alt="" width={360} height={360} unoptimized />
-                    <span className="home-card-title show-title-text">{tile.show_title}</span>
-                    <span className="home-card-meta">{tile.episode_title ?? "Coming soon"}</span>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          </section>
-        ) : null}
-
         <section className="blend-navy home-network-band" aria-label="Network">
           <div className="home-wrap home-network">
             <Image className="home-network-mark" src="/brand/neon-logo-orbit-still.png" alt="NEON" width={112} height={112} unoptimized />
-            <h1 className="home-network-name">Needlessly Engineered Online Network</h1>
+            <p className="home-network-name">Needlessly Engineered Online Network</p>
           </div>
         </section>
 
