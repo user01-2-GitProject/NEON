@@ -17,15 +17,24 @@ import { BLOG_POSTS, GALLERY, YOUTUBE_CHANNEL_URL, homeVideoSrc } from "@/lib/ho
 
 import "./neon-home.css";
 import "./live/live.css";
+import "./studio-home.css";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "NEON Podcasts | Needlessly Engineered Online Network",
-  description: "Listen to independent podcasts on news, Washington, DC sports, markets, history, and more from the Needlessly Engineered Online Network.",
+  title: "NEON | Create and discover podcasts",
+  description: "Turn your idea into an AI-assisted podcast, publish your show and discover podcasts from the NEON community.",
   alternates: { canonical: "/" },
 };
+
+// Landing page preview only. Checkout and enforcement still use lib/plans.ts.
+const memberships = [
+  { name: "Listener", price: "Free", shows: 3, minutes: 15, premium: 0 },
+  { name: "Creator", price: "$4.99", shows: 5, minutes: 30, premium: 10 },
+  { name: "Producer", price: "$9.99", shows: 15, minutes: 45, premium: 25 },
+  { name: "Network", price: "$19.99", shows: 50, minutes: 45, premium: 30, cloneMinutes: 600 },
+];
 
 export default async function HomePage() {
   const session = await auth();
@@ -44,7 +53,7 @@ export default async function HomePage() {
     everything: [],
     show_tiles: [],
   } as Awaited<ReturnType<typeof getHomeRails>>;
-  let dbError: string | null = null;
+  let dbError = false;
   // NEON Live runs only while someone is listening; flag it when it is.
   let listening = 0;
   const [railsResult, viewersResult, playedResult] = await Promise.allSettled([
@@ -61,8 +70,7 @@ export default async function HomePage() {
   if (railsResult.status === "fulfilled") {
     rails = railsResult.value;
   } else {
-    const err: unknown = railsResult.reason;
-    dbError = err instanceof Error ? err.message : String(err);
+    dbError = true;
   }
   if (viewersResult.status === "fulfilled") {
     listening = viewersResult.value;
@@ -85,12 +93,34 @@ export default async function HomePage() {
     published_at: tile.published_at,
     image_url: tile.image_url,
   }));
-  const communityTiles = (rails.show_tiles ?? []).filter((tile) => !tile.is_official);
+  const communityTiles = (rails.show_tiles ?? []).filter((tile) => !tile.is_official && tile.episode_id).slice(0, 6);
   const officialEpisodes = rails.fresh_episodes.filter((ep) => ep.is_official);
   const carouselEpisodes = officialEpisodes.slice(0, 5);
   const newEpisodes = officialEpisodes.slice(0, 6);
   const moreEpisodes = officialEpisodes.slice(6, 12);
   const wordShow = rails.your_shows[0] ?? rails.official[0] ?? null;
+
+  // One tile per show. Give members the lead once they can fill a shelf.
+  const communityFirst = communityTiles.length >= 6;
+  const originals = newEpisodes.length > 0 && (
+    <section className="studio-shelf" aria-label="New episodes">
+      <div className="studio-head">
+        <h2>Latest from NEON Originals</h2>
+        <Link href="/live" className="studio-link">NEON Live →</Link>
+      </div>
+      <div className="studio-list">
+        {newEpisodes.map((ep) => (
+          <Link href={`/episodes/${ep.id}`} key={ep.id} className="studio-card">
+            <Image src={ep.image_url} alt="" width={240} height={240} unoptimized />
+            <span>
+              <small>{ep.show_title}{ep.published_at && ` · ${shortDate(ep.published_at)}`}</small>
+              <strong>{ep.title}</strong>
+            </span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
 
   return (
     <div className="app-shell">
@@ -101,10 +131,6 @@ export default async function HomePage() {
             <div className="panel">
               <h2>Shows aren&apos;t loading right now</h2>
               <p className="muted">We&apos;re having trouble reaching the shows. Please try again in a bit.</p>
-              <details>
-                <summary>Technical details</summary>
-                <p className="error">{dbError}</p>
-              </details>
             </div>
           </div>
         ) : null}
@@ -118,36 +144,61 @@ export default async function HomePage() {
           </Link>
         ) : null}
 
-        <section className="blend-navy home-band home-video-band" aria-label="NEON TV">
-          <div className="home-video">
-            <HomeVideo src={homeVideoSrc()} />
-            <div className="home-video-info">
-              <h2 className="home-video-title">Welcome to NEON</h2>
-              <p>Type an idea. NEON writes the episode, reads it aloud and gives you a podcast to share. Free accounts get 3 episodes a month.</p>
-              <IdeaBox signedIn={Boolean(email)} />
-              <div className="home-video-actions">
-                <a href={YOUTUBE_CHANNEL_URL} className="home-video-yt" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>
+        <section className="studio-lead" aria-labelledby="studio-title">
+          <div className="studio-inner">
+            <div>
+              <span className="studio-label">NEON Podcast Studio</span>
+              <h1 id="studio-title">Everyone gets a <em>microphone.</em></h1>
+              <p className="studio-copy">
+                Pick a topic and choose your hosts. NEON writes and voices your episode with AI.
+                Share it with the community when you’re ready.
+              </p>
+              <div className="studio-links">
+                <a className="studio-link" href="#discover">Discover shows ↓</a>
               </div>
+            </div>
+            <div className="home-video-info">
+              <p className="studio-label">1 free episode a day · Up to 15 min</p>
+              <IdeaBox signedIn={Boolean(email)} />
             </div>
           </div>
         </section>
 
-        {newEpisodes.length > 0 && (
-          <section className="home-premieres" aria-label="New episodes">
-            {newEpisodes.map((ep) => (
-              <Link href={`/episodes/${ep.id}`} key={ep.id} className="home-premiere">
-                <Image src={ep.image_url} alt="" width={320} height={320} unoptimized />
-                <span>{ep.title}</span>
-              </Link>
-            ))}
+        <div id="discover">
+          {!communityFirst && originals}
+          <section className="studio-shelf" aria-labelledby="community-title">
+            <h2 id="community-title">Community shows</h2>
+            <nav className="community-rooms" aria-label="Community">
+              <a href="#idea" aria-label="Create a podcast"><span>Create</span></a>
+              <Link href="/browse" aria-label="Discover shows"><span>Discover</span></Link>
+              <a href="https://needlesslyengineeredonlinenetwork.com/forum" aria-label="Discuss in the Community forum">
+                <span>Discuss</span>
+              </a>
+            </nav>
+            {communityTiles.length > 0 && (
+              <div className="studio-list">
+                {communityTiles.map((tile) => (
+                  <Link href={showHref(tile.show_id)} key={tile.show_id} className="studio-card">
+                    <Image src={tile.image_url} alt="" width={240} height={240} unoptimized />
+                    <span>
+                      <small>{tile.show_title}{tile.published_at && ` · ${shortDate(tile.published_at)}`}</small>
+                      <strong>{tile.episode_title ?? "Open show"}</strong>
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            )}
           </section>
-        )}
+          {communityFirst && originals}
+        </div>
 
-        <nav className="home-shortcuts" aria-label="Network shortcuts">
-          <Link href="/browse">Browse</Link>
-          <Link href="/shows/new">Create</Link>
-          <Link href="/live">NEON Live</Link>
-        </nav>
+        <section className="studio-shelf" aria-label="NEON TV">
+          <div className="studio-head">
+            <h2>NEON TV</h2>
+            <a href={YOUTUBE_CHANNEL_URL} className="studio-link" target="_blank" rel="noopener noreferrer">Watch on YouTube ↗</a>
+          </div>
+          <HomeVideo src={homeVideoSrc()} />
+        </section>
 
         {featured.length > 0 ? (
           <section className="home-featured-band" aria-label="Featured shows: most played this week">
@@ -188,33 +239,10 @@ export default async function HomePage() {
           </section>
         ) : null}
 
-        {communityTiles.length > 0 ? (
-          <section className="blend-cream home-band home-community" aria-label="Community shows">
-            <div className="home-wrap">
-              <div className="home-section-head">
-                <div>
-                  <p className="home-section-kicker">Beyond the network</p>
-                  <h2>Community</h2>
-                </div>
-                <Link href="/forum" className="home-section-more">Visit the forum</Link>
-              </div>
-              <div className="home-grid">
-                {communityTiles.map((tile) => (
-                  <Link href={showHref(tile.show_id)} className="home-card" key={tile.show_id}>
-                    <Image className="home-card-art" src={tile.image_url} alt="" width={360} height={360} unoptimized />
-                    <span className="home-card-title show-title-text">{tile.show_title}</span>
-                    <span className="home-card-meta">{tile.episode_title ?? "Coming soon"}</span>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          </section>
-        ) : null}
-
         <section className="blend-navy home-network-band" aria-label="Network">
           <div className="home-wrap home-network">
             <Image className="home-network-mark" src="/brand/neon-logo-orbit-still.png" alt="NEON" width={112} height={112} unoptimized />
-            <h1 className="home-network-name">Needlessly Engineered Online Network</h1>
+            <p className="home-network-name">Needlessly Engineered Online Network</p>
           </div>
         </section>
 
@@ -347,6 +375,32 @@ export default async function HomePage() {
           </section>
         ) : null}
 
+        <section className="studio-plans" id="memberships" aria-labelledby="membership-title">
+          <div className="studio-shelf">
+            <h2 id="membership-title">NEON memberships</h2>
+            <p>Every plan includes one standard episode a day, custom hosts and publishing.</p>
+            <div className="studio-tiers">
+              {memberships.map((tier) => (
+                <article key={tier.name}>
+                  <h3>{tier.name}</h3>
+                  <strong>{tier.price}{tier.premium > 0 && <small> / month</small>}</strong>
+                  <ul>
+                    <li>{tier.shows} shows</li>
+                    <li>Up to {tier.minutes} min per episode</li>
+                    <li>{tier.premium ? `${tier.premium} premium episodes per month` : "No premium episodes"}</li>
+                    <li>{tier.premium ? "Premium resources included" : "Standard resources only"}</li>
+                    {tier.cloneMinutes && (
+                      <>
+                        <li>{tier.cloneMinutes} cloned voice minutes per month</li>
+                        <li>Extra voice minutes use 2× credits</li>
+                      </>
+                    )}
+                  </ul>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
       </main>
     </div>
   );

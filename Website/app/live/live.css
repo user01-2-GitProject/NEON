@@ -226,3 +226,34 @@
   .live-upcoming li { grid-template-columns: 1fr; gap: 6px; }
   .live-upcoming-ask { justify-self: start; }
 }
+
+.radio-banner {
+  width: min(100%, 1180px);
+  margin: 0 auto;
+  background: linear-gradient(90deg, #081823da, transparent 65%), url("/brand/desks/live.webp") center / cover;
+  border-block: 3px double #d9c79a;
+  color: #fff5dc;
+}
+.radio-face { padding: clamp(22px, 5vw, 64px); display: grid; align-content: center; min-height: clamp(240px, 30vw, 390px); }
+.radio-signal { margin: 0; font: bold 13px var(--font-body); letter-spacing: .15em; color: #ffdfa0; }
+.radio-signal::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 10px; border-radius: 50%; background: #e3b96c; }
+.radio-signal[data-active=true]::before { background: #ff4439; box-shadow: 0 0 12px #ff4a39; }
+.radio-face h1 { color: inherit; font: bold clamp(38px,6vw,78px)/1 var(--font-display); margin: 10px 0 22px; text-shadow: 0 3px 6px #091c2a; }
+.radio-controls { display: flex; flex-wrap: wrap; gap: 10px; }
+.radio-controls button { min-height: 44px; padding: 8px 18px; background: #142f41; color: #fff3d6; border: 2px outset #d9c79a; cursor: pointer; font-weight: bold; }
+.radio-controls button:first-child { background: #ead09b; color: #10283a; }
+.radio-controls button:disabled { opacity: .55; cursor: default; }
+.radio-roster > div { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; align-items: start; }
+.radio-roster small { color: #ead09b; font: bold 14px var(--font-body); }
+.radio-roster details { padding: 16px; background: #692b35; color: #fff4df; border: 3px double #c5a36e; }
+.radio-roster details:nth-child(2) { background: #125259; }
+.radio-roster details:nth-child(3) { background: #382d56; }
+.radio-roster summary { cursor: pointer; }
+.radio-roster span { color: #f7d699; text-transform: uppercase; font-size: 12px; letter-spacing: .1em; }
+.radio-roster strong { display: block; margin: 6px 0; font: bold 24px var(--font-display); }
+.radio-roster p { margin: 12px 0 0; }
+@media (max-width: 680px) {
+  .radio-banner { background: linear-gradient(0deg,#081823f0,transparent 90%),url("/brand/desks/live.webp") 60% center / cover; }
+  .radio-face { min-height: 285px; align-content: end; }
+  .radio-roster > div { grid-template-columns: 1fr; }
+}
