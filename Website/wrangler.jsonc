@@ -22,6 +22,10 @@
     { "binding": "BACKUPS", "bucket_name": "neon-backups" },
     { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "neon-next-cache" }
   ],
+  // Makes covers small for shared links and players (lib/share-art.ts). Free up
+  // to 5,000 pictures a month; past that it refuses rather than charges. Named
+  // so OpenNext doesn't also start sending every next/image picture through it.
+  "images": { "binding": "COVER_IMAGES" },
   "queues": {
     // Two lanes, so two episodes are made at once (lib/jobs.ts). The deploy
     // workflow creates neon-jobs-2 if it doesn't exist yet.
@@ -118,6 +122,7 @@
     "send_email": [
       { "name": "EMAIL", "allowed_sender_addresses": ["signin@needlesslyengineeredonlinenetwork.com"] }
     ],
+    "images": { "binding": "COVER_IMAGES" },
     "queues": { "producers": [{ "binding": "JOBS", "queue": "neon-jobs" }] },
     "ratelimits": [
       { "name": "AUTH_RATE_LIMIT", "namespace_id": "3001", "simple": { "limit": 10, "period": 60 } },

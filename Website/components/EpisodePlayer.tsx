@@ -31,6 +31,8 @@ type Props = {
   secondaryLabel: string | null;
   appleUrl: string | null;
   spotifyUrl: string | null;
+  /** Seconds in, from a link shared at a moment (?t=83). */
+  startAt?: number;
 };
 
 function BrandButton({ href, kind }: { href: string; kind: "applePodcasts" | "spotify" }) {
@@ -47,11 +49,14 @@ export default function EpisodePlayer(props: Props) {
   const controlsRef = useRef<HTMLDivElement>(null);
   const [brokenArt, setBrokenArt] = useState<string | null>(null);
   const episodeArt = props.artUrl && props.artUrl !== brokenArt && props.artUrl !== props.showArt ? props.artUrl : null;
-  const { playing, loading, failed, time, duration } = useEpisode(props.id);
+  const { track, playing, loading, failed, time: at, duration } = useEpisode(props.id);
+  const startAt = props.startAt ?? 0;
+  // Before the first play, show where a shared link will start.
+  const time = track ? at : startAt;
   const { speed } = usePlayer();
   useReportControls(controlsRef, props.id);
 
-  const toggle = () => toggleEpisode({ id: props.id, src: props.src, title: props.title, showTitle: props.showTitle, art: episodeArt ?? props.showArt });
+  const toggle = () => toggleEpisode({ id: props.id, src: props.src, title: props.title, showTitle: props.showTitle, art: episodeArt ?? props.showArt }, startAt);
 
   function onKey(event: KeyboardEvent<HTMLDivElement>) {
     if (event.target !== event.currentTarget) return;

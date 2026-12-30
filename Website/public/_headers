@@ -1,0 +1,5 @@
+# Files for the players on other websites (lib/embed-page.ts). WordPress shows
+# them in a frame with no address of its own, which may only load open fonts.
+/embed-files/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=604800

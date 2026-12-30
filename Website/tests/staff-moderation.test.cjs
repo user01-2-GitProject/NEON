@@ -142,6 +142,7 @@ test("a hidden cover stops being served until it is restored or replaced", async
     "@/lib/storage": {},
     "@/lib/episode-art": {},
     "@/lib/cover": require("../lib/cover.ts"),
+    "@/lib/uploaded-cover": require("../lib/uploaded-cover.ts"),
   };
   new Function("require", "exports", compiled)((name) => modules[name] ?? require(name), route);
   const served = async () => (await route.GET(new Request(`https://x/art/${id}`), { params: Promise.resolve({ id }) })).text();

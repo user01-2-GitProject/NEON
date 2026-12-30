@@ -3,6 +3,7 @@ import { artworkVersion } from "@/lib/episode-art";
 import { getStorage } from "@/lib/storage";
 import { sql } from "@/lib/db";
 import { coverFontSize, coverPalette } from "@/lib/cover";
+import { uploadedCover } from "@/lib/uploaded-cover";
 
 export const runtime = "nodejs";
 
@@ -33,21 +34,13 @@ export async function GET(req: Request, { params }: Params) {
   const show = rows[0];
   if (!show) return new Response("Not found", { status: 404 });
 
-  // A cover an owner uploaded wins. Before migration 010 the table is missing,
-  // so fall through to the generated cover. A cover a moderator hid isn't served
-  // until it's restored or a new one is uploaded.
-  const uploaded = (await sql`
-    select a.content_type, a.data from show_artwork a
-    where a.show_id = ${id} and coalesce((
-      select m.action = 'hide' and m.created_at >= a.updated_at from moderation_actions m
-      where m.target_type = 'cover' and m.target_id = a.show_id order by m.id desc limit 1
-    ), 0) = 0
-  `.catch(() => [])) as { content_type: string; data: Buffer }[];
-  if (uploaded[0]) {
-    const bytes = Buffer.from(uploaded[0].data);
+  // A cover an owner uploaded wins over the generated one.
+  const uploaded = await uploadedCover(sql, id);
+  if (uploaded) {
+    const { bytes } = uploaded;
     return new Response(new Uint8Array(bytes), {
       headers: {
-        "Content-Type": uploaded[0].content_type,
+        "Content-Type": uploaded.contentType,
         "Content-Length": String(bytes.length),
         "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800",
         "X-Content-Type-Options": "nosniff",

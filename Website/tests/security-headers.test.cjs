@@ -5,15 +5,21 @@ const assert = require("node:assert/strict");
 // none of them (only Vercel's default HSTS) — any site could frame the app
 // and MIME sniffing was unmitigated. Nothing else pins them, so a refactor
 // that drops headers() or one header would ship silently.
-async function securityHeaders() {
+// The headers a path gets. The players other sites show (/embed/, tested in
+// share-embeds.test.cjs) are the only pages without the two framing ones.
+async function securityHeaders(path = "/settings") {
   const { default: config } = await import("../next.config.mjs");
   const entries = await config.headers();
-  const all = entries.find((e) => e.source === "/:path*");
-  assert.ok(all, "headers() must cover /:path*");
-  return new Map(all.headers.map((h) => [h.key, h.value]));
+  assert.deepEqual(entries.map((e) => e.source), ["/:path*", "/((?!embed/).*)"]);
+  const hit = entries.filter((e) => e.source === "/:path*" || new RegExp(`^${e.source}$`).test(path));
+  return new Map(hit.flatMap((e) => e.headers).map((h) => [h.key, h.value]));
 }
 
-test("serves the five security headers on every path", async () => {
+test("a player keeps the other three", async () => {
+  assert.deepEqual([...(await securityHeaders("/embed/live")).keys()], ["X-Content-Type-Options", "Referrer-Policy", "Permissions-Policy"]);
+});
+
+test("serves the five security headers on every other path", async () => {
   const headers = await securityHeaders();
   assert.equal(headers.size, 5);
   assert.equal(headers.get("X-Content-Type-Options"), "nosniff");

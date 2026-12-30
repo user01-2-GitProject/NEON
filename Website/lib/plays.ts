@@ -8,7 +8,7 @@
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 
-export type PlaySource = "website" | "apple" | "spotify" | "overcast" | "pocketcasts" | "youtube" | "other";
+export type PlaySource = "website" | "apple" | "spotify" | "overcast" | "pocketcasts" | "youtube" | "embed" | "other";
 
 export const PLAY_SOURCE_LABELS: Record<PlaySource, string> = {
   website: "NEON website",
@@ -17,6 +17,7 @@ export const PLAY_SOURCE_LABELS: Record<PlaySource, string> = {
   overcast: "Overcast",
   pocketcasts: "Pocket Casts",
   youtube: "YouTube",
+  embed: "Players on other websites",
   other: "Other apps",
 };
 
@@ -27,6 +28,8 @@ export function playSource(input: { userAgent: string; referer?: string | null; 
   const ua = input.userAgent || "";
   if (BOT.test(ua)) return null;
   if (input.tag === "web") return "website";
+  // The player other sites show (lib/embed-page.ts). Which site isn't recorded.
+  if (input.tag === "embed") return "embed";
   let refHost = "";
   try {
     refHost = input.referer ? new URL(input.referer).hostname : "";

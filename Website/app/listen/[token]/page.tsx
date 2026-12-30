@@ -2,7 +2,6 @@ import OfficialBadge from "@/components/OfficialBadge";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { cache } from "react";
-import { headers } from "next/headers";
 import { artworkPath } from "@/lib/cover";
 import { notFound } from "next/navigation";
 import EpisodePlayer from "@/components/EpisodePlayer";
@@ -11,6 +10,8 @@ import "../../episodes/[id]/episode-player.css";
 import ShowPlatformLinks from "@/components/ShowPlatformLinks";
 import { sql } from "@/lib/db";
 import { formatDate } from "@/lib/format-date";
+import { playerLink, shareArtPath } from "@/lib/share-links";
+import { showVersion } from "@/lib/sharing";
 import type { Show, Episode } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -61,20 +62,17 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { token } = await params;
   const show = await getShow(token);
   if (!show) return {};
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  const proto = h.get("x-forwarded-proto") ?? "https";
-  const art = artworkPath(show);
-  const image = host && art.startsWith("/") ? `${proto}://${host}${art}` : art;
+  const version = showVersion({ show_id: show.id, show_title: show.title, show_image_url: show.image_url });
+  const card = { url: shareArtPath("show", show.id, "card", version), width: 1200, height: 630, alt: `${show.title} artwork` };
   const title = `${show.title} on NEON`;
   const description = show.description ?? "Listen on NEON";
   return {
     title,
     description,
-    alternates: { canonical: `/shows/${show.id}` },
+    alternates: { canonical: `/shows/${show.id}`, types: playerLink("show", show.id) },
     robots: { index: false },
-    openGraph: { title, description, type: "website", images: [{ url: image, alt: `${show.title} artwork` }] },
-    twitter: { card: "summary_large_image", title, description, images: [image] },
+    openGraph: { title, description, type: "website", siteName: "NEON", images: [card] },
+    twitter: { card: "summary_large_image", title, description, images: [card] },
   };
 }
 

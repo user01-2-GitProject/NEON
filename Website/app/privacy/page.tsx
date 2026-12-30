@@ -86,6 +86,11 @@ export default function PrivacyPage() {
         cookies. The home page plays a video from YouTube,
         so Google may receive your internet address and set its own storage when it loads.
       </p>
+      <p>
+        Your browser also keeps the episode you were playing, how far you got and where you put the player, so you can
+        carry on later. That stays in your browser. NEON players on other websites keep the same kind of note there, in
+        your browser, and send us nothing but the play counted above.
+      </p>
 
       <h2>Purchases</h2>
       <p>
