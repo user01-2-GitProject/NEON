@@ -53,7 +53,7 @@ export default async function HomePage() {
     everything: [],
     show_tiles: [],
   } as Awaited<ReturnType<typeof getHomeRails>>;
-  let dbError: string | null = null;
+  let dbError = false;
   // NEON Live runs only while someone is listening; flag it when it is.
   let listening = 0;
   const [railsResult, viewersResult, playedResult] = await Promise.allSettled([
@@ -70,8 +70,7 @@ export default async function HomePage() {
   if (railsResult.status === "fulfilled") {
     rails = railsResult.value;
   } else {
-    const err: unknown = railsResult.reason;
-    dbError = err instanceof Error ? err.message : String(err);
+    dbError = true;
   }
   if (viewersResult.status === "fulfilled") {
     listening = viewersResult.value;
@@ -101,6 +100,28 @@ export default async function HomePage() {
   const moreEpisodes = officialEpisodes.slice(6, 12);
   const wordShow = rails.your_shows[0] ?? rails.official[0] ?? null;
 
+  // One tile per show. Give members the lead once they can fill a shelf.
+  const communityFirst = communityTiles.length >= 6;
+  const originals = newEpisodes.length > 0 && (
+    <section className="studio-shelf" aria-label="New episodes">
+      <div className="studio-head">
+        <h2>Latest from NEON Originals</h2>
+        <Link href="/live" className="studio-link">NEON Live →</Link>
+      </div>
+      <div className="studio-list">
+        {newEpisodes.map((ep) => (
+          <Link href={`/episodes/${ep.id}`} key={ep.id} className="studio-card">
+            <Image src={ep.image_url} alt="" width={240} height={240} unoptimized />
+            <span>
+              <small>{ep.show_title}{ep.published_at && ` · ${shortDate(ep.published_at)}`}</small>
+              <strong>{ep.title}</strong>
+            </span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+
   return (
     <div className="app-shell">
 
@@ -110,10 +131,6 @@ export default async function HomePage() {
             <div className="panel">
               <h2>Shows aren&apos;t loading right now</h2>
               <p className="muted">We&apos;re having trouble reaching the shows. Please try again in a bit.</p>
-              <details>
-                <summary>Technical details</summary>
-                <p className="error">{dbError}</p>
-              </details>
             </div>
           </div>
         ) : null}
@@ -148,52 +165,37 @@ export default async function HomePage() {
           </div>
         </section>
 
-        <section className="studio-shelf" id="discover" aria-labelledby="community-title">
-          <div className="studio-head">
-            <h2 id="community-title">Community shows</h2>
-            <div className="studio-links">
-              <a className="studio-link" href="https://needlesslyengineeredonlinenetwork.com/forum">Community forum →</a>
-              <Link href="/browse" className="studio-link">Browse all shows →</Link>
-            </div>
-          </div>
-          {communityTiles.length ? (
-            <div className="studio-list">
-              {communityTiles.map((tile) => (
-                <Link href={showHref(tile.show_id)} key={tile.show_id} className="studio-card">
-                  <Image src={tile.image_url} alt="" width={240} height={240} unoptimized />
-                  <span>
-                    <small>{tile.show_title}</small>
-                    <strong>{tile.episode_title ?? "Open show"}</strong>
-                  </span>
-                </Link>
-              ))}
-            </div>
-          ) : (
-            <p>
-              {dbError ? "Community shows are temporarily unavailable." : "Have a story to tell? Publish your first episode to share it here."}
-            </p>
-          )}
-        </section>
-
-        {newEpisodes.length > 0 && (
-          <section className="studio-shelf" aria-label="New episodes">
+        <div id="discover">
+          {!communityFirst && originals}
+          <section className="studio-shelf" aria-labelledby="community-title">
             <div className="studio-head">
-              <h2>Latest from NEON Originals</h2>
-              <Link href="/live" className="studio-link">NEON Live →</Link>
+              <h2 id="community-title">Community shows</h2>
+              <div className="studio-links">
+                <a className="studio-link" href="https://needlesslyengineeredonlinenetwork.com/forum">Community forum →</a>
+                <Link href="/browse" className="studio-link">Browse all shows →</Link>
+              </div>
             </div>
-            <div className="studio-list">
-              {newEpisodes.map((ep) => (
-                <Link href={`/episodes/${ep.id}`} key={ep.id} className="studio-card">
-                  <Image src={ep.image_url} alt="" width={240} height={240} unoptimized />
-                  <span>
-                    <small>{ep.show_title}</small>
-                    <strong>{ep.title}</strong>
-                  </span>
-                </Link>
-              ))}
-            </div>
+            {communityTiles.length ? (
+              <div className="studio-list">
+                {communityTiles.map((tile) => (
+                  <Link href={showHref(tile.show_id)} key={tile.show_id} className="studio-card">
+                    <Image src={tile.image_url} alt="" width={240} height={240} unoptimized />
+                    <span>
+                      <small>{tile.show_title}{tile.published_at && ` · ${shortDate(tile.published_at)}`}</small>
+                      <strong>{tile.episode_title ?? "Open show"}</strong>
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            ) : dbError ? null : (
+              <div className="studio-invite">
+                <p>What would you put on the air? Share your first episode here.</p>
+                <a className="studio-link" href="#idea">Start with an idea →</a>
+              </div>
+            )}
           </section>
-        )}
+          {communityFirst && originals}
+        </div>
 
         <section className="studio-plans" id="memberships" aria-labelledby="membership-title">
           <div className="studio-shelf">
