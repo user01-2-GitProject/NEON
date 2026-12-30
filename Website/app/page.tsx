@@ -168,14 +168,15 @@ export default async function HomePage() {
         <div id="discover">
           {!communityFirst && originals}
           <section className="studio-shelf" aria-labelledby="community-title">
-            <div className="studio-head">
-              <h2 id="community-title">Community shows</h2>
-              <div className="studio-links">
-                <a className="studio-link" href="https://needlesslyengineeredonlinenetwork.com/forum">Community forum →</a>
-                <Link href="/browse" className="studio-link">Browse all shows →</Link>
-              </div>
-            </div>
-            {communityTiles.length ? (
+            <h2 id="community-title">Community shows</h2>
+            <nav className="community-rooms" aria-label="Community">
+              <a href="#idea" aria-label="Create a podcast"><span>Create</span></a>
+              <Link href="/browse" aria-label="Discover shows"><span>Discover</span></Link>
+              <a href="https://needlesslyengineeredonlinenetwork.com/forum" aria-label="Discuss in the Community forum">
+                <span>Discuss</span>
+              </a>
+            </nav>
+            {communityTiles.length > 0 && (
               <div className="studio-list">
                 {communityTiles.map((tile) => (
                   <Link href={showHref(tile.show_id)} key={tile.show_id} className="studio-card">
@@ -186,11 +187,6 @@ export default async function HomePage() {
                     </span>
                   </Link>
                 ))}
-              </div>
-            ) : dbError ? null : (
-              <div className="studio-invite">
-                <p>What would you put on the air? Share your first episode here.</p>
-                <a className="studio-link" href="#idea">Start with an idea →</a>
               </div>
             )}
           </section>
