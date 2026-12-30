@@ -121,6 +121,8 @@ This repo is public, so the figures themselves don't go in it.
 - [ ] Establish creator retention strategies.
 - [ ] Develop featured creator and community spotlight programs.
 - [ ] Coordinate NEON Originals as promotional programming.
+- [ ] Write a handful of model scripts by hand, for very specific shows with very different hosts. The automatic writer uses them as its examples, so every member's show gets better. Example shows use invented people, never real ones. Hand the scripts to Claude for the four-question setup work ([PR #551](https://github.com/user01-2-GitProject/NEON/pull/551)).
+- [ ] Polish the first members' episodes while there are only a few members.
 
 Iggy and Rockefeller work together on pricing, monetization, promotional offers and customer acquisition economics.
 
