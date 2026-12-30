@@ -63,7 +63,8 @@ export default function ShowHero({
         />
         {manager ? (
           <div className="show-detail-actions">
-            <Link href={`/shows/${show.id}/edit`} className="btn primary">✏️ Edit show</Link>
+            <Link href={`/shows/${show.id}/lines`} className="btn primary">Change anything</Link>
+            <Link href={`/shows/${show.id}/edit`} className="btn secondary">✏️ Edit show</Link>
             <Link href={`/shows/${show.id}/edit#schedule`} className="btn secondary">🗓️ Edit schedule</Link>
             <Link href={`/shows/${show.id}/edit#genres`} className="btn secondary">🏷️ Edit genres</Link>
             {owner ? <OfficialToggle showId={show.id} initialOfficial={!!show.is_official} /> : null}

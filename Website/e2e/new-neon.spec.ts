@@ -10,7 +10,7 @@ import { encode } from "next-auth/jwt";
 // It runs against the throwaway local copy that playwright.config.ts starts,
 // with its own member and shows, and never asks an AI for anything.
 test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), "needs the local copy and its throwaway sign-in key");
-// One at a time: the second test flips a switch the others read.
+// One at a time: the plans test flips a switch the others read.
 test.describe.configure({ mode: "default" });
 
 const LOCAL_KEY = "smoke-test-dummy-secret-not-for-production-0123456789"; // playwright.config.ts
@@ -119,27 +119,52 @@ test("an idea becomes a show with four answers, and a failed try loses nothing",
   await shot(page, "in-line");
 });
 
-test("switching the memberships on changes both pages together", async ({ page, baseURL }) => {
+test("Create opens the four questions, and any line of a show can be changed", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
-  await page.goto("/plans");
-  await expect(page.getByLabel("NEON Glow")).toBeVisible();
-  await shot(page, "plans-today", true);
+  await page.goto("/browse");
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "CREATE" }).click();
+  await expect(page.locator(".quick-show textarea")).toHaveCount(4);
+  await expect(page.locator('main a[href*="guided"], .quick-show a[href*="form=card"]')).toHaveCount(0);
+
+  await page.goto(`/shows/${SHOW}`);
+  await page.getByRole("link", { name: "Change anything" }).click();
+  await expect(page.getByRole("heading", { name: "Change anything about Night Ferry" })).toBeVisible();
+  const name = page.getByRole("region", { name: "The show" }).getByLabel("Name", { exact: true });
+  await expect(name).toHaveValue("Night Ferry");
+  expect(await fits(page)).toBe(true);
+  await shot(page, "change-anything", true);
+  // Saving asks the content check, which has no AI here, so the answer is made up.
+  await page.route(`**/api/shows/${SHOW}/lines`, (route) => {
+    const [change] = route.request().postDataJSON().changes;
+    expect(change).toMatchObject({ was: "Night Ferry", value: "Last Boat Over" });
+    return route.fulfill({ status: 400, json: { error: "Another show has that name.", code: "value", key: change.key } });
+  });
+  await name.fill("Last Boat Over");
+  await name.blur();
+  await expect(page.getByText("Another show has that name.")).toBeVisible();
+  await expect(name).toHaveValue("Last Boat Over");
+});
+
+test("both pages show the four plans, and nothing can be bought until they are switched on", async ({ page, baseURL }) => {
+  await signIn(page, baseURL!);
   await page.goto("/");
-  await expect(page.locator("#memberships")).toHaveCount(0);
+  await expect(page.locator("#memberships article")).toHaveCount(4);
+  const home = await page.locator("#memberships article strong").allInnerTexts();
+  await page.goto("/plans");
+  expect(await page.locator(".studio-tiers article strong").allInnerTexts()).toEqual(home);
+  await expect(page.getByText(/These plans start soon/)).toBeVisible();
+  await expect(page.locator("main").getByRole("button")).toHaveCount(0);
+  for (const plan of ["creator", "network"]) {
+    expect((await page.request.post("/api/billing/stripe/checkout", { data: { plan } })).status()).toBe(503);
+  }
+  expect(await fits(page)).toBe(true);
+  await shot(page, "plans", true);
 
   memberships(true);
-  await page.goto("/");
-  await expect(page.getByText("1 free episode a day · Up to 15 min")).toBeVisible();
-  await expect(page.locator("#memberships article")).toHaveCount(4);
-  await page.locator("#memberships").scrollIntoViewIfNeeded();
-  await shot(page, "home-new", true);
   await page.goto("/plans");
-  await expect(page.locator(".studio-tiers article")).toHaveCount(4);
   await expect(page.getByLabel("Listener").getByText("Your plan")).toBeVisible();
   await expect(page.getByLabel("Creator").getByText("Coming soon")).toBeVisible();
-  await expect(page.getByLabel("NEON Glow")).toHaveCount(0);
-  expect(await fits(page)).toBe(true);
-  await shot(page, "plans-new", true);
+  await expect(page.getByText(/These plans start soon/)).toHaveCount(0);
 
   // The show page counts the same allowance.
   await page.goto(`/shows/${SHOW}`);

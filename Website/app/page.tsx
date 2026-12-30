@@ -13,8 +13,7 @@ import { shortDate } from "@/lib/format-date";
 import { getHomeRails } from "@/lib/home-rails";
 import { showHref } from "@/lib/genres";
 import { activeViewers } from "@/lib/live-channel";
-import { liveMemberships, publicPlans } from "@/lib/membership";
-import { PLAN_CAPS } from "@/lib/plans";
+import { getMembershipConfig, publicPlans } from "@/lib/membership";
 import { subscriberEmail } from "@/lib/subscriptions";
 import { BLOG_POSTS, GALLERY, YOUTUBE_CHANNEL_URL, homeVideoSrc } from "@/lib/home-media";
 
@@ -61,7 +60,7 @@ export default async function HomePage() {
       where p.day >= date('now', '-7 days')
       group by e.show_id order by plays desc limit 7
     ` as Promise<{ show_id: string }[]>,
-    liveMemberships(),
+    getMembershipConfig(),
   ]);
   if (railsResult.status === "fulfilled") {
     rails = railsResult.value;
@@ -72,8 +71,7 @@ export default async function HomePage() {
     listening = viewersResult.value;
   }
 
-  // The new memberships show here once they're switched on, the same moment
-  // /plans changes and the new limits start, so the pages never disagree.
+  // The same settings as /plans, so the two pages never disagree.
   const config = membershipResult.status === "fulfilled" ? membershipResult.value : null;
   const memberships = config && publicPlans(config);
 
@@ -159,7 +157,7 @@ export default async function HomePage() {
               </div>
             </div>
             <div className="home-video-info">
-              <p className="studio-label">{memberships ? freeLine(memberships) : `${PLAN_CAPS.free.episodesPerMonth} free episodes a month`}</p>
+              <p className="studio-label">{memberships ? freeLine(memberships) : "Free to start"}</p>
               <IdeaBox signedIn={Boolean(email)} />
             </div>
           </div>

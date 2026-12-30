@@ -1,0 +1,131 @@
+"use client";
+
+// "Change anything about this show": everything NEON chose, one plain line
+// each, to change, like or dislike. Every line saves by itself, and the next
+// episode follows it. docs/FOUR-QUESTIONS-CONTRACT.md, section 5.
+import { useEffect, useRef, useState } from "react";
+import type { Feeling, LineGroup, ShowLine } from "@/lib/show-lines";
+
+type Change = { key: string; was?: string; value?: string; feeling?: Feeling | null };
+
+function Thumb({ down }: { down?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style={down ? { transform: "scaleY(-1)" } : undefined}>
+      <path fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" d="M3 11h4v10H3zM7 12l4-9c2 0 3 1 3 3l-1 4h6c1.5 0 2.3 1.2 2 2.5l-1.7 7c-.3 1-1 1.5-2 1.5H7" />
+    </svg>
+  );
+}
+
+function Line({ line, error, save }: { line: ShowLine; error: string | null; save: (change: Change) => void }) {
+  const id = `line-${line.key}`;
+  const { key, value } = line;
+  const change = (next: string) => { if (next.trim() !== value) save({ key, was: value, value: next.trim() }); };
+  return (
+    <div className="show-line">
+      <label htmlFor={id}>{line.label}</label>
+      <div className="show-line-row">
+        {line.kind === "choice" ? (
+          <select id={id} value={value} onChange={(e) => change(e.target.value)}>
+            {line.choices?.some((c) => c.value === value) ? null : <option value={value}>{value ? "As it is now" : "Not picked yet"}</option>}
+            {line.choices?.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+          </select>
+        ) : (
+          <textarea
+            id={id}
+            rows={value.length > 70 ? 3 : 1}
+            defaultValue={value}
+            maxLength={line.max}
+            inputMode={line.kind === "number" ? "numeric" : undefined}
+            placeholder="Nothing here yet"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? `${id}-error` : undefined}
+            onBlur={(e) => change(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } }}
+          />
+        )}
+        {line.can_rate && value ? (["like", "dislike"] as const).map((f) => (
+          <button
+            key={f}
+            type="button"
+            className={line.feeling === f ? undefined : "secondary"}
+            aria-pressed={line.feeling === f}
+            aria-label={`${f === "like" ? "Like" : "Dislike"}: ${line.label}`}
+            onClick={() => save({ key, was: value, feeling: line.feeling === f ? null : f })}
+          >
+            <Thumb down={f === "dislike"} />
+          </button>
+        )) : null}
+      </div>
+      {error ? <p className="error" role="alert" id={`${id}-error`}>{error}</p> : null}
+    </div>
+  );
+}
+
+export default function ShowLines({ showId }: { showId: string }) {
+  const [groups, setGroups] = useState<LineGroup[] | null>(null);
+  const [problem, setProblem] = useState<{ key?: string; text: string } | null>(null);
+  const [saved, setSaved] = useState("");
+  // One save at a time, so each one knows what the last one left behind.
+  const queue = useRef<Promise<void>>(Promise.resolve());
+
+  async function ask(init?: RequestInit): Promise<void> {
+    try {
+      const res = await fetch(`/api/shows/${showId}/lines`, { cache: "no-store", ...init });
+      const data = (await res.json().catch(() => null)) as { groups?: LineGroup[]; error?: string; key?: string } | null;
+      if (data?.groups) setGroups(data.groups);
+      if (!res.ok || !data) {
+        setSaved("");
+        return setProblem({ key: data?.key, text: data?.error ?? "That didn't work. Try again in a minute." });
+      }
+      setProblem(null);
+      if (init) setSaved("Saved. The next episode follows it.");
+    } catch {
+      setSaved("");
+      setProblem({ text: "We lost the connection. Try again." });
+    }
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { void ask(); }, [showId]);
+
+  const save = (change: Change) => {
+    setSaved("Saving…");
+    queue.current = queue.current.then(() => ask({
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ changes: [change] }),
+    }));
+  };
+
+  const keys = new Set(groups?.flatMap((g) => g.lines.map((l) => l.key)));
+  return (
+    <div className="panel show-lines">
+      <p className="muted">Change any line, or tell NEON what you like and don&apos;t. Each one saves by itself.</p>
+      <p role="status" className="show-lines-status">{groups ? saved : problem ? "" : "One moment…"}</p>
+      {problem && !(problem.key && keys.has(problem.key)) ? <p className="error" role="alert">{problem.text}</p> : null}
+      {groups?.map((group) => (
+        <section key={group.id} aria-label={group.label}>
+          <h2>{group.label}</h2>
+          {/* The value is part of the key, so a saved line is drawn fresh. */}
+          {group.lines.map((line) => <Line key={`${line.key}:${line.value}`} line={line} error={problem?.key === line.key ? problem.text : null} save={save} />)}
+          {group.add ? (
+            <form
+              className="show-line"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const box = e.currentTarget.elements.namedItem("new") as HTMLInputElement;
+                if (box.value.trim()) save({ key: group.add!.key, value: box.value.trim() });
+                box.value = "";
+              }}
+            >
+              <label htmlFor={`add-${group.id}`}>{group.add.label}</label>
+              <div className="show-line-row">
+                <input id={`add-${group.id}`} name="new" maxLength={group.add.max} />
+                <button type="submit" className="secondary">Add</button>
+              </div>
+            </form>
+          ) : null}
+        </section>
+      ))}
+    </div>
+  );
+}

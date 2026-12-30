@@ -10,14 +10,16 @@ export const dynamic = "force-dynamic";
 
 export const metadata = { title: "New show | NEON", alternates: { canonical: "/shows/new" }, robots: { index: false } };
 
-// New show. The simple one-page show card is the default (jimmy, Dec 17);
-// the one-question-per-page wizard is optional, at /shows/new?guided=1.
+// New show: the four questions, whichever way they came in (jimmy, Dec 30:
+// "gone are the 60 questions"). The one-page card (Dec 17) and the wizard still
+// work at ?form=card and ?guided=1, but nothing links to them.
 // Any signed-in user may make a show (custom shows are the product); the API
 // holds non-owners to the free-tier show and generation caps.
-export default async function NewShowPage({ searchParams }: { searchParams: Promise<{ guided?: string; start?: string }> }) {
+export default async function NewShowPage({ searchParams }: { searchParams: Promise<{ guided?: string; form?: string; start?: string }> }) {
   const query = await searchParams;
   const guided = query?.guided === "1";
-  // From the idea box on the home page: four questions and one button.
+  const card = query?.form === "card";
+  // From the idea box on the home page, which is waiting in this browser.
   const fromIdea = query?.start === "idea";
   const session = await auth();
   if (!session?.user) {
@@ -48,13 +50,13 @@ export default async function NewShowPage({ searchParams }: { searchParams: Prom
       {guided ? (
         <>
           <p className="muted" style={{ textAlign: "center", margin: "8px 16px 0" }}>
-            <Link href="/shows/new">Rather fill in one card instead?</Link>
+            <Link href="/shows/new?form=card">Rather fill in one card instead?</Link>
           </p>
           <ShowWizard />
         </>
       ) : (
         <div className="container">
-          {fromIdea ? <QuickShow /> : <ShowCard />}
+          {card ? <ShowCard /> : <QuickShow />}
         </div>
       )}
     </>
