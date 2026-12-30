@@ -61,7 +61,17 @@
   font-weight: bold;
 }
 .studio-inner .idea-go:hover { background: #f9f2e2; }
-.studio-inner .idea-examples { margin-bottom: 0; }
+.studio-inner .idea-box { container-type: inline-size; }
+.studio-inner .idea-examples {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 16px 0 0;
+}
+.studio-inner .idea-examples strong { grid-column: 1 / -1; font-size: 16px; }
+.studio-inner .idea-examples button { text-align: center; padding: 6px 3px; font-size: 14px; }
+@container (min-width: 440px) {
+  .studio-inner .idea-examples { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 .studio-inner .idea-examples button:hover { background: #25495a; }
 .studio-shelf { color: #f9f2e2; }
 .studio-shelf + .studio-shelf { border-top: 1px solid #a8895e; }
