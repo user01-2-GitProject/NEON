@@ -113,7 +113,7 @@ export default async function GenrePage({ params }: Props) {
       <header className="genre-hero">
         <div className="genre-hero-copy">
           <p className="genre-kicker">NEON · {room}</p>
-          <h1>{genre.label}</h1>
+          <h1>{genre.heading ?? genre.label}</h1>
           <DeskPrompt key={genre.slug} idea={idea} />
         </div>
         {lead && (

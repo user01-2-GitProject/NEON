@@ -149,9 +149,10 @@
 .desk-prompt :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 @media (max-width: 680px) {
   .genre-page[data-desk] .genre-hero-copy {
-    background: linear-gradient(0deg, #071a2ae6, transparent 94%), var(--desk-art) 65% center / cover;
+    background: linear-gradient(90deg, #071a2abd, transparent 93%), linear-gradient(0deg, #071a2ae6, transparent 94%), var(--desk-art) 65% center / cover;
     justify-content: flex-end;
     min-height: 260px;
   }
   .genre-hero .genre-kicker { color: #ffe2a5; }
+  .genre-page[data-desk="tech"] h1 { max-width: 11ch; line-height: 1.04; }
 }
