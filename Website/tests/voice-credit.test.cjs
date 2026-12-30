@@ -132,7 +132,8 @@ test("the price comes first, then the yes; a recording that stops for credit can
   const sql = await fresh(OPEN);
   caller = member;
   const heard = [];
-  t.mock.method(global, "fetch", async (url, init) => { if (String(url).endsWith("/model/abc")) return Response.json({ visibility: "public" }); heard.push([String(url), init.headers.Authorization]); return new Response(new Uint8Array([0xff, 0xfb, 1, 1])); });
+  let answers = 2; // then the service is down
+  t.mock.method(global, "fetch", async (url, init) => { if (String(url).endsWith("/model/abc")) return Response.json({ visibility: "public" }); if (!answers--) return new Response("Account neon-main is out of credit", { status: 402 }); heard.push([String(url), init.headers.Authorization]); return new Response(new Uint8Array([0xff, 0xfb, 1, 1])); });
   const show = await addShow("ann", { voice: "fish:abc", minutes: 10 });
 
   const asked = await generate(show);
@@ -164,6 +165,23 @@ test("the price comes first, then the yes; a recording that stops for credit can
   caller = { ...member, userId: "bo" };
   assert.equal((await resume(made.runId, { voice_credit_cents: 41 })).status, 404, "someone else's episode");
   caller = member;
+  assert.equal((await resume(made.runId, { voice_credit_cents: 41 })).status, 202);
+  // Two pieces are read, then the service goes down for good, and a week later the audio so far is cleaned up.
+  const job = jobs.shift();
+  await cloneRenderStep(job.episodeId, job.runId);
+  assert.equal(heard.length, 2);
+  jobs.length = 0;
+  answers = 0;
+  await assert.rejects(cloneRenderStep(job.episodeId, job.runId, undefined, { tries: 9 }));
+  assert.equal((await sql`select error from runs where id = ${made.runId}`)[0].error, "Fish Audio failed (402). Try again in a few minutes.", "nothing about NEON's account");
+  const paid = 54 * CENT - (await left(sql));
+  assert.ok(paid > 0);
+  pieces.clear();
+  answers = -1;
+  await sql`update users set voice_limit_cents = 0`;
+  const rest = await resume(made.runId);
+  assert.equal(rest.quote?.most_cents ?? 0, Math.ceil((13_599 * 30 - paid) / CENT), "what was paid for isn't asked for again");
+  await c.setCreditLimit(sql, "ann", 1000);
   assert.equal((await resume(made.runId, { voice_credit_cents: 41 })).status, 202);
   assert.equal(await drain(), null);
   assert.ok(heard.length > 0 && heard.every(([url, key]) => url.startsWith("https://api.fish.audio/") && key === "Bearer neon-fish-key"));
@@ -260,8 +278,12 @@ test("deleting the account stops its episodes, so nobody makes them at NEON's co
   await c.setCreditLimit(sql, "ann", 1000);
   const show = await addShow("ann", { voice: "fish:abc" });
   const { runId } = await generate(show, { voice_credit_cents: 34 });
+  // Another one's script is written, and waits to be checked and read.
+  const written = await addShow("ann", { voice: "fish:abc" });
+  await sql`insert into episodes (id, show_id, title, script) values ('waits', ${written}, 'One', 'Hello.')`;
+  await sql`insert into runs (id, show_id, episode_id, status, model) values ('checked', ${written}, 'waits', 'done', 'x')`;
   await require("../lib/account.ts").deleteAccount(sql, "ann", "ann@example.com");
-  assert.equal((await sql`select status from runs where id = ${runId}`)[0].status, "cancelled");
+  assert.deepEqual((await sql`select status from runs where id in (${runId}, 'checked')`).map((r) => r.status), ["cancelled", "cancelled"]);
   const { resourcesForRun } = require("../lib/membership.ts");
   assert.equal((await resourcesForRun(sql, show, runId)).kind, "free", "even if one slipped through");
   assert.equal(await resourcesForRun(sql, show, null), undefined, "NEON's own shows have no owner on record");

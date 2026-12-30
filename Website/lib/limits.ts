@@ -7,7 +7,7 @@ import { advanceShowSlot } from "@/lib/cadence";
 import { joinQueue } from "@/lib/free-queue";
 import { liveMemberships, memberState, refuseEpisode, refuseShow, takeScheduled, voiceNeed } from "@/lib/membership";
 import type { MembershipConfig } from "@/lib/membership-plans";
-import { mayUseClonedVoices, voiceCredit } from "@/lib/resources";
+import { forMember, mayUseClonedVoices, voiceCredit } from "@/lib/resources";
 import { PLAN_CAPS, PLAN_NAMES, type PaidPlan, type Plan, type PlanCaps } from "@/lib/plans";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
@@ -366,7 +366,9 @@ export async function clonePlanRefusal(db: SqlFn, showId: string): Promise<strin
 /** The same, for reading an episode: also stops once the month's cloned episodes are used. */
 export async function cloneEpisodeRefusal(db: SqlFn, showId: string): Promise<string | null> {
   const subject = await showSubject(db, showId);
-  if (!subject || subject.isOwner) return null;
+  // No owner: one of NEON's shows, unless a member deleted their account just now.
+  if (!subject) return forMember() ? CLONES_ARE_PREMIUM : null;
+  if (subject.isOwner) return null;
   // Counted when the premium episode was asked for (lib/membership.ts).
   if (await liveMemberships()) return mayUseClonedVoices() || voiceCredit() ? null : CLONES_ARE_PREMIUM;
   if (subject.plan !== "glow") return CLONES_NEED_GLOW;

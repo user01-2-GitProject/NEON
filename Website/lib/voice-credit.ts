@@ -119,6 +119,13 @@ export async function checkCreditFor(db: SqlFn, who: Payer, micros: number): Pro
   if (micros > creditToSpend(await creditState(db, who.userId))) throw new VoiceCreditError("There isn't enough voice credit for this episode. Nothing was spent: add credit or raise your limit to record it.");
 }
 
+/** What was already paid for some of a run's pieces, in micros: they are read
+ * again without being paid again, for example when their audio was lost. */
+export async function paidFor(db: SqlFn, runId: string, pieceIds: string[]): Promise<number> {
+  const rows = (await db`select piece, -sum(micros) as paid from voice_credit where run_id = ${runId} group by piece`) as { piece: string | null; paid: number }[];
+  return rows.reduce((n, r) => n + (pieceIds.some((id) => r.piece?.includes(`:${id}:`)) ? Number(r.paid) : 0), 0);
+}
+
 /** What the member has paid for this run so far, in micros. */
 export async function spentOn(db: SqlFn, runId: string): Promise<number> {
   const [row] = (await db`select -coalesce(sum(micros), 0) as n from voice_credit where run_id = ${runId}`) as { n: number }[];

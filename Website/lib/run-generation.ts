@@ -19,7 +19,7 @@ export async function runGenerationInBackground(runId: string, generate: () => P
     captureServerException(err, "background generation");
     await sql`
       update runs set status = 'failed', error = ${reason}, finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
-      where id = ${runId} and status = 'running'
+      where id = ${runId} and status = 'running' and model is null
     `;
   }
 }

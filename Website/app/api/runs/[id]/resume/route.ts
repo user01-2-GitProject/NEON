@@ -7,7 +7,7 @@ import { applyPronunciations } from "@/lib/pronounce";
 import { requireCaller } from "@/lib/require-caller";
 import type { TtsHost } from "@/lib/tts";
 import type { Pronunciation } from "@/lib/types";
-import { creditState, creditToSpend, spentOn } from "@/lib/voice-credit";
+import { creditState, creditToSpend, paidFor, spentOn } from "@/lib/voice-credit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,7 +36,7 @@ export async function POST(req: Request, { params }: Params) {
   const words = (await sql`select * from show_pronunciations where show_id = ${run.show_id} order by created_at asc`) as Pronunciation[];
   const left = await missingPieces(id, await planPieces(applyPronunciations(run.script, words), run.voice_id, run.hosts));
   const clonesInPlan = run.kind === "premium" && config.premiumOpen && config.voicesOpen && Number(run.voice_minutes) > 0;
-  const micros = await creditFor(left, caller.userId, clonesInPlan, config);
+  const micros = (await creditFor(left, caller.userId, clonesInPlan, config)) - (await paidFor(sql, id, left.map((p) => p.id)));
   if (micros > 0) {
     const credit = await creditState(sql, caller.userId);
     const agreed = agreedCents(await req.json().catch(() => null));

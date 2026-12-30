@@ -201,9 +201,9 @@ async function synthesizeText(script: string, voiceOverride?: string | null, opt
     if (provider === "local") return localOpenAICompatible(chunk, voice);
     return openai(chunk, voice, config);
   };
-  if (onCredit && !(await soldVoice(voiceOverride!, fishKey))) throw new VoiceCreditError("That voice can't be paid with voice credit. Pick one from the list, or use your own key.");
-  const say = onCredit && isVoiceService(source) ? await payer(source, true, opts.pieceId) : <T>(_text: string, work: () => Promise<T>) => work();
   try {
+    if (onCredit && !(await soldVoice(voiceOverride!, fishKey))) throw new VoiceCreditError("That voice can't be paid with voice credit. Pick one from the list, or use your own key.");
+    const say = onCredit && isVoiceService(source) ? await payer(source, true, opts.pieceId) : <T>(_text: string, work: () => Promise<T>) => work();
     for (const chunk of chunks) buffers.push(await say(chunk, () => speak(chunk)));
   } catch (err) {
     throw forMember() || own ? plainVoiceError(err, own) : err;

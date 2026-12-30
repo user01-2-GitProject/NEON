@@ -155,6 +155,7 @@ async function writeEpisode(
   setCostRun(runId);
 
   let pendingAudioEpisodeId: string | undefined;
+  let scriptSaved = false;
   // What the run stores as its briefing_snapshot; the fact-check must see exactly this.
   let storedSnapshot = briefingSnapshot;
   try {
@@ -410,7 +411,8 @@ async function writeEpisode(
               tts_provider = ${queuedAudio ? "queued" : "external"}, cost_cents = ${costCents}, error = ${checkNote},
               script_qa = ${qaJson}, fact_check = ${fcJson}, reputation_check = ${repJson},
               next_attempt_at = null, finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
-            where id = ${runId}
+            where id = ${runId} and status = 'running'
+            returning id
           `,
           tx`
             update shows set next_run_at = ${nextSlotIso(show, scheduledRun.scheduledFor)}
@@ -418,6 +420,12 @@ async function writeEpisode(
           `,
         ]);
         const draft = (results[0] as Episode[])[0];
+        // Cancelled while the script was being written: drop the new draft.
+        if (!results[1]?.length) {
+          await sql`delete from episodes where id = ${episodeId} and status = 'draft'`;
+          return finish({ episode: draft, runId, scriptQa });
+        }
+        scriptSaved = true;
         await runBuiltInCrew(show.fact_check_council, draft.id, lastRoundBy);
         if (queuedAudio) await startCloneRender(draft.id, runId);
         if (checkFirst) await startAudio(draft.id, runId);
@@ -465,6 +473,7 @@ async function writeEpisode(
       if (!saved[0] && !target) {
         await sql`delete from episodes where id = ${episode.id} and status = 'draft'`;
       }
+      scriptSaved = Boolean(saved[0]);
       if (saved[0]) await runBuiltInCrew(show.fact_check_council, episode.id, lastRoundBy);
       if (saved[0] && queuedAudio) await startCloneRender(episode.id, runId);
       if (saved[0] && checkFirst) await startAudio(episode.id, runId);
@@ -640,7 +649,8 @@ async function writeEpisode(
     } else {
       await sql`
         update runs set status = 'failed', error = ${message}, finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
-        where id = ${runId}
+        -- Not when it was cancelled, or a message that came twice already wrote it.
+        where id = ${runId} and status <> 'cancelled' and (${scriptSaved} or model is null)
       `;
     }
     throw err;
