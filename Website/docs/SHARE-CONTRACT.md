@@ -146,4 +146,4 @@ No script reads a class or a color, so a new look can't break the sound. Two thi
 
 ## 10. The mobile app
 
-It already has a small player above the bottom buttons (`MiniPlayer` in `MobileApp/components.tsx`), with one shared source of sound that plays in the background and on the lock screen. Still to do there, when the website parts are settled: opening it into the bigger one with "Up next", starting the next episode by itself, remembering the place, and NEON Live with its sign. All of it can use the addresses above.
+The same player sits above the bottom buttons: `MobileApp/components/PlayerBar.tsx`, over one source of sound, `MobileApp/lib/player.tsx`. It opens, lists what's up next, starts the next episode by itself, keeps the place for a week, and plays NEON Live with its DJ and sign. It uses the same two addresses as the website: `/api/episodes/{id}/queue` and `/embed/live/now`, so please keep their answers the way they are: people have older apps on their phones. The looks are the styles at the bottom of that one file.
