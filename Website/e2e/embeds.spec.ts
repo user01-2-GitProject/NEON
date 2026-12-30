@@ -63,13 +63,13 @@ test("the player opens, moves, shrinks and is still there after a reload", async
   await page.goto("/about");
   const player = page.getByRole("region", { name: "Now playing" });
   await expect(player).toContainText("The first one");
-  await player.getByRole("button", { name: "Play" }).click();
-  await expect(player.getByRole("button", { name: "Pause" })).toBeVisible();
+  await player.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(player.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
   await player.getByRole("button", { name: "Open the player" }).click();
   await expect(player.getByRole("slider", { name: "Seek" })).toBeVisible();
   await expect(player.getByRole("list", { name: "Up next" })).toContainText("The second one");
   await player.getByRole("button", { name: "Make the player small" }).click();
-  await expect(player.getByRole("button", { name: "Pause" })).toBeVisible();
+  await expect(player.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
   const nav = (await page.locator(".bottom-nav").boundingBox())!;
   const clear = async () => { const b = (await player.boundingBox())!; return b.y + b.height <= nav.y + 1 || b.x >= nav.x + nav.width || b.x + b.width <= nav.x; };
   expect(await clear()).toBe(true);
@@ -84,8 +84,12 @@ test("the player opens, moves, shrinks and is still there after a reload", async
   expect(errors).toEqual([]);
 });
 
-test("the live preview may be framed and shows a sample website", async ({ page }) => {
-  await page.goto("/embed/preview?kind=live&form=corner&size=expanded&corner=top-left");
+// The local worker answers under NEON's public name, so the code in here points
+// at the real website. What's checked is the page around it.
+test("the live preview may be framed and runs the code people copy", async ({ page }) => {
+  const res = await page.goto("/embed/preview?kind=live&form=corner&size=expanded&corner=top-left");
+  expect(res?.headers()["content-security-policy"]).toContain("frame-ancestors *");
+  expect(res?.headers()["x-frame-options"]).toBeUndefined();
   await expect(page.getByText("Your website", { exact: true })).toBeVisible();
-  await expect.poll(() => page.frames().some((f) => f.url().includes("/embed/live?widget=corner"))).toBe(true);
+  expect(await res?.text()).toContain('data-station data-position="top-left" data-size="expanded"');
 });
