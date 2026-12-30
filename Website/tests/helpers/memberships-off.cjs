@@ -7,6 +7,6 @@ module.exports = {
     resourcesForRun: async () => undefined,
     showLengthRefusal: async () => null,
   },
-  "@/lib/free-queue": { pumpFreeQueue: async () => 0, waitAgain: async () => false },
+  "@/lib/free-queue": { pumpFreeQueue: async () => 0, startWith: () => async () => {}, waitAgain: async () => false },
   "@/lib/member-episode": { makeMemberEpisode: async () => { throw new Error("memberships are off"); } },
 };

@@ -133,29 +133,38 @@ test("the one-minute cron stamps covers right after it releases episodes, only w
   const js = ts.transpileModule(readFileSync("worker.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const calls = [];
   let waiting = [];
+  let inLine = [];
   let status = 200;
   const worker = {};
   const imports = {
     "./.open-next/worker.js": { default: { fetch: async (req) => (calls.push(`${req.method} ${new URL(req.url).pathname} ${req.headers.get("authorization")}`), new Response("x", { status })) } },
     "@cloudflare/containers": { Container: class {} },
-    "@sentry/cloudflare": { withSentry: (_, app) => app },
+    "@sentry/cloudflare": { withSentry: (_, app) => app, captureException: (err) => calls.push(`reported: ${err.message}`) },
     "./lib/episode-art": {},
     "./lib/publish-due": { PUBLISH_DUE_SQL: "publish" },
     "./lib/dated-cover": { DATED_COVERS_DUE_SQL: "covers" },
+    "./lib/free-queue-due": { FREE_QUEUE_DUE_SQL: "line" },
     "./lib/live-due": { LIVE_END_DUE_SQL: "live-end", LIVE_START_DUE_SQL: "live-start" },
   };
   new Function("require", "exports", js)((name) => imports[name], worker);
-  const env = { CRON_SECRET: "s", DB: { prepare: (q) => ({ all: async () => (calls.push(q), { results: q === "covers" ? waiting : [] }) }) } };
+  const env = { CRON_SECRET: "s", DB: { prepare: (q) => ({ all: async () => (calls.push(q), { results: q === "covers" ? waiting : q === "line" ? inLine : [] }) }) } };
   const tick = (minute) => worker.default.scheduled({ cron: "* * * * *", scheduledTime: Date.UTC(2026, 11, 27, 22, minute) }, env, {});
 
   await tick(0);
-  assert.deepEqual(calls.splice(0), ["publish", "live-end", "live-start", "covers"], "nothing waiting, nothing drawn");
+  assert.deepEqual(calls.splice(0), ["publish", "live-end", "live-start", "line", "covers"], "nothing waiting, nothing drawn");
   waiting = [{ id: "x" }];
   await tick(0);
-  assert.deepEqual(calls.splice(0), ["publish", "live-end", "live-start", "covers", "POST /api/cron/dated-covers Bearer s"]);
+  assert.deepEqual(calls.splice(0), ["publish", "live-end", "live-start", "line", "covers", "POST /api/cron/dated-covers Bearer s"]);
   status = 500;
   await tick(1); // quiet: tried again next minute
   await assert.rejects(tick(0), /dated covers failed/); // reported on the hour
+
+  // Members' episodes in line: looked at every minute, and trouble there never
+  // holds up the covers.
+  [waiting, inLine] = [[], [{ due: 1 }]];
+  calls.splice(0);
+  await tick(0);
+  assert.deepEqual(calls.splice(0), ["publish", "live-end", "live-start", "line", "POST /api/cron/free-queue Bearer s", "reported: 500 x", "covers"]);
 });
 
 test("the cover route needs the cron secret", async () => {

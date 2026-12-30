@@ -2,6 +2,7 @@
 // limit and is often busy, so an episode waits here instead of failing or
 // turning to a paid model. Oldest first. Something looks at the line when an
 // episode is asked for, when one finishes, and every minute (worker.ts).
+import type { enqueueJob, Job } from "@/lib/jobs";
 import { liveMemberships, type MemberState } from "@/lib/membership";
 import type { MembershipConfig } from "@/lib/membership-plans";
 import { NOT_ALLOWED_STATUS } from "@/lib/resources";
@@ -36,19 +37,18 @@ const nextUtcDay = (now: Date) => new Date(Date.UTC(now.getUTCFullYear(), now.ge
 export interface StartedRun { id: string; show_id: string; scheduled_for: string | null }
 type Start = (run: StartedRun) => Promise<void>;
 
-/** Hands a run to the job queue, the way pressing the button does. */
-async function startRun(run: StartedRun): Promise<void> {
-  const [{ enqueueJob }, { runJob }] = await Promise.all([import("@/lib/jobs"), import("@/lib/run-job")]);
-  const job = run.scheduled_for
-    ? ({ kind: "generate", runId: run.id, args: [run.show_id, undefined, { id: run.id, scheduledFor: run.scheduled_for }] } as const)
-    : ({ kind: "generate", runId: run.id, args: [run.show_id, "external", undefined, undefined, run.id], finishAudio: true } as const);
-  const copy = { ...job, args: [...job.args] } as Parameters<typeof runJob>[0];
-  await enqueueJob(copy, () => runJob(copy));
-}
+/** Hands a run to the job queue, the way pressing the button does. The two
+ * functions are passed in, because lib/run-job.ts looks at this line itself. */
+export const startWith = (enqueue: typeof enqueueJob, runJob: (job: Job) => Promise<void>): Start => async (run) => {
+  const job: Job = run.scheduled_for
+    ? { kind: "generate", runId: run.id, args: [run.show_id, undefined, { id: run.id, scheduledFor: run.scheduled_for }] }
+    : { kind: "generate", runId: run.id, args: [run.show_id, "external", undefined, undefined, run.id], finishAudio: true };
+  await enqueue(job, () => runJob(job));
+};
 
 /** Starts as many waiting episodes as there is room for. Safe to call at any
  * time and from several places at once: each claim is one statement. */
-export async function pumpFreeQueue(db: SqlFn, start: Start = startRun): Promise<number> {
+export async function pumpFreeQueue(db: SqlFn, start: Start): Promise<number> {
   const config = await liveMemberships();
   if (!config) return 0;
   await rescueLostRuns(db);

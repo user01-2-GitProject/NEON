@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
-import { pumpFreeQueue } from "@/lib/free-queue";
+import { pumpFreeQueue, startWith } from "@/lib/free-queue";
+import { enqueueJob } from "@/lib/jobs";
+import { runJob } from "@/lib/run-job";
 
 export const runtime = "nodejs";
 
@@ -10,5 +12,5 @@ export async function POST(req: Request) {
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
   }
-  return NextResponse.json({ started: await pumpFreeQueue(sql) });
+  return NextResponse.json({ started: await pumpFreeQueue(sql, startWith(enqueueJob, runJob)) });
 }

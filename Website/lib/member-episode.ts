@@ -2,7 +2,7 @@
 // (docs/MEMBERSHIP-CONTRACT.md, section 3).
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
-import { makingRun, pumpFreeQueue } from "@/lib/free-queue";
+import { makingRun, pumpFreeQueue, startWith } from "@/lib/free-queue";
 import { enqueueJob, type Job } from "@/lib/jobs";
 import { memberState, refuseEpisode, refuseVoice, takeEpisode, usesPremiumVoice, type Refusal } from "@/lib/membership";
 import type { EpisodeKind, MembershipConfig } from "@/lib/membership-plans";
@@ -59,7 +59,7 @@ export async function makeMemberEpisode(req: Request, showId: string, userId: st
   }
   if (kind === "standard") {
     // It has its place either way; the line is looked at every minute.
-    await pumpFreeQueue(sql).catch((err) => captureServerException(err, "free queue"));
+    await pumpFreeQueue(sql, startWith(enqueueJob, runJob)).catch((err) => captureServerException(err, "free queue"));
   } else {
     const job: Job = { kind: "generate", runId, args: [showId, "external", undefined, undefined, runId], finishAudio: true };
     try {
