@@ -33,7 +33,7 @@ const memberships = [
   { name: "Listener", price: "Free", shows: 3, minutes: 15, premium: 0 },
   { name: "Creator", price: "$4.99", shows: 5, minutes: 30, premium: 10 },
   { name: "Producer", price: "$9.99", shows: 15, minutes: 45, premium: 25 },
-  { name: "Network", price: "$19.99", shows: 50, minutes: 60, premium: 60 },
+  { name: "Network", price: "$19.99", shows: 50, minutes: 45, premium: 30, cloneMinutes: 600 },
 ];
 
 export default async function HomePage() {
@@ -207,6 +207,12 @@ export default async function HomePage() {
                     <li>Up to {tier.minutes} min per episode</li>
                     <li>{tier.premium ? `${tier.premium} premium episodes per month` : "No premium episodes"}</li>
                     <li>{tier.premium ? "Premium resources included" : "Standard resources only"}</li>
+                    {tier.cloneMinutes && (
+                      <>
+                        <li>{tier.cloneMinutes} cloned voice minutes per month</li>
+                        <li>Extra voice minutes use 2× credits</li>
+                      </>
+                    )}
                   </ul>
                 </article>
               ))}
