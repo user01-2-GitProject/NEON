@@ -13,11 +13,13 @@ import { CorrectionFlag } from "@/components/CorrectionFlag";
 import EpisodePlayer from "@/components/EpisodePlayer";
 import ShareButton from "@/components/ShareButton";
 import { episodePlayStats, playsLabel } from "@/lib/plays";
+import { parseMoment, playerLink, shareArtPath } from "@/lib/share-links";
+import { episodeVersion } from "@/lib/sharing";
 import "./episode-player.css";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ t?: string | string[] }> };
 type PublicEpisode = {
   title: string;
   show_id: string;
@@ -34,6 +36,9 @@ type PublicEpisode = {
   corrections: string | null;
 };
 
+/** Seconds in, for a link shared at a moment (?t=83). */
+const startOf = (t: string | string[] | undefined) => parseMoment(typeof t === "string" ? t : null);
+
 const getEpisode = cache(async (id: string) => {
   if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) notFound();
   const [episode] = (await sql`
@@ -46,27 +51,29 @@ const getEpisode = cache(async (id: string) => {
   return { ...episode, id: id.toLowerCase() };
 });
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { id } = await params;
+  const { t } = await searchParams;
   const episode = await getEpisode(id);
-  const episodeArt = episodeArtwork(episode) ?? episode.default_episode_art_url ?? artworkPath({ id: episode.show_id, title: episode.show_title, image_url: episode.show_image_url });
+  const card = { url: shareArtPath("episode", episode.id, "card", episodeVersion(episode)), width: 1200, height: 630, alt: `${episode.title} artwork` };
   const title = `${episode.title} | ${episode.show_title}`;
   const description = episode.show_notes?.replace(/\s+/g, " ").trim().slice(0, 155) || `Listen to ${episode.title} from ${episode.show_title} on NEON.`;
   return {
     title,
     description,
-    alternates: { canonical: `/episodes/${id.toLowerCase()}` },
+    alternates: { canonical: `/episodes/${episode.id}`, types: playerLink("episode", episode.id, startOf(t)) },
     robots: { index: Boolean(episode.show_notes?.trim() && episode.audio_url), follow: true },
     openGraph: {
       type: "article",
+      siteName: "NEON",
       title,
       description,
       url: `/episodes/${id.toLowerCase()}`,
-      images: [{ url: episodeArt, alt: `${episode.title} artwork` }],
+      images: [card],
       publishedTime: episode.published_at ?? undefined,
       authors: [episode.show_title],
     },
-    twitter: { card: "summary_large_image", title, description, images: [episodeArt] },
+    twitter: { card: "summary_large_image", title, description, images: [card] },
   };
 }
 
@@ -83,7 +90,8 @@ async function listenLinks(showId: string): Promise<{ apple: string | null; spot
   }
 }
 
-export default async function EpisodePage({ params }: Props) {
+export default async function EpisodePage({ params, searchParams }: Props) {
+  const { t } = await searchParams;
   const episode = await getEpisode((await params).id);
   const audio = publicAudioPath(episode.audio_url, episode.rss_token);
   const date = episode.published_at ? new Date(episode.published_at) : null;
@@ -108,6 +116,7 @@ export default async function EpisodePage({ params }: Props) {
           secondaryLabel={plays.total > 0 ? playsLabel(plays.total) : null}
           appleUrl={links.apple}
           spotifyUrl={links.spotify}
+          startAt={startOf(t)}
         />
       ) : (
         <section className="episode-player episode-player-silent">

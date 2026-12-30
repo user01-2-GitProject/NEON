@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { artworkPath } from "@/lib/cover";
+import { playerLink, shareArtPath } from "@/lib/share-links";
+import { showVersion } from "@/lib/sharing";
 import { normaliseTitle } from "@/lib/show-title";
 export { normaliseTitle } from "@/lib/show-title";
 
@@ -35,18 +36,20 @@ export function showMetadata(
   if (!show) return { title: "Show not found · NEON Podcasts" };
   const title = `${show.title} · NEON Podcasts`;
   const description = showDescription(show);
-  const image = artworkPath(show);
+  const version = showVersion({ show_id: show.id, show_title: show.title, show_image_url: show.image_url ?? null });
+  const card = { url: shareArtPath("show", show.id, "card", version), width: 1200, height: 630, alt: `${show.title} artwork` };
   return {
     title,
     description,
-    alternates: { canonical: `/shows/${show.id}` },
+    alternates: { canonical: `/shows/${show.id}`, types: playerLink("show", show.id) },
     openGraph: {
       type: "website",
+      siteName: "NEON",
       title,
       description,
       url: `/shows/${show.id}`,
-      images: [{ url: image, alt: `${show.title} artwork` }],
+      images: [card],
     },
-    twitter: { card: "summary_large_image", title, description, images: [image] },
+    twitter: { card: "summary_large_image", title, description, images: [card] },
   };
 }

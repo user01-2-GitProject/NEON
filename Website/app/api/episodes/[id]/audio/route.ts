@@ -26,7 +26,7 @@ async function serveAudio(req: Request, { params }: Params, headOnly: boolean) {
     from episodes e
     join shows s on s.id = e.show_id
     where e.id = ${id}
-      and (${feedToken} is null or (e.status = 'published' and s.rss_token = ${feedToken}))
+      and (${feedToken} is null or (e.status = 'published' and s.is_active and s.rss_token = ${feedToken}))
   `) as { title: string; status: string; user_id: string | null }[];
 
   const row = rows[0];

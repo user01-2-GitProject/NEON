@@ -18,7 +18,7 @@ const STRIP_HEIGHT = 120;
 const CREAM = "#f3e6cb";
 
 /** A file from public/: the site's own assets on Cloudflare, the disk locally. */
-async function readPublicFile(path: string): Promise<Uint8Array> {
+export async function readPublicFile(path: string): Promise<Uint8Array> {
   let assets: AssetsBinding | undefined;
   try {
     const { getCloudflareContext } = await import("@opennextjs/cloudflare");

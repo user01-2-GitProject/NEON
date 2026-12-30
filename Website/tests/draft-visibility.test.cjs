@@ -46,7 +46,7 @@ test("episode audio without a feed token streams drafts to the owner and the sho
   assert.match(audioRoute, /currentCaller\(\{/);
   assert.match(audioRoute, /runsShows\(caller\) \|\| \(row\.user_id && row\.user_id === caller\.userId\)/);
   // The public feed path is unchanged: published + matching rss token.
-  assert.match(audioRoute, /e\.status = 'published' and s\.rss_token = \$\{feedToken\}/);
+  assert.match(audioRoute, /e\.status = 'published' and s\.is_active and s\.rss_token = \$\{feedToken\}/);
 });
 
 test("the show list never ships owner workbench fields", () => {

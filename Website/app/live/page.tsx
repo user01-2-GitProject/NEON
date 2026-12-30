@@ -10,6 +10,7 @@ import { viewingAsOwner } from "@/lib/view-as-server";
 import { AgentHowTo } from "@/components/LiveSessions";
 import LiveReplays, { type ReplayCard } from "@/components/LiveReplays";
 import { listReplays } from "@/lib/live-replays";
+import { LIVE_ID, playerLink } from "@/lib/share-links";
 import { easternLabel, listUpcoming, type ScheduledLive } from "@/lib/live-schedule";
 
 import "../neon-home.css";
@@ -24,7 +25,15 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "NEON Live | Listen to the Live Channel",
   description: "Tune in to NEON Live and catch up on recent episodes from the Needlessly Engineered Online Network.",
-  alternates: { canonical: "/live" },
+  alternates: { canonical: "/live", types: playerLink("live", LIVE_ID) },
+  openGraph: {
+    type: "website",
+    siteName: "NEON",
+    title: "NEON Live",
+    description: "Listen live on the Needlessly Engineered Online Network.",
+    url: "/live",
+    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "The NEON network mark" }],
+  },
 };
 
 // NEON Live: one persistent channel that starts when someone opens this page

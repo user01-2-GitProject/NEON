@@ -78,8 +78,9 @@ function element(): HTMLAudioElement {
   return el;
 }
 
-/** Play this episode, or pause it if it's the one already playing. */
-export function toggleEpisode(track: Track) {
+/** Play this episode, or pause it if it's the one already playing. A shared
+ * link can ask for a place (?t=83): `from` is where a first play begins. */
+export function toggleEpisode(track: Track, from = 0) {
   const el = element();
   if (state.track?.id === track.id) {
     if (!el.paused) return el.pause();
@@ -93,7 +94,12 @@ export function toggleEpisode(track: Track) {
     el.src = taggedSrc(track.src);
     // Loading a new file resets the speed to the default, so set both.
     el.defaultPlaybackRate = el.playbackRate = state.speed;
-    set({ track, playing: false, time: 0, duration: 0 });
+    set({ track, playing: false, time: from, duration: 0 });
+    if (from > 0) {
+      el.currentTime = from;
+      // Some browsers only accept a place once they know the length.
+      el.addEventListener("loadedmetadata", () => { if (state.track?.id === track.id && el.currentTime < from - 1) el.currentTime = from; }, { once: true });
+    }
     // The lock screen would otherwise name whichever page is open.
     if ("mediaSession" in navigator && typeof MediaMetadata !== "undefined") {
       navigator.mediaSession.metadata = new MediaMetadata({ title: track.title, artist: track.showTitle, artwork: [{ src: track.art }] });

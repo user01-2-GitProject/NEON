@@ -99,7 +99,6 @@ const nextConfig = {
         source: "/:path*",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "X-Frame-Options", value: "DENY" },
           {
             key: "Referrer-Policy",
             value: "strict-origin-when-cross-origin",
@@ -108,6 +107,15 @@ const nextConfig = {
             key: "Permissions-Policy",
             value: "camera=(), microphone=(), geolocation=()",
           },
+        ],
+      },
+      // No other site may show a NEON page in a frame, except the players under
+      // /embed/ (Jimmy, 2026-12-30). Those carry their own, stricter policy
+      // (lib/embed-page.ts), and middleware.ts keeps every other page out of there.
+      {
+        source: "/((?!embed/).*)",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
           {
             key: "Content-Security-Policy",
             value:

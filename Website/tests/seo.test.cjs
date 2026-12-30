@@ -82,7 +82,8 @@ test("show metadata uses the show's own description, then archived copy, then a 
   assert.equal(m.description, "Hello");
   assert.equal(m.openGraph.title, "My Show · NEON Podcasts");
   assert.equal(m.twitter.card, "summary_large_image");
-  assert.match(m.openGraph.images[0].url, /^\/art\//);
+  assert.match(m.openGraph.images[0].url, /^\/share-art\/show\/3f2a9c1e-0000-4000-8000-000000000001\/card\.jpg\?v=/);
+  assert.match(m.alternates.types["application/json+oembed"], /\/oembed\?url=https%3A%2F%2F[^&]+%2Fshows%2F3f2a9c1e/);
   assert.match(showDescription({ title: "The Going Rate", description: "" }), /prices podcast/);
   assert.match(showDescription({ title: "Four Season Parenting", description: null }), /field-trip/);
   assert.equal(showDescription({ title: "Unknown", description: " " }), "A podcast on NEON Podcasts.");
