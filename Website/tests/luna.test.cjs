@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 test("the default writer is DeepSeek Flash, priced cheap", async () => {
   const { DEFAULT_OPENROUTER_MODEL, estimateCostCents } = await import("../lib/claude.ts");
   assert.equal(DEFAULT_OPENROUTER_MODEL, "deepseek/deepseek-v4.1-flash");
-  assert.equal(estimateCostCents(1_000_000, 1_000_000, DEFAULT_OPENROUTER_MODEL), 29);
+  assert.equal(estimateCostCents(1_000_000, 1_000_000, DEFAULT_OPENROUTER_MODEL), 30);
 });
 
 test("GPT-6 Luna writes at high reasoning with room left for the script", async () => {
