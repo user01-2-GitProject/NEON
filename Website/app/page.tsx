@@ -150,16 +150,15 @@ export default async function HomePage() {
               <span className="studio-label">NEON Podcast Studio</span>
               <h1 id="studio-title">Everyone gets a <em>microphone.</em></h1>
               <p className="studio-copy">
-                Bring an idea. NEON uses AI to write and voice your episode.
-                Publish your show for the community when you’re ready.
+                Pick a topic and choose your hosts. NEON writes and voices your episode with AI.
+                Share it with the community when you’re ready.
               </p>
               <div className="studio-links">
                 <a className="studio-link" href="#discover">Discover shows ↓</a>
-                <a className="studio-link" href="#memberships">Compare plans ↓</a>
               </div>
             </div>
             <div className="home-video-info">
-              <p className="studio-label">1 free episode a day</p>
+              <p className="studio-label">1 free episode a day · Up to 15 min</p>
               <IdeaBox signedIn={Boolean(email)} />
             </div>
           </div>
@@ -192,33 +191,6 @@ export default async function HomePage() {
           </section>
           {communityFirst && originals}
         </div>
-
-        <section className="studio-plans" id="memberships" aria-labelledby="membership-title">
-          <div className="studio-shelf">
-            <h2 id="membership-title">NEON memberships</h2>
-            <p>Every plan includes one standard episode a day, custom hosts and publishing.</p>
-            <div className="studio-tiers">
-              {memberships.map((tier) => (
-                <article key={tier.name}>
-                  <h3>{tier.name}</h3>
-                  <strong>{tier.price}{tier.premium > 0 && <small> / month</small>}</strong>
-                  <ul>
-                    <li>{tier.shows} shows</li>
-                    <li>Up to {tier.minutes} min per episode</li>
-                    <li>{tier.premium ? `${tier.premium} premium episodes per month` : "No premium episodes"}</li>
-                    <li>{tier.premium ? "Premium resources included" : "Standard resources only"}</li>
-                    {tier.cloneMinutes && (
-                      <>
-                        <li>{tier.cloneMinutes} cloned voice minutes per month</li>
-                        <li>Extra voice minutes use 2× credits</li>
-                      </>
-                    )}
-                  </ul>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
 
         <section className="studio-shelf" aria-label="NEON TV">
           <div className="studio-head">
@@ -403,6 +375,32 @@ export default async function HomePage() {
           </section>
         ) : null}
 
+        <section className="studio-plans" id="memberships" aria-labelledby="membership-title">
+          <div className="studio-shelf">
+            <h2 id="membership-title">NEON memberships</h2>
+            <p>Every plan includes one standard episode a day, custom hosts and publishing.</p>
+            <div className="studio-tiers">
+              {memberships.map((tier) => (
+                <article key={tier.name}>
+                  <h3>{tier.name}</h3>
+                  <strong>{tier.price}{tier.premium > 0 && <small> / month</small>}</strong>
+                  <ul>
+                    <li>{tier.shows} shows</li>
+                    <li>Up to {tier.minutes} min per episode</li>
+                    <li>{tier.premium ? `${tier.premium} premium episodes per month` : "No premium episodes"}</li>
+                    <li>{tier.premium ? "Premium resources included" : "Standard resources only"}</li>
+                    {tier.cloneMinutes && (
+                      <>
+                        <li>{tier.cloneMinutes} cloned voice minutes per month</li>
+                        <li>Extra voice minutes use 2× credits</li>
+                      </>
+                    )}
+                  </ul>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
       </main>
     </div>
   );
