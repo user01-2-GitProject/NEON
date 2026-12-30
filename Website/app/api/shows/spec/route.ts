@@ -6,6 +6,7 @@ import { firstSlot } from "@/lib/cadence";
 import { currentCaller } from "@/lib/current-user";
 import { auth } from "@/auth";
 import { checkShowCreation } from "@/lib/limits";
+import { showLengthRefusal } from "@/lib/membership";
 import {
   coerceShowSpec,
   duplicateTitleMessage,
@@ -28,7 +29,7 @@ export async function POST(req: Request) {
   const caller = await currentCaller({ session: await auth(), authHeader: req.headers.get("authorization"), db: sql });
   if (!caller) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
   const allowed = await checkShowCreation(sql, { userId: caller.userId, isOwner: caller.role === "owner" && caller.ownerApproved });
-  if (!allowed.allowed) return NextResponse.json({ error: allowed.reason }, { status: 403 });
+  if (!allowed.allowed) return NextResponse.json({ error: allowed.reason, code: allowed.limit }, { status: 403 });
 
   const raw = await req.text();
   if (raw.length > MAX_SPEC_BYTES * 2) {
@@ -54,6 +55,8 @@ export async function POST(req: Request) {
   if (errors.length) {
     return NextResponse.json({ error: errors[0], errors }, { status: 400 });
   }
+  const tooLong = await showLengthRefusal(sql, { userId: caller.userId, isOwner: caller.role === "owner" && caller.ownerApproved }, specToShowFields(spec).target_minutes);
+  if (tooLong) return NextResponse.json({ error: tooLong.error, code: tooLong.code }, { status: tooLong.status });
   // Members' show text is checked before it goes public; owners skip it.
   if (!(caller.role === "owner" && caller.ownerApproved)) {
     const checked = await moderate({ text: JSON.stringify(spec) });

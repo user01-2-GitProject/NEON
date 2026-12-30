@@ -29,7 +29,7 @@ function fakeDb(initial = {}) {
   return { sql, rows };
 }
 
-const settingsWith = (db) => load("lib/settings.ts", { "@/lib/db": { sql: db.sql }, "@/lib/openrouter-key": require("../lib/openrouter-key.ts") });
+const settingsWith = (db) => load("lib/settings.ts", { ...require("./helpers/memberships-off.cjs"), "@/lib/db": { sql: db.sql }, "@/lib/openrouter-key": require("../lib/openrouter-key.ts") });
 
 function voiceRoute(db, owner) {
   return load("app/api/settings/voice/route.ts", {

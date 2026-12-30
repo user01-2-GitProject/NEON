@@ -18,6 +18,7 @@ On the server, call `publicPlans(await getMembershipConfig())` from `lib/members
   "on_sale": false,
   "premium_open": false,
   "premium_unit": "episodes",
+  "premium_voices": false,
   "plans": [
     { "id": "listener", "name": "Listener", "price_cents": 0, "price_label": "Free",
       "shows": 3, "standard_per_day": 1, "max_minutes": 15, "premium_per_month": 0 },
@@ -31,6 +32,7 @@ On the server, call `publicPlans(await getMembershipConfig())` from `lib/members
 - `premium_unit` is `"episodes"` or `"minutes"`. `premium_per_month` is counted in that unit, so write the label from both. Jimmy hasn't chosen yet.
 - `on_sale: false`: show "Coming soon" where the buy button goes.
 - `premium_open: false`: premium episodes can't be made yet.
+- A premium episode is written and researched by NEON's better writer. `premium_voices: false` means paid voices are **not** part of it, so don't promise them. They will be a charge of their own.
 
 ## 2. Me: `GET /api/me/membership`
 
@@ -54,7 +56,8 @@ Signed-in people and app keys. 401 when signed out.
 
 - **Today's free episode:** `standard.left > 0` means it's still there. It comes back at `standard.resets_at` (midnight Eastern).
 - **Premium:** resets once a month, on the day the plan started. `resets_at` is `null` on a plan without premium.
-- **An episode that never got made gives the allowance back**, and so does one cancelled (twice a day at most). Read the numbers again after either.
+- **An episode that never got written gives the allowance back.** Read the numbers again after one fails.
+- **Cancelling:** the first two standard episodes cancelled in a day are given back. A premium one is given back when it's cancelled within two minutes. Say so on the button's "are you sure".
 - `making` lists what is waiting or being made, oldest first.
 
 ## 3. Create next episode: `POST /api/shows/{showId}/generate`
@@ -78,7 +81,7 @@ A refusal has `error` (plain words, ready to show), `code`, and `resets_at` when
 | 429 | `premium_used` | The month's premium is used. Bigger plan, or the reset date. |
 | 403 | `premium_plan` | This plan has no premium. Show the plans. |
 | 403 | `premium_closed` | Premium isn't open yet. |
-| 409 | `premium_voice` | The show uses a premium voice. Make it premium, or pick a free voice. |
+| 409 | `premium_voice` | The show uses a premium voice. Show `error`: it says to pick a free voice, or to make it premium when `premium_voices` is on. |
 
 ## 4. Watching one episode: `GET /api/runs/{runId}`
 
@@ -116,6 +119,8 @@ Send `{ "plan": "creator" }`, `"producer"` or `"network"`. Answers `{ "url" }`, 
 ## 8. Settings, owners only: `PUT /api/memberships`
 
 Send only what changes, for example `{ "plans": { "creator": { "cents": 599 } }, "premiumUnit": "minutes" }`. A wrong value is refused with a reason and nothing is saved. `GET /api/memberships?settings=1` gives an owner every setting.
+
+`GET /api/memberships/costs?month=2026-12` gives an owner what each member's episodes cost to make that month: `{ month, members: [{ user_id, email, standard, premium, ai_usd, voice_characters }] }`.
 
 ## What Codex owns, and what to know
 

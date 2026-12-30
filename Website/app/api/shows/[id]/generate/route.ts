@@ -6,6 +6,8 @@ import { friendlyGenerateError, sanitizeError } from "@/lib/errors";
 import { checkGeneration } from "@/lib/limits";
 import { runJob } from "@/lib/run-job";
 import { enqueueJob, type Job } from "@/lib/jobs";
+import { makeMemberEpisode } from "@/lib/member-episode";
+import { liveMemberships } from "@/lib/membership";
 import { callerCanManageShow } from "@/lib/show-access";
 
 export const runtime = "nodejs";
@@ -25,10 +27,14 @@ export async function POST(req: Request, { params }: Params) {
   }
   // One episode at a time per show: a second tap returns the run in progress.
   const active = (await sql`
-    select id from runs where show_id = ${id} and status = 'running' and scheduled_for is null
+    select id from runs where show_id = ${id} and status in ('running', 'queued') and scheduled_for is null
     order by started_at desc limit 1
   `) as { id: string }[];
   if (active[0]) return NextResponse.json({ runId: active[0].id, already: true }, { status: 202 });
+  // Memberships on: the plan's allowance, and a place in line for a free one.
+  // NEON's own team makes episodes the way it always has.
+  const memberships = runsShows(caller) ? null : await liveMemberships();
+  if (memberships) return makeMemberEpisode(req, id, caller.userId, memberships);
   // Cost guardrail: owners are unlimited, everyone else has a monthly cap.
   const decision = await checkGeneration(sql, {
     userId: caller.userId,

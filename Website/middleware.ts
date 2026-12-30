@@ -35,6 +35,8 @@ export default auth(async (req) => {
   // A bearer call to /api/viewer still goes through the token check below, so
   // the token's last-used time stays current.
   if (pathname === "/api/live/status" && req.method === "GET") return NextResponse.next();
+  // The four plans are public. The route itself keeps the settings to owners.
+  if (pathname === "/api/memberships" && req.method === "GET") return NextResponse.next();
   if (pathname === "/api/viewer" && req.method === "GET" && !req.headers.get("authorization")) return NextResponse.next();
   if (pathname === "/api/live/channel" || pathname === "/api/live/channel/heartbeat" || /^\/api\/live\/turns\/[^/]+\/audio$/.test(pathname)) {
     return NextResponse.next();

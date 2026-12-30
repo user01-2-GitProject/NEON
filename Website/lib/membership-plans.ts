@@ -14,7 +14,9 @@ export const isPaidTier = (value: unknown): value is PaidTier => isTier(value) &
 
 /** What one unit of a premium allowance is. */
 export type PremiumUnit = "episodes" | "minutes";
-/** standard: made on free resources only. premium: may use paid voices and AI. */
+/** standard: made on free resources only. premium: written and researched by
+ * NEON's paid writer. Never the fact-check crew's paid models, and paid voices
+ * only when premiumVoices says so. */
 export type EpisodeKind = "standard" | "premium";
 
 export interface TierRules {
@@ -36,6 +38,9 @@ export interface MembershipConfig {
   onSale: boolean;
   /** Premium episodes can be made. */
   premiumOpen: boolean;
+  /** A premium episode may read in NEON's paid voices. Off: those are a charge
+   * of their own, outside the plan. */
+  premiumVoices: boolean;
   premiumUnit: PremiumUnit;
   /** The free episode comes back at midnight here. */
   timeZone: string;
@@ -54,9 +59,10 @@ export const DEFAULT_MEMBERSHIPS: MembershipConfig = {
   live: false,
   onSale: false,
   premiumOpen: false,
+  premiumVoices: false,
   premiumUnit: "episodes",
   timeZone: "America/New_York",
-  freeModels: ["z-ai/glm-5.3:free", "prime-intellect/intellect-4:free", "particle-ai/particle-1:free", "google/gemma-4-31b-it:free"],
+  freeModels: ["z-ai/glm-5.3:free", "prime-intellect/intellect-4:free", "particle-ai/particle-1:free", "google/gemma-4-31b-it:free", "perplexity/pplx-decider-v1.3:free"],
   freeRequestsPerDay: 1000,
   freeRequestsReserved: 100,
   freeAtOnce: 2,
@@ -103,6 +109,7 @@ const FIELDS: Record<Exclude<keyof MembershipConfig, "plans">, Check> = {
   live: flag,
   onSale: flag,
   premiumOpen: flag,
+  premiumVoices: flag,
   premiumUnit: (v) => (v === "episodes" || v === "minutes" ? null : 'needs to be "episodes" or "minutes"'),
   timeZone: zone,
   // Only a model whose name says it is free can ever be on this list.

@@ -1,4 +1,5 @@
 import { sql } from "@/lib/db";
+import { forMember } from "@/lib/resources";
 import { BACKUP_KEY_SETTING, KEY_SLOT_SETTING, pickOpenRouterKey, type KeySlot } from "@/lib/openrouter-key";
 
 export type LlmProvider = "anthropic" | "openrouter";
@@ -105,7 +106,9 @@ export function llmConfigFrom(s: Record<string, string>, env: Record<string, str
 // OpenRouter caller takes its key from here, so the key-track switch moves
 // them all at once.
 export async function resolveLlmConfig(): Promise<LlmConfig> {
-  return llmConfigFrom(await getSettings(), process.env);
+  const config = llmConfigFrom(await getSettings(), process.env);
+  // The models members' episodes use are all on OpenRouter.
+  return forMember() ? { ...config, provider: "openrouter" } : config;
 }
 
 export interface TtsConfig {

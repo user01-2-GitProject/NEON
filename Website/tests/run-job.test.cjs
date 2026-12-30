@@ -10,6 +10,7 @@ const source = ts.transpileModule(readFileSync("lib/run-job.ts", "utf8"), {
 function load({ runRows = [], start = async () => true } = {}) {
   const log = { generated: [], captured: [], started: [] };
   const modules = {
+    ...require("./helpers/memberships-off.cjs"),
     "@/lib/db": { sql: async () => runRows },
     "@/lib/generate": { generateEpisode: async (...args) => void log.generated.push(args) },
     "@/lib/clone-render": {

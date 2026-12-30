@@ -4,6 +4,9 @@ import { applyPronunciations } from "@/lib/pronounce";
 import type { Pronunciation } from "@/lib/types";
 import type { TtsHost } from "@/lib/tts";
 import { getStorage } from "@/lib/storage";
+import { trackCosts } from "@/lib/cost-log";
+import { resourcesForRun } from "@/lib/membership";
+import { withResources } from "@/lib/resources";
 
 /**
  * Records the next piece of a run's episode. After the last one it joins them
@@ -11,6 +14,12 @@ import { getStorage } from "@/lib/storage";
  * come. Throws on failure; lib/clone-render.ts decides whether to try again.
  */
 export async function generateEpisodeAudio(episodeId: string, runId: string): Promise<{ complete: boolean }> {
+  const [run] = (await sql`select show_id from runs where id = ${runId}`) as { show_id: string }[];
+  return withResources(run ? await resourcesForRun(sql, run.show_id, runId) : undefined, () =>
+    trackCosts(sql, runId, () => recordEpisode(episodeId, runId)));
+}
+
+async function recordEpisode(episodeId: string, runId: string): Promise<{ complete: boolean }> {
   const rows = (await sql`
     select e.script, e.show_id, s.voice_id, s.hosts, s.user_id
     from episodes e join shows s on s.id = e.show_id

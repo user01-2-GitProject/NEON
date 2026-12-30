@@ -8,6 +8,7 @@ import * as Sentry from "@sentry/cloudflare";
 import { DATED_COVERS_DUE_SQL } from "./lib/dated-cover";
 import { artworkVersion, isEpisodeId } from "./lib/episode-art";
 import { PUBLISH_DUE_SQL } from "./lib/publish-due";
+import { FREE_QUEUE_DUE_SQL } from "./lib/free-queue-due";
 import { LIVE_END_DUE_SQL, LIVE_START_DUE_SQL } from "./lib/live-due";
 
 // ffmpeg sidecar (containers/audio); sleeps when idle.
@@ -44,7 +45,7 @@ const TABLES = [
   "users", "api_tokens", "shows", "show_briefings", "show_pronunciations", "episodes", "runs",
   "subscriptions", "push_tokens", "app_settings", "live_sessions", "live_participants", "live_turns",
   "live_channel_state", "live_chat_messages", "live_chat_mutes", "live_studio", "play_subscriptions", "stripe_customers", "stripe_subscriptions", "voice_clones", "moderation_actions", "llm_calls", "email_list",
-  "forum_threads", "forum_replies", "live_replays",
+  "forum_threads", "forum_replies", "live_replays", "generation_charges",
 ];
 
 function internal(env: Env, path: string, init: RequestInit = {}) {
@@ -132,6 +133,18 @@ const app = {
       // Scheduled lives go on air at their time and end when their length is up.
       await env.DB.prepare(LIVE_END_DUE_SQL).all();
       await env.DB.prepare(LIVE_START_DUE_SQL).all();
+      // Members' free episodes waiting in line (lib/free-queue.ts). A problem
+      // here must never hold up what airs on the minute.
+      try {
+        const waiting = await env.DB.prepare(FREE_QUEUE_DUE_SQL).all();
+        if (waiting.results.length) {
+          const res = await handler.fetch(internal(env, "/api/cron/free-queue", { method: "POST" }), env, ctx);
+          if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+        }
+      } catch (err) {
+        console.error(`[free-queue] ${err instanceof Error ? err.message : String(err)}`);
+        if (new Date(event.scheduledTime).getUTCMinutes() === 0) Sentry.captureException(err);
+      }
       // Shows with dated covers: stamp the ones made ahead before they air.
       const { results } = await env.DB.prepare(DATED_COVERS_DUE_SQL).all();
       if (!results.length) return;

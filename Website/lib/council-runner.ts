@@ -34,13 +34,15 @@ import { applyEdits, correctionPrompts, parseEdits, sourcedEdits, wordingPrompts
 import { runScriptQa, type ScriptQa } from "@/lib/script-qa";
 import { askDecider, decide, likeliestGrade } from "@/lib/decider";
 import { NEWER_THAN_YOU } from "@/lib/current-facts";
+import { forMember } from "@/lib/resources";
 import { cutPrompts, cutSentences, MAX_DISPUTES, parseCuts, settledPrompts } from "@/lib/settle-disputes";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 
 /** Free models from different makers, so the checkers don't share the writer's
- * blind spots or each other's. Env overrides. */
-export function crewModels(env: Record<string, string | undefined> = process.env) {
+ * blind spots or each other's. Env overrides, but never for a member's
+ * episode: paid checkers aren't part of any plan. */
+export function crewModels(env: Record<string, string | undefined> = forMember() ? {} : process.env) {
   return {
     quickdraw: env.COUNCIL_QUICKDRAW_MODEL || FREE_CHECKERS.quickdraw,
     scholar: env.COUNCIL_SCHOLAR_MODEL || FREE_CHECKERS.scholar,

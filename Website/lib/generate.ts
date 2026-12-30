@@ -25,6 +25,8 @@ import { setCostRun, trackCosts } from "@/lib/cost-log";
 import { getStorage } from "@/lib/storage";
 import { selectBriefings, todayIn } from "@/lib/episode-spec";
 import { researchBrief, defaultResearchBrief, isCurrentShow, councilRequired, needsGradeA, lookUp, lookUpStory, lookUpTopics, pastShowBrief, researchBriefing, sourcesNote, SEARCH_COST_CENTS } from "@/lib/research";
+import { resourcesForRun } from "@/lib/membership";
+import { FreeCapacityError, freeOnly, outOfFreeCapacity, resources, withResources } from "@/lib/resources";
 import type { Show, Briefing, Episode, NarrationMode, Pronunciation } from "@/lib/types";
 import { captureServerException } from "@/sentry.server.config";
 
@@ -78,7 +80,9 @@ export interface RegenerateTarget {
 //                 externally (e.g. in Muse) and uploads the finished mp3 into the
 //                 episode via POST /api/episodes/[id]/audio (Pattern A).
 export function generateEpisode(...args: Parameters<typeof writeEpisode>): ReturnType<typeof writeEpisode> {
-  return trackCosts(sql, null, () => writeEpisode(...args));
+  const [showId, , scheduledRun, target, existingRunId] = args;
+  return trackCosts(sql, null, async () =>
+    withResources(await resourcesForRun(sql, showId, target?.runId ?? scheduledRun?.id ?? existingRunId), () => writeEpisode(...args)));
 }
 
 /** A run is cut off after 15 minutes, and a correction with its new check takes
@@ -99,6 +103,9 @@ async function writeEpisode(
   const showRows = (await sql`select * from shows where id = ${showId}`) as Show[];
   const show = showRows[0];
   if (!show) throw new Error("Show not found");
+  // After moving to a smaller plan, a long show is made at the plan's length.
+  const longest = resources()?.maxMinutes;
+  if (longest) show.target_minutes = Math.min(show.target_minutes, longest);
 
   const mode: NarrationMode =
     modeOverride ?? (show.narration_mode === "external" ? "external" : "auto");
@@ -213,6 +220,8 @@ async function writeEpisode(
         try {
           research = await (storyBrief ? story() : topics());
         } catch (err) {
+          // A standard episode waits for the free AI rather than go without facts.
+          if (freeOnly() && outOfFreeCapacity(err)) throw err;
           console.warn(`[research] default look-up failed: ${err instanceof Error ? err.message : String(err)}`);
           captureServerException(err, "default research");
         }
@@ -338,6 +347,8 @@ async function writeEpisode(
     } catch (err) {
       console.error(`[reputation] ${err instanceof Error ? err.message : String(err)}`);
     }
+    // Without its review a member's episode would be held as a draft for good.
+    if (freeOnly() && !reputationCheck?.model) throw new FreeCapacityError("the review");
     const repJson = reputationCheck ? JSON.stringify(reputationCheck) : null;
 
     // Shows that opted in to the fact-check council stay drafts until the

@@ -15,6 +15,7 @@
 // startup limit and we only make a handful of calls.
 import { refreshUserPlan } from "@/lib/entitlements";
 import { bytesToHex } from "@/lib/hex";
+import { isPaidTier, PAID_TIERS, STRIPE_TIERS, type PaidTier } from "@/lib/membership-plans";
 import { STRIPE_PLANS, type PaidPlan } from "@/lib/plans";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
@@ -123,38 +124,43 @@ async function ensureCustomer(db: SqlFn, cfg: StripeConfig, user: { id: string; 
   return (await customerId(db, cfg, user.id)) ?? customer.id;
 }
 
-export type StripeStatus = { plan: PaidPlan; status: string; periodEnd: string | null; endsAt: string | null };
+export type StripeStatus = { plan: PaidPlan; tier: PaidTier | null; status: string; periodEnd: string | null; endsAt: string | null };
 
 /** The user's running Stripe subscription, if any. Anything not finished counts, so nobody buys twice. */
 export async function currentSubscription(db: SqlFn, cfg: StripeConfig, userId: string): Promise<StripeStatus | null> {
   const rows = (await db`
-    select plan, status, period_end, ends_at from stripe_subscriptions
+    select plan, tier, status, period_end, ends_at from stripe_subscriptions
     where user_id = ${userId} and livemode = ${cfg.livemode}
       and status not in ('canceled', 'incomplete', 'incomplete_expired')
     order by plan limit 1
-  `) as { plan: PaidPlan; status: string; period_end: string | null; ends_at: string | null }[];
+  `) as { plan: PaidPlan; tier: PaidTier | null; status: string; period_end: string | null; ends_at: string | null }[];
   const row = rows[0];
-  return row ? { plan: row.plan, status: row.status, periodEnd: row.period_end, endsAt: row.ends_at } : null;
+  return row ? { plan: row.plan, tier: row.tier ?? null, status: row.status, periodEnd: row.period_end, endsAt: row.ends_at } : null;
 }
 
-/** Starts a purchase. Returns the address of Stripe's checkout page. */
+/** Starts a purchase. Returns the address of Stripe's checkout page. A
+ * membership names the price people were shown; if Stripe's is different,
+ * nobody is charged. */
 export async function startCheckout(
   db: SqlFn,
   cfg: StripeConfig,
   user: { id: string; email: string },
-  plan: PaidPlan,
+  plan: PaidPlan | { tier: PaidTier; cents: number },
   origin: string,
   deps: Deps = {},
 ): Promise<string> {
   if (await currentSubscription(db, cfg, user.id)) {
     throw new PurchaseError("You already have a plan. Use Manage plan to switch or cancel it.");
   }
-  const { lookupKey, productId } = STRIPE_PLANS[plan];
-  const prices = await stripeRequest<{ data: { id: string; product: string }[] }>(
+  const { lookupKey, productId } = typeof plan === "string" ? STRIPE_PLANS[plan] : STRIPE_TIERS[plan.tier];
+  const prices = await stripeRequest<{ data: { id: string; product: string; unit_amount?: number | null; currency?: string }[] }>(
     cfg.secretKey, "GET", "prices", { lookup_keys: { 0: lookupKey }, active: true }, deps,
   );
   const price = prices.data.find((p) => p.product === productId);
   if (!price) throw new Error(`Stripe has no active price ${lookupKey}. Run scripts/stripe-setup.ts.`);
+  if (typeof plan !== "string" && (price.unit_amount !== plan.cents || price.currency !== "usd")) {
+    throw new Error(`Stripe's price for ${lookupKey} isn't the one in Settings (${plan.cents} cents). Nobody was charged.`);
+  }
 
   const customer = await ensureCustomer(db, cfg, user, deps);
   // A checkout left open in another tab could be paid as well: close it first.
@@ -201,6 +207,7 @@ type StripeSubscription = {
   status: string;
   livemode: boolean;
   cancel_at: number | null;
+  billing_cycle_anchor?: number | null;
   items: { data: { current_period_end: number; price: { product: string } }[] };
 };
 
@@ -215,7 +222,10 @@ export async function syncSubscription(db: SqlFn, cfg: StripeConfig, subscriptio
   // affect these entitlements. Stripe itself normally separates the two.
   if (sub.livemode !== cfg.livemode) return false;
   const item = sub.items.data[0];
-  const plan = (Object.keys(STRIPE_PLANS) as PaidPlan[]).find((p) => STRIPE_PLANS[p].productId === item?.price.product);
+  const tier = PAID_TIERS.find((t) => STRIPE_TIERS[t].productId === item?.price.product) ?? null;
+  // A new membership is kept as Glow in the old column (db/d1/0026), so Live
+  // chat and everything else that asks "do they pay?" goes on working.
+  const plan = isPaidTier(tier) ? "glow" : (Object.keys(STRIPE_PLANS) as PaidPlan[]).find((p) => STRIPE_PLANS[p].productId === item?.price.product);
   const owners = (await db`select user_id from stripe_customers where customer_id = ${sub.customer} and livemode = ${cfg.livemode} limit 1`) as { user_id: string }[];
   const userId = owners[0]?.user_id;
   if (!plan || !userId) return false;
@@ -223,10 +233,10 @@ export async function syncSubscription(db: SqlFn, cfg: StripeConfig, subscriptio
   // Two webhooks handled at once can finish out of order. A subscription never
   // goes back to incomplete and never leaves canceled, so those writes lose.
   await db`
-    insert into stripe_subscriptions (subscription_id, user_id, customer_id, plan, status, period_end, ends_at, livemode)
-    values (${sub.id}, ${userId}, ${sub.customer}, ${plan}, ${sub.status}, ${iso(item.current_period_end)}, ${iso(sub.cancel_at)}, ${sub.livemode})
+    insert into stripe_subscriptions (subscription_id, user_id, customer_id, plan, tier, anchor_at, status, period_end, ends_at, livemode)
+    values (${sub.id}, ${userId}, ${sub.customer}, ${plan}, ${tier}, ${iso(sub.billing_cycle_anchor)}, ${sub.status}, ${iso(item.current_period_end)}, ${iso(sub.cancel_at)}, ${sub.livemode})
     on conflict (subscription_id) do update set
-      plan = excluded.plan, status = excluded.status, period_end = excluded.period_end, ends_at = excluded.ends_at,
+      plan = excluded.plan, tier = excluded.tier, anchor_at = coalesce(excluded.anchor_at, stripe_subscriptions.anchor_at), status = excluded.status, period_end = excluded.period_end, ends_at = excluded.ends_at,
       updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
     where stripe_subscriptions.livemode = excluded.livemode
       and stripe_subscriptions.status <> 'canceled' and excluded.status <> 'incomplete'

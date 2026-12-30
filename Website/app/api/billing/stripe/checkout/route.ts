@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
+import { getMembershipConfig } from "@/lib/membership";
+import { isPaidTier } from "@/lib/membership-plans";
 import { isPaidPlan } from "@/lib/plans";
 import { createLimiter } from "@/lib/rate-limit";
 import { requireCaller } from "@/lib/require-caller";
@@ -11,7 +13,8 @@ export const dynamic = "force-dynamic";
 
 const limiter = createLimiter("AUTH_RATE_LIMIT");
 
-// POST { plan: "light" | "glow" } from the plans page. Answers { url }, the
+// POST { plan: "creator" | "producer" | "network" } (or "light" | "glow" while the
+// memberships are off) from the plans page. Answers { url }, the
 // address of Stripe's checkout page. Website sign-in only, not app keys.
 export async function POST(req: Request) {
   const caller = await requireCaller(req);
@@ -22,11 +25,17 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Plans aren't on sale yet." }, { status: 503 });
   }
   const plan = ((await req.json().catch(() => null)) as { plan?: unknown } | null)?.plan;
-  if (!isPaidPlan(plan)) return NextResponse.json({ error: "Pick a plan." }, { status: 400 });
+  // The memberships and the old plans are never on sale at the same time.
+  const memberships = await getMembershipConfig();
+  if (isPaidTier(plan) ? !(memberships.live && memberships.onSale) : isPaidPlan(plan) && memberships.live) {
+    return NextResponse.json({ error: isPaidTier(plan) ? "Plans aren't on sale yet." : "That plan isn't sold any more. Pick one of the new ones." }, { status: 503 });
+  }
+  const wanted = isPaidTier(plan) ? { tier: plan, cents: memberships.plans[plan].cents } : isPaidPlan(plan) ? plan : null;
+  if (!wanted) return NextResponse.json({ error: "Pick a plan." }, { status: 400 });
   const hit = await limiter.hit(`billing:${caller.userId}`);
   if (!hit.ok) return NextResponse.json({ error: "Too many tries. Wait a minute." }, { status: 429 });
   try {
-    const url = await startCheckout(sql, cfg, { id: caller.userId, email: caller.email }, plan, new URL(req.url).origin);
+    const url = await startCheckout(sql, cfg, { id: caller.userId, email: caller.email }, wanted, new URL(req.url).origin);
     return NextResponse.json({ url }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
     if (e instanceof PurchaseError) return NextResponse.json({ error: e.message }, { status: 409 });

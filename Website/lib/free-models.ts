@@ -8,6 +8,7 @@
 // writer; the stored free-writer default from Dec 29 maps to the paid one.
 
 import { recordCall, recordFailure } from "@/lib/cost-log";
+import { forMember, freeOnly, freeOnlySend } from "@/lib/resources";
 
 export const OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions";
 
@@ -32,7 +33,9 @@ export const WRITER_MODEL = "deepseek/deepseek-v4.1-flash";
 export const RESEARCHER_MODEL = WRITER_MODEL;
 /** The writer a configured name means: the stored free default is retired. */
 export const writerModel = (configured?: string | null): string =>
-  !configured || configured === FREE_WRITER ? WRITER_MODEL : configured;
+  // A member's episode never uses the model picked in Settings for NEON's shows:
+  // a standard one is written by a free model, a premium one by the paid default.
+  forMember() ? (freeOnly() ? FREE_WRITER : WRITER_MODEL) : !configured || configured === FREE_WRITER ? WRITER_MODEL : configured;
 /** The checkers sit on other models than the writer: nobody marks their own work. */
 export const FREE_CHECKERS = { quickdraw: FREE_MODELS[3], scholar: FREE_MODELS[1], lead: FREE_MODELS[2] };
 
@@ -100,7 +103,8 @@ async function trouble(res: Response, usable: FreeOptions["usable"]): Promise<st
 
 /** Send a chat request to the free model it names, then to the others until
  * one gives a whole answer. Throws when none does. */
-export async function freeFetch(job: string, init: RequestInit, opts: FreeOptions = {}): Promise<Response> {
+export async function freeFetch(job: string, init: RequestInit, given: FreeOptions = {}): Promise<Response> {
+  const opts = freeOnly() ? { ...given, send: freeOnlySend(given.send ?? ((u, i) => fetch(u, i))) } : given;
   const send: Send = opts.send ?? ((u, i) => fetch(u, i));
   const wait = opts.wait ?? ((ms) => new Promise<void>((done) => setTimeout(done, ms)));
   const now = opts.now ?? Date.now;

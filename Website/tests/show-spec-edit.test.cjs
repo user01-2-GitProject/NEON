@@ -31,6 +31,7 @@ function route(sql, caller = ownerCaller) {
     compilerOptions: { module: ts.ModuleKind.CommonJS },
   }).outputText;
   const modules = {
+    ...require("./helpers/memberships-off.cjs"),
     "next/server": require("next/server"),
     "@/lib/db": { sql },
     "@/lib/show-spec": specLib,

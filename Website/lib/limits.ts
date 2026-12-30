@@ -4,6 +4,10 @@
 // in app_settings so they can change without a deploy.
 
 import { advanceShowSlot } from "@/lib/cadence";
+import { joinQueue } from "@/lib/free-queue";
+import { liveMemberships, memberState, refuseEpisode, refuseShow, takeScheduled, usesPremiumVoice } from "@/lib/membership";
+import type { MembershipConfig } from "@/lib/membership-plans";
+import { mayUsePaidVoices } from "@/lib/resources";
 import { PLAN_CAPS, PLAN_NAMES, type PaidPlan, type Plan, type PlanCaps } from "@/lib/plans";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
@@ -255,6 +259,8 @@ export async function decideScheduledBatch(
 ): Promise<{ allowed: string[]; skipped: { runId: string; reason: string }[] }> {
   const candidates: ScheduledCandidate[] = [];
   for (const run of claimed) candidates.push({ runId: run.id, subject: await showSubject(db, run.show_id) });
+  const memberships = candidates.length ? await liveMemberships() : null;
+  if (memberships) return scheduleMembers(db, memberships, candidates);
   const limited = [...new Set(candidates.flatMap((c) => (c.subject && !c.subject.isOwner ? [c.subject.userId] : [])))];
   if (limited.length === 0) return { allowed: claimed.map((run) => run.id), skipped: [] };
   const [free, light, glow] = await Promise.all([getLimits(db), getPaidCaps(db, "light"), getPaidCaps(db, "glow")]);
@@ -262,6 +268,31 @@ export async function decideScheduledBatch(
   const usageByUser = new Map<string, Usage>();
   for (const userId of limited) usageByUser.set(userId, await getUsage(db, userId, claimedIds));
   return planScheduledRuns(candidates, usageByUser, { free, light: withPaid(free, light), glow: withPaid(free, glow) });
+}
+
+/** Memberships on: NEON's own shows go ahead, and a member's scheduled episode
+ * is that day's free one. It joins the line, so it is in neither list. */
+async function scheduleMembers(db: SqlFn, config: MembershipConfig, candidates: ScheduledCandidate[]) {
+  const allowed: string[] = [];
+  const skipped: { runId: string; reason: string }[] = [];
+  for (const { runId, subject } of candidates) {
+    if (!subject || subject.isOwner) {
+      allowed.push(runId);
+      continue;
+    }
+    const [show] = (await db`
+      select s.target_minutes, s.voice_id, s.hosts from runs r join shows s on s.id = r.show_id where r.id = ${runId}
+    `) as { target_minutes: number; voice_id: string | null; hosts: { voice?: string }[] | null }[];
+    const state = await memberState(db, subject.userId, config);
+    if (show && (await usesPremiumVoice(show, subject.userId))) {
+      skipped.push({ runId, reason: "Scheduled episodes are standard ones, and this show uses a premium voice. Pick a free voice to keep the schedule." });
+    } else if (await takeScheduled(db, state, { userId: subject.userId, runId, minutes: Math.min(show?.target_minutes ?? 1, state.rules.maxMinutes) })) {
+      await joinQueue(db, runId);
+    } else {
+      skipped.push({ runId, reason: refuseEpisode(state, "standard", 0)?.error ?? "Today's free episode was already used." });
+    }
+  }
+  return { allowed, skipped };
 }
 
 // Records a scheduled run as skipped (not retried) and moves the show to its
@@ -282,8 +313,14 @@ export async function skipScheduledRun(db: SqlFn, runId: string, reason: string)
 export const SHOW_LIMIT_KEY = "gen_limit_shows_per_user";
 export const DEFAULT_SHOW_LIMIT = PLAN_CAPS.free.shows;
 
-export async function checkShowCreation(db: SqlFn, subject: LimitSubject): Promise<LimitDecision> {
+/** `ahead`: shows made by the same request before this one. */
+export async function checkShowCreation(db: SqlFn, subject: LimitSubject, ahead = 0): Promise<LimitDecision> {
   if (subject.isOwner) return { allowed: true, unlimited: true };
+  const memberships = await liveMemberships();
+  if (memberships) {
+    const refusal = refuseShow(await memberState(db, subject.userId, memberships), ahead);
+    return refusal ? { allowed: false, limit: "shows", reason: refusal.error } : { allowed: true, unlimited: false };
+  }
   const [settings, counted] = (await Promise.all([
     db`select value from app_settings where key = ${SHOW_LIMIT_KEY}`,
     db`select count(*) as n from shows where user_id = ${subject.userId}`,
@@ -310,9 +347,13 @@ export const CLONED_EPISODES_PER_MONTH = 4;
 
 const CLONES_NEED_GLOW = "Cloned voices come with NEON Glow. Get it at /plans, or pick a free voice.";
 
+const CLONES_ARE_PREMIUM = "Cloned voices come with premium episodes. Make this one a premium episode, or pick a free voice.";
+
 /** Why this show's creator can't use cloned voices at all, or null when they can. */
 export async function clonePlanRefusal(db: SqlFn, showId: string): Promise<string | null> {
   const subject = await showSubject(db, showId);
+  const memberships = subject && !subject.isOwner ? await liveMemberships() : null;
+  if (memberships) return (await memberState(db, subject!.userId, memberships)).tier === "listener" ? CLONES_ARE_PREMIUM : null;
   return !subject || subject.isOwner || subject.plan === "glow" ? null : CLONES_NEED_GLOW;
 }
 
@@ -320,6 +361,8 @@ export async function clonePlanRefusal(db: SqlFn, showId: string): Promise<strin
 export async function cloneEpisodeRefusal(db: SqlFn, showId: string): Promise<string | null> {
   const subject = await showSubject(db, showId);
   if (!subject || subject.isOwner) return null;
+  // Counted when the premium episode was asked for (lib/membership.ts).
+  if (await liveMemberships()) return mayUsePaidVoices() ? null : CLONES_ARE_PREMIUM;
   if (subject.plan !== "glow") return CLONES_NEED_GLOW;
   const rows = (await db`
     select count(*) as n from runs r join shows s on s.id = r.show_id

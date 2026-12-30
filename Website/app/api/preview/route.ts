@@ -5,6 +5,8 @@ import { currentCaller } from "@/lib/current-user";
 import { sql } from "@/lib/db";
 import { friendlyGenerateError, sanitizeError } from "@/lib/errors";
 import { checkGeneration } from "@/lib/limits";
+import { liveMemberships } from "@/lib/membership";
+import { FREE_RESOURCES, withResources } from "@/lib/resources";
 import {
   MAX_PREVIEW_CHARS,
   PREVIEWS_PER_DAY,
@@ -32,6 +34,7 @@ export async function POST(req: Request) {
   const caller = await currentCaller({ session: await auth(), authHeader: req.headers.get("authorization"), db: sql });
   if (!caller) return NextResponse.json({ error: "Please sign in to hear a preview." }, { status: 401 });
   const isOwner = caller.role === "owner" && caller.ownerApproved;
+  const memberships = isOwner ? null : await liveMemberships();
 
   let body: { draft?: unknown; host_name?: unknown; voice?: unknown; script?: unknown };
   try {
@@ -52,7 +55,8 @@ export async function POST(req: Request) {
   // Guardrails for non-owners: none once the day's episode budget is gone,
   // and PREVIEWS_PER_DAY fresh previews a day.
   if (!isOwner) {
-    const decision = await checkGeneration(sql, { userId: caller.userId, isOwner: false });
+    // With one free episode a day, having made it mustn't stop a preview.
+    const decision = memberships ? ({ allowed: true } as const) : await checkGeneration(sql, { userId: caller.userId, isOwner: false });
     if (!decision.allowed) return NextResponse.json({ error: decision.reason }, { status: 429 });
     const key = previewCounterKey(caller.userId, new Date());
     const rows = (await sql`
@@ -93,7 +97,8 @@ export async function POST(req: Request) {
         hostName,
         brief: wizardBrief(draft),
       });
-      const out = await completeText({ system, user, maxTokens: PREVIEW_MAX_TOKENS });
+      // A member's preview is free, so it is made on free models too.
+      const out = await withResources(memberships ? { ...FREE_RESOURCES, freeModels: memberships.freeModels } : undefined, () => completeText({ system, user, maxTokens: PREVIEW_MAX_TOKENS }));
       script = cleanPreviewScript(out.text);
     } catch (err) {
       sanitizeError(err, "preview script");
