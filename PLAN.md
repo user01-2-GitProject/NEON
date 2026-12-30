@@ -7,6 +7,19 @@ Older plans (Website/docs/LAUNCH-PLAN.md, Website/docs/PATH-TO-LAUNCH.md, Websit
 
 ---
 
+## 0. Show production is paused (Dec 30 2026)
+
+jimmy, Dec 30: "pause all production", "except for Diamond Hands. The current shows can act as examples."
+
+- **Don't make new episodes of any NEON show except 5:01 Diamond Hands**, on the website or by hand. This covers every agent, including iggy's daily show slots.
+- **Existing shows and episodes stay up** as examples. Don't hide or delete any.
+- **The schedules are off** on the website and stay off until jimmy says so. Don't switch one back on.
+- Matt's own show, Beating the S&P, isn't a NEON show and wasn't changed.
+
+Where an older line in this file says a NEON show keeps being made, this section wins.
+
+---
+
 ## 1. The goal
 
 **The website is the current priority on phones and desktops.** Jimmy paused native Android and iOS work on Dec 19, 2026. Keep mobile app tasks below for when he resumes them. Creative work (new art, new shows, characters) is on the back burner. It happens only where the website or mobile app needs it.
@@ -124,7 +137,7 @@ These wait unless jimmy says one is needed for launch:
 - Podcast directory submissions, social posting, partner outreach
 - The four flagged app episodes (left as they are)
 
-**Still running, but separate:** iggy builds the five daily show slots. That keeps going and does not touch the launch files.
+**Still running, but separate:** iggy builds the five daily show slots. That keeps going and does not touch the launch files. *(Paused Dec 30 2026, see section 0.)*
 
 ## 4b. New cards from jimmy (Dec 19 2026)
 
