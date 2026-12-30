@@ -104,7 +104,61 @@ test("every show and episode write route checks the caller owns the show", () =>
   // The fact-check fix route treats an unapproved owner like a member too.
   const fix = readFileSync("app/api/episodes/[id]/fact-check/fix/route.ts", "utf8");
   assert.doesNotMatch(fix, /caller\.role !== "owner"/);
-  assert.match(fix, /!runsShows\(caller\)/);
+  assert.match(fix, /answering \? runsShows\(caller\) : caller\.role === "owner" && caller\.ownerApproved === true/);
+});
+
+function fixRoute(caller) {
+  const ts = require("typescript");
+  const calls = [];
+  const compiled = ts.transpileModule(readFileSync("app/api/episodes/[id]/fact-check/fix/route.ts", "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const modules = {
+    "next/server": require("next/server"),
+    "@/lib/auth": require("../lib/auth.ts"),
+    "@/lib/require-caller": { requireCaller: async () => caller },
+    "@/lib/council-runner": {
+      requestFix: async () => (calls.push("press"), { ok: true, request: { id: "r1" } }),
+      applyFlaggedChanges: async () => (calls.push("paid"), { ok: true, changes: [], needsRecording: false }),
+      answerFixRequest: async () => (calls.push("answer"), { ok: true, changes: [], needsRecording: false }),
+    },
+    "@/lib/db": { sql: {} },
+    "@/lib/jobs": { enqueueJob: async () => {} },
+    "@/lib/narrate-episode": { claimNarrate: async () => false, narrateEpisode: async () => {}, narrateState: async () => ({ state: "idle" }) },
+  };
+  const exports = {};
+  new Function("require", "exports", compiled)((name) => modules[name] ?? require(name), exports);
+  return { POST: exports.POST, calls };
+}
+
+const fixPost = (body) => new Request("https://app.test/api/episodes/e1/fact-check/fix", {
+  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+});
+const fixCtx = { params: Promise.resolve({ id: "e1" }) };
+
+test("staff can answer fix requests but not use the owner's press or paid paths", async () => {
+  const staff = { userId: "staff-1", role: "staff", ownerApproved: false };
+  for (const body of [{}, { paid: true }]) {
+    const { POST, calls } = fixRoute(staff);
+    assert.equal((await POST(fixPost(body), fixCtx)).status, 403);
+    assert.deepEqual(calls, []);
+  }
+  const { POST, calls } = fixRoute(staff);
+  assert.equal((await POST(fixPost({ edits: [{ find: "a", replace: "b" }] }), fixCtx)).status, 200);
+  assert.deepEqual(calls, ["answer"]);
+});
+
+test("an approved owner can press and pay, an unapproved owner cannot", async () => {
+  const owner = { userId: "owner-1", role: "owner", ownerApproved: true };
+  const press = fixRoute(owner);
+  assert.equal((await press.POST(fixPost({}), fixCtx)).status, 202);
+  assert.deepEqual(press.calls, ["press"]);
+  const paid = fixRoute(owner);
+  assert.equal((await paid.POST(fixPost({ paid: true }), fixCtx)).status, 200);
+  assert.deepEqual(paid.calls, ["paid"]);
+  const pending = fixRoute({ ...owner, ownerApproved: false });
+  assert.equal((await pending.POST(fixPost({ paid: true }), fixCtx)).status, 403);
+  assert.deepEqual(pending.calls, []);
 });
 
 test("a member manages only the show they made", async () => {
