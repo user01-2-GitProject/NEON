@@ -80,7 +80,7 @@ test("notes keep only real sources, numbered as listed", async () => {
   assert.deepEqual(out.sources.map((s) => s.url), ["https://d.test/3", "https://d.test/1"]);
 });
 
-test("a news look-up reads free pages, and asks only free models", async () => {
+test("a news look-up reads free pages, and asks DeepSeek, no paid search", async () => {
   const { lookUpTopics } = await import("../lib/research.ts");
   const { FREE_WRITER } = await import("../lib/free-models.ts");
   useDriver(createSqliteClient(":memory:"));
@@ -111,7 +111,7 @@ test("a news look-up reads free pages, and asks only free models", async () => {
   assert.match(found.notes, /all 21 counties \[1\]/);
   assert.match(found.notes, /\[1\] .*Storm hits New Jersey: https:\/\/news\.test\/storm/);
   assert.equal(models.length, 1 + 3 * 2);
-  assert.ok(models.every((m) => m.endsWith(":free")));
+  assert.ok(models.every((m) => m === "deepseek/deepseek-v4.1-flash"));
   assert.equal(paid.length, 0, "no paid web search");
 });
 

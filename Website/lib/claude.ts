@@ -3,7 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { resolveLlmConfig } from "@/lib/settings";
 import { episodeWords, partWords, wordCount } from "@/lib/script-length";
 import { fetchWithTimeout, withRequestTimeout } from "@/lib/request-timeout";
-import { FREE_WRITER } from "@/lib/free-models";
+import { writerModel, WRITER_MODEL } from "@/lib/free-models";
 import { llmFetch } from "@/lib/llm-router";
 import { modelOptions, modelTimeoutMs } from "@/lib/model-options";
 import { inBatches } from "@/lib/in-batches";
@@ -20,7 +20,7 @@ export interface GeneratedScript {
 export const DEFAULT_MODEL = "claude-haiku-5-5";
 // Default model slug used when routing through OpenRouter. Override with
 // OPENROUTER_MODEL (any slug from https://openrouter.ai/models, e.g. openai/gpt-4o).
-export const DEFAULT_OPENROUTER_MODEL = FREE_WRITER;
+export const DEFAULT_OPENROUTER_MODEL = WRITER_MODEL;
 
 interface GenerateArgs {
   showTitle: string;
@@ -383,7 +383,7 @@ export async function askModel(system: string, userText: string, maxTokens = 150
   if (cfg.provider === "openrouter") {
     const apiKey = cfg.openRouterApiKey;
     if (!apiKey) throw new Error("No AI key yet. Add your OpenRouter key in Settings.");
-    const model = cfg.openRouterModel || process.env.OPENROUTER_MODEL || DEFAULT_OPENROUTER_MODEL;
+    const model = writerModel(cfg.openRouterModel || process.env.OPENROUTER_MODEL);
     const res = await llmFetch("helper", {
       method: "POST",
       headers: {
@@ -456,7 +456,7 @@ async function viaOpenRouter(
   if (!apiKey) {
     throw new Error("OpenRouter API key is not set for the active key track. Add it in Settings.");
   }
-  const model = modelIn || process.env.OPENROUTER_MODEL || DEFAULT_OPENROUTER_MODEL;
+  const model = writerModel(modelIn || process.env.OPENROUTER_MODEL);
 
   const res = await llmFetch("writer", {
     method: "POST",
@@ -591,6 +591,7 @@ function parseScriptJson(text: string): GeneratedScript {
 // unknown model is priced like Sonnet 4.x so the daily cost caps err high.
 const PRICES: [RegExp, number, number][] = [
   [/:free$/, 0, 0],
+  [/deepseek-v4\.1-flash/, 0.05, 0.24],
   [/gpt-6-luna(?!-pro)/, 0.1, 0.5],
   [/haiku-5[.-]5/, 0.1, 0.5],
   [/haiku/, 1, 5],
@@ -621,7 +622,7 @@ export async function completeText(opts: {
   if (cfg.provider === "openrouter") {
     const apiKey = cfg.openRouterApiKey;
     if (!apiKey) throw new Error("OpenRouter API key is not set for the active key track. Add it in Settings.");
-    const model = cfg.openRouterModel || process.env.OPENROUTER_MODEL || DEFAULT_OPENROUTER_MODEL;
+    const model = writerModel(cfg.openRouterModel || process.env.OPENROUTER_MODEL);
     const res = await llmFetch("helper", {
       method: "POST",
       headers: {

@@ -9,10 +9,9 @@
 // instructions, and the pages here are treated the same way.
 
 import { resolveLlmConfig } from "@/lib/settings";
-import { DEFAULT_OPENROUTER_MODEL } from "@/lib/claude";
 import { fetchWithTimeout } from "@/lib/request-timeout";
 import { overBudget, recordCall } from "@/lib/cost-log";
-import { FREE_RESEARCHER, FREE_WRITER, freeFetch, holdsJson, isFree } from "@/lib/free-models";
+import { askPaid, FREE_RESEARCHER, FREE_WRITER, RESEARCHER_MODEL, WRITER_MODEL, freeFetch, holdsJson, isFree, writerModel } from "@/lib/free-models";
 import { asResults, matching, readPages, sharedHeadlines, topicsOf, wikipedia, type Doc, type Headline } from "@/lib/free-sources";
 import { modelOptions, modelTimeoutMs } from "@/lib/model-options";
 import { isCurrentShow, isPastShow, setupAnswer, setupSection } from "@/lib/show-kind";
@@ -307,13 +306,13 @@ export function citedOnly(notes: string, docs: Pick<Doc, "title" | "url">[]): { 
   return { notes: text.trim().slice(0, MAX_NOTES_CHARS), sources: used.map(({ url, title }) => ({ url, title: oneLine(title, 200) })) };
 }
 
-/** A look-up that costs nothing: a free model picks from today's headlines and
+/** A look-up over free sources: the model picks from today's headlines and
  * Wikipedia, the website opens those pages, and the model takes the facts out
- * of them under the same rules as a web search. */
-async function freeLookUp(a: ResearchArgs, model: string, apiKey: string, fetchImpl: typeof fetch): Promise<Research> {
+ * of them under the same rules as a web search. No paid search plugin. */
+async function sourcedLookUp(a: ResearchArgs, model: string, apiKey: string, fetchImpl: typeof fetch): Promise<Research> {
   const used = { inputTokens: 0, outputTokens: 0 };
   const ask = async (system: string, user: string, usable?: (text: string) => boolean): Promise<string> => {
-    const res = await freeFetch("research", {
+    const init = {
       method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,
@@ -322,7 +321,11 @@ async function freeLookUp(a: ResearchArgs, model: string, apiKey: string, fetchI
         "X-Title": "NEON Podcasts",
       },
       body: JSON.stringify({ model, ...modelOptions(model, 3000), messages: [{ role: "system", content: system }, { role: "user", content: user }] }),
-    }, { send: (u, i) => fetchImpl(u, i), usable });
+    };
+    const res = isFree(model)
+      ? await freeFetch("research", init, { send: (u, i) => fetchImpl(u, i), usable })
+      : await askPaid("research", init, { send: (u, i) => fetchImpl(u, i), usable });
+    if (!res.ok) throw new Error(`Couldn't look things up for this episode (search service error ${res.status}).`);
     const data = (await res.json()) as { choices: { message: { content: string } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number } };
     used.inputTokens += data.usage?.prompt_tokens ?? 0;
     used.outputTokens += data.usage?.completion_tokens ?? 0;
@@ -358,8 +361,9 @@ export async function lookUp(a: ResearchArgs, fetchImpl: typeof fetch = fetch): 
   }
   const apiKey = cfg.openRouterApiKey;
   if (!apiKey) throw new Error("Looking things up needs an OpenRouter key. Add one under Settings.");
-  const model = cfg.openRouterModel || process.env.OPENROUTER_MODEL || DEFAULT_OPENROUTER_MODEL;
-  if (isFree(model)) return freeLookUp(a, model === FREE_WRITER ? FREE_RESEARCHER : model, apiKey, fetchImpl);
+  const model = writerModel(cfg.openRouterModel || process.env.OPENROUTER_MODEL);
+  if (model === WRITER_MODEL) return sourcedLookUp(a, RESEARCHER_MODEL, apiKey, fetchImpl);
+  if (isFree(model)) return sourcedLookUp(a, model === FREE_WRITER ? FREE_RESEARCHER : model, apiKey, fetchImpl);
   const { system, userText } = buildResearchPrompt(a);
   const sites = researchSites(a.brief);
   const searchTool = {

@@ -1,14 +1,15 @@
-// The shows run on OpenRouter's free models (Jimmy, Dec 29, 2026: "they should
-// cost 0 and keep running"). A free model can be busy, slow or gone, so every
-// request walks this list until one answers. It never falls back to a paid one.
+// The checkers run on OpenRouter's free models. A free model can be busy, slow
+// or gone, so every checker request walks this list until one answers. On Dec
+// 29 nine of ten questions got no answer and no show was made, so after a
+// minute and a half of that one cheap paid model answers instead, within the
+// episode's spending limit (lib/cost-log.ts).
 //
-// To go back to a paid model: put its name in Settings (openrouter_model) or in
-// COUNCIL_*_MODEL, REPUTATION_MODEL or OPENROUTER_QA_MODEL. Until Dec 29 these
-// were openai/gpt-6-luna for writing and look-ups, anthropic/claude-sonnet-4.5
-// for the Scholar, the Lead and the reputation manager, and openai/gpt-4o-mini
-// for Quickdraw, script QA and the fact-check fallback.
+// The writer and look-ups run on a cheap paid model instead (from PR 546, Dec 29,
+// 2026): the free tier rate-limited hard enough to stall whole episodes.
+// Settings (openrouter_model) or OPENROUTER_MODEL can still name another
+// writer; the stored free-writer default from Dec 29 maps to the paid one.
 
-import { recordCall, recordFailure } from "@/lib/cost-log";
+import { overBudget, recordCall, recordFailure } from "@/lib/cost-log";
 
 export const OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions";
 
@@ -24,10 +25,19 @@ const FREE: { id: string; effort?: Effort }[] = [
   { id: "nvidia/nemotron-3.5-lightning:free", effort: "medium" },
 ];
 export const FREE_MODELS = FREE.map((m) => m.id);
-/** The writer, and anything without a seat of its own. */
+/** The old free writer. Settings may still store it as the default. */
 export const FREE_WRITER = FREE_MODELS[0];
 /** Look-ups take two questions each and a run has 15 minutes, so the fastest. */
 export const FREE_RESEARCHER = FREE_MODELS[1];
+/** The writer and look-ups: cheap paid, so episodes don't stall on 429s. */
+export const WRITER_MODEL = "deepseek/deepseek-v4.1-flash";
+export const RESEARCHER_MODEL = WRITER_MODEL;
+/** Steps in when the writer, or every free checker, gives no answer. Another
+ * maker than the writer's, so it can check the writer's work. */
+export const BACKUP_MODEL = "openai/gpt-6-luna";
+/** The writer a configured name means: the stored free default is retired. */
+export const writerModel = (configured?: string | null): string =>
+  !configured || configured === FREE_WRITER ? WRITER_MODEL : configured;
 /** The checkers sit on other models than the writer: nobody marks their own work. */
 export const FREE_CHECKERS = { quickdraw: FREE_MODELS[3], scholar: FREE_MODELS[1], lead: FREE_MODELS[2] };
 
@@ -49,6 +59,9 @@ const MIN_TOKENS = 16_000;
 const TRY_MS = 150_000;
 /** A run has about 15 minutes in all, so one question can't take them. */
 const TOTAL_MS = 270_000;
+/** With a paid model standing by, the free ones get this long. */
+const FREE_MS = 90_000;
+const FREE_TRY_MS = 60_000;
 /** All free models share 20 requests a minute. */
 const BUSY_WAIT_MS = 15_000;
 /** A model that is busy, down or silent is asked last for this long. On Dec 29
@@ -61,12 +74,13 @@ export const wakeAll = () => resting.clear();
 
 /** Who to ask, in order. A checker's stand-in comes from the other end of the
  * list than a writer's, so they aren't the same model when many are busy. */
-function lineUp(job: string, asked: string, now: number): string[] {
+function lineUp(job: string, asked: string, now: number, backup: boolean): string[] {
   const others = FREE_MODELS.filter((m) => m !== asked);
   if (["council", "factcheck", "qa", "reputation"].includes(job)) others.reverse();
   const all = [asked, ...others];
   const rests = (m: string) => (resting.get(m) ?? 0) > now;
-  return [...all.filter((m) => !rests(m)), ...all.filter(rests)];
+  // Nobody waits on a resting one when a paid model can answer.
+  return [...all.filter((m) => !rests(m)), ...(backup ? [] : all.filter(rests))];
 }
 
 type Send = (url: string, init: RequestInit) => Promise<Response>;
@@ -99,7 +113,7 @@ function requestFor(id: string, init: RequestInit, body: Record<string, unknown>
 }
 
 const TOO_FAST = "429, over 20 a minute";
-const OWN_ANSWER = ["empty", "cut off", "unreadable", TOO_FAST];
+const OWN_ANSWER = ["cut off", "unreadable", TOO_FAST];
 
 /** Why an answer can't be used, or null when it can. */
 async function trouble(res: Response, usable: FreeOptions["usable"]): Promise<string | null> {
@@ -125,13 +139,19 @@ export async function freeFetch(job: string, init: RequestInit, opts: FreeOption
   const now = opts.now ?? Date.now;
   const body = JSON.parse(String(init.body)) as Record<string, unknown>;
   const asked = String(body.model);
-  const until = now() + TOTAL_MS;
+  const backup = !opts.only && !(await overBudget());
+  const until = now() + (backup ? FREE_MS : TOTAL_MS);
+  const tryMs = backup ? FREE_TRY_MS : TRY_MS;
   const failed: string[] = [];
-  for (const id of opts.only ? [asked] : lineUp(job, asked, now())) {
+  walk:
+  for (const id of opts.only ? [asked] : lineUp(job, asked, now(), backup)) {
     for (let busy = 0; ; busy++) {
       const left = until - now();
-      if (left < 5_000) throw new Error(`No free AI model answered in time (${failed.join(", ")}).`);
-      const request = requestFor(id, init, body, Math.min(TRY_MS, left));
+      if (left < 5_000) {
+        if (backup) break walk;
+        throw new Error(`No free AI model answered in time (${failed.join(", ")}).`);
+      }
+      const request = requestFor(id, init, body, Math.min(tryMs, left));
       let why: string | null;
       try {
         const res = await send(OPENROUTER_CHAT_URL, request);
@@ -151,5 +171,36 @@ export async function freeFetch(job: string, init: RequestInit, opts: FreeOption
       await wait(BUSY_WAIT_MS);
     }
   }
+  if (backup) return askPaid(job, { ...init, body: JSON.stringify({ ...body, model: BACKUP_MODEL }) }, opts);
   throw new Error(`No free AI model answered (${failed.join(", ")}).`);
+}
+
+/** Ask a paid model. When the default writer gives no usable answer, the
+ * backup is asked once; any other model was chosen by a person and stays. */
+export async function askPaid(job: string, init: RequestInit, opts: FreeOptions = {}): Promise<Response> {
+  const send: Send = opts.send ?? ((u, i) => fetch(u, i));
+  const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+  const asked = String(body.model);
+  const models = asked === WRITER_MODEL ? [asked, BACKUP_MODEL] : [asked];
+  for (let i = 0; ; i++) {
+    const model = models[i];
+    const last = i === models.length - 1;
+    const { temperature: _t, reasoning: _r, ...rest } = body;
+    const request = { ...init, signal: AbortSignal.timeout(TRY_MS), body: JSON.stringify({
+      ...rest, model, max_tokens: Math.max(Number(body.max_tokens) || 0, MIN_TOKENS), reasoning: { effort: "low" },
+    }) };
+    let why: string | null;
+    try {
+      const res = await send(OPENROUTER_CHAT_URL, request);
+      // Counted even when it can't be used: it was paid for.
+      await recordCall(job, request, res);
+      why = await trouble(res, opts.usable);
+      if (!why || (last && !res.ok)) return res;
+    } catch (err) {
+      if (last) throw err;
+      why = err instanceof Error ? err.name : "failed";
+    }
+    await recordFailure(job, model, why);
+    if (last) throw new Error(`The AI's answer came back ${why}.`);
+  }
 }

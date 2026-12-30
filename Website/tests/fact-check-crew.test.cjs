@@ -1,4 +1,6 @@
-const { test } = require("node:test");
+const { test, beforeEach } = require("node:test");
+const { wakeAll } = require("../lib/free-models.ts");
+beforeEach(wakeAll);
 const assert = require("node:assert/strict");
 
 const load = () => import("../lib/council-runner.ts");
@@ -132,6 +134,7 @@ test("runCrewForEpisode holds a draft on failure and publishes on pass", async (
   const bad = await runCrewForEpisode(sql, "e1", "u1", { apiKey: "k", independentLookup: false, fetchImpl: fakeFetch({}) });
   assert.equal(bad.ok, false);
   assert.equal(writes.length, 0);
+  wakeAll();
   const good = await runCrewForEpisode(sql, "e1", "u1", { apiKey: "k", independentLookup: false, fetchImpl: fakeFetch(ALL_CLEAN) });
   assert.equal(good.ok, true);
   assert.equal(good.published, true);

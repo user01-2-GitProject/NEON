@@ -12,7 +12,7 @@
 
 import { getSettings, maskSecret } from "@/lib/settings";
 import { overBudget, recordCall } from "@/lib/cost-log";
-import { FREE_WRITER, freeFetch, isFree, OPENROUTER_CHAT_URL } from "@/lib/free-models";
+import { askPaid, FREE_WRITER, freeFetch, isFree, OPENROUTER_CHAT_URL, WRITER_MODEL } from "@/lib/free-models";
 import { available as canSeal, open, seal } from "@/lib/provider-secrets";
 
 export { OPENROUTER_CHAT_URL };
@@ -197,6 +197,7 @@ export async function llmFetch(job: LlmJob, init: RequestInit, opts: LlmFetchOpt
     const body = JSON.parse(String(init.body)) as Record<string, unknown>;
     return freeFetch(job, { ...init, body: JSON.stringify({ ...body, model: FREE_WRITER }) }, { send: opts.send, usable: opts.usable });
   }
+  if (modelOf(init) === WRITER_MODEL) return askPaid(job, init, { send: opts.send, usable: opts.usable });
   const res = await send(OPENROUTER_CHAT_URL, withTimeout(init, opts.timeoutMs));
   await recordCall(job, init, res);
   return res;
