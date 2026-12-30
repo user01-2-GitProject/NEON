@@ -11,7 +11,8 @@ export type Moderation = { ok: true } | { ok: false; reason: string };
 
 const DEFAULT_MODERATION_MODEL = "openai/gpt-4o-mini";
 const MODERATION_TIMEOUT_MS = 20_000;
-const MAX_TEXT_CHARS = 8_000;
+/** How much of a text the check reads. */
+export const MODERATED_CHARS = 8_000;
 const UNAVAILABLE = "We couldn't check that right now. Try again in a minute.";
 
 export const MODERATION_RULES = [
@@ -51,7 +52,7 @@ export async function moderate(input: ModerateInput): Promise<Moderation> {
   if (!key) return { ok: false, reason: UNAVAILABLE };
 
   const content: unknown[] = [];
-  if (input.text?.trim()) content.push({ type: "text", text: input.text.slice(0, MAX_TEXT_CHARS) });
+  if (input.text?.trim()) content.push({ type: "text", text: input.text.slice(0, MODERATED_CHARS) });
   if (input.image) {
     content.push({ type: "image_url", image_url: { url: `data:${input.image.contentType};base64,${input.image.bytes.toString("base64")}` } });
   }

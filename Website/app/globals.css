@@ -575,10 +575,28 @@ button.linklike {
 .settings-avatar { overflow: hidden; }
 .settings-avatar span { line-height: 1; }
 
-.site-header {
+.site-header.site-header-desks {
+  min-height: 44px;
+  padding-top: env(safe-area-inset-top, 0px);
+  border-bottom: 1px solid var(--brand-gold);
   position: sticky;
   top: 0;
   z-index: 95;
+}
+.site-header-desks[data-pinned="true"] {
+  box-shadow: 0 4px 10px var(--shadow);
+}
+.site-header-desks .genre-carousel { padding-block: 0; }
+.desks-home {
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  min-height: 42px;
+}
+@media (min-width: 768px) {
+  .site-header.site-header-desks { min-height: 48px; }
+}
+.site-header {
   background: var(--navy);
   border-bottom: 1px solid var(--hairline);
 }
@@ -662,7 +680,7 @@ body::before {
   .site-brand-words .bw-line { font-size: 5.7cqw; }
 }
 /* Links to a spot on a page stop below the sticky header, not under it. */
-html { scroll-padding-top: 190px; }
+html { scroll-padding-top: calc(56px + env(safe-area-inset-top, 0px)); }
 
 /* Profile circle shows the member's photo when they have one. */
 .bottom-nav .site-circle-profile { width: 32px; height: 32px; font-size: 16px; overflow: hidden; }

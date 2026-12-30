@@ -152,6 +152,22 @@ export default async function LivePage({
           </section>
         ) : null}
 
+        <section className="live-section radio-roster" aria-labelledby="radio-hosts">
+          <h2 id="radio-hosts">Meet the DJs <small>Lineup preview</small></h2>
+          <div>
+            {[
+              ["Mornings", "Ruby Reed", "Soul & funk", "A record collector with a quick laugh and an ear for the bass line."],
+              ["Evenings", "Kit Mercer", "Indie & electronic", "A studio tinkerer who can pick a vintage synth out of a crowded mix."],
+              ["After midnight", "Ellis Blue", "Jazz & ambient", "A night owl who pairs slow records with stories from the city after dark."],
+            ].map(([shift, name, music, bio]) => (
+              <details key={name}>
+                <summary><span>{shift}</span><strong>{name}</strong>{music}</summary>
+                <p>{bio}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
         <LiveReplays replays={replays} isOwner={isOwner} />
 
         {special.length > 0 ? (

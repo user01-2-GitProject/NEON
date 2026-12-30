@@ -64,6 +64,7 @@ export function isSelfServicePath(pathname: string): boolean {
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const CREATOR_POSTS = [
   /^\/api\/shows\/spec$/,
+  /^\/api\/shows\/four-questions$/,
   new RegExp(`^/api/shows/${UUID}/generate$`, "i"),
   new RegExp(`^/api/runs/${UUID}/cancel$`, "i"),
 ];
@@ -74,6 +75,8 @@ const CREATOR_EPISODE_ART = new RegExp(`^/api/episodes/${UUID}/artwork$`, "i");
 // Show settings from the app: replace the show's setup (PUT spec) and its cover
 // (POST/DELETE artwork). Both routes check the caller owns the show.
 const CREATOR_SHOW_SPEC = new RegExp(`^/api/shows/${UUID}/spec$`, "i");
+// The same setup, changed one line at a time.
+const CREATOR_SHOW_LINES = new RegExp(`^/api/shows/${UUID}/lines$`, "i");
 // May other websites show this show's player? (PUT embeds)
 const CREATOR_EMBEDS = new RegExp(`^/api/shows/${UUID}/embeds$`, "i");
 const CREATOR_SHOW_ART = new RegExp(`^/api/shows/${UUID}/artwork$`, "i");
@@ -86,6 +89,7 @@ const CREATOR_VOICE = new RegExp(`^/api/shows/${UUID}/voices/${UUID}(/preview)?$
 export function isCreatorPath(pathname: string, method: string, contentType?: string | null): boolean {
   if (CREATOR_EPISODE_ART.test(pathname) || CREATOR_SHOW_ART.test(pathname)) return method === "POST" || method === "DELETE";
   if (CREATOR_SHOW_SPEC.test(pathname) || CREATOR_EMBEDS.test(pathname)) return method === "PUT";
+  if (CREATOR_SHOW_LINES.test(pathname)) return method === "PATCH";
   if (CREATOR_VOICES.test(pathname)) return method === "POST";
   if (CREATOR_VOICE.test(pathname)) return pathname.endsWith("/preview") ? method === "POST" : method === "DELETE";
   if (method !== "POST") return false;
@@ -100,6 +104,8 @@ export function isStaffPath(pathname: string, method: string): boolean {
   if (/^\/api\/episodes\/[^/]+$/.test(pathname)) return method === "PATCH" || method === "DELETE";
   // Show settings (title, setup, schedule, voice). Never deleting a show.
   if (/^\/api\/shows\/[^/]+$/.test(pathname)) return method === "PATCH";
+  // Rockefeller's example scripts for the writer.
+  if (/^\/api\/writer-examples\/[^/]+$/.test(pathname)) return method === "PUT";
   if (method !== "POST") return false;
   return (
     /^\/api\/episodes\/[^/]+\/(audio|regenerate|fact-check\/fix)$/.test(pathname) ||
