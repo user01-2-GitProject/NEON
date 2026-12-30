@@ -68,6 +68,19 @@ export function previewCounterKey(userId: string, now: Date): string {
   return `preview_uses:${userId}:${now.toISOString().slice(0, 10)}`;
 }
 
+/** Counts one preview. False when today's are used up. */
+export async function takePreview(db: (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>, userId: string): Promise<boolean> {
+  const key = previewCounterKey(userId, new Date());
+  const rows = (await db`
+    insert into app_settings (key, value, updated_at) values (${key}, '1', strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+    on conflict (key) do update set value = ((coalesce(nullif(app_settings.value, ''), '0')) + 1), updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+    returning value
+  `) as { value: string }[];
+  // Old day counters are cleared as we go so the table stays small.
+  await db`delete from app_settings where key like 'preview_uses:%' and updated_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-2 days')`;
+  return Number(rows[0]?.value ?? 0) <= PREVIEWS_PER_DAY;
+}
+
 // Settings → Voice "Hear it": a fixed ~5-second line, so auditioning a voice
 // costs only the voice (no writer call). Uses the name before " - " in the
 // catalog label ("Ryan - British man, newsreader" → "Ryan").

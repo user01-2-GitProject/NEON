@@ -69,6 +69,12 @@ const parseName = (name: string) => {
   return { id, ms: Number(ms), provider };
 };
 
+/** The pieces that still have to be read. */
+export async function missingPieces(jobId: string, pieces: Piece[]): Promise<Piece[]> {
+  const saved = new Set((await getStorage().listPieces(jobId)).map((p) => parseName(p.name).id));
+  return pieces.filter((p) => !saved.has(p.id));
+}
+
 /**
  * Records pieces that aren't saved yet, in order, for about a minute (one piece
  * for a cloned voice, which is slow). True once every piece is saved. `jobId`
@@ -78,13 +84,12 @@ const parseName = (name: string) => {
  */
 export async function recordNextPiece(jobId: string, pieces: Piece[], opts: TtsOptions): Promise<boolean> {
   const storage = getStorage();
-  const saved = new Set((await storage.listPieces(jobId)).map((p) => parseName(p.name).id));
-  const missing = pieces.filter((p) => !saved.has(p.id));
+  const missing = await missingPieces(jobId, pieces);
   const until = Date.now() + MESSAGE_MS;
   for (const [i, { id, line }] of missing.entries()) {
     if (i && (isClone(line.voice) || Date.now() > until)) return false;
     try {
-      const spoken = await synthesize(line.text, line.voice, null, opts);
+      const spoken = await synthesize(line.text, line.voice, null, { ...opts, pieceId: id });
       const audio = await toMp3([spoken.audio]);
       await storage.putPiece(jobId, `${id}_${Math.round(mp3Seconds(audio) * 1000)}_${spoken.provider}`, audio);
     } catch (err) {

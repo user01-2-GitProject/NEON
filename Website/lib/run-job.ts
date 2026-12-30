@@ -30,7 +30,9 @@ export async function runJob(job: Job): Promise<void> {
 
   if (job.kind !== "generate") return; // live-channel runs in /api/cron/job
   const [showId, mode, scheduledRun, target, existingRunId] = job.args as Parameters<typeof generateEpisode>;
-  await runGenerationInBackground(job.runId, () => generateEpisode(showId, mode, scheduledRun, target, existingRunId));
+  // Queues can deliver a message twice: a script that is there isn't written again.
+  const [written] = target ? [] : ((await sql`select 1 as yes from runs where id = ${job.runId} and episode_id is not null`) as { yes: number }[]);
+  if (!written) await runGenerationInBackground(job.runId, () => generateEpisode(showId, mode, scheduledRun, target, existingRunId));
   if (job.finishAudio) await startRecording(job.runId, job.lane);
   // The writer is free again: the next episode in line can start.
   await pumpFreeQueue(sql, startWith(enqueueJob, runJob)).catch((err) => captureServerException(err, "free queue"));

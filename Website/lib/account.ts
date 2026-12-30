@@ -19,6 +19,10 @@ export async function deleteAccount(db: Sql, userId: string, email: string): Pro
     tx`delete from app_settings where key in (
       ${"fish_api_key:" + userId}, ${"voice_openai:" + userId},
       ${"voice_assemblyai:" + userId}, ${"voice_elevenlabs:" + userId}, ${"my_voices:" + userId})`,
+    // An episode under way was theirs to make: without them it would go on at NEON's cost.
+    tx`update runs set status = 'cancelled', error = 'Cancelled', finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      where (status in ('queued', 'running') or (status = 'failed' and tts_provider = 'queued'))
+        and show_id in (select id from shows where user_id = ${userId})`,
     // Must come before the user goes: shows.user_id cascades.
     tx`update shows set user_id = null, cadence = 'manual', next_run_at = null where user_id = ${userId}`,
     tx`delete from users where id = ${userId}`,

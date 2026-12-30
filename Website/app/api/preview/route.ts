@@ -5,15 +5,15 @@ import { currentCaller } from "@/lib/current-user";
 import { sql } from "@/lib/db";
 import { friendlyGenerateError, sanitizeError } from "@/lib/errors";
 import { checkGeneration } from "@/lib/limits";
-import { liveMemberships } from "@/lib/membership";
+import { liveMemberships, ownKeyServices } from "@/lib/membership";
 import { FREE_RESOURCES, withResources } from "@/lib/resources";
 import {
   MAX_PREVIEW_CHARS,
   PREVIEWS_PER_DAY,
   PREVIEW_MAX_TOKENS,
   cleanPreviewScript,
-  previewCounterKey,
   previewPrompt,
+  takePreview,
 } from "@/lib/preview";
 import { synthesize } from "@/lib/tts";
 import { isCloneVoice } from "@/lib/voice-clones";
@@ -58,15 +58,7 @@ export async function POST(req: Request) {
     // With one free episode a day, having made it mustn't stop a preview.
     const decision = memberships ? ({ allowed: true } as const) : await checkGeneration(sql, { userId: caller.userId, isOwner: false });
     if (!decision.allowed) return NextResponse.json({ error: decision.reason }, { status: 429 });
-    const key = previewCounterKey(caller.userId, new Date());
-    const rows = (await sql`
-      insert into app_settings (key, value, updated_at) values (${key}, '1', strftime('%Y-%m-%dT%H:%M:%fZ','now'))
-      on conflict (key) do update set value = ((coalesce(nullif(app_settings.value, ''), '0')) + 1), updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
-      returning value
-    `) as { value: string }[];
-    // Old day counters are cleared as we go so the table stays small.
-    await sql`delete from app_settings where key like 'preview_uses:%' and updated_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-2 days')`;
-    if (Number(rows[0]?.value ?? 0) > PREVIEWS_PER_DAY) {
+    if (!(await takePreview(sql, caller.userId))) {
       return NextResponse.json(
         { error: `You've heard today's ${PREVIEWS_PER_DAY} previews. You can still create the show, or try again tomorrow.` },
         { status: 429 },
@@ -112,7 +104,8 @@ export async function POST(req: Request) {
   if (!script) return NextResponse.json({ error: "The writer came back empty. Try again." }, { status: 502 });
 
   try {
-    const tts = await synthesize(script.slice(0, MAX_PREVIEW_CHARS), voice || null, null, { userId: caller.userId });
+    const tts = await withResources(memberships ? { ...FREE_RESOURCES, ownKeys: ownKeyServices(memberships) } : undefined, () =>
+      synthesize(script.slice(0, MAX_PREVIEW_CHARS), voice || null, null, { userId: caller.userId }));
     return NextResponse.json({
       script,
       audio_base64: tts.audio.toString("base64"),

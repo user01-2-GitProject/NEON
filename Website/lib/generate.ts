@@ -458,10 +458,10 @@ async function writeEpisode(
           error = ${checkNote},
           script_qa = ${qaJson}, fact_check = ${fcJson}, reputation_check = ${repJson},
           finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
-        where id = ${runId} and status = 'running'
+        where id = ${runId} and status = 'running' and (${Boolean(target)} or episode_id is null)
         returning id
       `) as { id: string }[];
-      // Cancelled while the script was being written: drop the new draft.
+      // Cancelled while the script was being written, or written twice: drop the new draft.
       if (!saved[0] && !target) {
         await sql`delete from episodes where id = ${episode.id} and status = 'draft'`;
       }

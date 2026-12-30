@@ -2,6 +2,9 @@
 // make audio and cancel, but only for shows they own; owners keep full access.
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
+
+// The membership settings are read from the real database: none saved, so off.
+require("../lib/db.ts").useDriver(require("../lib/db-sqlite.ts").createSqliteClient(":memory:"));
 const { readFileSync } = require("node:fs");
 const ts = require("typescript");
 

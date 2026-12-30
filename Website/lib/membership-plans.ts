@@ -4,6 +4,8 @@
 // changes without a rebuild. Safe in the browser. The rules that use them are
 // in lib/membership.ts, and what pages may ask for in docs/MEMBERSHIP-CONTRACT.md.
 
+import { DEFAULT_VOICE_SERVICES, isVoiceService, type VoiceService, type VoiceServiceRules } from "@/lib/voice-services";
+
 export const TIERS = ["listener", "creator", "producer", "network"] as const;
 export type Tier = (typeof TIERS)[number];
 export type PaidTier = Exclude<Tier, "listener">;
@@ -43,10 +45,13 @@ export interface MembershipConfig {
   premiumOpen: boolean;
   /** Cloned voices can be used, up to the plan's voiceMinutes. */
   voicesOpen: boolean;
-  /** What a cloned-voice minute beyond the plan's costs a member, in cents.
-   * 0: no extra minutes are sold. Set in Settings, never here: this code is
-   * public and the number follows from what NEON pays. */
-  extraVoiceCents: number;
+  /** Members can buy voice credit and have shows read on NEON's keys. */
+  creditOpen: boolean;
+  /** What a top-up can be, in cents. */
+  creditPacks: number[];
+  /** The most credit anyone can hold, in cents. */
+  creditMax: number;
+  voiceServices: Record<VoiceService, VoiceServiceRules>;
   premiumUnit: PremiumUnit;
   /** The free episode comes back at midnight here. */
   timeZone: string;
@@ -66,7 +71,10 @@ export const DEFAULT_MEMBERSHIPS: MembershipConfig = {
   onSale: false,
   premiumOpen: false,
   voicesOpen: false,
-  extraVoiceCents: 0,
+  creditOpen: false,
+  creditPacks: [500, 1000, 2500, 5000],
+  creditMax: 20_000,
+  voiceServices: DEFAULT_VOICE_SERVICES,
   premiumUnit: "episodes",
   timeZone: "America/New_York",
   freeModels: ["z-ai/glm-5.3:free", "prime-intellect/intellect-4:free", "particle-ai/particle-1:free", "google/gemma-4-31b-it:free", "perplexity/pplx-decider-v1.3:free"],
@@ -112,12 +120,14 @@ const zone: Check = (v) => {
   }
 };
 
-const FIELDS: Record<Exclude<keyof MembershipConfig, "plans">, Check> = {
+const FIELDS: Record<Exclude<keyof MembershipConfig, "plans" | "voiceServices">, Check> = {
   live: flag,
   onSale: flag,
   premiumOpen: flag,
   voicesOpen: flag,
-  extraVoiceCents: (v) => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1000 ? null : "needs to be a number of cents from 0 to 1000"),
+  creditOpen: flag,
+  creditPacks: (v) => (Array.isArray(v) && v.length > 0 && v.length <= 8 && v.every((c) => Number.isInteger(c) && c >= 500 && c <= 20_000) ? null : "needs to list amounts from 500 to 20000 cents"),
+  creditMax: whole(500, 100_000),
   premiumUnit: (v) => (v === "episodes" || v === "minutes" ? null : 'needs to be "episodes" or "minutes"'),
   timeZone: zone,
   // Only a model whose name says it is free can ever be on this list.
@@ -137,6 +147,19 @@ const PLAN_FIELDS: Record<keyof TierRules, Check> = {
   voiceMinutes: whole(0, 100_000),
 };
 
+const SERVICE_FIELDS: Record<keyof VoiceServiceRules, Check> = {
+  own: flag,
+  company: flag,
+  listMicros: whole(0, 1000),
+  priceMicros: whole(0, 1000),
+  referralUrl: (v) => (v === "" || (typeof v === "string" && v.length <= 300 && /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}\/[\w./?=&%-]*$/i.test(v)) ? null : "needs to be an https address"),
+};
+/** Settings with one set of fields for each of something. */
+const GROUPS: Record<string, { is: (id: unknown) => boolean; what: string; fields: Record<string, Check> }> = {
+  plans: { is: isTier, what: "a plan", fields: PLAN_FIELDS },
+  voiceServices: { is: isVoiceService, what: "a voice service", fields: SERVICE_FIELDS },
+};
+
 type Loose = Record<string, unknown>;
 const isObject = (v: unknown): v is Loose => typeof v === "object" && v !== null && !Array.isArray(v);
 const own = (o: object, key: string) => Object.prototype.hasOwnProperty.call(o, key);
@@ -147,20 +170,21 @@ function sift(patch: unknown): { good: Loose; bad: string[] } {
   const good: Loose = {};
   const bad: string[] = [];
   for (const [key, value] of Object.entries(patch)) {
-    if (key === "plans") {
-      if (!isObject(value)) { bad.push("plans needs to name the plans to change"); continue; }
-      const plans: Loose = {};
-      for (const [tier, rules] of Object.entries(value)) {
-        if (!isTier(tier) || !isObject(rules)) { bad.push(`${tier} isn't a plan`); continue; }
-        const fields: Loose = {};
+    if (own(GROUPS, key)) {
+      const { is, what, fields } = GROUPS[key];
+      if (!isObject(value)) { bad.push(`${key} needs to name what to change`); continue; }
+      const group: Loose = {};
+      for (const [id, rules] of Object.entries(value)) {
+        if (!is(id) || !isObject(rules)) { bad.push(`${id} isn't ${what}`); continue; }
+        const right: Loose = {};
         for (const [field, v] of Object.entries(rules)) {
-          const why = own(PLAN_FIELDS, field) ? PLAN_FIELDS[field as keyof TierRules](v) : "isn't a setting";
-          if (why) bad.push(`${tier} ${field} ${why}`);
-          else fields[field] = v;
+          const why = own(fields, field) ? fields[field](v) : "isn't a setting";
+          if (why) bad.push(`${id} ${field} ${why}`);
+          else right[field] = v;
         }
-        plans[tier] = fields;
+        group[id] = right;
       }
-      good.plans = plans;
+      good[key] = group;
       continue;
     }
     const why = own(FIELDS, key) ? FIELDS[key as keyof typeof FIELDS](value) : "isn't a setting";
@@ -171,14 +195,22 @@ function sift(patch: unknown): { good: Loose; bad: string[] } {
 }
 
 function merge(base: Loose, patch: Loose): Loose {
-  const plans: Loose = { ...((base.plans as Loose) ?? {}) };
-  for (const [tier, fields] of Object.entries((patch.plans as Loose) ?? {})) plans[tier] = { ...((plans[tier] as Loose) ?? {}), ...(fields as Loose) };
-  return { ...base, ...patch, ...(Object.keys(plans).length ? { plans } : {}) };
+  const out: Loose = { ...base, ...patch };
+  for (const key of Object.keys(GROUPS)) {
+    const group: Loose = { ...((base[key] as Loose) ?? {}) };
+    for (const [id, fields] of Object.entries((patch[key] as Loose) ?? {})) group[id] = { ...((group[id] as Loose) ?? {}), ...(fields as Loose) };
+    if (Object.keys(group).length) out[key] = group;
+  }
+  return out;
 }
 
 /** Listener is what everyone has without paying, and only it is free. */
 function pricesMakeSense(config: MembershipConfig): string | null {
   if (config.plans.listener.cents !== 0) return "Listener has to stay free.";
+  for (const [id, s] of Object.entries(config.voiceServices)) {
+    // Selling below cost would be a mistake in the settings, not an offer.
+    if (s.priceMicros > 0 && s.priceMicros < s.listMicros) return `${id} would be sold for less than NEON pays.`;
+  }
   for (const tier of PAID_TIERS) if (config.plans[tier].cents < 50) return `${config.plans[tier].name} needs a price of at least $0.50.`;
   return null;
 }

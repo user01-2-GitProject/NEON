@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { StripeApiError, stripeConfig, subscriptionInEvent, syncSubscription, verifySignature } from "@/lib/stripe-billing";
+import { creditInEvent, syncCredit } from "@/lib/voice-credit-stripe";
 import { captureServerException } from "@/sentry.server.config";
 
 export const runtime = "nodejs";
@@ -15,12 +16,15 @@ export async function POST(req: Request) {
   if (!(await verifySignature(raw, req.headers.get("stripe-signature"), cfg.webhookSecret))) {
     return NextResponse.json({ error: "Not allowed." }, { status: 400 });
   }
-  const subscriptionId = subscriptionInEvent(JSON.parse(raw));
-  if (!subscriptionId) return NextResponse.json({ received: true });
+  const event = JSON.parse(raw);
+  const subscriptionId = subscriptionInEvent(event);
+  const credit = creditInEvent(event);
+  if (!subscriptionId && !credit) return NextResponse.json({ received: true });
   try {
-    await syncSubscription(sql, cfg, subscriptionId);
+    if (subscriptionId) await syncSubscription(sql, cfg, subscriptionId);
+    if (credit) await syncCredit(sql, cfg, credit);
   } catch (e) {
-    // A subscription Stripe doesn't know will never succeed: drop it.
+    // Something Stripe doesn't know will never succeed: drop it.
     if (e instanceof StripeApiError && e.status === 404) return NextResponse.json({ received: true });
     captureServerException(e, "stripe webhook");
     return NextResponse.json({ error: "Try again." }, { status: 503 });

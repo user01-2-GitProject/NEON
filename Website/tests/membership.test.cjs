@@ -130,12 +130,10 @@ test("Network's cloned-voice minutes: counted by the month, two taps can't overs
   const ask = (showId) => m.takeEpisode(sql, seen, { userId: "ann", showId, kind: "premium", minutes: 45, voiceMinutes: 45, now });
   const got = await Promise.all([ask(one), ask(two)]);
   assert.equal(got.filter(Boolean).length, 1);
-  const refused = async (need, kind = "premium", minutes = 45) => m.refuseVoice(await state(sql, "ann", now), kind, need, minutes)?.code;
-  assert.equal(await refused("clone"), "voice_used");
-  assert.equal(await refused("clone", "premium", 15), undefined);
-  assert.equal(await refused("clone", "standard", 15), "premium_voice");
-  assert.equal(await refused("paid", "premium", 1), "premium_voice", "no plan includes a paid voice service");
-  assert.equal(await refused("free", "standard"), undefined);
+  const refused = async (kind = "premium", minutes = 45) => m.refuseClone(await state(sql, "ann", now), kind, minutes)?.code;
+  assert.equal(await refused(), "voice_used");
+  assert.equal(await refused("premium", 15), undefined);
+  assert.equal(await refused("standard", 15), "premium_voice");
 
   // It came out shorter, so more is left.
   const run = got.find(Boolean);

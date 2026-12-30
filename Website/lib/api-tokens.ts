@@ -52,6 +52,7 @@ export function isSelfServicePath(pathname: string): boolean {
     // Buying and managing your own plan on the website (the routes refuse app keys).
     pathname === "/api/billing/stripe/checkout" ||
     pathname === "/api/billing/stripe/portal" ||
+    pathname === "/api/billing/stripe/credit" ||
     LIVE_SELF_SERVICE.test(pathname)
   );
 }
@@ -65,7 +66,7 @@ const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const CREATOR_POSTS = [
   /^\/api\/shows\/spec$/,
   new RegExp(`^/api/shows/${UUID}/generate$`, "i"),
-  new RegExp(`^/api/runs/${UUID}/cancel$`, "i"),
+  new RegExp(`^/api/runs/${UUID}/(cancel|resume)$`, "i"),
 ];
 const CREATOR_AUDIO = new RegExp(`^/api/episodes/${UUID}/audio$`, "i");
 // Episode art: upload (POST, a picture) or go back to the show's cover (DELETE).

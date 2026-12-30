@@ -10,8 +10,12 @@ import { DEFAULT_MEMBERSHIPS } from "@/lib/membership-plans";
 
 export interface Resources {
   kind: "free" | "premium";
-  /** The show's own cloned voices. */
+  /** The show's own cloned voices, from the plan's minutes. */
   clonedVoices: boolean;
+  /** Voice services the member may use their own key for. */
+  ownKeys: string[];
+  /** What the member agreed to pay from their voice credit for this run. */
+  credit: { userId: string; runId: string; capMicros: number } | null;
   /** The plan's longest episode. */
   maxMinutes: number;
   /** Free AI models this work may ask. */
@@ -25,6 +29,9 @@ export const resources = (): Resources | undefined => store.getStore();
 export const freeOnly = (): boolean => store.getStore()?.kind === "free";
 /** For a member, standard or premium. False for NEON's own shows. */
 export const forMember = (): boolean => store.getStore() !== undefined;
+export const voiceCredit = () => store.getStore()?.credit ?? null;
+/** Everyone but members on a plan may always use their own key. */
+export const mayUseOwnKey = (service: string): boolean => store.getStore()?.ownKeys.includes(service) ?? true;
 export const mayUseClonedVoices = (): boolean => store.getStore()?.clonedVoices === true;
 
 export function withResources<T>(allowed: Resources | undefined, work: () => Promise<T>): Promise<T> {
@@ -35,6 +42,8 @@ export function withResources<T>(allowed: Resources | undefined, work: () => Pro
 export const FREE_RESOURCES: Resources = {
   kind: "free",
   clonedVoices: false,
+  ownKeys: [],
+  credit: null,
   maxMinutes: DEFAULT_MEMBERSHIPS.plans.listener.maxMinutes,
   freeModels: DEFAULT_MEMBERSHIPS.freeModels,
 };

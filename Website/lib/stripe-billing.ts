@@ -23,13 +23,18 @@ type FetchFn = typeof fetch;
 type Env = Record<string, string | undefined>;
 
 export const STRIPE_API_VERSION = "2026-12-16.endive";
-/** Everything that can change a plan. Renewals and failed payments arrive as subscription.updated. */
+/** Everything that can change a plan or voice credit. Renewals and failed payments arrive as subscription.updated. */
 export const WEBHOOK_EVENTS = [
   "checkout.session.completed",
   "checkout.session.async_payment_succeeded",
   "customer.subscription.created",
   "customer.subscription.updated",
   "customer.subscription.deleted",
+  // Voice credit that is refunded or disputed (lib/voice-credit-stripe.ts).
+  "charge.refunded",
+  "charge.dispute.created",
+  "charge.dispute.updated",
+  "charge.dispute.closed",
 ] as const;
 
 export type StripeConfig = { secretKey: string; webhookSecret: string; livemode: boolean; tax: boolean };
@@ -106,7 +111,7 @@ async function customerId(db: SqlFn, cfg: StripeConfig, userId: string): Promise
   return rows[0]?.customer_id ?? null;
 }
 
-async function ensureCustomer(db: SqlFn, cfg: StripeConfig, user: { id: string; email: string }, deps: Deps): Promise<string> {
+export async function ensureCustomer(db: SqlFn, cfg: StripeConfig, user: { id: string; email: string }, deps: Deps): Promise<string> {
   const known = await customerId(db, cfg, user.id);
   if (known) return known;
   const customer = await stripeRequest<{ id: string }>(
@@ -267,7 +272,9 @@ export async function verifySignature(raw: string, header: string | null, secret
 export function subscriptionInEvent(event: unknown): string | null {
   const e = event as { type?: unknown; data?: { object?: { id?: unknown; subscription?: unknown } } } | null;
   if (!(WEBHOOK_EVENTS as readonly unknown[]).includes(e?.type)) return null;
-  const id = String(e?.type).startsWith("customer.subscription.") ? e?.data?.object?.id : e?.data?.object?.subscription;
+  const type = String(e?.type);
+  if (type.startsWith("charge.")) return null;
+  const id = type.startsWith("customer.subscription.") ? e?.data?.object?.id : e?.data?.object?.subscription;
   return typeof id === "string" ? id : null;
 }
 

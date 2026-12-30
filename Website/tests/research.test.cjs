@@ -280,7 +280,7 @@ function loadGenerate(show, lookUp, onWrite, onStep = () => {}) {
     calls.push({ text, values });
     if (/select \* from shows/.test(text)) return [show];
     if (/insert into runs/.test(text)) return [{ id: "run-1" }];
-    if (/status = 'running'\s+returning id/.test(text)) return [{ id: "run-1" }];
+    if (/status = 'running'( and \(\? or episode_id is null\))?\s+returning id/.test(text)) return [{ id: "run-1" }];
     if (/insert into episodes/.test(text)) return [{ id: "ep-1", show_notes: values[3] }];
     return [];
   };

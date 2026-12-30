@@ -11,6 +11,7 @@ import { sql } from "@/lib/db";
 import { enqueueJob, type Lane } from "@/lib/jobs";
 import { retryWait } from "@/lib/retry-wait";
 import { scriptReview } from "@/lib/script-review";
+import { VoiceCreditError } from "@/lib/voice-credit";
 import { isCloneVoice } from "@/lib/voice-clones";
 import { captureServerException } from "@/sentry.server.config";
 
@@ -50,7 +51,12 @@ export async function startCloneRender(episodeId: string, runId: string, db: Sql
   return true;
 }
 
-type Step = { lane?: Lane; tries?: number };
+type Step = { lane?: Lane; tries?: number; seen?: string };
+
+/** Longer than one queue message may run (15 minutes). */
+const RECORDER_MINUTES = 16;
+/** How long a second message about the same recording waits before it looks again. */
+const LOOK_AGAIN_SECONDS = 300;
 
 async function queueStep(episodeId: string, runId: string, step: Step, waitSeconds = 0) {
   await enqueueJob(
@@ -68,18 +74,38 @@ export async function cloneRenderStep(
   episodeId: string,
   runId: string,
   db: SqlFn = sql,
-  { lane, tries = 0 }: Step = {},
+  { lane, tries = 0, seen }: Step = {},
 ): Promise<{ complete: boolean; stopped?: boolean }> {
   const rows = (await db`
-    select r.status from runs r where r.id = ${runId} and r.episode_id = ${episodeId}
-  `) as { status: string }[];
-  if (rows[0]?.status !== "running") return { complete: false, stopped: true };
+    select r.status, r.heartbeat_at from runs r where r.id = ${runId} and r.episode_id = ${episodeId}
+  `) as { status: string; heartbeat_at: string | null }[];
+  const run = rows[0];
+  if (run?.status !== "running") return { complete: false, stopped: true };
+  // It waited for another message, which has got further since: that one goes on.
+  const beat = run.heartbeat_at ?? "";
+  if (seen !== undefined && seen !== beat) return { complete: false, stopped: true };
+
+  // One message at a time, or the voice service is paid twice for one piece.
+  const me = crypto.randomUUID();
+  const mine = (await db`
+    update runs set recorder = ${me}, recorder_until = strftime('%Y-%m-%dT%H:%M:%fZ','now', ${`+${RECORDER_MINUTES} minutes`})
+    where id = ${runId} and status = 'running' and (recorder is null or recorder_until < strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+    returning id
+  `) as unknown[];
+  if (!mine.length) {
+    // The other one may have died half way: look again later.
+    await queueStep(episodeId, runId, { lane, tries, seen: beat }, LOOK_AGAIN_SECONDS);
+    return { complete: false, stopped: true };
+  }
+  const letGo = () => db`update runs set recorder = null, recorder_until = null where id = ${runId} and recorder = ${me}`;
   const { generateEpisodeAudio } = await import("@/lib/generate-episode-audio");
   try {
     const result = await generateEpisodeAudio(episodeId, runId);
+    await letGo();
     if (!result.complete) await queueStep(episodeId, runId, { lane });
     return result;
   } catch (err) {
+    await letGo();
     const reason = err instanceof Error ? err.message : String(err);
     const wait = retryWait(tries + 1, err);
     if (wait) {
@@ -95,7 +121,8 @@ export async function cloneRenderStep(
         error = case when error like 'Held %' then error else ${reason} end, finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
       where id = ${runId} and status = 'running'
     `;
-    captureServerException(err, "background audio");
+    // Credit that ran out is the member's to see, not a fault.
+    if (!(err instanceof VoiceCreditError)) captureServerException(err, "background audio");
     throw err;
   }
 }

@@ -210,6 +210,7 @@ function webhookRoute(sql, stripe) {
     "next/server": require("next/server"),
     "@/lib/db": { sql },
     "@/lib/stripe-billing": { ...lib, stripeConfig: () => CFG, syncSubscription: (db, cfg, id) => lib.syncSubscription(db, cfg, id, stripe) },
+    "@/lib/voice-credit-stripe": require("../lib/voice-credit-stripe.ts"),
     "@/sentry.server.config": { captureServerException() {} },
   };
   const exports = {};
@@ -250,7 +251,7 @@ test("routes: the webhook is public, buying needs a website sign-in", () => {
   assert.equal(isSelfServicePath("/api/billing/stripe/portal"), true);
   assert.equal(isSelfServicePath("/api/billing/stripe/webhook"), false);
   assert.match(readFileSync("middleware.ts", "utf8"), /pathname === "\/api\/billing\/stripe\/webhook" && req.method === "POST"/);
-  for (const r of ["checkout", "portal"]) {
+  for (const r of ["checkout", "portal", "credit"]) {
     assert.match(readFileSync(`app/api/billing/stripe/${r}/route.ts`, "utf8"), /if \(caller\.tokenId\) return/);
   }
 });

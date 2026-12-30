@@ -1,5 +1,5 @@
 import { sql } from "./db";
-import { fishUserKeySetting, setSettings } from "./settings";
+import { SETTING_KEYS_OF_MEMBERS, setSettings } from "./settings";
 import { available, open, seal } from "./provider-secrets";
 
 export const providers = ["openai", "assemblyai", "elevenlabs", "fish"] as const;
@@ -7,32 +7,71 @@ type Provider = (typeof providers)[number];
 export function isProvider(name: unknown): name is Provider {
   return providers.some((p) => p === name);
 }
-function setting(userId: string, provider: Provider) {
-  return provider === "fish" ? fishUserKeySetting(userId) : `voice_${provider}:${userId}`;
-}
+
+// Members' own keys. They live sealed in member_voice_keys, are opened only
+// while one of that member's own shows is being read, and never go to a page,
+// a log or an AI that writes. Before db/d1/0027 they were rows in app_settings:
+// those still work, and go when the member saves or removes that key.
+const sealedAs = (userId: string, provider: Provider) => `member-voice-key:${provider}:${userId}`;
+const oldName = (userId: string, provider: Provider) => SETTING_KEYS_OF_MEMBERS[provider] + userId;
 
 export async function personalVoiceKey(userId: string, provider: string) {
   if (!isProvider(provider)) return null;
-  const name = setting(userId, provider);
-  const [row] = await sql`select value from app_settings where key=${name}`;
-  if (!row?.value) return null;
-  const value = String(row.value);
+  const [row] = await sql`select sealed from member_voice_keys where user_id = ${userId} and provider = ${provider}`;
+  if (row) return open(sealedAs(userId, provider), String(row.sealed));
+  const name = oldName(userId, provider);
+  const [old] = await sql`select value from app_settings where key=${name}`;
+  if (!old?.value) return null;
+  const value = String(old.value);
   // Older Fish settings predate encrypted provider storage.
   if (provider === "fish" && !value.startsWith("enc:")) return value;
   return open(name, value.slice(4));
 }
 
+/** Which services this person has a key for. Never the keys. */
 export async function voiceKeyStatus(userId: string) {
-  const names = providers.map((p) => setting(userId, p));
-  const rows = await sql`select key from app_settings where key in
-    (${names[0]},${names[1]},${names[2]},${names[3]}) and length(value)>0`;
-  const saved = Object.fromEntries(providers.map((p, i) => [p, rows.some((r) => r.key === names[i])]));
-  return { canSave: available(), saved };
+  const names = providers.map((p) => oldName(userId, p));
+  const rows = (await sql`
+    select provider as name from member_voice_keys where user_id = ${userId}
+    union all
+    select key from app_settings where key in (${names[0]},${names[1]},${names[2]},${names[3]}) and length(value)>0
+  `) as { name: string }[];
+  const has = new Set(rows.map((r) => r.name));
+  return { canSave: available(), saved: Object.fromEntries(providers.map((p, i) => [p, has.has(p) || has.has(names[i])])) };
 }
 
 export async function saveVoiceKey(userId: string, provider: Provider, value: string | null) {
-  const name = setting(userId, provider);
-  await setSettings({ [name]: value === null ? null : "enc:" + (await seal(name, value)) });
+  if (value === null) {
+    await sql`delete from member_voice_keys where user_id = ${userId} and provider = ${provider}`;
+  } else {
+    const sealed = await seal(sealedAs(userId, provider), value);
+    await sql`
+      insert into member_voice_keys (user_id, provider, sealed) values (${userId}, ${provider}, ${sealed})
+      on conflict (user_id, provider) do update set sealed = excluded.sealed, created_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+    `;
+  }
+  await setSettings({ [oldName(userId, provider)]: null });
+}
+
+/** Asks the service whether it knows a key, with a request that costs nothing.
+ * "unsure": it couldn't be asked just now. */
+export async function checkVoiceKey(provider: Provider, key: string): Promise<"good" | "bad" | "unsure"> {
+  const [url, headers] = ({
+    fish: ["https://api.fish.audio/apikey/self", { Authorization: `Bearer ${key}` }],
+    assemblyai: ["https://api.assemblyai.com/v2/transcript?limit=1", { Authorization: key }],
+    elevenlabs: ["https://api.elevenlabs.io/v1/user", { "xi-api-key": key }],
+    openai: ["https://api.openai.com/v1/models", { Authorization: `Bearer ${key}` }],
+  } satisfies Record<Provider, [string, Record<string, string>]>)[provider];
+  try {
+    const res = await fetch(url, { headers, redirect: "manual", signal: AbortSignal.timeout(10_000) });
+    // A key that is only allowed to speak is refused here, but it is a real one.
+    // (A firewall's own 403 is a web page.)
+    if (res.ok || (res.status === 403 && res.headers.get("content-type")?.includes("json"))) return "good";
+    if (res.status !== 401) return "unsure";
+    return (await res.text().catch(() => "")).includes("missing_permissions") ? "good" : "bad";
+  } catch {
+    return "unsure";
+  }
 }
 
 export type MyVoice = { id: string; label: string };

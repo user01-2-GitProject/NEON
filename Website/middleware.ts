@@ -37,6 +37,7 @@ export default auth(async (req) => {
   if (pathname === "/api/live/status" && req.method === "GET") return NextResponse.next();
   // The four plans are public. The route itself keeps the settings to owners.
   if (pathname === "/api/memberships" && req.method === "GET") return NextResponse.next();
+  if (pathname === "/api/voice-services" && req.method === "GET" && !req.headers.get("authorization")) return NextResponse.next();
   if (pathname === "/api/viewer" && req.method === "GET" && !req.headers.get("authorization")) return NextResponse.next();
   if (pathname === "/api/live/channel" || pathname === "/api/live/channel/heartbeat" || /^\/api\/live\/turns\/[^/]+\/audio$/.test(pathname)) {
     return NextResponse.next();
@@ -104,7 +105,7 @@ export default auth(async (req) => {
   // devices/tokens, and account deletion.
   if (
     (pathname === "/api/assistant" && req.method === "POST") ||
-    (pathname === "/api/me/voice-keys" && req.method === "PUT") ||
+    ((pathname === "/api/me/voice-keys" || pathname === "/api/me/voice-credit") && req.method === "PUT") ||
     isSelfServicePath(pathname) ||
     isCreatorPath(pathname, req.method, req.headers.get("content-type"))
   ) {

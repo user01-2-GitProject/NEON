@@ -26,7 +26,8 @@ export type Job = { lane?: Lane } & (
   | { kind: "live-channel"; wake: boolean; force: boolean; lease?: string }
   // Record the next piece of an episode (lib/clone-render.ts). `tries` counts
   // failures in a row. Without `episodeId` it starts the recording.
-  | { kind: "audio"; runId: string; episodeId?: string; tries?: number }
+  // `seen` is set while it waits for another message about the same recording.
+  | { kind: "audio"; runId: string; episodeId?: string; tries?: number; seen?: string }
   // "Make audio" / "Redo audio" on an episode that already has a script
   // (lib/narrate-episode.ts), so it finishes even if the page is closed.
   | { kind: "narrate"; episodeId: string; redo: boolean; tries?: number; correction?: string }

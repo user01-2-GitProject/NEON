@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { makingRun, pumpFreeQueue, startWith } from "@/lib/free-queue";
 import { enqueueJob, type Job } from "@/lib/jobs";
-import { memberState, refuseEpisode, refuseVoice, takeEpisode, voiceNeed, type Refusal } from "@/lib/membership";
+import { agreedCents, memberState, planVoices, refuseClone, refuseEpisode, takeEpisode, voiceNeed, type Refusal } from "@/lib/membership";
 import type { EpisodeKind, MembershipConfig } from "@/lib/membership-plans";
 import { runJob } from "@/lib/run-job";
 import { captureServerException } from "@/sentry.server.config";
@@ -46,17 +46,17 @@ export async function makeMemberEpisode(req: Request, showId: string, userId: st
 
   const refusal = refuseEpisode(state, kind, minutes);
   if (refusal) return refused(refusal);
-  const need = await voiceNeed(show, userId);
-  const voice = refuseVoice(state, kind, need, minutes);
-  if (voice) return refused(voice);
+  // The member said yes to the price they were shown (`quote`).
+  const voices = await planVoices(sql, state, { userId, kind, minutes, need: await voiceNeed(show, userId, config), agreedCents: agreedCents(body) });
+  if ("refusal" in voices) return refused(voices.refusal);
 
-  const runId = await takeEpisode(sql, state, { userId, showId, kind, minutes, voiceMinutes: need === "clone" ? minutes : 0 });
+  const runId = await takeEpisode(sql, state, { userId, showId, kind, minutes, ...voices });
   if (!runId) {
     // Someone was faster: this person, in another tab or on their phone.
     const other = await underWay(showId);
     if (other) return answer(other, config, true);
     const later = await memberState(sql, userId, config);
-    const now = refuseEpisode(later, kind, minutes) ?? refuseVoice(later, kind, need, minutes);
+    const now = refuseEpisode(later, kind, minutes) ?? (voices.voiceMinutes ? refuseClone(later, kind, minutes) : null);
     return now ? refused(now) : NextResponse.json({ error: "Couldn't start that episode. Try again." }, { status: 503 });
   }
   if (kind === "standard") {

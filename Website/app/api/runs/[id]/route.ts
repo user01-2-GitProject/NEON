@@ -14,7 +14,10 @@ export async function GET(req: Request, { params }: Params) {
   await reapStuckRuns();
   const { id } = await params;
   const rows = (await sql`
-    select r.status, r.model, r.error, r.episode_id, r.started_at, r.finished_at, r.resources
+    select r.status, r.model, r.error, r.episode_id, r.started_at, r.finished_at, r.resources,
+      r.status = 'failed' and r.tts_provider = 'queued'
+        and exists (select 1 from generation_charges g where g.run_id = r.id)
+        and exists (select 1 from episodes e where e.id = r.episode_id and e.status = 'draft' and e.audio_url is null) as can_resume
     from runs r join shows s on s.id = r.show_id
     where r.id = ${id}
       and (s.user_id = ${caller.userId} or (${caller.role} = 'owner' and ${caller.ownerApproved}))
@@ -26,6 +29,7 @@ export async function GET(req: Request, { params }: Params) {
     started_at: string;
     finished_at: string | null;
     resources: string | null;
+    can_resume: unknown;
   }[];
   const run = rows[0];
   if (!run) return NextResponse.json({ error: "We couldn't find that run." }, { status: 404 });
@@ -49,6 +53,8 @@ export async function GET(req: Request, { params }: Params) {
     position: making?.position ?? null,
     waiting_for: making?.waiting_for ?? null,
     next_try_at: making?.next_try_at ?? null,
+    // The script is there and only the reading stopped: POST …/resume finishes it.
+    can_resume: Boolean(run.can_resume),
     model: run.model,
     error: run.error,
     episodeId: run.episode_id,

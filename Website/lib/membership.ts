@@ -6,9 +6,11 @@ import {
   LEGACY_TIER, changeMembershipConfig, isTier, parseMembershipConfig, premiumAllowance, priceLabel, TIERS,
   type EpisodeKind, type MembershipConfig, type PremiumUnit, type Tier,
 } from "@/lib/membership-plans";
-import type { Query, Sql } from "@/lib/db";
-import { getSettings, setSettings } from "@/lib/settings";
+import { sql, type Query, type Sql } from "@/lib/db";
+import { setSettings } from "@/lib/settings";
 import { FREE_RESOURCES, type Resources } from "@/lib/resources";
+import { creditState, creditToSpend, lettersCost, MICROS_PER_CENT, sells, voiceQuote, type CreditState } from "@/lib/voice-credit";
+import { isVoiceService, serviceName, VOICE_SERVICES, type VoiceService } from "@/lib/voice-services";
 import { voiceSource } from "@/lib/voices";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
@@ -19,8 +21,15 @@ export const MEMBERSHIP_SETTING = "membership_config";
  * nobody can use up the free AI by starting and stopping. */
 export const CANCELS_GIVEN_BACK = 2;
 
+/** Throws when it can't be read. getSettings() would answer "nothing saved",
+ * which here would mean: no memberships, so no limits. */
+async function savedConfig(): Promise<string | undefined> {
+  const rows = (await sql`select value from app_settings where key = ${MEMBERSHIP_SETTING}`) as { value: string | null }[];
+  return rows[0]?.value || undefined;
+}
+
 export async function getMembershipConfig(): Promise<MembershipConfig> {
-  return parseMembershipConfig((await getSettings())[MEMBERSHIP_SETTING]);
+  return parseMembershipConfig(await savedConfig());
 }
 
 /** The settings, only when memberships are switched on. */
@@ -30,7 +39,7 @@ export async function liveMemberships(): Promise<MembershipConfig | null> {
 }
 
 export async function saveMembershipConfig(patch: unknown): Promise<{ config: MembershipConfig } | { error: string }> {
-  const changed = changeMembershipConfig((await getSettings())[MEMBERSHIP_SETTING], patch);
+  const changed = changeMembershipConfig(await savedConfig(), patch);
   if ("error" in changed) return changed;
   await setSettings({ [MEMBERSHIP_SETTING]: changed.value });
   return { config: changed.config };
@@ -59,7 +68,7 @@ export function publicPlans(config: MembershipConfig) {
     premium_open: config.premiumOpen,
     premium_unit: config.premiumUnit,
     voices_open: config.voicesOpen,
-    extra_voice_cents: config.extraVoiceCents || null,
+    credit_open: config.creditOpen,
     plans: TIERS.map((tier) => publicPlan(config, tier)),
   };
 }
@@ -163,8 +172,10 @@ export async function memberState(db: SqlFn, userId: string, config: MembershipC
 
 // ---------- May they? ----------
 
-export type RefusalCode = "standard_used" | "premium_used" | "premium_plan" | "premium_closed" | "premium_voice" | "voice_used" | "shows" | "length";
-export interface Refusal { code: RefusalCode; error: string; status: number; resets_at?: string }
+export type RefusalCode = "standard_used" | "premium_used" | "premium_plan" | "premium_closed" | "premium_voice" | "voice_used" | "voice_credit" | "credit_low" | "shows" | "length";
+export interface Refusal { code: RefusalCode; error: string; status: number; resets_at?: string; quote?: VoiceQuote }
+/** What reading an episode on NEON's keys would cost, in cents. */
+export interface VoiceQuote { about_cents: number; most_cents: number; to_spend_cents: number; limit_set: boolean }
 
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
@@ -204,16 +215,10 @@ export function refuseLength(state: MemberState, minutes: number, was = 0): Refu
   return { code: "length", status: 400, error: `${state.rules.name} episodes can be up to ${state.rules.maxMinutes} minutes. Pick a shorter length or a bigger plan.` };
 }
 
-/** clone: the show's own cloned voice. paid: a voice service NEON pays by the
- * letter, which no plan includes. */
-export type VoiceNeed = "free" | "clone" | "paid";
-
-/** The answer when an episode can't be read in its show's voices. */
-export function refuseVoice(state: MemberState, kind: EpisodeKind, need: VoiceNeed, minutes: number): Refusal | null {
+/** Why cloned voices can't come out of the plan's minutes. */
+export function refuseClone(state: MemberState, kind: EpisodeKind, minutes: number): Refusal | null {
   const { config, rules, usage } = state;
-  if (need === "free") return null;
   const no = (error: string): Refusal => ({ code: "premium_voice", status: 409, error });
-  if (need === "paid") return no("This show uses a voice that isn't part of a plan. Pick a free voice for the show, or add your own key for that one.");
   if (!config.voicesOpen || !config.premiumOpen) return no("This show uses a cloned voice, and those aren't open yet. Pick a free voice for the show.");
   if (rules.voiceMinutes === 0) return no(`${rules.name} doesn't come with cloned voices. Pick a free voice for the show, or a bigger plan.`);
   if (kind !== "premium") return no("Cloned voices are part of premium episodes. Make this one premium, or pick a free voice for the show.");
@@ -225,17 +230,89 @@ export function refuseVoice(state: MemberState, kind: EpisodeKind, need: VoiceNe
 }
 
 interface VoicedShow { voice_id?: string | null; hosts?: { voice?: string }[] | null }
+const PAID_SOURCES = ["openai", "assemblyai", "elevenlabs", "fish"] as const;
 
-/** What reading this show takes. A paid voice on the member's own key costs
- * NEON nothing, so it counts as free. */
-export async function voiceNeed(show: VoicedShow, userId: string): Promise<VoiceNeed> {
+/** The services members may use a key of their own for. */
+export const ownKeyServices = (config: MembershipConfig): string[] => VOICE_SERVICES.filter((id) => config.voiceServices[id].own);
+
+export interface VoiceNeed {
+  clone: boolean;
+  /** Paid services the member has no key of their own for. */
+  paid: string[];
+}
+
+/** What reading this show takes, beyond free voices and the member's own keys. */
+export async function voiceNeed(show: VoicedShow, userId: string, config: MembershipConfig): Promise<VoiceNeed> {
   const voices = [show.voice_id, ...(Array.isArray(show.hosts) ? show.hosts.map((h) => h?.voice) : [])].filter((v): v is string => Boolean(v?.trim()));
-  const paid = [...new Set(voices.map(voiceSource))].filter((s) => s === "fish" || s === "assemblyai" || s === "elevenlabs" || s === "openai");
-  if (paid.length) {
-    const { personalVoiceKey } = await import("@/lib/personal-voice-keys");
-    for (const source of paid) if (!(await personalVoiceKey(userId, source!).catch(() => null))) return "paid";
+  const used = PAID_SOURCES.filter((source) => voices.some((v) => voiceSource(v) === source));
+  const need: VoiceNeed = { clone: voices.some((v) => /^\s*clone:/i.test(v)), paid: [] };
+  if (!used.length) return need;
+  const { voiceKeyStatus } = await import("@/lib/personal-voice-keys");
+  const { saved } = await voiceKeyStatus(userId);
+  need.paid = used.filter((source) => !(saved[source] && ownKeyServices(config).includes(source)));
+  return need;
+}
+
+/** The price the person said yes to, from a request: `most_cents` of the quote
+ * they saw. If it has gone up since, they are asked again. */
+export const agreedCents = (body: unknown): number | null => {
+  const cents = (body as { voice_credit_cents?: unknown } | null)?.voice_credit_cents;
+  return typeof cents === "number" && Number.isInteger(cents) && cents >= 0 ? cents : null;
+};
+
+export function quoteFor(price: { about: number; most: number }, credit: CreditState): VoiceQuote {
+  const cents = (micros: number) => Math.ceil(micros / MICROS_PER_CENT);
+  return { about_cents: cents(price.about), most_cents: cents(price.most), to_spend_cents: Math.floor(creditToSpend(credit) / MICROS_PER_CENT), limit_set: credit.limit !== null };
+}
+
+/** What reading these pieces takes from the member's credit, in micros. */
+export async function creditFor(pieces: { line: { text: string; voice: string | null } }[], userId: string, clonesInPlan: boolean, config: MembershipConfig): Promise<number> {
+  const { paid } = await voiceNeed({ hosts: pieces.map((p) => ({ voice: p.line.voice ?? undefined })) }, userId, config);
+  let micros = 0;
+  for (const { line } of pieces) {
+    const service = /^\s*clone:/i.test(line.voice ?? "") ? (clonesInPlan ? null : "clone") : voiceSource(line.voice);
+    if (isVoiceService(service) && (service === "clone" || paid.includes(service))) micros += lettersCost(service, line.text, config.voiceServices[service]);
   }
-  return voices.some((v) => /^\s*clone:/i.test(v)) ? "clone" : "free";
+  return micros;
+}
+
+/** How an episode's voices are paid for, or why they can't be. */
+export type VoicePlan = { voiceMinutes: number; creditMicros: number } | { refusal: Refusal };
+
+export async function planVoices(db: SqlFn, state: MemberState, ask: { userId: string; kind: EpisodeKind; minutes: number; need: VoiceNeed; agreedCents: number | null }): Promise<VoicePlan> {
+  const { config } = state;
+  const { need, minutes } = ask;
+  const sold = (id: VoiceService) => sells(config.voiceServices[id], config.creditOpen);
+  const onCredit: VoiceService[] = [];
+  let voiceMinutes = 0;
+  if (need.clone) {
+    const refusal = refuseClone(state, ask.kind, minutes);
+    if (!refusal) voiceMinutes = minutes;
+    else if (sold("clone")) onCredit.push("clone");
+    else return { refusal };
+  }
+  for (const source of need.paid) {
+    if (isVoiceService(source) && sold(source)) onCredit.push(source);
+    else {
+      const own = isVoiceService(source) && config.voiceServices[source].own;
+      const name = isVoiceService(source) ? serviceName(source) : "a service NEON doesn't offer any more";
+      return { refusal: { code: "premium_voice", status: 409, error: `This show uses a voice from ${name}. ${own ? "Add your own key for it, or pick a free voice for the show." : "Pick another voice for the show."}` } };
+    }
+  }
+  if (!onCredit.length) return { voiceMinutes, creditMicros: 0 };
+
+  // Nobody knows yet which host says how much: the dearest voice is the price to agree to.
+  const quote = voiceQuote(minutes, Math.max(...onCredit.map((id) => config.voiceServices[id].priceMicros)));
+  const credit = await creditState(db, ask.userId);
+  const shown = quoteFor(quote, credit);
+  if (ask.agreedCents === null || shown.most_cents > ask.agreedCents) {
+    return { refusal: { code: "voice_credit", status: 402, quote: shown, error: "This show's voice is paid from your voice credit. Check the price first." } };
+  }
+  if (quote.most > creditToSpend(credit)) {
+    const error = credit.limit === null ? "Set a monthly limit for your voice credit first." : credit.balance < quote.most ? "There isn't enough voice credit for this episode. Add some, or use your own key." : "This episode would go over your monthly voice limit.";
+    return { refusal: { code: "credit_low", status: 402, quote: shown, error } };
+  }
+  return { voiceMinutes, creditMicros: quote.most };
 }
 
 // ---------- Asking for an episode ----------
@@ -249,17 +326,18 @@ export async function voiceNeed(show: VoicedShow, userId: string): Promise<Voice
 export async function takeEpisode(
   db: SqlFn,
   state: MemberState,
-  ask: { userId: string; showId: string; kind: EpisodeKind; minutes: number; voiceMinutes?: number; now?: Date },
+  ask: { userId: string; showId: string; kind: EpisodeKind; minutes: number; voiceMinutes?: number; creditMicros?: number; now?: Date },
 ): Promise<string | null> {
   const runId = crypto.randomUUID();
   const now = (ask.now ?? new Date()).toISOString();
   const free = ask.kind === "standard";
   const { rules, config, day, month } = state;
   const voice = ask.voiceMinutes ?? 0;
+  const credit = ask.creditMicros ?? 0;
   const charge = free
     ? (tx: TxFn) => tx`
-        insert into generation_charges (run_id, user_id, kind, day, minutes, created_at)
-        select ${runId}, ${ask.userId}, 'standard', ${day}, ${ask.minutes}, ${now}
+        insert into generation_charges (run_id, user_id, kind, day, minutes, voice_credit, created_at)
+        select ${runId}, ${ask.userId}, 'standard', ${day}, ${ask.minutes}, ${credit}, ${now}
         where not exists (select 1 from runs where show_id = ${ask.showId} and status in ('queued', 'running') and scheduled_for is null)
           and (
             select count(case when state = 'used' then 1 end) + max(0, count(case when state = 'cancelled' then 1 end) - ${CANCELS_GIVEN_BACK})
@@ -268,8 +346,8 @@ export async function takeEpisode(
         returning run_id
       `
     : (tx: TxFn) => tx`
-        insert into generation_charges (run_id, user_id, kind, day, minutes, voice_minutes, created_at)
-        select ${runId}, ${ask.userId}, 'premium', ${day}, ${ask.minutes}, ${voice}, ${now}
+        insert into generation_charges (run_id, user_id, kind, day, minutes, voice_minutes, voice_credit, created_at)
+        select ${runId}, ${ask.userId}, 'premium', ${day}, ${ask.minutes}, ${voice}, ${credit}, ${now}
         where not exists (select 1 from runs where show_id = ${ask.showId} and status in ('queued', 'running') and scheduled_for is null)
           and (
             select coalesce(sum(case when ${config.premiumUnit} = 'minutes' then minutes else 1 end), 0)
@@ -320,12 +398,15 @@ export async function resourcesForRun(db: SqlFn, showId: string, runId: string |
   try {
     const rows = (await db`
       select s.user_id, u.role, u.owner_approved,
-        g.kind, g.voice_minutes
+        g.kind, g.voice_minutes, g.voice_credit,
+        exists (select 1 from runs r where r.id = ${runId ?? null} and r.resources is not null) as members
       from shows s left join users u on u.id = s.user_id
-        left join generation_charges g on g.run_id = ${runId ?? null}
+        left join generation_charges g on g.run_id = ${runId ?? null} and g.user_id = s.user_id
       where s.id = ${showId}
-    `) as { user_id: string | null; role: string | null; owner_approved: unknown; kind: EpisodeKind | null; voice_minutes: number | null }[];
+    `) as { user_id: string | null; role: string | null; owner_approved: unknown; kind: EpisodeKind | null; voice_minutes: number | null; voice_credit: number | null; members: unknown }[];
     const row = rows[0];
+    // Asked for by a member who has deleted their account since.
+    if (row && !row.user_id && Boolean(Number(row.members))) return { ...FREE_RESOURCES, freeModels: config.freeModels };
     // A show with no owner on record is one of NEON's from before accounts.
     if (!row || !row.user_id || (row.role === "owner" && Boolean(row.owner_approved))) return undefined;
     const { tier } = await membershipOf(db, row.user_id);
@@ -333,12 +414,14 @@ export async function resourcesForRun(db: SqlFn, showId: string, runId: string |
     return {
       kind: premium ? "premium" : "free",
       clonedVoices: premium && config.voicesOpen && Number(row.voice_minutes ?? 0) > 0,
+      ownKeys: ownKeyServices(config),
+      credit: config.creditOpen && runId && Number(row.voice_credit ?? 0) > 0 ? { userId: row.user_id, runId, capMicros: Number(row.voice_credit) } : null,
       maxMinutes: config.plans[tier].maxMinutes,
       freeModels: config.freeModels,
     };
   } catch (err) {
     console.error(`[membership] couldn't read what run ${runId} may use, so it stays free: ${err instanceof Error ? err.message : String(err)}`);
-    return { ...FREE_RESOURCES, freeModels: config.freeModels };
+    return { ...FREE_RESOURCES, freeModels: config.freeModels, ownKeys: ownKeyServices(config) };
   }
 }
 
