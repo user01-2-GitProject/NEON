@@ -122,10 +122,10 @@ test("Ask NEON opens from the bottom bar and offers visitors a way in", async ({
   await expect(page).toHaveURL(/\/login\?next=\/ask$/);
 });
 
-test("the home page and the plans page offer the same plans", async ({ page, request }) => {
+test("the home page shows the four plans, and the plans page sells the ones in force", async ({ page, request }) => {
   const { live, plans } = (await (await request.get("/api/memberships")).json()) as { live: boolean; plans: { name: string; price_label: string }[] };
   await page.goto("/");
-  await expect(page.locator("#memberships")).toHaveCount(live ? 1 : 0);
+  await expect(page.locator("#memberships article h3")).toHaveText(plans.map((p) => p.name));
   await page.goto("/plans");
   const names = live ? plans.map((p) => p.name) : ["Free", "NEON Light", "NEON Glow"];
   for (const name of names) await expect(page.locator(`[aria-label="${name}"]`)).toBeVisible();
