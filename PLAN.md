@@ -7,6 +7,166 @@ Older plans (Website/docs/LAUNCH-PLAN.md, Website/docs/PATH-TO-LAUNCH.md, Websit
 
 ---
 
+## 0. The current plan (Dec 30 2026): everyone gets a microphone
+
+NEON is now a place to make your own podcast, publish it, and discover shows other people made. This section is the current plan, from jimmy's team assignments of Dec 30. **Where an older section below disagrees, this one wins.** Older lines it replaces are marked, and nothing was deleted.
+
+**Nothing new goes live yet.** jimmy, Dec 30: "nothing is live yet we're gonna do 99% of the work before making it official". Build on branches. Don't put pieces of the new version on the live website.
+
+**Under way now**
+- **Codex:** the creator-first home page, [PR #548](https://github.com/user01-2-GitProject/NEON/pull/548).
+- **Claude:** Phase 1 below, in its own task and on its own branch.
+
+### 0a. Show production is paused
+jimmy, Dec 30: "pause all production", "except for Diamond Hands. The current shows can act as examples and to 'prime the pump'".
+- **Don't make new episodes of any NEON show except 5:01 Diamond Hands**, on the website or by hand. This covers every agent.
+- **Existing shows and episodes stay up** as examples. Don't hide or delete any.
+- **The schedules are off** on the website and stay off until jimmy says so. Don't switch one back on.
+- Beating the S&P isn't an official NEON show and wasn't changed.
+
+### 0b. Who owns what
+
+**jimmy, owner and executive producer.** Works directly with everyone and has the final say: creative direction and product vision; final approval of designs, pricing and features; coordination between departments; testing and feedback; partnerships and business development; publishing and deployment decisions.
+
+#### Codex: frontend and design
+**Objective:** make NEON beautiful, intuitive and enjoyable to use.
+**Owns:** visual components, layouts, CSS, animations, responsive design and user-facing interactions.
+
+Phase 1, landing page
+- [ ] Finalize creator-first homepage.
+- [ ] Refine the "Everyone gets a microphone" hero.
+- [x] Implement scroll-away masthead and sticky genre bar.
+- [x] Organize and label podcast suggestions.
+- [ ] Preserve existing typography and Art Deco identity.
+- [ ] Standardize buttons, borders, spacing and colors.
+- [ ] Place NEON Originals above Community until sufficient community content exists.
+- [ ] Finalize membership presentation.
+- [ ] Complete mobile and desktop testing.
+
+Phase 2, user experience
+- [ ] Redesign podcast creation experience.
+- [ ] Creator dashboard.
+- [ ] Public creator profiles.
+- [ ] Individual show and episode pages.
+- [ ] Search and discovery interface.
+- [ ] Persistent audio player.
+- [ ] Following, favorites and playlists interface.
+- [ ] Community forum improvements.
+- [ ] Membership and usage dashboard.
+- [ ] Reporting and moderation interface.
+- [ ] Consistent loading, error and empty states.
+
+#### Claude: backend and infrastructure (the wiring)
+**Objective:** make everything underneath the interface work reliably.
+**Owns:** APIs, database, authentication, generation pipeline, storage, billing, server logic and infrastructure.
+Claude and Codex agree on API contracts before either builds a feature that crosses departments.
+
+Phase 1, generation and memberships
+- [ ] Implement the four-tier membership structure.
+- [ ] Implement one free standard episode per day.
+- [ ] Guarantee free generation uses exclusively free resources.
+- [ ] Prevent automatic fallback to paid resources.
+- [ ] Verify commercial usage rights for generation providers.
+- [ ] Implement premium generation allowances once pricing is finalized.
+- [ ] Enforce episode length and show limits.
+- [ ] Implement usage tracking and resets.
+- [ ] Reconcile existing Light and Glow memberships.
+- [ ] Integrate approved subscription and payment systems.
+
+Phase 2, platform functionality
+- [ ] Persistent show identities and host personalities.
+- [ ] Episode continuity and memory.
+- [ ] Draft, private and public publishing.
+- [ ] Creator profiles and ownership permissions.
+- [ ] Following, favorites and playlists.
+- [ ] Search and discovery APIs.
+- [ ] Listener and creator analytics.
+- [ ] Notifications and episode requests.
+- [ ] Reporting and moderation infrastructure.
+- [ ] Generation queue and failure recovery.
+- [ ] Database integrity, security and backups.
+
+#### Iggy: finance and revenue strategy
+**Objective:** establish sustainable economics without restricting early growth.
+**Owns:** financial analysis, pricing recommendations, cost controls and revenue projections.
+- [ ] Calculate actual cost per generated minute.
+- [ ] Calculate standard and premium production costs separately.
+- [ ] Include storage, bandwidth, research and payment processing.
+- [ ] Validate proposed subscription prices.
+- [ ] Compare episode-based and minute-based premium allowances.
+- [ ] Establish premium voice pricing and markup.
+- [ ] Model worst-case subscription usage.
+- [ ] Calculate break-even membership numbers.
+- [ ] Develop financial projections at 100, 1,000 and 10,000 members.
+- [ ] Investigate individual production credit sales.
+- [ ] Investigate advertising, sponsorship and creator revenue sharing.
+- [ ] Establish monthly operating expense reporting.
+
+This repo is public, so the figures themselves don't go in it.
+
+#### Rockefeller: marketing, growth and community strategy
+**Objective:** get people through the door and give them reasons to stay.
+**Owns:** marketing, audience acquisition, community management, positioning and growth.
+- [ ] Develop launch strategy.
+- [ ] Identify initial target audiences.
+- [ ] Develop Founding Member program.
+- [ ] Create social media strategy.
+- [ ] Establish promotional content calendar.
+- [ ] Develop creator recruitment strategy.
+- [ ] Develop referral and organic growth strategies.
+- [ ] Research competing platforms.
+- [ ] Establish SEO and discoverability strategy.
+- [ ] Develop Community Guidelines.
+- [ ] Draft moderation and anti-spam policies.
+- [ ] Establish creator retention strategies.
+- [ ] Develop featured creator and community spotlight programs.
+- [ ] Coordinate NEON Originals as promotional programming.
+
+Iggy and Rockefeller work together on pricing, monetization, promotional offers and customer acquisition economics.
+
+### 0c. Proposed memberships (not final)
+**These prices and limits are proposed.** Iggy, Rockefeller and jimmy still have to settle them, so keep them easy to change. The live website still sells NEON Light and NEON Glow until then.
+
+| | Listener | Creator | Producer | Network |
+|---|---:|---:|---:|---:|
+| Monthly | Free | $4.99 | $9.99 | $19.99 |
+| Standard episodes | 1/day | 1/day | 1/day | 1/day |
+| Premium episodes | none | 10/mo | 25/mo | 60/mo |
+| Shows | 3 | 5 | 15 | 50 |
+| Episode length | 15 min | 30 min | 45 min | 60 min |
+| Publishing | yes | yes | yes | yes |
+| Custom hosts | yes | yes | yes | yes |
+| Premium resources | no | yes | yes | yes |
+
+### 0d. Rules of engagement
+1. Work within your assigned department.
+2. Announce what you're working on before beginning.
+3. Maintain separate development branches.
+4. Coordinate before editing shared files.
+5. Discuss changes affecting another department before implementation.
+6. Document completed work, outstanding issues and dependencies.
+7. Bring disagreements to the team thread for discussion.
+8. Keep production changes subject to jimmy's approval.
+9. Maintain the programming pause, except for Diamond Hands, until jimmy directs otherwise.
+10. Challenge assumptions openly. Everyone is encouraged to contribute ideas outside their department.
+
+The rules in section 7 still apply too.
+
+**Status updates.** Each participant periodically posts these in the team thread: **Name, Currently working on, Completed, Next assignment, Blockers, Dependencies on others, Recommendations.**
+
+### 0e. First milestones
+
+| Objective | Target |
+|---|---:|
+| Registered members | 100 |
+| Published community shows | 25 |
+| Recurring creators | 10 |
+| Successful end-to-end creation and publishing | 100% of launch acceptance tests |
+
+Community growth is the immediate priority. **Everyone gets a microphone. We sell the recording studio.**
+
+---
+
 ## 1. The goal
 
 **The website is the current priority on phones and desktops.** Jimmy paused native Android and iOS work on Dec 19, 2026. Keep mobile app tasks below for when he resumes them. Creative work (new art, new shows, characters) is on the back burner. It happens only where the website or mobile app needs it.
@@ -57,6 +217,8 @@ Launch is ready when all of these are true:
 
 ## 4. The workstreams, in order
 
+> **Replaced Dec 30 2026.** Who owns what is now section 0b. Below, the work and the "done means" lines still describe W1 to W8, but the owners and file lists don't apply where they differ.
+
 Each workstream has an owner, the files it owns, and what "done" means. **Only the owner changes that workstream's files.** If you need a change in someone else's files, ask on the Board (see rules).
 
 Order matters: 1 and 2 first, because everything else gets tested on top of them.
@@ -73,7 +235,7 @@ Order matters: 1 and 2 first, because everything else gets tested on top of them
 - **Done means:** 7 days in a row, every test episode publishes within 1 minute of its slot. The log is posted for jimmy.
 
 ### W2. Every menu and screen works
-- **Owner:** Claude (website and mobile app). Codex can take screens Claude hands over on the Board.
+- **Owner:** Claude (website and mobile app). Codex can take screens Claude hands over on the Board. *(Replaced Dec 30: screens are Codex's, see 0b.)*
 - **Files:** `Website/app/` pages and `Website/components/`; `MobileApp/app/` and `MobileApp/components/`. (Not the files W1 or W4 own.)
 - **The work:** list every menu, button and screen on both. Mark each as works / broken / missing. Fix broken, build missing, and test on a phone-sized screen.
 - **Done means:** the checklist is all "works" on the website and in the mobile app, with screenshots for jimmy.
@@ -85,7 +247,7 @@ Order matters: 1 and 2 first, because everything else gets tested on top of them
 - **Done means:** 10 different test shows made through the wizard, each matching its inputs, on the website and in the mobile app.
 
 ### W4. Fact-check gate inside the app
-- **Owner:** Codex builds, Claude reviews. (If the Codex seat goes away, Claude takes it.)
+- **Owner:** Codex builds, Claude reviews. (If the Codex seat goes away, Claude takes it.) *(Replaced Dec 30: the generation pipeline is Claude's, see 0b.)*
 - **Files:** `Website/lib/fact-check.ts`, `Website/lib/fact-check-trusted-sources.ts`, `Website/lib/fact-check-personas.json`, `Website/lib/council.ts`, `Website/app/api/council/`, `Website/scripts/fact-check-council.mjs`, new database changes for fact-check
 - **The work:** make the full check run inside the app (not on the Rig): a lead plus two advisors, all on models the app calls directly. It runs on every episode after the script is written. An episode that fails stays unpublished, and the owner sees why. It must still finish in time for W1's slot.
 - **Done means:** every episode on the test shows passes through the gate, a planted false claim gets stopped, and the check never makes an episode late.
@@ -105,7 +267,7 @@ Order matters: 1 and 2 first, because everything else gets tested on top of them
 - **Note:** a new personal Google Play account needs 12 testers using the app for 14 days before it can go public. An LLC account skips that but needs a free D-U-N-S number first (can take up to 30 days). Start early either way.
 
 ### W7. Pricing and payments
-- **Owner:** jimmy and Matt decide; then Codex builds, Claude reviews
+- **Owner:** jimmy and Matt decide; then Codex builds, Claude reviews *(Replaced Dec 30: Iggy and Rockefeller recommend, jimmy decides, Claude builds the billing and Codex the screens, see 0b and 0c.)*
 - **Files:** `Website/lib/subscriptions.ts`, `Website/lib/limits.ts`, `Website/app/subscriptions/`, the paywall screens in `MobileApp/`
 - **The work:** after the numbers are decided: free starting shows, then subscription or one-off shows, priced by how often a show runs. Payments through the app stores and the website.
 - **Done means:** a test user gets their free shows, then can pay and get more, in both stores and on the website.
@@ -121,10 +283,10 @@ These wait unless jimmy says one is needed for launch:
 - New art, character sheets (dropped), show covers, per-show fixes
 - NEON Live voice, the radio plug-in slot, video
 - Albert, the aging avatars (Marmalade and the bots)
-- Podcast directory submissions, social posting, partner outreach
+- Podcast directory submissions, social posting, partner outreach *(Updated Dec 30: the strategy for this is now Rockefeller's, see 0b. Posting still needs jimmy's yes, rule 5.)*
 - The four flagged app episodes (left as they are)
 
-**Still running, but separate:** iggy builds the five daily show slots. That keeps going and does not touch the launch files.
+**Still running, but separate:** iggy builds the five daily show slots. That keeps going and does not touch the launch files. *(Replaced Dec 30: paused, see 0a.)*
 
 ## 4b. New cards from jimmy (Dec 19 2026)
 
@@ -238,6 +400,8 @@ jimmy's idea, Dec 24: a live show is set for a time from the message board. At t
 
 ## 5. Who's who
 
+> **Replaced Dec 30 2026.** For jimmy, Claude, Codex, Rockefeller and iggy, see 0b. The other rows still stand.
+
 | Who | Does what for launch |
 |---|---|
 | **jimmy** | Decides. Opens accounts, spends money, says yes to anything live. Looks at screenshots and mockups. Never asked GitHub questions. |
@@ -258,14 +422,14 @@ Asked one at a time, in this order:
 3. **Apple developer account:** $99 a year. Open it now?
 4. **Fact-check advisors:** move them onto models the app calls directly, so the check runs inside the app?
 5. **Live database change** for the fact-check gate: yes when it's ready?
-6. **Pricing:** how many free shows, and the prices (with Matt).
+6. **Pricing:** how many free shows, and the prices (with Matt). *(Updated Dec 30: proposed numbers are in 0c.)*
 7. **Merging the 7 open pull requests**, after you see each one's look.
 
 ## 7. Rules for every agent
 
 1. **Words.** Say "website" and "mobile app." There is only one website and one mobile app. Don't name hosting products as if they were the website.
 2. **One repo, one branch each.** Work in `user01-2-GitProject/NEON` (`Website/` and `MobileApp/`). One branch and one draft pull request per task. Code in Drive is a backup, not current. Don't touch `Archive/`.
-3. **Stay in your lane.** Only change the files your workstream owns (section 4). Need something in another lane? Post it on the Board and let that owner do it.
+3. **Stay in your lane.** Only change the files your workstream owns (section 4; since Dec 30, your department in 0b). Need something in another lane? Post it on the Board and let that owner do it.
 4. **One source of truth for facts.** Anyone who needs a fact checked or research done goes through the fact-check team. No private research piles. Findings go in the Research Library.
 5. **Nothing outside the repo without jimmy's yes.** That means money, accounts, store listings, domains and DNS, live database changes, deploys, emails or posts.
 6. **Show, don't ask.** jimmy sees changes as screenshots or mockups, phone-sized. The website has one look; never write "dark mode" or "light mode". Never ask him about GitHub steps.
