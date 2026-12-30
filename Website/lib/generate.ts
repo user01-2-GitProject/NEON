@@ -241,6 +241,11 @@ async function writeEpisode(
     const freshFacts = Boolean(research) || (!currentShow && selection.docs.length > 0);
 
     const pace = await showPace(sql, showId);
+    // Only shows made from the four questions learn from the example scripts
+    // (same test as hasCharacters() in lib/claude.ts); the rest stay as they were.
+    const examples = /^##\s+How each host talks\s*$/im.test(show.style_guide || "")
+      ? await (await import("@/lib/writer-examples")).examplesFor(sql, show)
+      : "";
     const scriptArgs = {
       showTitle: show.title,
       showDescription: show.description,
@@ -252,6 +257,7 @@ async function writeEpisode(
       recentEpisodes,
       neverSay: pronunciations.filter((p) => isNeverSay(p.term)).map((p) => ({ term: p.term, say_as: p.say_as })),
       hosts: show.hosts || undefined,
+      ...(examples ? { examples } : {}),
       today,
       airDate,
       timezone: show.timezone,

@@ -58,6 +58,8 @@ interface GenerateArgs {
   /** The draft fixNotes is about. A long episode keeps it and fixes only the
    * parts with a problem, instead of writing an hour again. */
   previous?: GeneratedScript;
+  /** Pieces of good scripts to learn from (lib/writer-examples.ts), or "". */
+  examples?: string;
   /** OpenRouter model to write with, overriding Settings (test bench only). */
   model?: string;
 }
@@ -278,6 +280,32 @@ export function mostImportant(styleGuide: string | null | undefined): string | n
   return body ? body.slice(0, 600) : null;
 }
 
+/** Shows made from the four questions describe each host as a person
+ * (lib/four-questions.ts CHARACTERS_HEADING). Only their setups have this
+ * heading, so every other show is written with the rules it always had. */
+export const hasCharacters = (styleGuide: string | null | undefined): boolean => /^##\s+How each host talks\s*$/im.test(styleGuide || "");
+
+/** jimmy, Dec 30: "the writing is where we need help". The setup says who the
+ * hosts are; these rules make it heard. */
+export function characterRules(hosts: number): string[] {
+  return [
+    "- Hit this show's exact target. Every minute has particulars from it: named things, places, tools, amounts, moments. If a passage would fit any other podcast on the wider subject, replace it.",
+    "- One episode is about one narrow thing. Go further into it than a listener expects, instead of touring the subject.",
+    ...(hosts > 1
+      ? [
+          "- Write each host as the person in \"How each host talks\". With the names covered, a listener should still know who is speaking, from the words, the sentence length and what they care about.",
+          "- Show how they get on through what they do: interrupt, dodge, needle, give in, go quiet, change the subject. Never have them describe it (\"we always disagree\"). It should shift at least once and cost somebody something.",
+          "- Turns are uneven. Some are two or three words, some run on. Hosts answer what was just said, not the topic. Fragments are fine. Nobody takes turns reading out facts.",
+        ]
+      : [
+          "- Write the host as the person in \"How each host talks\". Their life, opinions and habits come through in how they tell it. Vary the sentences: some very short, some that wander and come back.",
+          "- Treat the listener the way \"With the listener\" says, and never describe it.",
+        ]),
+    "- No stock podcast talk: no \"great point\", \"absolutely\", \"exactly\", \"fascinating\", \"let's dive in\", \"buckle up\", \"at the end of the day\". No summing up what was just said. Start in the middle of something, not with a welcome.",
+    "- The \"Sounds like\" lines and the sample talk show the voice. Never reuse them word for word.",
+  ];
+}
+
 /** What changes in the prompt when only part of an episode is asked for. */
 interface PartPrompt {
   edges?: string;
@@ -290,7 +318,9 @@ export function buildPrompt(args: GenerateArgs, part?: PartPrompt): { system: st
     ? args.briefings
         .map((b) => `--- BRIEFING: ${b.filename} ---\n${b.content_md}`)
         .join("\n\n")
-    : "(No briefing documents were provided. Write a short general episode for the show.)";
+    : hasCharacters(args.styleGuide)
+      ? "(No source material this time. Take one of the \"Episode ideas\" in the show style guidance that the recent episodes haven't used, or a new one just as narrow, and make the whole episode about it.)"
+      : "(No briefing documents were provided. Write a short general episode for the show.)";
 
   const hosts = (args.hosts || []).filter((h) => h.name?.trim());
   const multiHost = hosts.length > 1;
@@ -314,6 +344,11 @@ export function buildPrompt(args: GenerateArgs, part?: PartPrompt): { system: st
         "- Plain spoken prose only. No stage directions, no markdown, no bullet points, no headings, no speaker labels.",
         "- Write it the way it should be spoken: full sentences, smooth transitions between segments.",
       ];
+  if (hasCharacters(args.styleGuide)) {
+    // "Full sentences, smooth hand-offs" makes every host the same presenter.
+    systemLines.pop();
+    systemLines.push(...characterRules(hosts.length));
+  }
   systemLines.push(
     ...dateLines(args),
     part?.edges ??
@@ -346,7 +381,7 @@ export function buildPrompt(args: GenerateArgs, part?: PartPrompt): { system: st
     );
   }
   const system = styleGuide
-    ? `${systemLines.join("\n")}\n\nSHOW STYLE GUIDANCE (follow this closely):\n${styleGuide}`
+    ? `${systemLines.join("\n")}\n\n${args.examples ? `${args.examples}\n\n` : ""}SHOW STYLE GUIDANCE (follow this closely):\n${styleGuide}`
     : systemLines.join("\n");
 
   const userText = [
@@ -547,7 +582,7 @@ function repairJsonString(raw: string): string {
   return cleaned;
 }
 
-function parseJsonObject(text: string): Record<string, unknown> {
+export function parseJsonObject(text: string): Record<string, unknown> {
   let raw = text.trim();
   // Tolerate accidental code fences.
   const fence = raw.match(/```(?:json)?\s*([\s\S]*?)```/);
@@ -617,6 +652,8 @@ export async function completeText(opts: {
   system: string;
   user: string;
   maxTokens: number;
+  /** Answer straight away: open models can spend the whole budget thinking. */
+  noThinking?: boolean;
 }): Promise<{ text: string; model: string; inputTokens: number; outputTokens: number }> {
   const cfg = await resolveLlmConfig();
   if (cfg.provider === "openrouter") {
@@ -633,6 +670,7 @@ export async function completeText(opts: {
       },
       body: JSON.stringify({
         model,
+        ...(opts.noThinking && !model.startsWith("anthropic/") ? { reasoning: { enabled: false } } : {}),
         ...modelOptions(model, opts.maxTokens),
         messages: [
           { role: "system", content: opts.system },
