@@ -63,3 +63,12 @@ test("a slot someone already filled by hand doesn't get a second episode", async
   await t.go();
   assert.equal(t.checks.length, 0);
 });
+
+test("an episode that took five tries to write still gets its two new checks", async () => {
+  const t = await setup({ attempts: 5, then: FAIL });
+  for (let i = 0; i < 3; i++) {
+    await t.go();
+    await t.sql`update runs set heartbeat_at = ${at(-30)}`;
+  }
+  assert.equal(t.checks.length, 2);
+});

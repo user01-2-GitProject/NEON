@@ -13,8 +13,10 @@ type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<un
 
 /** News this late is old: the show's next episode takes over. */
 const LATE_HOURS = 3;
-/** Runs count up from 1, so this allows two new checks. */
-const MAX_COUNT = 3;
+/** Each new check adds ten, so the tries it took to write the script (up to
+ * five, the ones digit) don't use them up. This allows two. */
+export const RECHECK_STEP = 10;
+const MAX_COUNT = 2 * RECHECK_STEP;
 /** A check that started longer ago than this has ended or broken off. */
 const QUIET_MINUTES = 20;
 const LAST_ROUND_MS = 8 * 60_000;
@@ -55,7 +57,7 @@ export async function recheckHeld(
   const done = await Promise.allSettled(held.map(async ({ run_id, episode_id }) => {
     // One job at a time may take it.
     const mine = (await db`
-      update runs set attempt_count = attempt_count + 1, heartbeat_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      update runs set attempt_count = attempt_count + ${RECHECK_STEP}, heartbeat_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
       where id = ${run_id} and attempt_count < ${MAX_COUNT}
         and coalesce(heartbeat_at, started_at) < strftime('%Y-%m-%dT%H:%M:%fZ','now',${`-${QUIET_MINUTES} minutes`})
       returning id

@@ -329,7 +329,9 @@ async function sourcedLookUp(a: ResearchArgs, model: string, apiKey: string, fet
     const data = (await res.json()) as { choices: { message: { content: string } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number } };
     used.inputTokens += data.usage?.prompt_tokens ?? 0;
     used.outputTokens += data.usage?.completion_tokens ?? 0;
-    return data.choices[0].message.content;
+    const content = data.choices[0].message.content;
+    if (!content?.trim()) throw new Error("Couldn't look things up for this episode (the search came back empty).");
+    return content;
   };
 
   const past = Boolean(a.past || a.pickSubject);

@@ -100,6 +100,7 @@ export async function cloneRenderStep(
   }
 }
 
+/** Counts in the ones digit: lib/recheck.ts counts its checks in tens. */
 const RESUME_LIMIT = 5;
 
 /** Hourly: carry on with scheduled episodes whose recording stopped in the
@@ -110,7 +111,7 @@ export async function resumeRecordings(db: SqlFn = sql): Promise<number> {
     where id in (
       select r.id from runs r join episodes e on e.id = r.episode_id
       where r.status = 'failed' and r.tts_provider = 'queued' and e.status = 'draft' and e.audio_url is null
-        and r.scheduled_for > strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 days') and r.attempt_count < ${RESUME_LIMIT}
+        and r.scheduled_for > strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 days') and r.attempt_count % 10 < ${RESUME_LIMIT}
     )
     returning id, episode_id
   `) as { id: string; episode_id: string }[];
