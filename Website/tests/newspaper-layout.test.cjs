@@ -21,10 +21,21 @@ test("home uses one cream feature card inside the gold latest section", () => {
   assert.match(homeCss, /\.home-card-featured \{[\s\S]*background: #F9F2E2/);
 });
 
-test("new episodes and shortcuts precede featured shows and the full carousel", () => {
-  assert.ok(home.indexOf("home-premieres") > home.indexOf("<HomeVideo "));
-  assert.ok(home.indexOf("home-shortcuts") > home.indexOf("home-premieres"));
-  assert.ok(home.indexOf("home-featured-band") > home.indexOf("home-shortcuts"));
+test("only the genre bar sticks after the masthead leaves the viewport", () => {
+  const header = readFileSync("components/SiteHeader.tsx", "utf8");
+  assert.match(header, /<\/header>\s*<div className="site-header site-header-desks"/);
+  assert.match(globalCss, /\.site-header\.site-header-desks \{[^}]*position: sticky;[^}]*top: 0;/);
+  assert.doesNotMatch(globalCss, /\.site-header \{[^}]*position: sticky/);
+  assert.match(header, /href="\/shows\/new"/);
+});
+
+test("creation and community lead before Originals, TV and featured shows", () => {
+  const order = ["<IdeaBox ", 'id="discover"', "Latest from NEON Originals", "<HomeVideo ", "home-featured-band"];
+  let previous = -1;
+  for (const marker of order) {
+    assert.ok(home.indexOf(marker) > previous, marker);
+    previous = home.indexOf(marker);
+  }
   assert.match(home, /home-featured-tall/);
   assert.match(home, /featured\.map\([\s\S]*?\)\)\}\s*<Link href="\/5w" className="home-featured-card home-featured-atlas">/);
   assert.ok(home.indexOf("home-featured-band") < home.indexOf("<HomeSquareCarousel"));
@@ -32,10 +43,10 @@ test("new episodes and shortcuts precede featured shows and the full carousel", 
   assert.match(homeCss, /\.blend-cream \{[^}]*background: #F9F2E2/);
 });
 
-test("the home page leads with NEON TV, a framed YouTube player", () => {
-  assert.match(home, /home-video-band/);
+test("the home page retains NEON TV and its YouTube link", () => {
+  assert.match(home, /href=\{YOUTUBE_CHANNEL_URL\}/);
   assert.match(home, /src=\{homeVideoSrc\(\)\}/);
-  assert.ok(home.indexOf("home-video-band") < home.indexOf("home-featured-band"));
+  assert.ok(home.indexOf("<HomeVideo ") < home.indexOf("home-featured-band"));
 });
 
 test("the gold bar under the carousel is the slider, with a glowing handle", () => {
