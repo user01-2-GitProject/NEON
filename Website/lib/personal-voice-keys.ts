@@ -10,7 +10,7 @@ export function isProvider(name: unknown): name is Provider {
 
 // Members' own keys. They live sealed in member_voice_keys, are opened only
 // while one of that member's own shows is being read, and never go to a page,
-// a log or an AI that writes. Before db/d1/0027 they were rows in app_settings:
+// a log or an AI that writes. Before db/d1/0028 they were rows in app_settings:
 // those still work, and go when the member saves or removes that key.
 const sealedAs = (userId: string, provider: Provider) => `member-voice-key:${provider}:${userId}`;
 const oldName = (userId: string, provider: Provider) => SETTING_KEYS_OF_MEMBERS[provider] + userId;
