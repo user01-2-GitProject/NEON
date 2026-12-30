@@ -9,6 +9,7 @@
 import { randomUUID } from "node:crypto";
 import { citedOnly, isPastShow, needsGradeA, parseResearchResponse, webPlugin } from "@/lib/research";
 import { sanitizeError } from "@/lib/errors";
+import { forMember } from "@/lib/resources";
 import { needsSources } from "@/lib/show-kind";
 import { resolveLlmConfig } from "@/lib/settings";
 import {
@@ -39,8 +40,9 @@ import { cutPrompts, cutSentences, MAX_DISPUTES, parseCuts, settledPrompts } fro
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 
 /** Free models from different makers, so the checkers don't share the writer's
- * blind spots or each other's. Env overrides. */
-export function crewModels(env: Record<string, string | undefined> = process.env) {
+ * blind spots or each other's. Env overrides, but never for a member's
+ * episode: paid checkers aren't part of any plan. */
+export function crewModels(env: Record<string, string | undefined> = forMember() ? {} : process.env) {
   return {
     quickdraw: env.COUNCIL_QUICKDRAW_MODEL || FREE_CHECKERS.quickdraw,
     scholar: env.COUNCIL_SCHOLAR_MODEL || FREE_CHECKERS.scholar,

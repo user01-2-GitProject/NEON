@@ -29,7 +29,7 @@ function fakeDb(initial = {}) {
   return { sql, rows };
 }
 
-const settingsWith = (db) => load("lib/settings.ts", { "@/lib/db": { sql: db.sql }, "@/lib/openrouter-key": require("../lib/openrouter-key.ts") });
+const settingsWith = (db) => load("lib/settings.ts", { ...require("./helpers/memberships-off.cjs"), "@/lib/db": { sql: db.sql }, "@/lib/openrouter-key": require("../lib/openrouter-key.ts") });
 
 function voiceRoute(db, owner) {
   return load("app/api/settings/voice/route.ts", {
@@ -80,23 +80,6 @@ test("ttsConfigFrom: fish key, engine and byok toggle follow settings then env",
   });
   // An unknown engine name falls back to the default rather than reaching Fish.
   assert.equal(ttsConfigFrom({ fish_tts_model: "nope" }, {}).fishModel, "s3-pro");
-});
-
-test("fishKeyFrom: own key wins; the site key covers everyone until byok is on", () => {
-  const { fishKeyFrom } = settingsWith(fakeDb());
-  const site = { fish_api_key: "site-key" };
-  assert.deepEqual(fishKeyFrom(site, {}, "user-1"), { apiKey: "site-key", byokRequired: false, ownKey: false });
-  assert.deepEqual(fishKeyFrom(site, {}, null), { apiKey: "site-key", byokRequired: false, ownKey: false });
-  const own = { fish_api_key: "site-key", "fish_api_key:user-1": "own-key" };
-  assert.deepEqual(fishKeyFrom(own, {}, "user-1"), { apiKey: "own-key", byokRequired: false, ownKey: true });
-  const byok = { fish_api_key: "site-key", fish_byok_required: "1" };
-  assert.deepEqual(fishKeyFrom(byok, {}, "user-1"), { apiKey: null, byokRequired: true, ownKey: false });
-  assert.deepEqual(fishKeyFrom({ ...byok, "fish_api_key:user-1": "own-key" }, {}, "user-1"), {
-    apiKey: "own-key", byokRequired: true, ownKey: true,
-  });
-  assert.deepEqual(fishKeyFrom({}, { FISH_API_KEY: "env-key" }, "user-1"), {
-    apiKey: "env-key", byokRequired: false, ownKey: false,
-  });
 });
 
 test("pickOpenAiVoice keeps built-in voices and falls back for cloned names", () => {

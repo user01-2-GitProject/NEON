@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { requireCaller } from "@/lib/require-caller";
 import { DEFAULT_SHOW_LIMIT, SHOW_LIMIT_KEY } from "@/lib/limits";
+import { liveMemberships, membershipOf } from "@/lib/membership";
 import { episodeArtwork } from "@/lib/episode-art";
 
 export const runtime = "nodejs";
@@ -37,7 +38,8 @@ export async function GET(req: Request) {
     ? []
     : ((await sql`select value from app_settings where key = ${SHOW_LIMIT_KEY}`) as { value: string | null }[]);
   const raw = setting[0]?.value?.trim();
-  const cap = isOwner ? null : raw && /^\d+$/.test(raw) ? Number(raw) : DEFAULT_SHOW_LIMIT;
+  const memberships = isOwner ? null : await liveMemberships();
+  const cap = isOwner ? null : memberships ? memberships.plans[(await membershipOf(sql, caller.userId)).tier].shows : raw && /^\d+$/.test(raw) ? Number(raw) : DEFAULT_SHOW_LIMIT;
   return NextResponse.json(
     {
       shows: shows.map((s) => ({ ...s, latest_episode: latest(s.latest_episode), latest_run: parse(s.latest_run) })),

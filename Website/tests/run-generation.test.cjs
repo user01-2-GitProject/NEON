@@ -15,6 +15,8 @@ function loadRunGeneration() {
   new Function("require", "exports", source)((name) => {
     if (name === "@/lib/db") return { sql: async (strings, ...values) => { queries.push({ text: strings.join("?"), values }); } };
     if (name === "@/sentry.server.config") return { captureServerException: (err, context) => { captures.push({ err, context }); } };
+    const off = require("./helpers/memberships-off.cjs");
+    if (name in off) return off[name];
     throw new Error(`unexpected import ${name}`);
   }, exports);
   return { run: exports.runGenerationInBackground, queries, captures };

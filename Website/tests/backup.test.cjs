@@ -19,6 +19,8 @@ const NOT_BACKED_UP = new Set([
   "email_login_codes", "app_connect_codes", "live_channel_viewers",
   // Play counts are analytics that grow with every listen, not data anyone needs restored.
   "episode_plays",
+  // Members' own voice keys: one that is deleted has to be gone everywhere.
+  "member_voice_keys",
 ]);
 
 test("every other table in db/d1 is in the nightly backup", () => {

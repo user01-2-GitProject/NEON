@@ -24,6 +24,8 @@ export async function POST(req: Request, { params }: Params) {
     update runs set status = 'cancelled', error = 'Cancelled', finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
     where id = ${id}
       and (status = 'running'
+        -- Waiting in line for the free AI.
+        or (status = 'queued' and queued_at is not null)
         -- Script written, audio not made yet: still cancellable.
         or (status = 'done' and exists (select 1 from episodes e where e.id = runs.episode_id and e.status = 'draft')))
       and exists (select 1 from shows s where s.id = runs.show_id and (s.user_id = ${caller.userId} or ${isOwner}))

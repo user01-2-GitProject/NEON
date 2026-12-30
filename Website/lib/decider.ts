@@ -6,6 +6,7 @@
 // to the full council.
 
 import { recordCall } from "@/lib/cost-log";
+import { freeOnly, resources } from "@/lib/resources";
 import type { ScriptGrade } from "@/lib/fact-check";
 
 export const DECISIONS_URL = "https://openrouter.ai/api/v1/decisions";
@@ -96,7 +97,8 @@ export async function askDecider(opts: {
   apiKey: string;
   fetchImpl?: typeof fetch;
 }): Promise<DeciderAnswer | null> {
-  for (const model of DECIDER_MODELS) {
+  const allowed = freeOnly() ? resources()!.freeModels : null;
+  for (const model of allowed ? DECIDER_MODELS.filter((m) => allowed.includes(m)) : DECIDER_MODELS) {
     try {
       const init = {
         method: "POST",

@@ -38,7 +38,7 @@ function fakeStripe(state = {}) {
     if (state.down) return new Response(JSON.stringify({ error: { message: "down" } }), { status: 500 });
     if (path === "prices") {
       const key = u.searchParams.get("lookup_keys[0]");
-      return ok({ data: [{ id: `price_${key}`, product: key.replace("_monthly", "") }] });
+      return ok({ data: [{ id: `price_${key}`, product: key.replace("_monthly", ""), unit_amount: state.cents ?? 499, currency: "usd" }] });
     }
     if (path === "customers" && method === "POST") return ok({ id: "cus_1" });
     if (path.startsWith("customers/") && method === "DELETE") {
@@ -210,6 +210,7 @@ function webhookRoute(sql, stripe) {
     "next/server": require("next/server"),
     "@/lib/db": { sql },
     "@/lib/stripe-billing": { ...lib, stripeConfig: () => CFG, syncSubscription: (db, cfg, id) => lib.syncSubscription(db, cfg, id, stripe) },
+    "@/lib/voice-credit-stripe": require("../lib/voice-credit-stripe.ts"),
     "@/sentry.server.config": { captureServerException() {} },
   };
   const exports = {};
@@ -250,7 +251,7 @@ test("routes: the webhook is public, buying needs a website sign-in", () => {
   assert.equal(isSelfServicePath("/api/billing/stripe/portal"), true);
   assert.equal(isSelfServicePath("/api/billing/stripe/webhook"), false);
   assert.match(readFileSync("middleware.ts", "utf8"), /pathname === "\/api\/billing\/stripe\/webhook" && req.method === "POST"/);
-  for (const r of ["checkout", "portal"]) {
+  for (const r of ["checkout", "portal", "credit"]) {
     assert.match(readFileSync(`app/api/billing/stripe/${r}/route.ts`, "utf8"), /if \(caller\.tokenId\) return/);
   }
 });
@@ -367,4 +368,31 @@ test("live webhook grants and cancels the real plan even if the account has an o
   stripe.state.sub=make("canceled");
   assert.equal(await syncSubscription(sql,cfg,"sub_1",stripe),true);
   assert.equal(await planOf(sql,"u1"),"free");
+});
+
+test("a new plan: sold only at the price in Settings, and kept with the day its month starts", async () => {
+  const { startCheckout, syncSubscription, currentSubscription } = require("../lib/stripe-billing.ts");
+  const { membershipOf } = require("../lib/membership.ts");
+  const { planOf } = require("../lib/limits.ts");
+  const sql = await freshDb();
+  const stripe = fakeStripe();
+  await assert.rejects(startCheckout(sql, CFG, USER, { tier: "creator", cents: 599 }, "https://neon.test", stripe), /Nobody was charged/);
+  assert.ok(!stripe.calls.some((c) => c.method === "POST"), "nothing was made in Stripe");
+  await startCheckout(sql, CFG, USER, { tier: "creator", cents: 499 }, "https://neon.test", stripe);
+  assert.equal(stripe.calls.at(-1).body.get("line_items[0][price]"), "price_neon_creator_monthly");
+
+  const anchor = Math.floor(Date.parse("2026-12-31T15:00:00Z") / 1000);
+  stripe.state.sub = subscription({ billing_cycle_anchor: anchor }, { price: { product: "neon_creator" } });
+  assert.equal(await syncSubscription(sql, CFG, "sub_1", stripe), true);
+  assert.deepEqual(await membershipOf(sql, "u1", false), { tier: "creator", since: "2026-12-31T15:00:00.000Z" });
+  assert.equal((await currentSubscription(sql, CFG, "u1")).tier, "creator");
+  assert.equal(await planOf(sql, "u1"), "glow", "the old plan checks still see someone who pays");
+
+  // A change of plan in Stripe's portal, then the end of it.
+  stripe.state.sub = subscription({ billing_cycle_anchor: anchor }, { price: { product: "neon_network" } });
+  await syncSubscription(sql, CFG, "sub_1", stripe);
+  assert.equal((await membershipOf(sql, "u1", false)).tier, "network");
+  stripe.state.sub = subscription({ status: "canceled" }, { price: { product: "neon_network" } });
+  await syncSubscription(sql, CFG, "sub_1", stripe);
+  assert.deepEqual(await membershipOf(sql, "u1", false), { tier: "listener", since: null });
 });

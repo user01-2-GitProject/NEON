@@ -4,6 +4,10 @@ import { applyPronunciations } from "@/lib/pronounce";
 import type { Pronunciation } from "@/lib/types";
 import type { TtsHost } from "@/lib/tts";
 import { getStorage } from "@/lib/storage";
+import { trackCosts } from "@/lib/cost-log";
+import { creditFor, getMembershipConfig, resourcesForRun } from "@/lib/membership";
+import { mayUseClonedVoices, voiceCredit, withResources } from "@/lib/resources";
+import { checkCreditFor } from "@/lib/voice-credit";
 
 /**
  * Records the next piece of a run's episode. After the last one it joins them
@@ -11,6 +15,12 @@ import { getStorage } from "@/lib/storage";
  * come. Throws on failure; lib/clone-render.ts decides whether to try again.
  */
 export async function generateEpisodeAudio(episodeId: string, runId: string): Promise<{ complete: boolean }> {
+  const [run] = (await sql`select show_id from runs where id = ${runId}`) as { show_id: string }[];
+  return withResources(run ? await resourcesForRun(sql, run.show_id, runId) : undefined, () =>
+    trackCosts(sql, runId, () => recordEpisode(episodeId, runId)));
+}
+
+async function recordEpisode(episodeId: string, runId: string): Promise<{ complete: boolean }> {
   const rows = (await sql`
     select e.script, e.show_id, s.voice_id, s.hosts, s.user_id
     from episodes e join shows s on s.id = e.show_id
@@ -27,6 +37,8 @@ export async function generateEpisodeAudio(episodeId: string, runId: string): Pr
     select * from show_pronunciations where show_id = ${episode.show_id} order by created_at asc
   `) as Pronunciation[];
   const pieces = await planPieces(applyPronunciations(episode.script, pronunciations), episode.voice_id, episode.hosts);
+  const payer = voiceCredit();
+  if (payer) await checkCreditFor(sql, payer, await creditFor(pieces, payer.userId, mayUseClonedVoices(), await getMembershipConfig()));
   const recorded = await recordNextPiece(runId, pieces, { userId: episode.user_id, showId: episode.show_id });
   await sql`update runs set heartbeat_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') where id = ${runId} and status = 'running'`;
   if (!recorded) return { complete: false };

@@ -26,6 +26,7 @@ function route(sql, { caller = MEMBER, showCheck = async () => ({ allowed: true,
     compilerOptions: { module: ts.ModuleKind.CommonJS },
   }).outputText;
   const modules = {
+    ...require("./helpers/memberships-off.cjs"),
     "next/server": require("next/server"),
     "@/lib/db": { sql },
     "@/auth": { auth: async () => null },

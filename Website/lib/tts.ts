@@ -10,14 +10,18 @@
 import { personalVoiceKey } from "./personal-voice-keys";
 import { assemblyAiSpeech } from "@/lib/assemblyai";
 import { audioTools } from "@/lib/audio-tools";
-import { fishSpeech } from "@/lib/fish";
+import { fishSpeech, isPublicFishVoice } from "@/lib/fish";
 import { joinMp3 } from "@/lib/mp3";
 import { pickOpenAiVoice, resolveTtsConfig, type TtsConfig, type TtsProvider } from "@/lib/settings";
-import { DEFAULT_EDGE_VOICE, voiceAllowedForShow, voiceName, voiceSource } from "@/lib/voices";
+import { DEFAULT_EDGE_VOICE, sameVoice, voiceAllowedForShow, VOICE_CATALOG, voiceName, voiceSource } from "@/lib/voices";
 import { fetchWithTimeout, withRequestTimeout } from "@/lib/request-timeout";
 import { cloneIdOf, isCloneVoice } from "@/lib/voice-clones";
 import { estimateSecondsFromWords } from "@/lib/script-length";
 import { inBatches } from "@/lib/in-batches";
+import { recordVoice } from "@/lib/cost-log";
+import { forMember, mayUseClonedVoices, mayUseOwnKey, voiceCredit } from "@/lib/resources";
+import { paidWithCredit, VoiceCreditError } from "@/lib/voice-credit";
+import { isVoiceService, type VoiceService } from "@/lib/voice-services";
 
 const MAX_CHARS_PER_CHUNK = 3500;
 
@@ -35,7 +39,11 @@ export interface TtsHost { name: string; voice: string }
 //
 // showId: which show is being read. A cloned voice ("clone:<id>") reads only
 // its own show.
-export interface TtsOptions { userId?: string | null; showId?: string | null; liveOpenAiKey?: string }
+export interface TtsOptions {
+  userId?: string | null; showId?: string | null; liveOpenAiKey?: string;
+  /** Which piece of a recording this is, so credit pays for it once (lib/voice-credit.ts). */
+  pieceId?: string;
+}
 
 
 export function speakerRuns(script: string, hosts: TtsHost[]): { text: string; voice: string | null }[] {
@@ -118,8 +126,38 @@ async function clonedTts(script: string, voiceId: string, opts: TtsOptions): Pro
   const refusal = await cloneEpisodeRefusal(sql, clone.show_id);
   if (refusal) throw new engine.CloneVoiceError(refusal);
   const buffers: Buffer[] = [];
-  for (const chunk of chunkText(script, engine.CLONE_MAX_CHARS)) buffers.push(await engine.speakCloned(chunk, clone));
+  const say = await payer("clone", !mayUseClonedVoices(), opts.pieceId);
+  for (const chunk of chunkText(script, engine.CLONE_MAX_CHARS)) buffers.push(await say(chunk, () => engine.speakCloned(chunk, clone)));
+  await recordVoice("clone", script.length);
   return { audio: joinMp3(buffers), contentType: "audio/mpeg", provider: "clone" };
+}
+
+/** Runs one piece of speech, paid from the member's voice credit when it's their turn to pay. */
+async function payer(service: VoiceService, onCredit: boolean, pieceId = crypto.randomUUID() as string): Promise<<T>(text: string, work: () => Promise<T>) => Promise<T>> {
+  const who = onCredit ? voiceCredit() : null;
+  if (!who) return (_text, work) => work();
+  const [{ sql }, { getMembershipConfig }] = await Promise.all([import("@/lib/db"), import("@/lib/membership")]);
+  const { voiceServices, creditOpen } = await getMembershipConfig();
+  let part = 0;
+  return (text, work) => paidWithCredit(sql, who, service, voiceServices[service], creditOpen, text, `${pieceId}:${part++}`, work);
+}
+
+/** What went wrong with a member's voice: which service and its answer's number.
+ * The service's own words may repeat a key or tell about NEON's account, and
+ * this text reaches the logs and the show's owner. */
+function plainVoiceError(err: unknown, own: string | null): unknown {
+  if (err instanceof VoiceCreditError) return err;
+  const message = err instanceof Error ? err.message : String(err);
+  const plain = /^[^:]*failed \(\d{3}\)/.exec(message)?.[0];
+  if (plain) return new Error(`${plain}. ${own ? "Check your key and your credit with that service." : "Try again in a few minutes."}`);
+  return own && message.includes(own) ? new Error("The voice service couldn't be reached.") : err;
+}
+
+/** On NEON's key only voices everyone can have: never a private one that NEON
+ * keeps with a service, however its id was found. */
+async function soldVoice(voiceId: string, fishKey: string | null): Promise<boolean> {
+  if (voiceSource(voiceId) === "fish") return Boolean(fishKey) && isPublicFishVoice(voiceName(voiceId), fishKey!);
+  return VOICE_CATALOG.some((v) => sameVoice(v.id, voiceId));
 }
 
 async function synthesizeText(script: string, voiceOverride?: string | null, opts: TtsOptions = {}): Promise<TtsResult> {
@@ -132,13 +170,15 @@ async function synthesizeText(script: string, voiceOverride?: string | null, opt
   const source = voiceSource(voiceOverride);
   let provider = opts.liveOpenAiKey ? "openai" : providerFor(voiceOverride, config.provider);
   const paid = provider !== "edge" && provider !== "local";
-  const own = paid && opts.userId && source ? await personalVoiceKey(opts.userId, source) : null;
+  const own = paid && opts.userId && source && mayUseOwnKey(source) ? await personalVoiceKey(opts.userId, source) : null;
+  let onCredit = false;
   // Never spend a creator's personal credits for an unspecified voice.
-  if (paid && opts.userId && !own) {
+  if (paid && !own && (opts.userId || forMember())) {
     const [{ sql }, { usesNeonVoiceKeys }] = await Promise.all([import("@/lib/db"), import("@/lib/limits")]);
-    if (!(await usesNeonVoiceKeys(sql, opts.userId))) {
-      if (voiceOverride?.trim()) throw new Error("That voice needs your own key. Add it on the Voices page, or pick a free voice.");
-      provider = "edge";
+    if (!(await usesNeonVoiceKeys(sql, opts.userId ?? ""))) {
+      if (voiceCredit() && isVoiceService(source)) onCredit = true;
+      else if (voiceOverride?.trim()) throw new Error("That voice needs your own key. Add it on the Voices page, or pick a free voice.");
+      else provider = "edge";
     }
   }
   if (own && provider === "openai") config.openAiApiKey = own;
@@ -148,24 +188,28 @@ async function synthesizeText(script: string, voiceOverride?: string | null, opt
   const voice = voiceOverride ? voiceName(voiceOverride) : voiceOverride;
   const chunks = chunkText(script, provider === "edge" ? EDGE_MAX_CHARS : MAX_CHARS_PER_CHUNK);
   const buffers: Buffer[] = [];
-  const fishKey = own ?? (config.fishByokRequired ? null : config.fishApiKey);
+  const fishKey = own ?? (config.fishByokRequired && !onCredit ? null : config.fishApiKey);
 
-  for (const chunk of chunks) {
+  const speak = async (chunk: string): Promise<Buffer> => {
     if (provider === "edge") {
       const edgeVoice = voiceSource(voiceOverride) === "edge" ? voice : null;
-      buffers.push(await withRetries(() => edgeTts(chunk, edgeVoice), EDGE_TRIES));
-    } else if (provider === "fish") {
-      buffers.push(await fishTts(chunk, voiceSource(voiceOverride) === "fish" ? voice : null, config, fishKey));
-    } else if (provider === "assemblyai") {
-      buffers.push(await assemblyTts(chunk, voiceSource(voiceOverride) === "assemblyai" ? voice : null, config));
-    } else if (provider === "elevenlabs") {
-      buffers.push(await elevenLabs(chunk, voiceSource(voiceOverride) === "elevenlabs" ? voice : null, config));
-    } else if (provider === "local") {
-      buffers.push(await localOpenAICompatible(chunk, voice));
-    } else {
-      buffers.push(await openai(chunk, voice, config));
+      return withRetries(() => edgeTts(chunk, edgeVoice), EDGE_TRIES);
     }
+    if (provider === "fish") return fishTts(chunk, voiceSource(voiceOverride) === "fish" ? voice : null, config, fishKey);
+    if (provider === "assemblyai") return assemblyTts(chunk, voiceSource(voiceOverride) === "assemblyai" ? voice : null, config);
+    if (provider === "elevenlabs") return elevenLabs(chunk, voiceSource(voiceOverride) === "elevenlabs" ? voice : null, config);
+    if (provider === "local") return localOpenAICompatible(chunk, voice);
+    return openai(chunk, voice, config);
+  };
+  try {
+    if (onCredit && !(await soldVoice(voiceOverride!, fishKey))) throw new VoiceCreditError("That voice can't be paid with voice credit. Pick one from the list, or use your own key.");
+    const say = onCredit && isVoiceService(source) ? await payer(source, true, opts.pieceId) : <T>(_text: string, work: () => Promise<T>) => work();
+    for (const chunk of chunks) buffers.push(await say(chunk, () => speak(chunk)));
+  } catch (err) {
+    throw forMember() || own ? plainVoiceError(err, own) : err;
   }
+
+  if (!own && provider !== "edge" && provider !== "local") await recordVoice(provider, script.length);
 
   // Joined without each piece's length header, so players don't stop or skip
   // where the first piece ends.
@@ -363,6 +407,8 @@ async function elevenLabs(text: string, voiceOverride: string | null | undefined
   const apiKey = config.elevenLabsApiKey;
   if (!apiKey) throw new Error("No ElevenLabs key. Paste one in Settings → Voice.");
   const voiceId = voiceOverride || process.env.ELEVENLABS_VOICE_ID || "21m00Tcm4TlvDq8ikWAM";
+  // It becomes part of the address, so it can only be a plain id.
+  if (!/^[\w-]{1,64}$/.test(voiceId)) throw new Error("That isn't an ElevenLabs voice.");
   const modelId = process.env.ELEVENLABS_MODEL_ID || "eleven_multilingual_v2";
 
   const res = await fetchWithTimeout(

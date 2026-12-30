@@ -5,6 +5,7 @@ import { firstSlot } from "@/lib/cadence";
 import { currentCaller } from "@/lib/current-user";
 import { auth } from "@/auth";
 import { checkShowCreation } from "@/lib/limits";
+import { showLengthRefusal } from "@/lib/membership";
 import {
   coerceShowSpec,
   duplicateTitleMessage,
@@ -66,7 +67,7 @@ export async function POST(req: Request) {
       const allowed = await checkShowCreation(sql, {
         userId: caller.userId,
         isOwner: caller.role === "owner" && caller.ownerApproved,
-      });
+      }, index);
       if (!allowed.allowed) return { index, error: allowed.reason };
 
       let spec;
@@ -80,6 +81,8 @@ export async function POST(req: Request) {
         return { index, error: "Send the show setup as { markdown } or { spec }." };
       }
       if (errors.length) return { index, error: errors[0] };
+      const tooLong = await showLengthRefusal(sql, { userId: caller.userId, isOwner: caller.role === "owner" && caller.ownerApproved }, specToShowFields(spec).target_minutes);
+      if (tooLong) return { index, error: tooLong.error };
 
       const f = specToShowFields(spec);
       const factCheck = ["news", "history", "tech", "technology"].includes(spec.category.trim().toLowerCase()) || councilRequired(f);

@@ -14,6 +14,7 @@ import { recordCall } from "@/lib/cost-log";
 import { FREE_RESEARCHER, FREE_WRITER, RESEARCHER_MODEL, WRITER_MODEL, freeFetch, holdsJson, isFree, writerModel, OPENROUTER_CHAT_URL } from "@/lib/free-models";
 import { asResults, matching, readPages, sharedHeadlines, topicsOf, wikipedia, type Doc, type Headline } from "@/lib/free-sources";
 import { modelOptions, modelTimeoutMs } from "@/lib/model-options";
+import { freeOnly, freeOnlySend } from "@/lib/resources";
 import { isCurrentShow, isPastShow, setupAnswer, setupSection } from "@/lib/show-kind";
 
 export const RESEARCH_HEADING = /^##\s+Look (?:things )?up before each episode\s*$/im;
@@ -359,7 +360,8 @@ async function sourcedLookUp(a: ResearchArgs, model: string, apiKey: string, fet
   return { notes, sources, model, ...used };
 }
 
-export async function lookUp(a: ResearchArgs, fetchImpl: typeof fetch = fetch): Promise<Research> {
+export async function lookUp(a: ResearchArgs, given: typeof fetch = fetch): Promise<Research> {
+  const fetchImpl = freeOnly() ? (freeOnlySend((u, i) => given(u, i)) as typeof fetch) : given;
   const cfg = await resolveLlmConfig();
   if (cfg.provider !== "openrouter") {
     throw new Error("Looking things up needs OpenRouter. Pick it under Settings, or remove the \"Look up before each episode\" section.");

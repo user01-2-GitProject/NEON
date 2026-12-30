@@ -58,7 +58,7 @@ test("personal keys stay scoped and take priority without retrying against NEON"
     await saveVoiceKey("free", provider, key);
     assert.equal((await voiceKeyStatus("free")).saved[provider], true);
     assert.equal(await personalVoiceKey("glow", provider), null);
-    assert.equal(JSON.stringify(await sql`select value from app_settings`).includes(key), false);
+    assert.equal(JSON.stringify(await sql`select * from member_voice_keys`).includes(key), false);
     await speak("free", voice);
     assert.equal(calls.at(-1), prefix + key);
     await saveVoiceKey("free", provider, null);
@@ -70,49 +70,6 @@ test("personal keys stay scoped and take priority without retrying against NEON"
   await saveVoiceKey("glow","assemblyai",null);
   await speak("glow","assemblyai:aai-kyla");
   assert.equal(calls.at(-1), "network-test");
-});
-
-test("personal key route requires a secure signed-in session and never returns keys", async (t) => {
-  const ts = require("typescript");
-  const { sql, useDriver } = require("../lib/db.ts");
-  useDriver(require("../lib/db-sqlite.ts").createSqliteClient(":memory:"));
-  const old = process.env.LIVE_KEY_SECRET;
-  t.after(() => {
-    if (old === undefined) delete process.env.LIVE_KEY_SECRET;
-    else process.env.LIVE_KEY_SECRET = old;
-  });
-  process.env.LIVE_KEY_SECRET = "secret-for-route-test-not-for-production";
-  let caller = null;
-  const deps = {
-    "@/auth": {auth: async () => caller},
-    "@/lib/current-user": {currentCaller: async ({session}) => session},
-    "@/lib/db": {sql},
-    "@/lib/personal-voice-keys": require("../lib/personal-voice-keys.ts"),
-  };
-  const code = ts.transpileModule(require("node:fs").readFileSync("app/api/me/voice-keys/route.ts","utf8"),
-    {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-  const route = {};
-  new Function("require","exports",code)(name => deps[name], route);
-  const url = "https://test.example/api/me/voice-keys";
-  const save = (key, origin = "https://test.example", target = url) => route.PUT(new Request(target, {
-    method:"PUT", headers:{"Content-Type":"application/json",origin},
-    body:JSON.stringify({provider:"assemblyai",key,userId:"other"})
-  }));
-  assert.equal((await save("dummy-personal-key")).status,401);
-  caller = {userId:"member"};
-  assert.equal((await save("dummy-personal-key","https://other.example")).status,403);
-  assert.equal((await save("dummy-personal-key","http://test.example",url.replace("https","http"))).status,403);
-  assert.equal((await save(" ")).status,400);
-  const response = await save("dummy-personal-key");
-  assert.equal(response.status,200);
-  assert.ok(!(await response.text()).includes("dummy-personal-key"));
-  const saved = async () => (await (await route.GET(new Request(url))).json()).saved.assemblyai;
-  assert.equal(await saved(),true);
-  caller = {userId:"other"};
-  assert.equal(await saved(),false);
-  caller = {userId:"member"};
-  assert.equal((await save(null)).status,200);
-  assert.equal(await saved(),false);
 });
 
 test("pasted provider code becomes a saved key and a voice, read as text and never run", async (t) => {

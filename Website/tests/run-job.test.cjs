@@ -7,10 +7,11 @@ const source = ts.transpileModule(readFileSync("lib/run-job.ts", "utf8"), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
 
-function load({ runRows = [], start = async () => true } = {}) {
+function load({ runRows = [], written = [], start = async () => true } = {}) {
   const log = { generated: [], captured: [], started: [] };
   const modules = {
-    "@/lib/db": { sql: async () => runRows },
+    ...require("./helpers/memberships-off.cjs"),
+    "@/lib/db": { sql: async (text) => (/select 1 as yes/.test(text.join("?")) ? written : runRows) },
     "@/lib/generate": { generateEpisode: async (...args) => void log.generated.push(args) },
     "@/lib/clone-render": {
       startCloneRender: async (episodeId, runId, _db, lane) => {
@@ -43,6 +44,13 @@ test("a finished script with finishAudio is recorded next, in the same lane", as
   await runJob(generateJob({ finishAudio: true, lane: 2 }));
   assert.equal(log.generated.length, 1);
   assert.deepEqual(log.started, [["ep-1", "run-1", 2]]);
+});
+
+test("a generate message that comes twice doesn't write a second script", async () => {
+  const { runJob, log } = load({ runRows: [{ episode_id: "ep-1" }], written: [{ yes: 1 }] });
+  await runJob(generateJob({ finishAudio: true }));
+  assert.equal(log.generated.length, 0);
+  assert.equal(log.started.length, 1);
 });
 
 test("a generate job without finishAudio starts no recording", async () => {

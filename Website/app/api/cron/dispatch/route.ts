@@ -131,7 +131,7 @@ export async function GET(req: Request) {
       select runs.id
       from runs
       join shows on shows.id = runs.show_id
-      where runs.status in ('queued', 'failed')
+      where (runs.status = 'failed' or (runs.status = 'queued' and runs.queued_at is null)) -- a member's is in line (lib/free-queue.ts)
         and runs.scheduled_for is not null
         and runs.attempt_count < ${MAX_SCHEDULED_ATTEMPTS}
         and coalesce(runs.next_attempt_at, strftime('%Y-%m-%dT%H:%M:%fZ','now')) <= strftime('%Y-%m-%dT%H:%M:%fZ','now')

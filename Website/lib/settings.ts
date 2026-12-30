@@ -1,4 +1,5 @@
 import { sql } from "@/lib/db";
+import { forMember } from "@/lib/resources";
 import { BACKUP_KEY_SETTING, KEY_SLOT_SETTING, pickOpenRouterKey, type KeySlot } from "@/lib/openrouter-key";
 
 export type LlmProvider = "anthropic" | "openrouter";
@@ -54,7 +55,11 @@ export const DEFAULT_OPENAI_TTS_MODEL = "gpt-4o-mini-tts";
 // so the app still works before the migration has run.
 export async function getSettings(): Promise<Record<string, string>> {
   try {
-    const rows = (await sql`select key, value from app_settings`) as {
+    // Never the members' own keys: they are no setting of the site's.
+    const rows = (await sql`
+      select key, value from app_settings
+      where not (key glob 'voice_openai:*' or key glob 'voice_assemblyai:*' or key glob 'voice_elevenlabs:*' or key glob 'fish_api_key:*')
+    `) as {
       key: string;
       value: string | null;
     }[];
@@ -105,7 +110,9 @@ export function llmConfigFrom(s: Record<string, string>, env: Record<string, str
 // OpenRouter caller takes its key from here, so the key-track switch moves
 // them all at once.
 export async function resolveLlmConfig(): Promise<LlmConfig> {
-  return llmConfigFrom(await getSettings(), process.env);
+  const config = llmConfigFrom(await getSettings(), process.env);
+  // The models members' episodes use are all on OpenRouter.
+  return forMember() ? { ...config, provider: "openrouter" } : config;
 }
 
 export interface TtsConfig {
@@ -114,7 +121,7 @@ export interface TtsConfig {
   openAiVoice: string;
   openAiModel: string;
   // The site's own Fish Audio key (Settings → Voice, or FISH_API_KEY env).
-  // Per-user keys live under their own setting names — see resolveFishApiKey.
+  // Members' own keys: lib/personal-voice-keys.ts.
   fishApiKey: string | null;
   fishModel: string;
   // Bring-your-own-key mode for Fish: when on, the site key no longer covers
@@ -154,40 +161,11 @@ export async function resolveTtsConfig(): Promise<TtsConfig> {
   return ttsConfigFrom(await getSettings(), process.env);
 }
 
-// --- Fish Audio keys ---------------------------------------------------------
-
-// A user's own Fish key lives in app_settings under their user id, the same
-// namespacing the preview counters use (preview_uses:<userId>:<date>).
-export function fishUserKeySetting(userId: string): string {
-  return `fish_api_key:${userId}`;
-}
-
-export interface FishKeyResolution {
-  apiKey: string | null;
-  byokRequired: boolean;
-  // True when the returned key is the user's own saved key.
-  ownKey: boolean;
-}
-
-// Which Fish key speaks for this user. A saved personal key always wins.
-// With bring-your-own-key mode OFF, the site key (Settings → Voice, else the
-// FISH_API_KEY env var) covers everyone else; with it ON, there is no site
-// fallback and a user without their own key gets null.
-export function fishKeyFrom(
-  s: Record<string, string>,
-  env: Record<string, string | undefined>,
-  userId?: string | null,
-): FishKeyResolution {
-  const cfg = ttsConfigFrom(s, env);
-  const own = userId ? s[fishUserKeySetting(userId)] || null : null;
-  if (own) return { apiKey: own, byokRequired: cfg.fishByokRequired, ownKey: true };
-  if (cfg.fishByokRequired) return { apiKey: null, byokRequired: true, ownKey: false };
-  return { apiKey: cfg.fishApiKey, byokRequired: false, ownKey: false };
-}
-
-export async function resolveFishKey(userId?: string | null): Promise<FishKeyResolution> {
-  return fishKeyFrom(await getSettings(), process.env, userId);
-}
+/** Where members' own keys were kept before they got a table of their own
+ * (lib/personal-voice-keys.ts), each followed by the member's id. */
+export const SETTING_KEYS_OF_MEMBERS = {
+  openai: "voice_openai:", assemblyai: "voice_assemblyai:", elevenlabs: "voice_elevenlabs:", fish: "fish_api_key:",
+} as const;
 
 /** The voice OpenAI should use: the show's voice if it's an OpenAI voice, else the default. */
 export function pickOpenAiVoice(showVoice: string | null | undefined, fallback: string): string | { id: string } {
