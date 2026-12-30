@@ -151,7 +151,10 @@ export default async function HomePage() {
         <section className="studio-shelf" id="discover" aria-labelledby="community-title">
           <div className="studio-head">
             <h2 id="community-title">Community shows</h2>
-            <Link href="/browse" className="studio-link">Browse all shows →</Link>
+            <div className="studio-links">
+              <a className="studio-link" href="https://needlesslyengineeredonlinenetwork.com/forum">Community forum →</a>
+              <Link href="/browse" className="studio-link">Browse all shows →</Link>
+            </div>
           </div>
           {communityTiles.length ? (
             <div className="studio-list">
@@ -167,8 +170,7 @@ export default async function HomePage() {
             </div>
           ) : (
             <p>
-              {dbError ? "Community shows are temporarily unavailable." : "Have a story to tell? Publish your first episode to share it here."}{" "}
-              <Link href="/forum" className="studio-link">Visit the forum →</Link>
+              {dbError ? "Community shows are temporarily unavailable." : "Have a story to tell? Publish your first episode to share it here."}
             </p>
           )}
         </section>
