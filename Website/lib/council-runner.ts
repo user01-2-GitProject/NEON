@@ -9,6 +9,7 @@
 import { randomUUID } from "node:crypto";
 import { citedOnly, isPastShow, needsGradeA, parseResearchResponse, webPlugin } from "@/lib/research";
 import { sanitizeError } from "@/lib/errors";
+import { forMember } from "@/lib/resources";
 import { needsSources } from "@/lib/show-kind";
 import { resolveLlmConfig } from "@/lib/settings";
 import {
@@ -34,7 +35,6 @@ import { applyEdits, correctionPrompts, parseEdits, sourcedEdits, wordingPrompts
 import { runScriptQa, type ScriptQa } from "@/lib/script-qa";
 import { askDecider, decide, likeliestGrade } from "@/lib/decider";
 import { NEWER_THAN_YOU } from "@/lib/current-facts";
-import { forMember } from "@/lib/resources";
 import { cutPrompts, cutSentences, MAX_DISPUTES, parseCuts, settledPrompts } from "@/lib/settle-disputes";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
