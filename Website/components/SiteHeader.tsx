@@ -1,10 +1,10 @@
 "use client";
 
-// Sticky header on every page: the logo and the network's full name fill the
+// The masthead scrolls normally. Only its sibling genre bar sticks: the logo and the network's full name fill the
 // top row edge to edge, on one line, letters nearly as tall as the logo
 // (Jimmy's sketch, 2026-12-25). The genre carousel sits underneath, with a Sign up button at its
 // right end for visitors (profile is in the bottom bar). Hidden on the sign-in page.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import GenreCarousel from "@/components/GenreCarousel";
@@ -35,6 +35,17 @@ type Me = { avatar_url: string | null; initial: string };
 
 export default function SiteHeader() {
   const path = usePathname() ?? "/";
+  const masthead = useRef<HTMLElement>(null);
+  const [pinned, setPinned] = useState(false);
+  useEffect(() => {
+    const node = masthead.current;
+    if (!node || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setPinned(!entry.isIntersecting && entry.boundingClientRect.bottom <= 0);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [path]);
   const [me, setMe] = useState<Me | null>(null);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
@@ -61,22 +72,32 @@ export default function SiteHeader() {
   const signedIn = loaded && me !== null;
 
   return (
-    <header className="site-header">
-      <div className="site-header-row">
-        <Link href="/" className="site-brand" aria-label="NEON, home">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/neon-logo-header.webp" alt="" className="site-brand-mark" />
-          <Wordmark />
-        </Link>
-      </div>
-      <div className="site-header-desks">
+    <>
+      <header className="site-header" ref={masthead}>
+        <div className="site-header-row">
+          <Link href="/" className="site-brand" aria-label="NEON, home">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/neon-logo-header.webp" alt="" className="site-brand-mark" />
+            <Wordmark />
+          </Link>
+        </div>
+      </header>
+      <div className="site-header site-header-desks" data-pinned={pinned}>
+        {pinned && (
+          <Link className="desks-home" href="/" aria-label="NEON home">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/neon-logo-header.webp" width="32" height="32" alt="" />
+          </Link>
+        )}
         <GenreCarousel />
-        {loaded && !signedIn ? (
+        {pinned ? (
+          <Link href="/shows/new" className="site-signup">+ Create</Link>
+        ) : loaded && !signedIn ? (
           // Visitors get a plain, visible way in (Jimmy, 2026-12-21).
           // Signed-in people reach their profile from the bottom bar.
           <Link href="/signup" className="site-signup">Sign up</Link>
         ) : null}
       </div>
-    </header>
+    </>
   );
 }

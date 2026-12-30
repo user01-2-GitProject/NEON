@@ -85,8 +85,8 @@ test("the home page renders the four shelves in the intended order", () => {
 test("community shows stay off NEON's shelves and get their own section", () => {
   assert.match(page, /Boolean\(show\?\.is_official\)/);
   assert.match(page, /officialEpisodes = rails\.fresh_episodes\.filter\(\(ep\) => ep\.is_official\)/);
-  assert.match(page, /communityTiles = .*filter\(\(tile\) => !tile\.is_official\)/);
-  assert.match(page, /<h2>Community<\/h2>/);
+  assert.match(page, /communityTiles = .*filter\(\(tile\) => !tile\.is_official && tile\.episode_id\)/);
+  assert.match(page, /<h2 id="community-title">Community shows<\/h2>/);
 });
 
 test("/api/browse can return the whole home payload in one request", () => {

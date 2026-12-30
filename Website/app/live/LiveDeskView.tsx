@@ -27,6 +27,8 @@ export default function LiveDeskView({
 }) {
   const [signal, setSignal] = useState<Signal>({ badge: "STANDBY", active: false });
   const [replay, setReplay] = useState<ReplayCard | null>(null);
+  const [showStudio, setShowStudio] = useState(false);
+  const transport = useRef<{ toggle: () => void }>(null);
   const frame = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
 
@@ -35,7 +37,6 @@ export default function LiveDeskView({
       const detail = (event as CustomEvent<ReplayCard>).detail;
       if (!detail?.id) return;
       setReplay(detail);
-      frame.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     };
     window.addEventListener(REPLAY_EVENT, open);
     return () => window.removeEventListener(REPLAY_EVENT, open);
@@ -43,6 +44,7 @@ export default function LiveDeskView({
 
   useEffect(() => {
     if (!replay) return;
+    frame.current?.scrollIntoView({ block: "start" });
     closeButton.current?.focus({ preventScroll: true });
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setReplay(null); };
     window.addEventListener("keydown", onKey);
@@ -55,7 +57,21 @@ export default function LiveDeskView({
 
   return (
     <>
-      <div ref={frame} className="live-desk-frame">
+      <header className="radio-banner">
+        <div className="radio-face">
+          <p className="radio-signal" data-active={signal.active}>{signal.badge}</p>
+          <h1>NEON Live</h1>
+          <div className="radio-controls">
+            <button type="button" disabled={!!replay} onClick={() => transport.current?.toggle()}>
+              {signal.tuned ? "Pause" : "Tune in"}
+            </button>
+            <button type="button" aria-expanded={showStudio} aria-controls="radio-studio" onClick={() => setShowStudio(!showStudio)}>
+              {showStudio ? "Hide studio" : "View studio"}
+            </button>
+          </div>
+        </div>
+      </header>
+      <div id="radio-studio" hidden={!showStudio && !replay} ref={frame} className="live-desk-frame">
         <div className={`${styles.prototype} live-desk-still`} aria-hidden inert>
           <StudioStage
             set={studio}
@@ -96,7 +112,7 @@ export default function LiveDeskView({
           </div>
         ) : null}
       </div>
-      <LiveChannelPlayer signedIn={signedIn} isOwner={isOwner} onSignal={setSignal} />
+      <LiveChannelPlayer signedIn={signedIn} isOwner={isOwner} onSignal={setSignal} transport={transport} />
     </>
   );
 }

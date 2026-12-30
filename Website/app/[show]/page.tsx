@@ -10,7 +10,20 @@ import { sql } from "@/lib/db";
 import { parseCorrections } from "@/lib/corrections";
 import { CorrectionFlag } from "@/components/CorrectionFlag";
 import { findGenre, genreIncludesShow } from "@/lib/genres";
+import DeskPrompt from "@/components/DeskPrompt";
 import "./genre.css";
+
+const desks: Record<string, [string, string, string]> = {
+  news: ["The City Desk", "Latest headlines", "One local headline, three perspectives and the story behind it"],
+  sports: ["The Press Box", "Game day", "Relive the final drive of a classic Washington football game"],
+  comedy: ["The Velvet Curtain", "On the bill", "A deadpan advice show for people with impossibly petty problems"],
+  tech: ["The Observatory", "Field notes", "One science fiction invention that became real"],
+  entertainment: ["The Picture Palace", "Now showing", "How a favorite book changed on its way to the big screen"],
+  "true-crime": ["The Case Files", "Case notes", "How a landmark court decision changed everyday life"],
+  global: ["World Service", "Dispatches", "The same day in three port cities around the world"],
+  history: ["The Archives", "From the stacks", "The forgotten people behind a familiar street name"],
+  parenting: ["The Playroom", "Family picks", "Weekend adventures for families on a rainy day in DC"],
+};
 
 export const dynamic = "force-dynamic";
 
@@ -64,6 +77,7 @@ function EpisodeCard({ episode }: { episode: Episode }) {
 export default async function GenrePage({ params }: Props) {
   const genre = findGenre((await params).show);
   if (!genre) notFound();
+  const [room, section, idea] = desks[genre.slug] ?? ["Broadcasting House", "Latest episodes", genre.label];
   const isNews = genre.slug === "news";
   const matchesGenre = (episode: Episode) => genreIncludesShow(genre, { id: episode.show_id, title: episode.show_title, genres: episode.genres });
 
@@ -98,9 +112,9 @@ export default async function GenrePage({ params }: Props) {
     <main className="genre-page" data-desk={genre.slug}>
       <header className="genre-hero">
         <div className="genre-hero-copy">
-          <p className="genre-kicker">NEON · The {genre.heading ?? genre.label} desk</p>
+          <p className="genre-kicker">NEON · {room}</p>
           <h1>{genre.heading ?? genre.label}</h1>
-          <p>{isNews ? "The network bulletin" : `The latest in ${genre.heading ?? genre.label}`}</p>
+          <DeskPrompt key={genre.slug} idea={idea} />
         </div>
         {lead && (
           <section className="genre-card genre-lead-card">
@@ -111,7 +125,7 @@ export default async function GenrePage({ params }: Props) {
         )}
       </header>
       <section className="genre-content">
-        <h2>Latest drops</h2>
+        <h2>{section}</h2>
         {unavailable ? (
           <p>Episodes are temporarily unavailable. Please try again later.</p>
         ) : episodes.length ? (
@@ -124,7 +138,7 @@ export default async function GenrePage({ params }: Props) {
             ))}
           </ul>
         ) : (
-          <p>No published episodes in this genre yet.</p>
+          <p>Be the first to publish a {genre.label} show.</p>
         )}
         <footer className="genre-footer">
           <Link href="/browse">Browse all shows</Link>
