@@ -75,6 +75,8 @@ const CREATOR_EPISODE_ART = new RegExp(`^/api/episodes/${UUID}/artwork$`, "i");
 // Show settings from the app: replace the show's setup (PUT spec) and its cover
 // (POST/DELETE artwork). Both routes check the caller owns the show.
 const CREATOR_SHOW_SPEC = new RegExp(`^/api/shows/${UUID}/spec$`, "i");
+// The same setup, changed one line at a time.
+const CREATOR_SHOW_LINES = new RegExp(`^/api/shows/${UUID}/lines$`, "i");
 const CREATOR_SHOW_ART = new RegExp(`^/api/shows/${UUID}/artwork$`, "i");
 
 // Cloned voices: add (POST), hear (POST .../preview) or remove (DELETE) a
@@ -85,6 +87,7 @@ const CREATOR_VOICE = new RegExp(`^/api/shows/${UUID}/voices/${UUID}(/preview)?$
 export function isCreatorPath(pathname: string, method: string, contentType?: string | null): boolean {
   if (CREATOR_EPISODE_ART.test(pathname) || CREATOR_SHOW_ART.test(pathname)) return method === "POST" || method === "DELETE";
   if (CREATOR_SHOW_SPEC.test(pathname)) return method === "PUT";
+  if (CREATOR_SHOW_LINES.test(pathname)) return method === "PATCH";
   if (CREATOR_VOICES.test(pathname)) return method === "POST";
   if (CREATOR_VOICE.test(pathname)) return pathname.endsWith("/preview") ? method === "POST" : method === "DELETE";
   if (method !== "POST") return false;

@@ -40,6 +40,8 @@ test("creator paths are open to members, everything else stays owner-only", asyn
   const { isCreatorPath, bearerRequestAllowed } = await import("../lib/api-tokens.ts");
   assert.equal(isCreatorPath("/api/shows/spec", "POST"), true);
   assert.equal(isCreatorPath("/api/shows/four-questions", "POST"), true);
+  assert.equal(isCreatorPath(`/api/shows/${SHOW}/lines`, "PATCH"), true);
+  assert.equal(isCreatorPath(`/api/shows/${SHOW}/lines`, "DELETE"), false);
   assert.equal(isCreatorPath(`/api/shows/${SHOW}/generate`, "POST"), true);
   assert.equal(isCreatorPath(`/api/runs/${RUN}/cancel`, "POST"), true);
   assert.equal(isCreatorPath(`/api/episodes/${EP}/audio`, "POST", "application/json"), true);

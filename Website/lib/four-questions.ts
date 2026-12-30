@@ -26,18 +26,41 @@ export const FOUR_QUESTIONS: { id: QuestionId; question: string; required: boole
 ];
 
 export const DEFAULT_MINUTES = 10;
-const MIN_MINUTES = 3;
+export const MIN_MINUTES = 3;
 /** jimmy, Dec 24: "30 mins has never been achieved". */
-const MAX_MINUTES = 30;
+export const MAX_MINUTES = 30;
 export const MAX_HOSTS = 4;
 
 /** The writer looks for this heading (lib/claude.ts hasCharacters). */
 export const CHARACTERS_HEADING = "How each host talks";
-const OWNER_HEADING = "In the owner's words";
+
+/** Every section of a setup made here. lib/show-lines.ts reads and changes them
+ * one line at a time. Some are read by other code too: "Format" and the time
+ * period by lib/show-kind.ts, "Look up before each episode" by lib/research.ts,
+ * the questions of Edit show by lib/show-wizard.ts. */
+export const HEADINGS = {
+  format: "Format",
+  about: "About the show",
+  owner: "In the owner's words",
+  target: "The target",
+  listener: "Who it's for",
+  setting: "Setting",
+  style: "Voice & style",
+  characters: CHARACTERS_HEADING,
+  between: "Between the hosts",
+  listenerWith: "With the listener",
+  shape: "Every episode",
+  ideas: "Episode ideas",
+  lookUp: "Look up before each episode",
+  keep: "Keep the same every time",
+  rule: "NEON's rule",
+  feelings: "What the owner likes and doesn't",
+} as const;
+export const HEADING_ORDER: string[] = Object.values(HEADINGS);
 
 /** Text for one line of a setup: no line breaks, and nothing that could start
  * a "## Heading" the app reads as an instruction. */
-const line = (v: unknown, max: number): string => {
+export const line = (v: unknown, max: number): string => {
   const t = (typeof v === "string" ? v : "").replace(/\s+/g, " ").replace(/^[#\s-]+/, "").trim();
   return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
 };
@@ -125,7 +148,7 @@ export interface ShowDesign {
   replaced: string[];
 }
 
-const NAME = /^[\p{L}\p{N}][\p{L}\p{N} .'’-]*$/u;
+export const NAME = /^[\p{L}\p{N}][\p{L}\p{N} .'’-]*$/u;
 
 /** The AI's JSON as a design. Shapes are forced; designProblems says what's missing. */
 export function readDesign(o: Record<string, unknown>): ShowDesign {
@@ -303,10 +326,7 @@ const bullets = (items: string[]) => items.map((i) => `- ${i}`).join("\n");
 
 const PERIOD: Record<When, string> = { today: "Daily (today's news)", "this week": "This week", past: "History", timeless: "Timeless" };
 
-/** The plan the writer reads before every episode. Headings the app reads
- * ("Format", "About the show", "Look up before each episode", the time period
- * line) are worded as lib/show-kind.ts, lib/research.ts and lib/show-wizard.ts
- * expect them. */
+/** The plan the writer reads before every episode. */
 export function showBody(d: ShowDesign, a: FourAnswers): string {
   const looked = d.facts === "look_up";
   // Only a show with looked-up facts can be about now: the others would be held
@@ -317,16 +337,16 @@ export function showBody(d: ShowDesign, a: FourAnswers): string {
   const said = (label: string, id: QuestionId) => (isShrug(a[id]) ? [] : [`${label}: ${a[id]}`]);
   const owner = [...said("The hosts", "hosts"), ...said("Their dynamic", "dynamic"), ...said("Also", "anything")];
   const parts: [string, string][] = [
-    ["Format", news ? "News" : many ? "Conversation between the hosts" : "One host talking to the listener"],
-    ["About the show", a.about],
+    [HEADINGS.format, news ? "News" : many ? "Conversation between the hosts" : "One host talking to the listener"],
+    [HEADINGS.about, a.about],
     // Early on, so the content check (first 8,000 characters) always reads
     // everything the person typed.
-    [OWNER_HEADING, owner.length ? `These win when anything below disagrees.\n${bullets(owner)}` : ""],
-    ["The target", d.target],
-    ["Who it's for", d.listener],
-    ["Setting", `- What time period? ${PERIOD[when]}`],
-    ["Voice & style", [d.sound, `Language: ${d.explicit && wantsSwearing(a) ? "explicit is fine" : "keep it clean"}.`].filter(Boolean).join(" ")],
-    [CHARACTERS_HEADING, d.hosts.map((h) => [
+    [HEADINGS.owner, owner.length ? `These win when anything below disagrees.\n${bullets(owner)}` : ""],
+    [HEADINGS.target, d.target],
+    [HEADINGS.listener, d.listener],
+    [HEADINGS.setting, `- What time period? ${PERIOD[when]}`],
+    [HEADINGS.style, [d.sound, `Language: ${d.explicit && wantsSwearing(a) ? "explicit is fine" : "keep it clean"}.`].filter(Boolean).join("\n")],
+    [HEADINGS.characters, d.hosts.map((h) => [
       `### ${h.name}`,
       h.who,
       `Talks: ${h.talks}`,
@@ -334,15 +354,15 @@ export function showBody(d: ShowDesign, a: FourAnswers): string {
       ...(h.touchy ? [`Touchy about: ${h.touchy}`] : []),
       ...h.lines.map((l) => `Sounds like: "${l}"`),
     ].join("\n")).join("\n\n")],
-    [many ? "Between the hosts" : "With the listener", [
+    [many ? HEADINGS.between : HEADINGS.listenerWith, [
       bullets(d.moves),
       ...(many && d.exchange.length ? [`How it sounds (never reuse these lines):\n${d.exchange.map((x) => `${x.host}: ${x.line}`).join("\n")}`] : []),
     ].filter(Boolean).join("\n\n")],
-    ["Every episode", bullets(d.shape)],
-    ["Episode ideas", bullets(d.ideas)],
-    ["Look up before each episode", looked ? d.look_up || `Facts for the next episode of a show about: ${a.about}` : ""],
-    ["Keep the same every time", bullets([
-      ...d.keep,
+    [HEADINGS.shape, bullets(d.shape)],
+    [HEADINGS.ideas, bullets(d.ideas)],
+    [HEADINGS.lookUp, looked ? d.look_up || `Facts for the next episode of a show about: ${a.about}` : ""],
+    [HEADINGS.keep, bullets(d.keep)],
+    [HEADINGS.rule, bullets([
       ...(d.facts === "owner" ? ["Real people, results and events come only from the owner's words here or a briefing. Never make any up; talk about what is known, or ask about it."] : []),
       ...(d.facts === "invented" ? ["Never present anything made up as real news."] : []),
     ])],

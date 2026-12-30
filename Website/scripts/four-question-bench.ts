@@ -8,6 +8,7 @@
 import { writeFileSync } from "node:fs";
 import { completeText, generateScript, parseJsonObject } from "@/lib/claude";
 import { DESIGN_TOKENS, designProblems, designShow, readAnswers, showFromDesign, whatWeChose } from "@/lib/four-questions";
+import { readLines } from "@/lib/show-lines";
 import { buildStyleGuide } from "@/lib/show-spec";
 import { voiceLabel } from "@/lib/voices";
 
@@ -56,6 +57,7 @@ async function main() {
         `## The show: ${spec.title}\n${spec.tagline}\nVoices: ${spec.hosts.map((h) => `${h.name}, ${voiceLabel(h.voice)}`).join("; ")}\nGenre: ${spec.genres[0] ?? "none"}`,
         whatWeChose(design, answers, spec).map((c) => `- ${c.text}`).join("\n"),
         `Still wrong after two tries: ${designProblems(design, answers).join(" ") || "nothing"}`,
+        `## The edit page\n${readLines(spec).map((g) => `${g.label}\n${g.lines.map((l) => `- ${l.label}: ${l.choices?.find((c) => c.value === l.value)?.label ?? l.value}`).join("\n")}`).join("\n\n")}`,
         `## The setup the writer reads\n${styleGuide}`,
         `## The script (${model})\nEpisode: ${result.title}\n\n${result.script}`,
       );
