@@ -327,12 +327,14 @@ async function sourcedLookUp(a: ResearchArgs, model: string, apiKey: string, fet
       : await fetchImpl(OPENROUTER_CHAT_URL, init);
     if (!isFree(model)) {
       await recordCall("research", init, res);
-      if (!res.ok) throw new Error(`Couldn't look things up for this episode (research model error ${res.status}).`);
+      if (!res.ok) throw new Error(`Couldn't look things up for this episode (search service error ${res.status}).`);
     }
     const data = (await res.json()) as { choices: { message: { content: string } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number } };
     used.inputTokens += data.usage?.prompt_tokens ?? 0;
     used.outputTokens += data.usage?.completion_tokens ?? 0;
-    return data.choices[0].message.content;
+    const content = data.choices[0].message.content;
+    if (!content?.trim()) throw new Error("Couldn't look things up for this episode (the search came back empty).");
+    return content;
   };
 
   const past = Boolean(a.past || a.pickSubject);
