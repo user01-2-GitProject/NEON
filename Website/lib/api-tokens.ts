@@ -102,6 +102,8 @@ export function isStaffPath(pathname: string, method: string): boolean {
   if (/^\/api\/episodes\/[^/]+$/.test(pathname)) return method === "PATCH" || method === "DELETE";
   // Show settings (title, setup, schedule, voice). Never deleting a show.
   if (/^\/api\/shows\/[^/]+$/.test(pathname)) return method === "PATCH";
+  // Rockefeller's example scripts for the writer.
+  if (/^\/api\/writer-examples\/[^/]+$/.test(pathname)) return method === "PUT";
   if (method !== "POST") return false;
   return (
     /^\/api\/episodes\/[^/]+\/(audio|regenerate|fact-check\/fix)$/.test(pathname) ||

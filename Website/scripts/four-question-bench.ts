@@ -5,12 +5,15 @@
 // From Website/, with OPENROUTER_API_KEY set (never printed):
 //   LLM_PROVIDER=openrouter node --import tsx scripts/four-question-bench.ts out.md
 // OPENROUTER_MODEL picks another writer. Stops at 50 cents.
-import { writeFileSync } from "node:fs";
+// EXAMPLES=folder tries it with the example scripts in there (docs/WRITER-EXAMPLES.md).
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { completeText, generateScript, parseJsonObject } from "@/lib/claude";
 import { DESIGN_TOKENS, designProblems, designShow, readAnswers, showFromDesign, whatWeChose } from "@/lib/four-questions";
 import { readLines } from "@/lib/show-lines";
 import { buildStyleGuide } from "@/lib/show-spec";
 import { voiceLabel } from "@/lib/voices";
+import { exampleRules, pickExamples, readExample } from "@/lib/writer-examples";
 
 const IDEAS: Record<string, string>[] = [
   { about: "Bringing one 1974 wooden sailboat back to life in a driveway in Duluth", hosts: "Rosa, 71, a retired shipyard welder, and her nephew Theo, 26, who learned everything from videos", dynamic: "She lets him be wrong and then hands him the right tool. He never admits it.", anything: "Keep it clean" },
@@ -31,6 +34,13 @@ globalThis.fetch = async (input, init) => {
   return res;
 };
 
+const folder = process.env.EXAMPLES;
+const examples = (folder ? readdirSync(folder) : []).map((name) => {
+  const { example, problems } = readExample(readFileSync(join(folder!, name), "utf8"));
+  if (problems.length) throw new Error(`${name}: ${problems.join(" ")}`);
+  return example;
+});
+
 async function main() {
   const out: string[] = [];
   for (const idea of IDEAS) {
@@ -47,6 +57,7 @@ async function main() {
         targetMinutes: spec.target_minutes,
         briefings: [],
         styleGuide,
+        examples: exampleRules(pickExamples(examples, styleGuide, spec.hosts.length)),
         hosts: spec.hosts,
         today: new Date().toISOString().slice(0, 10),
         timezone: spec.timezone,

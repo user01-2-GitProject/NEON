@@ -58,6 +58,8 @@ interface GenerateArgs {
   /** The draft fixNotes is about. A long episode keeps it and fixes only the
    * parts with a problem, instead of writing an hour again. */
   previous?: GeneratedScript;
+  /** Pieces of good scripts to learn from (lib/writer-examples.ts), or "". */
+  examples?: string;
   /** OpenRouter model to write with, overriding Settings (test bench only). */
   model?: string;
 }
@@ -379,7 +381,7 @@ export function buildPrompt(args: GenerateArgs, part?: PartPrompt): { system: st
     );
   }
   const system = styleGuide
-    ? `${systemLines.join("\n")}\n\nSHOW STYLE GUIDANCE (follow this closely):\n${styleGuide}`
+    ? `${systemLines.join("\n")}\n\n${args.examples ? `${args.examples}\n\n` : ""}SHOW STYLE GUIDANCE (follow this closely):\n${styleGuide}`
     : systemLines.join("\n");
 
   const userText = [
