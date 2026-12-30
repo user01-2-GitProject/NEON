@@ -64,6 +64,7 @@ export function isSelfServicePath(pathname: string): boolean {
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const CREATOR_POSTS = [
   /^\/api\/shows\/spec$/,
+  /^\/api\/shows\/four-questions$/,
   new RegExp(`^/api/shows/${UUID}/generate$`, "i"),
   new RegExp(`^/api/runs/${UUID}/cancel$`, "i"),
 ];

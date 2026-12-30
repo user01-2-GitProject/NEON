@@ -19,6 +19,8 @@ import type { Show } from "@/lib/types";
 
 export const runtime = "nodejs";
 
+const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
 // Create a show from the canonical spec: either { markdown: "<show.md>" } (the
 // file door) or { spec: {...} } (the form door). Both go through the same
 // validator and produce the same row, style guide and pronunciation lexicon.
@@ -34,7 +36,7 @@ export async function POST(req: Request) {
   if (raw.length > MAX_SPEC_BYTES * 2) {
     return NextResponse.json({ error: "That's too big to send. Try something smaller." }, { status: 413 });
   }
-  let body: { markdown?: unknown; spec?: unknown } = {};
+  let body: { markdown?: unknown; spec?: unknown; id?: unknown } = {};
   try {
     body = JSON.parse(raw);
   } catch {
@@ -65,7 +67,8 @@ export async function POST(req: Request) {
   const firstRun = firstSlot(f.cadence, f.schedule_time, f.timezone, new Date(), f.air_days)?.toISOString() ?? null;
   const userId = caller.userId;
   const prons = spec.pronunciations.map((p) => ({ term: p.term, say_as: p.say_as, match_mode: p.match }));
-  const id = crypto.randomUUID();
+  // The four questions pick the new show's id up front, so asking twice can't make two.
+  const id = typeof body.id === "string" && UUID.test(body.id) ? body.id.toLowerCase() : crypto.randomUUID();
 
   // The app and the website both create through here, so one person's show
   // can only exist once: a double tap, a retry after a dropped connection, or
