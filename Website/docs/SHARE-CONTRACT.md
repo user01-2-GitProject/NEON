@@ -70,7 +70,7 @@ A player fits its frame by itself, down to a 60-high bar. At the end of an episo
 - **From page to page** it carries on at the same second. See "What browsers allow" below.
 - At the end of an episode the next one starts after ten seconds, unless the visitor chooses something else.
 - It waits for the page to finish loading, adds one frame, and stays hidden until the player is ready. If the show is gone, switched off, or the website blocks frames, nothing is left behind.
-- **What it stores,** only in the visitor's browser, on that website. Until the tab closes: the episode, the second, the speed, and whether they closed it. Between visits: the corner, and whether it was open. Never what they listened to.
+- **What it stores,** only in the visitor's browser, on that website. Until the tab closes: the episode, the second, the speed, and whether they opened or closed it. Between visits: only the corner, and whether they like the list showing. Never what they listened to. A new visit starts at the size the website chose.
 
 **What browsers allow.** A website that loads a new page stops everything on the old one, so there is always a short gap. Then the browser decides whether sound may start by itself. Chrome and Edge allow it once the visitor has clicked anything on that website, and it plays on (tested). Safari, and sometimes Firefox, want one press on each new page: the player shows its place and says "Press play to carry on". It can't go along from one website to a different one: browsers keep websites apart on purpose.
 
@@ -88,7 +88,7 @@ A player fits its frame by itself, down to a 60-high bar. At the end of an episo
 Built, on every page: `components/MiniPlayer.tsx` in `app/layout.tsx`, over one shared audio source, `lib/player-store.ts`. Please don't add a second audio element. It behaves like the floating player above: small, open, "Up next", dragging to any corner on a computer. On phones it's a bar above the bottom buttons, which opens upwards.
 
 - **The sound never stops** while people move around NEON, as long as links use `next/link`. A plain `<a href="/…">` or a form that loads a new page restarts the site: the player then comes back at the same second, by the same browser rules as above.
-- **Between visits** it remembers its corner and, for a week, the episode and the second. It comes back paused. An episode only its maker can hear is never written down.
+- **Between visits** it remembers its corner and, for a week, the episode and the second. It comes back small and paused, so it doesn't lie over the page. An episode only its maker can hear is never written down.
 - It steps aside while the page shows that episode's own controls (`useReportControls`).
 
 What pages can call, all from `lib/player-store.ts`:

@@ -52,6 +52,18 @@ export default function MiniPlayer() {
   const listed = open && place.queue && queue.length > 0;
 
   useEffect(() => { setPlace(readPlace()); restorePlayer(); }, []);
+  // The keyboard landed on something under the player: bring it into the open.
+  useEffect(() => {
+    if (!shown) return;
+    const uncover = (event: FocusEvent) => {
+      const on = event.target as Element, player = box.current;
+      if (!player || player.contains(on)) return;
+      const a = on.getBoundingClientRect(), b = player.getBoundingClientRect();
+      if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) on.scrollIntoView({ block: "center" });
+    };
+    document.addEventListener("focusin", uncover);
+    return () => document.removeEventListener("focusin", uncover);
+  }, [shown]);
   useClearOfBars(box, place.corner, `${shown} ${open} ${listed}`);
   // Glide from where it was dropped to its corner.
   useLayoutEffect(() => {

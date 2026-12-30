@@ -1,5 +1,6 @@
-// Where the player sits on a computer screen, and whether it's open. Kept in the
-// visitor's browser between visits. public/widget.js does the same on other
+// Where the player sits on a computer screen, kept in the visitor's browser
+// between visits. Whether it's open lasts only as long as the tab: a new visit
+// starts small, so it never lies over the page before anyone has asked for it. public/widget.js does the same on other
 // websites, on its own, because it can't share code with NEON's pages.
 
 export const CORNERS = ["bottom-right", "bottom-left", "top-right", "top-left"] as const;
@@ -14,7 +15,7 @@ export function readPlace(): Place {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Place>;
     return {
       corner: CORNERS.find((c) => c === saved.corner) ?? FIRST_PLACE.corner,
-      open: saved.open === true,
+      open: sessionStorage.getItem(KEY) === "open",
       queue: saved.queue !== false,
     };
   } catch {
@@ -23,7 +24,10 @@ export function readPlace(): Place {
 }
 
 export function savePlace(place: Place) {
-  try { localStorage.setItem(KEY, JSON.stringify(place)); } catch { /* storage is off: it starts in its corner again */ }
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ corner: place.corner, queue: place.queue }));
+    sessionStorage.setItem(KEY, place.open ? "open" : "small");
+  } catch { /* storage is off: it starts in its corner again */ }
 }
 
 type Box = { left: number; top: number; width: number; height: number };
