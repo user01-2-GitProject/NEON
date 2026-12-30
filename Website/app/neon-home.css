@@ -738,6 +738,26 @@
   cursor: pointer;
 }
 
+/* What the Share button opens (components/ShareButton.tsx). */
+.share-menu { width: min(520px, 94vw); max-height: 86dvh; padding: 0; overflow-y: auto; border: 4px double #a8895e; border-radius: 0; background: #f9f2e2; color: #10283a; text-align: left; }
+.share-menu::backdrop { background: rgba(4, 14, 20, 0.7); }
+.share-menu-body { padding: clamp(14px, 3vw, 24px); }
+.share-menu-head, .share-menu-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.share-menu-head { justify-content: space-between; }
+.share-menu h2 { margin: 0; color: inherit; font: bold 28px/1.2 var(--font-display); }
+.share-menu button { min-height: 40px; padding: 6px 14px; }
+.share-menu-moment { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; color: inherit; font-size: 16px; }
+.share-menu-moment input { width: 20px; height: 20px; margin: 0; }
+.share-menu-apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0 14px; margin: 14px 0; padding: 0; list-style: none; }
+.share-menu a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.share-menu-apps a { display: flex; align-items: center; min-height: 40px; border-top: 1px solid #a8895e80; }
+.share-menu details { border-top: 1px solid #a8895e; }
+.share-menu summary { padding: 12px 0; font-weight: bold; cursor: pointer; }
+.share-menu details > * + * { margin-bottom: 12px; }
+.share-menu textarea { width: 100%; box-sizing: border-box; border: 1px solid #a8895e; border-radius: 0; background: #fffaf0; color: #10283a; font: 14px/1.4 monospace; }
+.share-menu img { display: block; background: #fff; }
+.share-menu :focus-visible { outline: 3px solid #214859; outline-offset: 2px; }
+
 /* --- LIVE box (always the top spot) --- */
 .live-box {
   display: flex;

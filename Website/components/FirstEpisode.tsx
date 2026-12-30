@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { makeEpisodeAudio, pollRun, readJson } from "@/components/generation-client";
+import { makeEpisodeAudio, offersPlans, pollRun, readJson, waitingLine } from "@/components/generation-client";
 import ShareButton from "@/components/ShareButton";
 import type { Episode, Run } from "@/lib/types";
 
@@ -28,10 +28,9 @@ const patientFetch: typeof fetch = async (input, init) => {
   }
 };
 
-export default function FirstEpisode({ showId, title, rssToken, run, episode }: {
+export default function FirstEpisode({ showId, title, run, episode }: {
   showId: string;
   title: string;
-  rssToken: string;
   /** The newest run, if any. */
   run: Pick<Run, "id" | "status" | "episode_id" | "error"> | null;
   /** The show's only episode, if it has one. */
@@ -41,6 +40,9 @@ export default function FirstEpisode({ showId, title, rssToken, run, episode }: 
   const ready = Boolean(episode?.audio_url);
   const [stage, setStage] = useState<Stage>(!run ? "idle" : run.status === "failed" ? "failed" : run.episode_id ? "recording" : "writing");
   const [error, setError] = useState<string | null>(run?.status === "failed" ? run.error : null);
+  const [plans, setPlans] = useState(Boolean(run?.error?.includes("/plans")));
+  /** Its place in line, while it waits its turn. */
+  const [waiting, setWaiting] = useState<string | null>(null);
   const live = useRef(true);
   const watching = useRef<string | null>(null);
   // The run a retry should pick up, so a script that exists isn't written (and counted) twice.
@@ -54,7 +56,8 @@ export default function FirstEpisode({ showId, title, rssToken, run, episode }: 
       let id = episodeId;
       if (!id) {
         setStage("writing");
-        const result = await pollRun(runId, patientFetch);
+        const result = await pollRun(runId, patientFetch, undefined, (r) => { if (live.current) setWaiting(waitingLine(r)); });
+        if (live.current) setWaiting(null);
         if (result.status === "failed" || !result.episodeId) throw new Error(result.error || "The script didn't come through.");
         id = result.episodeId;
         latest.current = { id: runId, episodeId: id };
@@ -65,6 +68,7 @@ export default function FirstEpisode({ showId, title, rssToken, run, episode }: 
       if (live.current) router.refresh();
     } catch (e) {
       if (!live.current) return;
+      setWaiting(null);
       setStage("failed");
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -91,6 +95,7 @@ export default function FirstEpisode({ showId, title, rssToken, run, episode }: 
       await watch(runId);
     } catch (e) {
       setStage("failed");
+      setPlans(offersPlans(e));
       setError(e instanceof Error ? e.message : String(e));
     }
   }
@@ -103,7 +108,7 @@ export default function FirstEpisode({ showId, title, rssToken, run, episode }: 
         <audio controls preload="metadata" src={episode.audio_url!} aria-label={`Audio player: ${episode.title}`} />
         {episode.status === "published" ? (
           <div className="first-episode-actions">
-            <ShareButton rssToken={rssToken} title={title} />
+            <ShareButton kind="show" id={showId} title={title} />
             <Link href={`/shows/${showId}/edit#schedule`} className="btn secondary">Get new ones on a schedule</Link>
           </div>
         ) : (
@@ -130,13 +135,14 @@ export default function FirstEpisode({ showId, title, rssToken, run, episode }: 
               </li>
             ))}
           </ol>
-          <p className="muted">This usually takes a few minutes. You can close this page. NEON keeps working, and the episode will be here when you come back.</p>
+          {waiting ? <p role="status"><strong>{waiting}</strong></p> : null}
+          <p className="muted">{waiting ? null : "This usually takes a few minutes. "}You can close this page. NEON keeps working, and the episode will be here when you come back.</p>
         </>
       ) : (
         <>
           <p className={stage === "failed" ? "error" : "muted"} role={stage === "failed" ? "alert" : undefined}>
             {stage === "failed" ? error ?? "Something went wrong on our side. Your show is saved." : "Your show is saved. NEON writes the episode and reads it aloud."}
-            {error?.includes("/plans") ? <> <Link href="/plans">See plans</Link></> : null}
+            {error && plans ? <> <Link href="/plans">See the plans</Link></> : null}
           </p>
           <button type="button" onClick={() => void start()}>{stage === "failed" ? "Try again" : "Make it now"}</button>
         </>

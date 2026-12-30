@@ -434,3 +434,10 @@ export async function showLengthRefusal(db: SqlFn, subject: { userId: string; is
   const [show] = showId ? ((await db`select target_minutes from shows where id = ${showId}`) as { target_minutes: number }[]) : [];
   return refuseLength(await memberState(db, subject.userId, config), minutes, show?.target_minutes ?? 0);
 }
+
+/** The longest episode this member's plan makes, or undefined when nothing
+ * limits it, so a new show is never set up longer than it can be made. */
+export async function longestEpisode(db: SqlFn, subject: { userId: string; isOwner: boolean }): Promise<number | undefined> {
+  const config = subject.isOwner ? null : await liveMemberships();
+  return config ? config.plans[(await membershipOf(db, subject.userId)).tier].maxMinutes : undefined;
+}

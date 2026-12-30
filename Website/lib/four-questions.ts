@@ -25,6 +25,8 @@ export const FOUR_QUESTIONS: { id: QuestionId; question: string; required: boole
   { id: "anything", question: "Anything else?", required: false, max: 1500, example: "Keep it clean, my kids listen" },
 ];
 
+export const EMPTY_ANSWERS: FourAnswers = { about: "", hosts: "", dynamic: "", anything: "" };
+
 export const DEFAULT_MINUTES = 10;
 export const MIN_MINUTES = 3;
 /** jimmy, Dec 24: "30 mins has never been achieved". */

@@ -1,13 +1,17 @@
 import Link from "next/link";
 import { auth } from "@/auth";
 import PlanButton from "@/components/PlanButton";
+import PlanTiers from "@/components/PlanTiers";
 import { currentCaller } from "@/lib/current-user";
 import { sql } from "@/lib/db";
 import { CLONED_EPISODES_PER_MONTH, planOf } from "@/lib/limits";
+import { liveMemberships, membershipOf, publicPlans } from "@/lib/membership";
+import { isPaidTier } from "@/lib/membership-plans";
 import { PLAN_CAPS, PLAN_NAMES, planPrice, type Plan } from "@/lib/plans";
 import { canBuy, currentSubscription, stripeConfig } from "@/lib/stripe-billing";
 
 import "../neon-home.css";
+import "../studio-home.css";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,6 +34,50 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
     : (["free", null] as const);
   // Guests see the buttons once plans are really on sale; they sign up first.
   const onSale = canBuy(cfg, caller?.role === "owner" && caller.ownerApproved);
+
+  // Switched on: the four memberships replace Free, Light and Glow.
+  const config = await liveMemberships();
+  if (config) {
+    const memberships = publicPlans(config);
+    const tier = caller ? (await membershipOf(sql, caller.userId)).tier : null;
+    const nameOf = (id: string) => memberships.plans.find((p) => p.id === id)?.name ?? "";
+    const paidName = sub ? (sub.tier ? nameOf(sub.tier) : PLAN_NAMES[sub.plan]) : "";
+    return (
+      <main className="studio-plans">
+        <div className="studio-shelf">
+          <h1>Plans</h1>
+          {done && !sub ? (
+            <p role="status">Thanks! Your payment went through Stripe and your plan is switching on. Refresh this page in a moment.</p>
+          ) : done ? (
+            <p role="status">You&apos;re all set. {paidName} is on.</p>
+          ) : null}
+          {sub?.status === "past_due" || sub?.status === "unpaid" ? (
+            <p role="alert"><strong>Your last payment didn&apos;t go through.</strong> Update your card to keep {paidName}.</p>
+          ) : null}
+          <PlanTiers
+            memberships={memberships}
+            action={({ id, name }) =>
+              id === tier ? <p className="plan-action"><b>Your plan</b></p>
+              : !isPaidTier(id) || sub ? null
+              : !(config.onSale && onSale) ? <p className="plan-action">Coming soon</p>
+              : !caller ? <p className="plan-action"><Link href="/signup?next=/plans" className="btn">Sign up to get {name}</Link></p>
+              : <div className="plan-action"><PlanButton plan={id}>Get {name}</PlanButton></div>}
+          />
+          {sub ? (
+            <>
+              <p>
+                {sub.endsAt ? `${paidName} is cancelled and stays on until ${day(sub.endsAt)}. ` : sub.periodEnd ? `${paidName} renews on ${day(sub.periodEnd)}. ` : null}
+                Switch plans, change your card, get invoices or cancel under Manage plan.
+              </p>
+              <PlanButton>Manage plan</PlanButton>
+            </>
+          ) : (
+            <p>Paid plans renew monthly until you cancel, and you can cancel here anytime. Tax may be added at checkout. Payments are handled by Stripe.</p>
+          )}
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="container" style={{ maxWidth: 560 }}>

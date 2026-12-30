@@ -17,7 +17,7 @@ export const metadata = { title: "New show | NEON", alternates: { canonical: "/s
 export default async function NewShowPage({ searchParams }: { searchParams: Promise<{ guided?: string; start?: string }> }) {
   const query = await searchParams;
   const guided = query?.guided === "1";
-  // From the idea box on the home page: two boxes and one button.
+  // From the idea box on the home page: four questions and one button.
   const fromIdea = query?.start === "idea";
   const session = await auth();
   if (!session?.user) {

@@ -176,13 +176,12 @@ export default async function ShowPage({
             key={firstReady ? "ready" : "making"}
             showId={id}
             title={show.title}
-            rssToken={show.rss_token}
             run={runs[0] ? { id: runs[0].id, status: runs[0].status, episode_id: runs[0].episode_id, error: runs[0].error } : null}
             episode={only ? { id: only.id, title: only.title, status: only.status, audio_url: only.audio_url } : null}
           />
         ) : null}
         <ShowHero show={show} owner={owner} manager={manager} justSaved={justSaved} plays={plays}>
-          <ShareButton rssToken={show.rss_token} title={show.title} />
+          <ShareButton kind="show" id={id} title={show.title} />
           {owner ? <BriefingsPanel showId={id} initialBriefings={briefings} owner={owner} /> : null}
 
           {/* Make an episode now: always visible to owners and the show's maker; also shown when the

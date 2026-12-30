@@ -199,6 +199,5 @@ Credit is paid for up front and used up as episodes are read. Nothing is ever ch
 ## What Codex owns, and what to know
 
 - The voice menu (section 9), the key form (section 10) and voice credit (section 11) need pages. `/voices` has today's key form.
-- `/plans` still shows Free, Light and Glow. It needs to move to section 1 before the switch is turned on.
-- The home page says "1 free episode a day" in its own words. Use `standard_per_day`.
+- `/plans` and the home page both read section 1 (`components/PlanTiers.tsx`). While `live` is `false`, `/plans` shows Free, Light and Glow and the home page shows no memberships, so the two never disagree.
 - Buttons that need this contract: Create next episode, the membership and usage dashboard, the length picker.

@@ -15,6 +15,7 @@ import {
   type ShowDesign,
 } from "@/lib/four-questions";
 import { checkShowCreation } from "@/lib/limits";
+import { longestEpisode } from "@/lib/membership";
 import { createLimiter, tooManyResponseInit } from "@/lib/rate-limit";
 import { voiceLabel } from "@/lib/voices";
 import type { Show } from "@/lib/types";
@@ -72,7 +73,8 @@ export async function POST(req: Request) {
   if (made) return made;
 
   // Checked before the AI is asked, so a full account costs nothing.
-  const allowed = await checkShowCreation(sql, { userId: caller.userId, isOwner: caller.role === "owner" && caller.ownerApproved });
+  const subject = { userId: caller.userId, isOwner: caller.role === "owner" && caller.ownerApproved };
+  const allowed = await checkShowCreation(sql, subject);
   if (!allowed.allowed) return refuse(allowed.reason, 403, { code: "shows" });
 
   const taken = (await sql`select title from shows`) as { title: string }[];
@@ -89,7 +91,7 @@ export async function POST(req: Request) {
       : refuse(message, status, { code: "busy" });
   }
 
-  const spec = showFromDesign(design, answers, { timezone: timezoneFrom(body.timezone), taken: taken.map((t) => t.title) });
+  const spec = showFromDesign(design, answers, { timezone: timezoneFrom(body.timezone), taken: taken.map((t) => t.title), maxMinutes: await longestEpisode(sql, subject) });
   let res: Response;
   try {
     const headers = new Headers({ "Content-Type": "application/json" });
