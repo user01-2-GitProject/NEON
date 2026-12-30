@@ -5,6 +5,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { waitWords } from "@/lib/wait-words";
 import { makeEpisodeAudio, pollRun, readJson } from "@/components/generation-client";
 import ShareButton from "@/components/ShareButton";
 import type { Episode, Run } from "@/lib/types";
@@ -41,6 +42,7 @@ export default function FirstEpisode({ showId, title, rssToken, run, episode }: 
   const ready = Boolean(episode?.audio_url);
   const [stage, setStage] = useState<Stage>(!run ? "idle" : run.status === "failed" ? "failed" : run.episode_id ? "recording" : "writing");
   const [error, setError] = useState<string | null>(run?.status === "failed" ? run.error : null);
+  const [waiting, setWaiting] = useState<string | null>(null);
   const live = useRef(true);
   const watching = useRef<string | null>(null);
   // The run a retry should pick up, so a script that exists isn't written (and counted) twice.
@@ -54,7 +56,8 @@ export default function FirstEpisode({ showId, title, rssToken, run, episode }: 
       let id = episodeId;
       if (!id) {
         setStage("writing");
-        const result = await pollRun(runId, patientFetch);
+        const result = await pollRun(runId, patientFetch, undefined, (r) => { if (live.current) setWaiting(waitWords(r)); });
+        if (live.current) setWaiting(null);
         if (result.status === "failed" || !result.episodeId) throw new Error(result.error || "The script didn't come through.");
         id = result.episodeId;
         latest.current = { id: runId, episodeId: id };
@@ -130,7 +133,7 @@ export default function FirstEpisode({ showId, title, rssToken, run, episode }: 
               </li>
             ))}
           </ol>
-          <p className="muted">This usually takes a few minutes. You can close this page. NEON keeps working, and the episode will be here when you come back.</p>
+          <p className="muted" role="status">{waiting ?? "This usually takes a few minutes."} You can close this page. NEON keeps working, and the episode will be here when you come back.</p>
         </>
       ) : (
         <>

@@ -15,6 +15,7 @@ import {
   type ShowDesign,
 } from "@/lib/four-questions";
 import { checkShowCreation } from "@/lib/limits";
+import { planMinutes } from "@/lib/membership";
 import { createLimiter, tooManyResponseInit } from "@/lib/rate-limit";
 import { voiceLabel } from "@/lib/voices";
 import type { Show } from "@/lib/types";
@@ -89,7 +90,10 @@ export async function POST(req: Request) {
       : refuse(message, status, { code: "busy" });
   }
 
-  const spec = showFromDesign(design, answers, { timezone: timezoneFrom(body.timezone), taken: taken.map((t) => t.title) });
+  const spec = showFromDesign(design, answers, {
+    // Someone who typed "20 minutes" gets the longest their plan has, not a refusal.
+    maxMinutes: await planMinutes(caller),
+    timezone: timezoneFrom(body.timezone), taken: taken.map((t) => t.title) });
   let res: Response;
   try {
     const headers = new Headers({ "Content-Type": "application/json" });

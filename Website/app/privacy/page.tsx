@@ -94,7 +94,7 @@ export default function PrivacyPage() {
 
       <h2>Purchases</h2>
       <p>
-        If you buy NEON Light or NEON Glow, Stripe handles the payment on its own pages. We never see your full card
+        If you buy a paid plan, Stripe handles the payment on its own pages. We never see your full card
         number. We give Stripe your email address and account id so a payment can be matched to your account, and Stripe
         gives us your plan, its status and its renewal date, which we store with your account.
       </p>

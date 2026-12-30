@@ -15,8 +15,8 @@ import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { getUserProfile } from "@/lib/profile";
 import { sql } from "@/lib/db";
-import { planOf } from "@/lib/limits";
-import { PLAN_NAMES } from "@/lib/plans";
+import { getMembershipConfig } from "@/lib/membership";
+import { planNameOf } from "@/lib/plan-view";
 
 import "../neon-home.css";
 
@@ -32,15 +32,16 @@ export default async function SettingsPage() {
   // getUserProfile reads the profile row; both only need the session, and
   // each `sql` call is its own HTTPS round-trip, so fire them together
   // instead of serializing two round-trips per settings load.
-  const [view, profile, paidPlan] = await Promise.all([
+  const [view, profile, paidPlan, memberships] = await Promise.all([
     viewForSession(session),
     session.user.id ? getUserProfile(sql, session.user.id) : Promise.resolve(null),
-    session.user.id ? planOf(sql, session.user.id) : Promise.resolve("free" as const),
+    planNameOf(sql, session.user.id),
+    getMembershipConfig(),
   ]);
   const isOwner = view.role === "owner";
   const name = profile?.display_name || session.user.name || session.user.email || "NEON Listener";
   const avatarUrl = profile?.avatar_url ?? null;
-  const plan = view.plan === "admin" ? "Admin" : view.plan === "subscriber" ? "Subscriber" : `${PLAN_NAMES[paidPlan]} plan`;
+  const plan = view.plan === "admin" ? "Admin" : view.plan === "subscriber" ? "Subscriber" : `${paidPlan.name} plan`;
 
   return (
     <div className="app-shell">
@@ -98,7 +99,8 @@ export default async function SettingsPage() {
           </p>
         ) : null}
         {isOwner ? <VoiceSettingsPanel /> : null}
-        {isOwner ? <LimitsPanel /> : null}
+        {/* These caps are the old plans': the memberships have their own. */}
+        {isOwner && !memberships.live ? <LimitsPanel /> : null}
         {isOwner ? <TokenAdmin /> : null}
       </main>
 

@@ -3,6 +3,8 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { NarrationMode } from "@/lib/types";
+import EpisodeAllowance, { useMembership, type EpisodeKind } from "@/components/EpisodeAllowance";
+import { waitWords } from "@/lib/wait-words";
 import { makeEpisodeAudio, pollRun, readJson } from "@/components/generation-client";
 
 export default function GeneratePanel({
@@ -26,6 +28,8 @@ export default function GeneratePanel({
   const [progress, setProgress] = useState<string | null>(null);
   const [runId, setRunId] = useState<string | null>(searchParams.get("runId"));
   const [runMode, setRunMode] = useState<NarrationMode>(narrationMode);
+  const [kind, setKind] = useState<EpisodeKind>("standard");
+  const mine = useMembership(`${runId} ${done} ${error}`);
 
   useEffect(() => {
     if (!runId) return;
@@ -34,7 +38,7 @@ export default function GeneratePanel({
     (async () => {
       try {
         setProgress("Writing script…");
-        const run = await pollRun(runId);
+        const run = await pollRun(runId, undefined, undefined, (r) => { if (active) setProgress(waitWords(r) ?? "Writing script…"); });
         if (!active) return;
         if (run.status === "failed") throw new Error(run.error || "Generation didn't finish — try again");
         let held = false;
@@ -63,10 +67,10 @@ export default function GeneratePanel({
       const res = await fetch(`/api/shows/${showId}/generate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode }),
+        body: JSON.stringify(mine ? { kind } : { mode }),
       });
       const data = await readJson<{ runId: string }>(res, "start-generation");
-      setRunMode(mode);
+      setRunMode(mine ? "auto" : mode);
       setRunId(data.runId);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -83,7 +87,7 @@ export default function GeneratePanel({
         script to record yourself).
       </p>
 
-      <div style={{ marginTop: 10 }}>
+      {mine ? <EpisodeAllowance mine={mine} kind={kind} onKind={setKind} disabled={busy} /> : <div style={{ marginTop: 10 }}>
         <label htmlFor="mode">Who reads it?</label>
         <select
           id="mode"
@@ -93,7 +97,7 @@ export default function GeneratePanel({
           <option value="auto">The app reads it aloud</option>
           <option value="external">Just the script, I'll record it myself</option>
         </select>
-      </div>
+      </div>}
 
       {!canAddSource ? null : activeBriefings === 0 ? (
         <p className="muted">
@@ -109,7 +113,7 @@ export default function GeneratePanel({
         <button onClick={generate} disabled={busy}>
           {busy
             ? progress || "Making it… (~a few minutes)"
-            : mode === "external"
+            : mode === "external" && !mine
               ? "Generate script"
               : "Generate now"}
         </button>

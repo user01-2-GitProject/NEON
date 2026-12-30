@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { signIn } from "next-auth/react";
 import { CONSENT_TEXT, signupCookie } from "@/lib/email-list";
-import { PLAN_CAPS, PLAN_NAMES, planPrice } from "@/lib/plans";
+import type { SignupOffer } from "@/lib/plan-words";
 import { IDEA_START, savedIdea } from "@/lib/show-idea";
 
 // One form for both doors: signing in with Google makes the account the first
 // time, so "sign up" and "sign in" are the same click with different words.
-export default function LoginForm({ error, next, signup = false }: { error?: string; registered?: boolean; next?: string; signup?: boolean }) {
+export default function LoginForm({ error, next, signup = false, offer }: { error?: string; registered?: boolean; next?: string; signup?: boolean; offer?: SignupOffer }) {
   const destination = next?.startsWith("/") && !next.startsWith("//") ? next : signup ? "/shows/new" : "/";
   // They typed an idea on the home page: show it's safe while they sign up.
   const [idea, setIdea] = useState("");
@@ -27,7 +27,7 @@ export default function LoginForm({ error, next, signup = false }: { error?: str
         <h2>{signup ? "Make your free NEON account" : "Sign in to NEON"}</h2>
         <p className="muted">
           {signup
-            ? "Type an idea, get your own podcast. Free accounts get 1 show and 3 episodes a month."
+            ? `Type an idea, get your own podcast. ${offer?.free ?? ""}`
             : "Welcome back. New here? Signing in makes your free account."}
         </p>
         {idea ? <p className="login-idea"><strong>Your idea is saved:</strong> {idea.length > 140 ? `${idea.slice(0, 140)}…` : idea}</p> : null}
@@ -47,12 +47,12 @@ export default function LoginForm({ error, next, signup = false }: { error?: str
         <p className="muted login-legal">
           By continuing you agree to the <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>.
         </p>
-        {signup ? (
+        {signup && offer ? (
           <div className="signup-plans">
-            {(["free", "light", "glow"] as const).map((plan) => (
-              <div key={plan} className="signup-plan">
-                <strong>{PLAN_NAMES[plan]}{plan === "free" ? "" : `, ${planPrice(plan)}`}</strong>
-                <span>{PLAN_CAPS[plan].shows} show{PLAN_CAPS[plan].shows === 1 ? "" : "s"}, {PLAN_CAPS[plan].episodesPerMonth} new episodes a month</span>
+            {offer.plans.map((plan) => (
+              <div key={plan.name} className="signup-plan">
+                <strong>{plan.name}</strong>
+                <span>{plan.lines}</span>
               </div>
             ))}
           </div>

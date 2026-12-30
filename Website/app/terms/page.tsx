@@ -71,13 +71,13 @@ export default function TermsPage() {
         months before the claim, or $100 if you paid nothing.
       </p>
 
-      <h2>NEON Light and NEON Glow subscriptions</h2>
+      <h2>Paid plans</h2>
       <p>
-        NEON Light and NEON Glow are monthly subscriptions sold on this website at the price shown before you pay, plus
+        NEON&apos;s paid plans are monthly subscriptions sold on this website at the price shown before you pay, plus
         any tax. Stripe processes the payment. A plan renews automatically each month until you cancel, and you can
         cancel anytime from the <Link href="/plans">Plans</Link> page; it stays on until the end of the month you paid
-        for. Paid plans raise how many shows you can have and how many episodes you can make in 30 days, and add
-        voices. We may change what a plan includes or its price, and we&apos;ll tell subscribers before a price change
+        for. Paid plans raise how many shows you can have and how many episodes you can make, and may add longer
+        episodes and voices. We may change what a plan includes or its price, and we&apos;ll tell subscribers before a price change
         takes effect.
       </p>
 

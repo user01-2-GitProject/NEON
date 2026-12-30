@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import type { PaidTier } from "@/lib/membership-plans";
 import type { PaidPlan } from "@/lib/plans";
 
 // Asks the server for a Stripe page and goes there. With a plan it's the
 // checkout; without one it's the page for managing the plan you have.
-export default function PlanButton({ plan, children }: { plan?: PaidPlan; children: React.ReactNode }) {
+export default function PlanButton({ plan, children }: { plan?: PaidPlan | PaidTier; children: React.ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 

@@ -227,6 +227,7 @@ function route({ caller = MEMBER, allowed = { allowed: true }, existing = [], re
     "@/lib/errors": { sanitizeError: () => "", friendlyGenerateError: () => ({ message: "We couldn't write this episode just now.", status: 500 }) },
     "@/lib/four-questions": four,
     "@/lib/limits": { checkShowCreation: async () => allowed },
+    "@/lib/membership": { planMinutes: async () => undefined },
     "@/lib/rate-limit": { createLimiter: () => ({ hit: async () => ({ ok, retryAfterSeconds: 60 }) }), tooManyResponseInit: () => ({ status: 429 }) },
     "@/lib/voices": require("../lib/voices.ts"),
   };

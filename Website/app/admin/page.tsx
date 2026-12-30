@@ -7,7 +7,9 @@ import { countEmailList } from "@/lib/email-list";
 import { ADMIN_TIMEZONE, WEEK_DAYS, adminListing, airingTime, scheduleSummary, weekGrid } from "@/lib/admin-schedule";
 import { GENRES } from "@/lib/genres";
 import { playsLabel } from "@/lib/plays";
-import type { Plan } from "@/lib/plans";
+import { getMembershipConfig } from "@/lib/membership";
+import { TIERS } from "@/lib/membership-plans";
+import { PLAN_NAMES, type Plan } from "@/lib/plans";
 import AdminShowRow from "@/components/AdminShowRow";
 import AdminUserPlan from "@/components/AdminUserPlan";
 
@@ -48,7 +50,7 @@ type AdminUser = {
   role: string;
   owner_approved: boolean;
   created_at: string;
-  plan: Plan;
+  plan: string;
   show_count: number;
 };
 
@@ -56,8 +58,7 @@ type SiteStats = {
   users: number;
   owners: number;
   subscribers: number;
-  lightSubs: number;
-  glowSubs: number;
+  bySub: string;
   shows: number;
   activeShows: number;
   episodes: number;
@@ -66,7 +67,7 @@ type SiteStats = {
 
 const SERVICE_ACCOUNTS: { name: string; what: string; url: string }[] = [
   { name: "Cloudflare", what: "Hosting, D1 database, R2 storage, Workers, Queues, Email", url: "https://dash.cloudflare.com/e67e83b7bfef8bed7cfb691b9c9421fc" },
-  { name: "Stripe", what: "Subscriptions and payments (NEON Light & Glow)", url: "https://dashboard.stripe.com" },
+  { name: "Stripe", what: "Subscriptions and payments (the paid plans)", url: "https://dashboard.stripe.com" },
   { name: "GitHub", what: "Source code, CI/CD auto-deploy", url: "https://github.com/user01-2-GitProject/NEON" },
   { name: "Google Cloud", what: "Google Sign-In (OAuth)", url: "https://console.cloud.google.com" },
   { name: "OpenRouter", what: "AI models for script writing", url: "https://openrouter.ai/settings/keys" },
@@ -102,9 +103,17 @@ export default async function AdminPage() {
   `) as AdminShow[];
 
   // --- User accounts ---
+  // The plans in force: the memberships once they are switched on.
+  const memberships = await getMembershipConfig();
+  const plans = memberships.live
+    ? TIERS.map((tier) => ({ value: tier as string, label: memberships.plans[tier].name }))
+    : (Object.keys(PLAN_NAMES) as Plan[]).map((p) => ({ value: p as string, label: PLAN_NAMES[p] }));
   const users = (await sql`
     select u.id, u.email, u.display_name, u.username, u.role, u.owner_approved, u.created_at,
       case
+        when ${memberships.live} then coalesce(
+          (select ss.tier from stripe_subscriptions ss where ss.user_id = u.id and ss.tier is not null and ss.status in ('active','trialing','past_due') order by ss.created_at desc limit 1),
+          u.membership, case when u.is_subscriber or u.is_lights then 'creator' else 'listener' end)
         when exists (select 1 from stripe_subscriptions ss where ss.user_id = u.id and ss.plan = 'glow' and ss.status in ('active','trialing')) then 'glow'
         when exists (select 1 from stripe_subscriptions ss where ss.user_id = u.id and ss.plan = 'light' and ss.status in ('active','trialing')) then 'light'
         else 'free'
@@ -116,9 +125,8 @@ export default async function AdminPage() {
   const stats: SiteStats = {
     users: users.length,
     owners: users.filter((u) => u.role === "owner" && u.owner_approved).length,
-    subscribers: users.filter((u) => u.plan !== "free").length,
-    lightSubs: users.filter((u) => u.plan === "light").length,
-    glowSubs: users.filter((u) => u.plan === "glow").length,
+    subscribers: users.filter((u) => u.plan !== plans[0].value).length,
+    bySub: plans.slice(1).map((p) => `${users.filter((u) => u.plan === p.value).length} ${p.label.replace("NEON ", "")}`).join(" · "),
     shows: shows.length,
     activeShows: shows.filter((s) => s.is_active).length,
     episodes: shows.reduce((sum, s) => sum + Number(s.episodes || 0), 0),
@@ -160,7 +168,7 @@ export default async function AdminPage() {
           <dl className="admin-facts">
             <div><dt>Users</dt><dd>{stats.users}</dd></div>
             <div><dt>Owners</dt><dd>{stats.owners}</dd></div>
-            <div><dt>Subscribers</dt><dd>{stats.subscribers} ({stats.lightSubs} Light · {stats.glowSubs} Glow)</dd></div>
+            <div><dt>Subscribers</dt><dd>{stats.subscribers} ({stats.bySub})</dd></div>
             <div><dt>Shows</dt><dd>{stats.shows} ({stats.activeShows} active)</dd></div>
             <div><dt>Episodes</dt><dd>{stats.episodes}</dd></div>
             <div><dt>Total plays</dt><dd>{playsLabel(stats.totalPlays)}</dd></div>
@@ -196,7 +204,7 @@ export default async function AdminPage() {
                         "Member"
                       )}
                     </td>
-                    <td><AdminUserPlan userId={u.id} current={u.plan} /></td>
+                    <td><AdminUserPlan userId={u.id} current={u.plan} plans={plans} /></td>
                     <td>{u.show_count}</td>
                     <td className="admin-user-date">{new Intl.DateTimeFormat("en-US", { timeZone: ADMIN_TIMEZONE, month: "short", day: "numeric", year: "numeric" }).format(new Date(u.created_at))}</td>
                   </tr>

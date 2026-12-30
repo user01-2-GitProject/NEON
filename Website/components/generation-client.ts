@@ -18,11 +18,17 @@ export async function readJson<T>(res: Response, context: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export async function pollRun(runId: string, fetcher = fetch, delay = (ms: number) => new Promise((r) => setTimeout(r, ms))) {
+export interface RunState { status: string; error?: string | null; episodeId?: string | null; state?: string; position?: number | null; waiting_for?: string | null; next_try_at?: string | null }
+
+/** `seen` hears every answer, so the page can show a place in line. */
+export async function pollRun(runId: string, fetcher = fetch, delay = (ms: number) => new Promise((r) => setTimeout(r, ms)), seen?: (run: RunState) => void) {
   for (let i = 0; i < 2400; i++) {
-    const run = await readJson<{ status: string; error?: string | null; episodeId?: string | null }>(await fetcher(`/api/runs/${runId}`), "run-status");
+    const run = await readJson<RunState>(await fetcher(`/api/runs/${runId}`), "run-status");
     if (run.status !== "running") return run;
-    await delay(3000);
+    seen?.(run);
+    // Waiting in line can take hours, so it doesn't count toward giving up.
+    if (run.state === "waiting") i--;
+    await delay(run.state === "waiting" ? 15000 : 3000);
   }
   throw new Error("Generation is taking longer than expected. Check back in a few minutes.");
 }

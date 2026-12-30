@@ -4,14 +4,16 @@ import PlanButton from "@/components/PlanButton";
 import { currentCaller } from "@/lib/current-user";
 import { sql } from "@/lib/db";
 import { CLONED_EPISODES_PER_MONTH, planOf } from "@/lib/limits";
+import { getMembershipConfig, membershipOf, publicPlans } from "@/lib/membership";
 import { PLAN_CAPS, PLAN_NAMES, planPrice, type Plan } from "@/lib/plans";
 import { canBuy, currentSubscription, stripeConfig } from "@/lib/stripe-billing";
 
+import MembershipPlans from "./MembershipPlans";
 import "../neon-home.css";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Plans | NEON", alternates: { canonical: "/plans" }, description: "Make your own podcasts with NEON. Start free, or get more shows and episodes each month." };
+export const metadata = { title: "Plans | NEON", alternates: { canonical: "/plans" }, description: "Make your own podcasts with NEON. Start free, or get more shows and episodes with a paid plan." };
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 const PLANS: Plan[] = ["free", "light", "glow"];
@@ -30,6 +32,11 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
     : (["free", null] as const);
   // Guests see the buttons once plans are really on sale; they sign up first.
   const onSale = canBuy(cfg, caller?.role === "owner" && caller.ownerApproved);
+  const memberships = await getMembershipConfig();
+  if (memberships.live) {
+    const tier = caller ? (await membershipOf(sql, caller.userId)).tier : null;
+    return <MembershipPlans view={publicPlans(memberships)} tier={tier} sub={sub} canBuy={onSale} done={Boolean(done)} />;
+  }
 
   return (
     <main className="container" style={{ maxWidth: 560 }}>
