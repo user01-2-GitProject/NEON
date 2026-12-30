@@ -24,7 +24,7 @@ On the server, call `shareMenu(await shareTarget(sql, kind, id, SITE_ORIGIN), SI
   "subscribe": { "feed_url": "https://…/feed/…", "apps": [{ "id": "apple", "label": "Apple Podcasts", "href": "…" }] },
   "embed": { "preview_url": "https://…/embed/episode/…?t=83",
     "shapes": [{ "id": "wide", "label": "For a post", "width": "100%", "height": 200, "html": "<iframe …></iframe>" }] },
-  "widget": { "show_id": "…", "html": "<script async …></script>", "positions": ["right", "left", "bottom"], "sizes": ["compact", "full"] }
+  "widget": { "html": "<script async …></script>" }
 }
 ```
 
@@ -35,7 +35,7 @@ What the menu needs, top to bottom:
 3. **Apps.** `apps`, in the order given: X, Facebook, Threads, Bluesky, Reddit, LinkedIn, WhatsApp, Telegram, Text message, Email. `lib/brand-icons.ts` has marks for some. Open `https` ones with `target="_blank" rel="noopener"`.
 4. **Subscribe.** `subscribe.apps`, then `feed_url` with a Copy button. `null` for NEON Live. Show Overcast and Pocket Casts on phones only: they do nothing on a computer without the app.
 5. **Embed.** `embed.shapes`: pick a shape, show `preview_url` in a frame that size, Copy `html`. `null` means this show's players are switched off: leave the part out.
-6. **Widget for a whole website.** Three choices (position, size) and Copy. Build the line with `widgetHtml(show_id, origin, position, size)`. `null` for NEON Live.
+6. **Player for a whole website.** Copy `widget.html`: the small corner player that opens. Beside it, a link to the setup page (section 8) for every other choice. `null` when players are switched off.
 7. **QR code.** Show `qr.svg`. The Download button is a plain link to `qr.png`.
 
 A `404` answer means it can't be shared: say `error`, and offer nothing.
@@ -56,16 +56,23 @@ A player fits its frame by itself, down to a 60-high bar. At the end of an episo
 
 **Only `/embed/` can be framed.** Every other page keeps `X-Frame-Options: DENY`. So please don't put other pages under `/embed/`: `middleware.ts` answers "Not found" to them on purpose.
 
-## 3. The widget: `/widget.js`
+## 3. The floating player for a whole website: `/widget.js`
 
 ```html
-<script async src="https://needlesslyengineeredonlinenetwork.com/widget.js" data-show="SHOW ID" data-position="right" data-size="compact"></script>
+<script async src="https://needlesslyengineeredonlinenetwork.com/widget.js" data-show="SHOW ID" data-position="bottom-right" data-size="compact"></script>
 ```
 
-- `data-position`: `right` or `left` (a corner), or `bottom` (a bar). `data-size`: `compact` or `full`. A full corner opens with the list of episodes, and starts small on a phone.
-- It always has the show's newest episode, and carries on after the visitor opens another page of that website.
-- It waits for the page to finish loading, adds one frame, and stays hidden until the player is ready. If the show is gone, switched off, or the website blocks frames, nothing appears.
-- **What it stores,** in the visitor's own tab on that website, until the tab closes: the episode, the second, whether it was open, and whether they closed it. Closed means closed for the visit.
+- **What it plays:** `data-show` (always its newest episode), `data-episode`, or `data-station`.
+- `data-position`: `bottom-right`, `bottom-left`, `top-right`, `top-left`, or `bar`. `data-size`: `compact` or `expanded`. `data-width`: 280 to 480, for a corner.
+- **Jimmy's pick (Dec 30): the small corner player that opens into the big one.** Small, open, and open with "Up next" showing. Going between them never touches the sound.
+- **Moving it:** on a computer, drag the dots and it goes to the nearest corner. With the keyboard, Tab to the dots and press an arrow key. Not on phones, where it's nearly as wide as the screen.
+- **It keeps off the page's own things.** It moves above or below fixed bars, chat buttons and cookie notices, also ones that turn up late. If the keyboard lands on something under it, the page scrolls that into the open.
+- **From page to page** it carries on at the same second. See "What browsers allow" below.
+- At the end of an episode the next one starts after ten seconds, unless the visitor chooses something else.
+- It waits for the page to finish loading, adds one frame, and stays hidden until the player is ready. If the show is gone, switched off, or the website blocks frames, nothing is left behind.
+- **What it stores,** only in the visitor's browser, on that website. Until the tab closes: the episode, the second, the speed, and whether they closed it. Between visits: the corner, and whether it was open. Never what they listened to.
+
+**What browsers allow.** A website that loads a new page stops everything on the old one, so there is always a short gap. Then the browser decides whether sound may start by itself. Chrome and Edge allow it once the visitor has clicked anything on that website, and it plays on (tested). Safari, and sometimes Firefox, want one press on each new page: the player shows its place and says "Press play to carry on". It can't go along from one website to a different one: browsers keep websites apart on purpose.
 
 ## 4. Pasted links and previews
 
@@ -76,29 +83,67 @@ A player fits its frame by itself, down to a 60-high bar. At the end of an episo
 
 `GET` answers `{ "allowed": true }`. `PUT { "allowed": false }` stops the show's players everywhere. The show's own page, its links, previews and feed carry on. For the maker, owners and staff; anyone else gets `404`. Suggested words: "Let other websites play this show".
 
-## 6. The mini player on NEON's own pages
+## 6. The player on NEON's own pages
 
-It's already built and works on every page, and PR 548 keeps it: `components/MiniPlayer.tsx` in `app/layout.tsx`, over one shared audio source, `lib/player-store.ts`. The audio carries on from page to page, and the bar steps aside while the page shows that episode's own controls. Please don't add a second audio element: call `toggleEpisode`.
+Built, on every page: `components/MiniPlayer.tsx` in `app/layout.tsx`, over one shared audio source, `lib/player-store.ts`. Please don't add a second audio element. It behaves like the floating player above: small, open, "Up next", dragging to any corner on a computer. On phones it's a bar above the bottom buttons, which opens upwards.
 
-New on this branch: `toggleEpisode(track, from)` starts a first play at `from` seconds, and the episode page reads `?t=`. `EpisodePlayer` takes it as `startAt`.
+- **The sound never stops** while people move around NEON, as long as links use `next/link`. A plain `<a href="/…">` or a form that loads a new page restarts the site: the player then comes back at the same second, by the same browser rules as above.
+- **Between visits** it remembers its corner and, for a week, the episode and the second. It comes back paused. An episode only its maker can hear is never written down.
+- It steps aside while the page shows that episode's own controls (`useReportControls`).
 
-What it doesn't do yet, and who has which part:
+What pages can call, all from `lib/player-store.ts`:
 
-| Missing | Pages (Codex) | Backend (Claude) |
-|---|---|---|
-| A Share button on the bar | The button, opening the menu above with the current second | Done: `/api/share` |
-| What plays next | Next button, "Up next" | The next episode of the same show. Not built. Proposal: `GET /api/episodes/{id}/next` |
-| Carrying on after a reload, or on another device | Show "Carry on at 12:40" | A saved place for signed-in people. Not built. Proposal: `GET` and `PUT /api/me/listening` |
-| NEON Live in the bar | One shared audio source for both | What's on now: `lib/station.ts` |
+| Call | What it does |
+|---|---|
+| `toggleEpisode(track, from?)` | Play or pause. `from`: seconds, for a first play |
+| `toggleStation()` | Tune in to NEON Live, or pause it. Please put this behind the buttons on `/live` when the station has songs |
+| `playNext()` | The next in the queue |
+| `usePlayer()` | Everything it knows: `track`, `playing`, `time`, `queue`, `station: { on, dj }`, `waiting` (wants a press) |
 
-Say which of the two proposals you want first, and I'll settle the shapes here before building.
+`GET /api/episodes/{id}/queue` answers `{ "episodes": [Track] }`: up to ten that follow it on the show's page, newest first. The player asks by itself.
+
+**Not built:** a Share button on it (yours: open the menu above with `usePlayer().time`), and a place that follows a signed-in person to another device.
 
 ## 7. For the station
 
-`/embed/live` is finished except for the sound. Make `stationNow()` in `lib/station.ts` answer from the song list and the clock, and it plays: it joins the song at the right second and asks again when it ends. `src` has to be playable without signing in.
+Every player is finished except for the sound. Make `stationNow()` in `lib/station.ts` answer from the song list and the clock: the DJ, the song, its address, when it began and how long it is. All players then join mid-song and move to the next one together.
 
-## Before it goes live
+**The ON AIR sign** is lit only while a song is really on: the station says so, and the song hasn't run its length. When a song ends and nothing follows, or the station can't be reached, it goes dark. Nothing else may light it.
 
-- `db/d1/0027_share_embeds.sql` adds one column, `shows.embeds_off`. Nothing is removed. Everything works before it runs, except switching players off.
-- `wrangler.jsonc` adds Cloudflare's picture resizer as `COVER_IMAGES`, for small covers: free up to 5,000 new pictures a month, and past that it refuses instead of charging, as long as the account stays on the free Images plan.
-- Audio of a hidden show now stops for everyone with the old link. Before, only the show's page and feed stopped.
+## 8. The setup page
+
+Yours to build. The working parts are three calls in `lib/share-links.ts`, which any page can import:
+
+```ts
+const choice = embedChoice({ kind: "show", id, form: "corner", size: "compact", corner: "bottom-right", width: 340 });
+const { html, preview_url } = embedCode(choice, title);
+EMBED_LIMITS // how far each number goes
+```
+
+| Choice | Values | Goes with |
+|---|---|---|
+| `kind`, `id` | `show`, `episode`, `live` (no id) | all |
+| `form` | `inline`, `corner`, `bar` | all |
+| `size` | `compact`, `expanded` | all |
+| `corner` | `bottom-right`, `bottom-left`, `top-right`, `top-left` | `corner` |
+| `width` | inline 240 to 1200, or empty for the full column; corner 280 to 480 | `inline`, `corner` |
+| `height` | 60 to 800 | `inline` |
+| `at` | `83` or `1:23` | `inline` episodes |
+
+- **Live preview:** put `preview_url` in an `<iframe>`, about 640 high, and change its address when a choice changes. It's a sample website running the very code people copy, and everything in it works, dragging too.
+- **Code:** `html`, with a Copy button.
+- Pass a form's raw values to `embedChoice`: it corrects anything out of range. `null` means nothing was picked yet.
+- Leave out a choice of colors: NEON has one look (Jimmy).
+
+## 9. Who changes what
+
+| Looks: change freely | Working parts: ask Claude |
+|---|---|
+| `lib/embed-style.ts`: every player on other websites | `lib/embed-script.ts`, `lib/embed-page.ts`, `public/widget.js` |
+| `app/player.css`: the player on NEON's pages, and `.on-air` | `components/MiniPlayer.tsx`, `lib/player-store.ts`, `lib/player-place.ts` |
+
+No script reads a class or a color, so a new look can't break the sound. Two things to keep: `[hidden]` stays hidden, and `#grip` and `.mini-player-grip` stay big enough to grab. If a floating player gets taller, change `EMBED_SIZES` at the top of `lib/embed-style.ts`. The font files are in `public/embed-files/`; a player can't use the website's own styles, because it's a page of its own on somebody else's website.
+
+## 10. The mobile app
+
+It already has a small player above the bottom buttons (`MiniPlayer` in `MobileApp/components.tsx`), with one shared source of sound that plays in the background and on the lock screen. Still to do there, when the website parts are settled: opening it into the bigger one with "Up next", starting the next episode by itself, remembering the place, and NEON Live with its sign. All of it can use the addresses above.

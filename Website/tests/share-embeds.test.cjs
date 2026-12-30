@@ -123,7 +123,9 @@ test("the player's script and the widget are valid JavaScript", async () => {
   assert.doesNotThrow(() => new Function(EMBED_SCRIPT));
   const widget = readFileSync("public/widget.js", "utf8");
   assert.doesNotThrow(() => new Function(widget));
-  assert.doesNotMatch(widget, /localStorage|document\.cookie|document\.write/);
+  assert.doesNotMatch(widget, /document\.cookie|document\.write|fetch\(|sendBeacon/);
+  // Between visits it keeps the corner and whether it was open, never what was played.
+  assert.deepEqual([...widget.matchAll(/place\.save\(\{([^}]*)\}/g)].map((m) => m[1].trim()), ["corner: to", "open: open, queue: queue"]);
 });
 
 test("the show's maker can switch players off and on; nobody else can", async () => {
@@ -174,7 +176,7 @@ test("the share menu has the links, codes and feed for an episode", async () => 
     assert.ok(html.includes(`src="${SITE}/embed/episode/${NEW}?t=83"`));
     assert.match(html, /title="Newest &lt;b&gt;one&lt;\/b&gt; on NEON"/);
   }
-  assert.match(menu.widget.html, new RegExp(`^<script async src="${SITE}/widget\\.js" data-show="${SHOW}" data-position="right" data-size="compact"></script>$`));
+  assert.match(menu.widget.html, new RegExp(`^<script async src="${SITE}/widget\\.js" data-show="${SHOW}" data-position="bottom-right" data-size="compact"></script>$`));
   for (const app of menu.apps) assert.ok(/^(https|sms|mailto):/.test(app.href) && !/[<>"\s]/.test(app.href), app.id);
   // A moment past the end is brought back inside the episode.
   assert.equal((await (await GET(req(`/api/share?kind=episode&id=${NEW}&t=99999`))).json()).moment, 599);
@@ -184,7 +186,8 @@ test("NEON Live has a menu and a player, and says so politely when nothing is on
   const { GET: share } = await import("../app/api/share/route.ts");
   const menu = await (await share(req("/api/share?kind=live"))).json();
   assert.equal(menu.url, `${SITE}/live`);
-  assert.deepEqual([menu.subscribe, menu.widget], [null, null]);
+  assert.equal(menu.subscribe, null);
+  assert.match(menu.widget.html, / data-station data-position="bottom-right" /);
   const live = await import("../app/embed/live/route.ts");
   const html = await (await live.GET(req("/embed/live"))).text();
   assert.equal(data(html).kind, "live");
@@ -228,7 +231,7 @@ test("only the players can be framed by other sites", async () => {
   assert.ok(!guard.test("/embed/live"));
   const src = readFileSync("middleware.ts", "utf8");
   const allowed = new RegExp(src.match(/const PLAYER_PATH = \/(.*)\/;/)[1]);
-  for (const path of [`/embed/episode/${NEW}`, `/embed/show/${SHOW}`, "/embed/live", "/embed/live/now"]) assert.ok(allowed.test(path), path);
+  for (const path of [`/embed/episode/${NEW}`, `/embed/show/${SHOW}`, "/embed/live", "/embed/live/now", "/embed/preview"]) assert.ok(allowed.test(path), path);
   for (const path of ["/embed/", "/embed/settings", "/Embed/live", "/embed/episode/../../login", `/embed/episode/${NEW}/x`]) assert.ok(!allowed.test(path), path);
 });
 
@@ -260,4 +263,59 @@ test("covers are made small, and one too big to unpack is refused", async () => 
   // The resizer is asked first; when it refuses, the picture is made here.
   const refusing = { input: () => { throw new Error("9422"); } };
   assert.ok((await drawSquare(readFileSync("public/dated-covers/5w-usa.jpg"), 100, refusing)).length > 0);
+});
+
+test("the floating player has a handle, a list that opens, and no script reads its styles", async () => {
+  const html = await (await player("show", SHOW, "?widget=corner&r=1.5")).text();
+  for (const id of ["grip", "size", "close", "queue", "upnext", "list"]) assert.ok(html.includes(`id="${id}"`), id);
+  assert.deepEqual([data(html).rate, data(html).sizes.corner], [1.5, [64, 232, 420]]);
+  assert.ok(!(await (await player("show", SHOW)).text()).includes('id="grip"'));
+  const { EMBED_SCRIPT } = await import("../lib/embed-script.ts");
+  assert.doesNotMatch(EMBED_SCRIPT, /querySelector\w*\("\./);
+  // Every id the script asks for is on the page it runs in.
+  const live = await import("../app/embed/live/route.ts");
+  const station = await (await live.GET(req("/embed/live?widget=corner&resume=1"))).text();
+  assert.deepEqual([data(station).widget, data(station).resume], ["corner", true]);
+  for (const id of ["air", "title", "note", "show", "play", "end", "said", "grip", "size", "close"]) assert.ok(station.includes(`id="${id}"`), id);
+});
+
+test("the sign is dark until something plays", async () => {
+  const live = await import("../app/embed/live/route.ts");
+  assert.match(await (await live.GET(req("/embed/live"))).text(), /id="air" data-on="false"/);
+});
+
+test("the setup page's choices become code, whatever a form sends", async () => {
+  const { embedChoice, embedCode } = await import("../lib/share-links.ts");
+  const code = (raw) => embedCode(embedChoice({ kind: "show", id: SHOW, ...raw }), 'A "show"', SITE);
+  assert.equal(code({ form: "corner", size: "expanded", corner: "top-left", width: "9999" }).html,
+    `<script async src="${SITE}/widget.js" data-show="${SHOW}" data-position="top-left" data-size="expanded" data-width="480"></script>`);
+  assert.equal(code({ form: "bar", corner: "top-left", width: 300 }).html,
+    `<script async src="${SITE}/widget.js" data-show="${SHOW}" data-position="bar" data-size="compact"></script>`);
+  assert.match(code({ form: "inline", width: "500", height: "1" }).html, /width="500" height="60" .*title="A &quot;show&quot; on NEON"/);
+  assert.match(code({}).html, /^<iframe .*width="100%" height="420"/);
+  assert.match(embedCode(embedChoice({ kind: "episode", id: NEW, at: "1:23" }), "x", SITE).html, new RegExp(`/embed/episode/${NEW}\\?t=83"`));
+  assert.match(embedCode(embedChoice({ kind: "live", form: "corner" }), "x", SITE).html, / data-station /);
+  assert.equal(embedChoice({ kind: "show", id: '"><script>' }), null);
+  assert.deepEqual(embedChoice({ kind: "x", id: SHOW, form: "y", size: "z", corner: "w", width: "abc", height: "-" }),
+    { kind: "show", id: SHOW, form: "inline", size: "compact", corner: "bottom-right", width: 640, height: 84, at: 0 });
+});
+
+test("the live preview runs the code people copy, and remembers nothing", async () => {
+  const { GET } = await import("../app/embed/preview/route.ts");
+  const { embedChoice, embedCode } = await import("../lib/share-links.ts");
+  const choice = embedChoice({ kind: "show", id: SHOW, form: "corner", size: "expanded", corner: "top-right", width: 400 });
+  const { html, preview_url } = embedCode(choice, "x", SITE);
+  const res = await GET(new Request(preview_url, { headers: { host: new URL(SITE).host } }));
+  assert.ok((await res.text()).includes(html.replace("<script async", "<script async data-preview")));
+  assert.match(res.headers.get("content-security-policy"), new RegExp(`script-src ${SITE}/widget\\.js; .*frame-src ${SITE}/embed/;`));
+  assert.equal((await GET(req("/embed/preview?kind=show&id=nope"))).status, 404);
+});
+
+test("up next: the rest of the show, never a draft or a hidden show", async () => {
+  const { GET } = await import("../app/api/episodes/[id]/queue/route.ts");
+  const next = async (id) => (await (await GET(req(`/api/episodes/${id}/queue`), { params: Promise.resolve({ id }) })).json()).episodes;
+  assert.deepEqual((await next(NEW)).map((e) => [e.id, e.title, e.showTitle, e.seconds]), [[OLD, "Older one", 'Tea </script> & "Toast"', 600]]);
+  assert.equal((await next(NEW))[0].src, `/api/episodes/${OLD}/audio?feed=feedtoken1`);
+  for (const id of [OLD, DRAFT, SCHEDULED, SECRET, "nope"]) assert.deepEqual(await next(id), [], id);
+  assert.match(readFileSync("middleware.ts", "utf8"), /\/queue\$\/i\.test\(pathname\) && req\.method === "GET"/);
 });

@@ -9,10 +9,14 @@
 //
 // The audio loads only when someone presses play, so a page view never counts
 // as a play (lib/plays.ts).
+//
+// It also plays NEON Live (toggleStation), knows what comes next (queue), and
+// finds its place again after a reload or on the next visit (restorePlayer).
 
 import { useSyncExternalStore } from "react";
+import type { StationNow } from "@/lib/station";
 
-export type Track = { id: string; src: string; title: string; showTitle: string; art: string };
+export type Track = { id: string; src: string; title: string; showTitle: string; art: string; seconds?: number | null };
 
 export type PlayerState = {
   track: Track | null;
@@ -24,16 +28,26 @@ export type PlayerState = {
   speed: number;
   /** The page is already showing this episode's own controls. */
   onPage: boolean;
+  /** What plays after this one. */
+  queue: Track[];
+  /** Set while the player is on NEON Live. `on` lights the ON AIR sign: only while a song is really on. */
+  station: { on: boolean; dj: string | null } | null;
+  /** It was playing before a reload, and this browser wants a press before it carries on. */
+  waiting: boolean;
 };
 
 export const SPEEDS = [1, 1.25, 1.5, 2];
 /** Sent on window when an episode starts, so NEON Live can tune out. */
 export const EPISODE_PLAY_EVENT = "neon-episode-play";
 
-const IDLE: PlayerState = { track: null, playing: false, loading: false, failed: false, time: 0, duration: 0, speed: 1, onPage: false };
+const IDLE: PlayerState = { track: null, playing: false, loading: false, failed: false, time: 0, duration: 0, speed: 1, onPage: false, queue: [], station: null, waiting: false };
+/** The station's id in the player, where an episode has its own. */
+export const STATION = "station";
 
 let state = IDLE;
 let audio: HTMLAudioElement | null = null;
+/** Whose file the audio element holds. A restored player has none until play is pressed. */
+let loaded: string | null = null;
 const listeners = new Set<() => void>();
 const visibleControls = new Map<object, string>();
 
@@ -62,27 +76,50 @@ function element(): HTMLAudioElement {
   audio = el;
   el.preload = "none";
   const length = () => set({ duration: Number.isFinite(el.duration) ? el.duration : 0 });
-  el.addEventListener("timeupdate", () => set({ time: el.currentTime }));
+  el.addEventListener("timeupdate", () => { if (loaded) set({ time: el.currentTime }); keep(5000); });
   el.addEventListener("loadedmetadata", length);
   el.addEventListener("durationchange", length);
-  el.addEventListener("playing", () => set({ playing: true, loading: false }));
+  el.addEventListener("playing", () => { set({ playing: true, loading: false, waiting: false }); keep(); });
   el.addEventListener("waiting", () => set({ loading: true }));
-  el.addEventListener("pause", () => set({ playing: false, loading: false }));
-  el.addEventListener("ended", () => set({ playing: false, loading: false }));
+  el.addEventListener("pause", () => { set({ playing: false, loading: false }); keep(); });
+  el.addEventListener("ended", () => {
+    if (state.station) return void tune();
+    set({ playing: false, loading: false });
+    if (!playNext()) forget();
+  });
   el.addEventListener("error", () => { if (state.track) set({ playing: false, loading: false, failed: true }); });
   // Any other audio that starts on the page (NEON Live, a preview) takes over.
   // Not video: the spinning official badges and hover covers are silent, and
   // start by themselves as they scroll into view. This element is never in the
   // document, so its own play event isn't seen here.
   document.addEventListener("play", (event) => { if ((event.target as Element).tagName === "AUDIO") el.pause(); }, true);
+  if ("mediaSession" in navigator) try { navigator.mediaSession.setActionHandler("nexttrack", () => { playNext(); }); } catch { /* older browsers don't know it */ }
   return el;
+}
+
+/** The lock screen would otherwise name whichever page is open. */
+function nameOnLockScreen(track: Track) {
+  if (!("mediaSession" in navigator) || typeof MediaMetadata === "undefined") return;
+  navigator.mediaSession.metadata = new MediaMetadata({ title: track.title, artist: track.showTitle, artwork: [{ src: track.art }] });
+}
+
+function start(el: HTMLAudioElement) {
+  document.querySelectorAll("audio").forEach((other) => other.pause());
+  window.dispatchEvent(new Event(EPISODE_PLAY_EVENT));
+  set({ loading: true, failed: false });
+  el.play().catch((err: unknown) => {
+    const name = (err as { name?: string })?.name;
+    // Paused, or another episode was picked, before this one got going.
+    if (name === "AbortError") return;
+    set(name === "NotAllowedError" ? { loading: false, playing: false, waiting: true } : { loading: false, playing: false, failed: true });
+  });
 }
 
 /** Play this episode, or pause it if it's the one already playing. A shared
  * link can ask for a place (?t=83): `from` is where a first play begins. */
 export function toggleEpisode(track: Track, from = 0) {
   const el = element();
-  if (state.track?.id === track.id) {
+  if (loaded === track.id) {
     if (!el.paused) return el.pause();
     if (el.error) {
       // A failed load stays failed until it's loaded again; keep the place.
@@ -91,28 +128,93 @@ export function toggleEpisode(track: Track, from = 0) {
       el.currentTime = at;
     }
   } else {
+    // Brought back after a reload: carry on from there.
+    const at = state.track?.id === track.id ? state.time : from;
+    quiet();
+    loaded = track.id;
     el.src = taggedSrc(track.src);
     // Loading a new file resets the speed to the default, so set both.
     el.defaultPlaybackRate = el.playbackRate = state.speed;
-    set({ track, playing: false, time: from, duration: 0 });
-    if (from > 0) {
-      el.currentTime = from;
+    // Picked from the queue? Then the rest of the queue still stands.
+    const place = state.queue.findIndex((next) => next.id === track.id);
+    set({ track, playing: false, waiting: false, station: null, time: at, duration: 0, queue: place < 0 ? [] : state.queue.slice(place + 1) });
+    if (at > 0) {
+      el.currentTime = at;
       // Some browsers only accept a place once they know the length.
-      el.addEventListener("loadedmetadata", () => { if (state.track?.id === track.id && el.currentTime < from - 1) el.currentTime = from; }, { once: true });
+      el.addEventListener("loadedmetadata", () => { if (loaded === track.id && el.currentTime < at - 1) el.currentTime = at; }, { once: true });
     }
-    // The lock screen would otherwise name whichever page is open.
-    if ("mediaSession" in navigator && typeof MediaMetadata !== "undefined") {
-      navigator.mediaSession.metadata = new MediaMetadata({ title: track.title, artist: track.showTitle, artwork: [{ src: track.art }] });
-    }
+    nameOnLockScreen(track);
+    void fillQueue(track.id);
   }
-  document.querySelectorAll("audio").forEach((other) => other.pause());
-  window.dispatchEvent(new Event(EPISODE_PLAY_EVENT));
-  set({ loading: true, failed: false });
-  el.play().catch((err: unknown) => {
-    // Paused, or another episode was picked, before this one got going.
-    if ((err as { name?: string })?.name === "AbortError") return;
-    set({ loading: false, playing: false, failed: true });
-  });
+  start(el);
+}
+
+/** Ask what comes after this episode. Without an answer the player just stops at the end. */
+async function fillQueue(id: string) {
+  try {
+    const res = await fetch(`/api/episodes/${id}/queue`);
+    if (!res.ok) return;
+    const { episodes } = (await res.json()) as { episodes: Track[] };
+    if (state.track?.id === id) set({ queue: episodes });
+  } catch { /* offline, or an episode only its maker can hear */ }
+}
+
+/** Play the next episode in the queue. False when there is none. */
+export function playNext(): boolean {
+  const next = state.queue[0];
+  if (next) toggleEpisode(next);
+  return Boolean(next);
+}
+
+let signTimer: ReturnType<typeof setTimeout> | undefined;
+const quiet = () => clearTimeout(signTimer);
+
+/** Tune in to NEON Live, or pause it. Coming back joins it where it is by then. */
+export function toggleStation() {
+  const el = element();
+  if (state.station && !el.paused) return el.pause();
+  const track: Track = { id: STATION, src: "", title: "Tuning in", showTitle: "NEON Live", art: "/embed-files/live.jpg" };
+  if (!state.station) {
+    el.pause();
+    loaded = null;
+    set({ track, station: { on: false, dj: null }, queue: [], playing: false, failed: false, waiting: false, time: 0, duration: 0 });
+    // Said now, while the browser still counts the tap: the song's address comes a moment later.
+    el.removeAttribute("src");
+    el.play()?.catch(() => {});
+  }
+  set({ loading: true });
+  void tune();
+}
+
+/** Join the song that's on this second. What's on comes from lib/station.ts. */
+async function tune() {
+  const el = element();
+  quiet();
+  try {
+    const now = (await (await fetch("/embed/live/now", { cache: "no-store" })).json()) as StationNow;
+    if (!state.station || !state.track) return;
+    const into = now.on ? (Date.parse(now.at) - Date.parse(now.now.started_at)) / 1000 : 0;
+    if (!now.on || into >= now.now.seconds) {
+      el.pause();
+      return set({ station: { on: false, dj: null }, playing: false, loading: false, track: { ...state.track, title: "Off the air right now" } });
+    }
+    const track = { ...state.track, title: now.now.title };
+    loaded = STATION;
+    el.src = now.now.src;
+    el.defaultPlaybackRate = el.playbackRate = 1;
+    const asked = Date.now();
+    el.addEventListener("loadedmetadata", () => {
+      const at = into + (Date.now() - asked) / 1000;
+      if (loaded === STATION && at > 1 && at < el.duration) el.currentTime = at;
+    }, { once: true });
+    set({ track, station: { on: true, dj: now.dj } });
+    // The sign goes out by the song's own clock, unless the next song is on by then.
+    signTimer = setTimeout(() => { if (state.station) set({ station: { ...state.station, on: false } }); }, (now.now.seconds - into + 10) * 1000);
+    nameOnLockScreen({ ...track, showTitle: now.dj ? `NEON Live with ${now.dj}` : "NEON Live" });
+    start(el);
+  } catch {
+    if (state.station) set({ station: { on: false, dj: null }, playing: false, loading: false, failed: true });
+  }
 }
 
 export function pauseEpisode() {
@@ -120,9 +222,10 @@ export function pauseEpisode() {
 }
 
 export function seekEpisode(to: number) {
-  if (!audio || !state.duration) return;
-  audio.currentTime = Math.max(0, Math.min(to, state.duration));
-  set({ time: audio.currentTime });
+  if (!state.duration || state.station) return;
+  const time = Math.max(0, Math.min(to, state.duration));
+  if (audio && loaded) audio.currentTime = time;
+  set({ time });
 }
 
 export function cycleSpeed() {
@@ -133,12 +236,69 @@ export function cycleSpeed() {
 
 /** Stop and put the player away. */
 export function closeEpisode() {
+  quiet();
+  loaded = null;
   set({ ...IDLE, speed: state.speed });
+  forget();
   if (!audio) return;
   audio.pause();
   audio.removeAttribute("src");
   audio.load();
   if ("mediaSession" in navigator) navigator.mediaSession.metadata = null;
+}
+
+// The place it was at, kept in this browser only. Two notes: `neon-player` for
+// the next visit, and `neon-player-leaving` in this tab, written as a page
+// closes, so only the tab that was playing carries on by itself.
+const SAVED = "neon-player";
+const LEAVING = "neon-player-leaving";
+const WEEK = 7 * 86_400_000;
+let kept = 0;
+
+/** An episode only its maker can hear leaves no trace on a shared computer. */
+const mayKeep = (track: Track) => track.id === STATION || !track.src.startsWith("/api/episodes/") || track.src.includes("feed=");
+
+function keep(every = 0) {
+  const now = Date.now();
+  if (typeof localStorage === "undefined" || !state.track || now - kept < every) return;
+  kept = now;
+  if (!mayKeep(state.track)) return;
+  const { track, time, duration, speed, playing } = state;
+  try { localStorage.setItem(SAVED, JSON.stringify({ track, time, duration, speed, playing, at: now })); } catch { /* storage is off */ }
+}
+
+function forget() {
+  if (typeof localStorage === "undefined") return;
+  try { localStorage.removeItem(SAVED); } catch { /* storage is off */ }
+}
+
+/** Put the player back after a reload or on a new visit. It plays on by itself
+ * only straight after a reload, where the browser allows it; if the browser
+ * wants a press first, the player says so. */
+export function restorePlayer() {
+  window.addEventListener("pagehide", () => {
+    if (!state.playing) return;
+    if (audio && !state.station) set({ time: audio.currentTime });
+    keep();
+    try { sessionStorage.setItem(LEAVING, String(Date.now())); } catch { /* storage is off */ }
+  });
+  if (state.track) return;
+  try {
+    const left = Number(sessionStorage.getItem(LEAVING));
+    sessionStorage.removeItem(LEAVING);
+    const saved = JSON.parse(localStorage.getItem(SAVED) ?? "null") as (Pick<PlayerState, "time" | "duration" | "speed" | "playing"> & { track: Track; at: number }) | null;
+    if (!saved?.track?.id || !mayKeep(saved.track) || Date.now() - saved.at > WEEK) return;
+    const carryOn = Date.now() - left < 30_000;
+    // Still playing in another tab: leave it to that one.
+    if (!carryOn && saved.playing && Date.now() - saved.at < 15_000) return;
+    // A link to a moment of this very episode knows better where to start.
+    if (new URLSearchParams(location.search).has("t") && location.pathname.endsWith(saved.track.id)) return;
+    if (SPEEDS.includes(saved.speed)) set({ speed: saved.speed });
+    if (saved.track.id === STATION) return carryOn ? toggleStation() : undefined;
+    set({ track: saved.track, time: Number(saved.time) || 0, duration: Number(saved.duration) || 0 });
+    if (carryOn) toggleEpisode(saved.track);
+    else void fillQueue(saved.track.id);
+  } catch { /* nothing usable was kept */ }
 }
 
 /** A page's own controls for an episode came into view, or (null) left it. */

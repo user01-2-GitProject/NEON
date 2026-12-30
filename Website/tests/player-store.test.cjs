@@ -88,6 +88,72 @@ test("only one thing plays at a time, and silent videos don't count", () => {
   assert.equal(store.playerState().playing, false);
 });
 
+const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), size: () => m.size }; };
+const soon = () => new Promise((done) => setTimeout(done, 5));
+const answers = (body) => { globalThis.fetch = async () => ({ ok: true, json: async () => body }); };
+
+test("the next episode plays by itself, and a pick keeps the rest of the queue", async () => {
+  answers({ episodes: [track("b"), track("c"), track("d")] });
+  store.toggleEpisode(track("a"));
+  await soon();
+  assert.deepEqual(store.playerState().queue.map((t) => t.id), ["b", "c", "d"]);
+  answers({});
+  globalThis.fetch = async () => { throw new Error("offline"); };
+  store.toggleEpisode(track("c"));
+  assert.deepEqual(store.playerState().queue.map((t) => t.id), ["d"]);
+  made[0].dispatchEvent(new Event("ended"));
+  assert.deepEqual([store.playerState().track.id, store.playerState().playing, store.playerState().queue.length], ["d", true, 0]);
+  made[0].paused = true;
+  made[0].dispatchEvent(new Event("ended"));
+  assert.deepEqual([store.playerState().track.id, store.playerState().playing], ["d", false]);
+});
+
+test("NEON Live: the sign is lit only while a song is really on", async () => {
+  const now = Date.now();
+  const song = (started, seconds) => ({ on: true, at: new Date(now).toISOString(), dj: "Ruby Reed", now: { title: "Lamplight", src: "/songs/1.mp3", seconds, started_at: new Date(now - started * 1000).toISOString() } });
+  answers(song(40, 180));
+  store.toggleStation();
+  assert.equal(store.playerState().station.on, false, "dark until it answers");
+  await soon();
+  let state = store.playerState();
+  assert.deepEqual([state.station, state.track.title, state.playing], [{ on: true, dj: "Ruby Reed" }, "Lamplight", true]);
+  made[0].at(0, 180);
+  assert.ok(made[0].currentTime >= 40 && made[0].currentTime < 42, "joins mid-song");
+  // The song ended and nothing has taken its place.
+  answers(song(200, 180));
+  made[0].dispatchEvent(new Event("ended"));
+  await soon();
+  state = store.playerState();
+  assert.deepEqual([state.station.on, state.playing, state.track.title], [false, false, "Off the air right now"]);
+  // An episode takes over.
+  answers({ episodes: [] });
+  store.toggleEpisode(track("a"));
+  assert.equal(store.playerState().station, null);
+});
+
+test("the place is kept in this browser, except for an episode only its maker can hear", () => {
+  globalThis.localStorage = memory();
+  store.toggleEpisode({ ...track("a"), src: "/api/episodes/a/audio?feed=x" });
+  made[0].at(75);
+  store.pauseEpisode();
+  const saved = JSON.parse(localStorage.getItem("neon-player"));
+  assert.deepEqual([saved.track.id, saved.time, saved.playing], ["a", 75, false]);
+  store.closeEpisode();
+  assert.equal(localStorage.getItem("neon-player"), null);
+  store.toggleEpisode({ ...track("draft"), src: "/api/episodes/draft/audio" });
+  store.pauseEpisode();
+  assert.equal(localStorage.size(), 0);
+  delete globalThis.localStorage;
+});
+
+test("the player goes to the nearest corner, by hand or by arrow key", () => {
+  const { nearestCorner, cornerByKey } = require("../lib/player-place.ts");
+  const screen = { width: 1000, height: 700 };
+  const at = (left, top) => nearestCorner({ left, top, width: 340, height: 64 }, screen);
+  assert.deepEqual([at(0, 0), at(600, 10), at(20, 600), at(640, 610)], ["top-left", "top-right", "bottom-left", "bottom-right"]);
+  assert.deepEqual(["ArrowUp", "ArrowLeft", "ArrowRight", "Tab"].map((k) => cornerByKey("bottom-right", k)), ["top-right", "bottom-left", "bottom-right", null]);
+});
+
 test("public episodes play through the site-wide player, not a page's own audio", () => {
   const read = (path) => readFileSync(path, "utf8");
   assert.match(read("app/layout.tsx"), /<MiniPlayer \/>/);

@@ -46,3 +46,46 @@ test("the widget, fonts, share menu and QR code are open to guests", async ({ re
   expect((await request.get("/qr/live/station?format=png")).headers()["content-type"]).toContain("image/png");
   expect((await request.get(`/share-art/show/${NOBODY}/card.jpg`)).status()).toBe(404);
 });
+
+// The database is empty here, so the episode comes from the note the player
+// keeps in the browser, and its sound is a second of silence.
+test("the player opens, moves, shrinks and is still there after a reload", async ({ page }, info) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const wav = Buffer.alloc(44 + 8000 * 60, 128);
+  wav.write("RIFF", 0); wav.writeUInt32LE(wav.length - 8, 4); wav.write("WAVEfmt ", 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 32); wav.writeUInt16LE(8, 34); wav.write("data", 36); wav.writeUInt32LE(8000 * 60, 40);
+  await page.route("**/audio/**", (route) => route.fulfill({ contentType: "audio/wav", body: wav }));
+  const track = (id: string, title: string) => ({ id, title, src: `/audio/${id}.wav`, showTitle: "A show", art: "/icon-192.png", seconds: 60 });
+  await page.route("**/api/episodes/*/queue", (route) => route.fulfill({ json: { episodes: [track("b", "The second one")] } }));
+  await page.addInitScript((saved) => { if (!localStorage.getItem("neon-player")) localStorage.setItem("neon-player", saved); },
+    JSON.stringify({ track: track("a", "The first one"), time: 12, duration: 60, speed: 1, playing: false, at: Date.now() }));
+  await page.goto("/about");
+  const player = page.getByRole("region", { name: "Now playing" });
+  await expect(player).toContainText("The first one");
+  await player.getByRole("button", { name: "Play" }).click();
+  await expect(player.getByRole("button", { name: "Pause" })).toBeVisible();
+  await player.getByRole("button", { name: "Open the player" }).click();
+  await expect(player.getByRole("slider", { name: "Seek" })).toBeVisible();
+  await expect(player.getByRole("list", { name: "Up next" })).toContainText("The second one");
+  await player.getByRole("button", { name: "Make the player small" }).click();
+  await expect(player.getByRole("button", { name: "Pause" })).toBeVisible();
+  const nav = (await page.locator(".bottom-nav").boundingBox())!;
+  const clear = async () => { const b = (await player.boundingBox())!; return b.y + b.height <= nav.y + 1 || b.x >= nav.x + nav.width || b.x + b.width <= nav.x; };
+  expect(await clear()).toBe(true);
+  if (info.project.name === "desktop") {
+    await player.getByRole("button", { name: /^Move the player/ }).press("ArrowLeft");
+    await expect.poll(async () => (await player.boundingBox())!.x).toBe(12);
+    expect(await clear()).toBe(true);
+  }
+  await page.reload();
+  await expect(player).toContainText("The first one");
+  if (info.project.name === "desktop") await expect.poll(async () => (await player.boundingBox())!.x).toBe(12);
+  expect(errors).toEqual([]);
+});
+
+test("the live preview may be framed and shows a sample website", async ({ page }) => {
+  await page.goto("/embed/preview?kind=live&form=corner&size=expanded&corner=top-left");
+  await expect(page.getByText("Your website", { exact: true })).toBeVisible();
+  await expect.poll(() => page.frames().some((f) => f.url().includes("/embed/live?widget=corner"))).toBe(true);
+});

@@ -1,5 +1,4 @@
-/* The site-wide podcast player: the bar above the bottom buttons
-   (components/MiniPlayer.tsx) and the small play bar in episode lists
+/* The site-wide podcast player (components/MiniPlayer.tsx) and the small play bar in episode lists
    (components/EpisodeAudio.tsx). Square boxes, thin three-tone edges with a
    gold light (see buttons.css); only the play button is round. */
 .mini-player,
@@ -17,35 +16,83 @@
   color: #F9F2E2;
 }
 
+/* A bar above the bottom buttons on phones; a small player in a corner on a
+   computer. .is-open is the bigger one, .is-listed has "up next" showing. The
+   working parts are in components/MiniPlayer.tsx and read nothing from here:
+   restyle freely. --edge-gap is measured there, to clear the header and the
+   bottom buttons. */
 .mini-player {
   position: fixed;
   bottom: calc(56px + env(safe-area-inset-bottom, 0px));
   left: 0;
   right: 0;
   z-index: 100;
-  display: flex;
+  display: grid;
+  grid-template: "controls open tools" 1fr / auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
+  gap: 8px 10px;
   max-width: 560px;
-  min-height: 60px;
+  min-height: 64px;
   margin-inline: auto;
-  padding: 7px 8px;
+  padding: 7px 6px 7px 10px;
   box-shadow: 0 -6px 18px rgba(4, 14, 20, 0.45);
 }
-/* Room to scroll the end of the page clear of the bar. */
-body:has(.mini-player) { padding-bottom: calc(124px + env(safe-area-inset-bottom, 0px)); }
 .mini-player-progress { position: absolute; top: -1px; left: 0; height: 2px; background: #F6E2A4; pointer-events: none; }
-.mini-player-open { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; color: inherit; text-decoration: none; }
+.mini-player-open { grid-area: open; display: flex; align-items: center; gap: 10px; min-width: 0; color: inherit; text-decoration: none; }
 .mini-player-art { flex: none; width: 44px; height: 44px; object-fit: cover; border: 1px solid #A8895E; }
 .mini-player-info { display: grid; gap: 1px; min-width: 0; }
-.mini-player-title,
-.mini-player-subtitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mini-player-title { font-size: 14px; font-weight: 700; }
-.mini-player-subtitle { font-size: 12px; color: #D9C79A; }
-.mini-player-btn { display: grid; flex: none; place-items: center; width: 40px; height: 40px; min-height: 0; padding: 0; font-size: 13px; font-weight: 700; cursor: pointer; }
+.mini-player-subtitle { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12px; font-weight: 700; color: #D9C79A; }
+.mini-player-title { font: 700 15px/1.25 var(--font-display); }
+.mini-player-note { font-size: 13px; color: #A9BCD0; }
+:is(.mini-player-subtitle > span:first-child, .mini-player-title, .mini-player-note) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-player-controls { grid-area: controls; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mini-player-tools { grid-area: tools; display: flex; }
+.mini-player-tools button { display: grid; place-items: center; width: 40px; height: 44px; min-height: 0; padding: 0; border: 0; background: transparent; color: #D9C79A; cursor: pointer; }
+.is-open .mini-player-size svg,
+.mini-player-next[aria-expanded="true"] svg { transform: rotate(180deg); }
+.mini-player-btn { display: grid; flex: none; place-items: center; min-width: 38px; height: 34px; min-height: 0; padding: 0 6px; font-size: 13px; font-weight: 700; cursor: pointer; }
 .mini-player-btn:disabled { opacity: 0.45; cursor: default; }
 .mini-player .mini-player-btn:active:not(:disabled) { --lit: #071720; --shade: #D9C79A; }
-@media (max-width: 519px) { .mini-player-skip { display: none; } }
+.mini-player-grip { display: none; }
+
+.mini-player.is-open { grid-template: "open tools" auto "controls controls" auto "next next" auto "queue queue" auto / minmax(0, 1fr) auto; padding: 12px 0 0; }
+.is-open .mini-player-open { align-items: flex-start; padding-left: 12px; }
+.is-open .mini-player-tools { align-self: start; }
+.is-open .mini-player-controls { padding: 0 12px 12px; }
+.is-open .mini-player-art { width: 84px; height: 84px; }
+.mini-player.is-open .mini-player-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 18px; line-height: 1.18; white-space: normal; }
+.is-open .mini-player-note { margin-top: 3px; }
+.mini-player-next { grid-area: next; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 38px; margin-top: -8px; padding: 0 12px; border: 0; border-top: 1px solid #A8895E; background: #17323F; color: #D9C79A; font: 700 12px/1.3 var(--font-body); text-align: left; cursor: pointer; }
+.mini-player-next span { flex: 1; min-width: 0; overflow: hidden; color: #F9F2E2; font-size: 13px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.mini-player-queue { grid-area: queue; max-height: min(190px, 30vh); margin: -8px 0 0; padding: 0; overflow: auto; list-style: none; border-top: 1px solid #A8895E; scrollbar-width: thin; scrollbar-color: #A8895E transparent; }
+.mini-player-queue button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: baseline; width: 100%; min-height: 38px; padding: 9px 12px; border: 0; border-bottom: 1px solid #2B4C5D; background: transparent; color: #F9F2E2; font: 400 14px/1.3 var(--font-body); text-align: left; cursor: pointer; }
+.mini-player-queue button:hover { background: #214859; }
+.mini-player-queue span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-player-queue small { color: #A9BCD0; font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* The studio sign. Lit only while a song is really on. */
+.on-air { flex: none; padding: 3px 6px 2px; border: 1px solid #6B3A3A; background: #1A2529; color: #8C6A66; font: 700 10px/1 var(--font-body); letter-spacing: 0.12em; white-space: nowrap; }
+.on-air[data-on="true"] { border-color: #F2B8A8; background: #B3202C; color: #FFF3E2; box-shadow: 0 0 10px #E0384ACC, inset 0 0 6px #FF8A7A99; text-shadow: 0 0 6px #FFD9C9; }
+
+/* Room to scroll the end of the page clear of the bar. */
+@media not all and (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  body:has(.mini-player) { padding-bottom: calc(128px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  .mini-player { inset: auto; width: 340px; margin: 0; padding-left: 20px; box-shadow: 0 2px 14px rgba(4, 14, 20, 0.45); }
+  .mini-player[data-corner^="bottom"] { bottom: var(--edge-gap, 80px); }
+  .mini-player[data-corner^="top"] { top: var(--edge-gap, 80px); }
+  .mini-player[data-corner$="right"] { right: 12px; }
+  .mini-player[data-corner$="left"] { left: 12px; }
+  .mini-player-tools button { width: 30px; }
+  .mini-player-grip { display: block; position: absolute; top: 0; bottom: 0; left: 0; width: 16px; min-height: 0; padding: 0; border: 0; background: radial-gradient(circle, #A8895E 1px, transparent 1.4px) center / 6px 6px; background-clip: content-box; cursor: grab; touch-action: none; }
+  .mini-player-grip { padding: 16px 2px; }
+  .mini-player-grip:active { cursor: grabbing; }
+  .mini-player.is-open { padding-top: 20px; }
+  .is-open .mini-player-grip { right: 62px; bottom: auto; width: auto; height: 18px; padding: 3px 117px; }
+  .is-open .mini-player-tools { margin-top: -20px; }
+  .is-open .mini-player-info { margin-right: -30px; }
+}
 
 .player-round {
   display: grid;

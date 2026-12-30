@@ -5,6 +5,8 @@
 
 export const SITE_ORIGIN = (process.env.NEXT_PUBLIC_SITE_URL || "https://needlesslyengineeredonlinenetwork.com").replace(/\/+$/, "");
 
+const UUID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
+
 export type ShareKind = "episode" | "show" | "live";
 /** NEON Live has no id of its own, so its addresses use this word. */
 export const LIVE_ID = "station";
@@ -80,11 +82,76 @@ export function embedHtml(target: Pick<ShareTarget, "kind" | "id" | "title">, or
   return `<iframe src="${attr(src)}" width="${shape.width}" height="${shape.height}" style="border:0;max-width:100%" loading="lazy" referrerpolicy="no-referrer" title="${attr(`${target.title} on NEON`)}"></iframe>`;
 }
 
-export const WIDGET_POSITIONS = ["right", "left", "bottom"] as const;
-export const WIDGET_SIZES = ["compact", "full"] as const;
+export const CORNERS = ["bottom-right", "bottom-left", "top-right", "top-left"] as const;
+export const WIDGET_POSITIONS = [...CORNERS, "bar"] as const;
+export const EMBED_SIZE_NAMES = ["compact", "expanded"] as const;
+export type WidgetPosition = (typeof WIDGET_POSITIONS)[number];
+export type EmbedSize = (typeof EMBED_SIZE_NAMES)[number];
 
-export function widgetHtml(showId: string, origin: string, position: (typeof WIDGET_POSITIONS)[number] = "right", size: (typeof WIDGET_SIZES)[number] = "compact"): string {
-  return `<script async src="${origin}/widget.js" data-show="${showId}" data-position="${position}" data-size="${size}"></script>`;
+/** What the person setting up a player may choose, and how far each number goes. */
+export const EMBED_LIMITS = {
+  inline: { width: { min: 240, max: 1200 }, height: { min: 60, max: 800 } },
+  corner: { width: { min: 280, max: 480, usual: 340 } },
+} as const;
+
+/** One line for a whole website: a floating corner player, or a bar along the bottom. */
+export function widgetHtml(target: Pick<ShareTarget, "kind" | "id">, origin: string, position: WidgetPosition = "bottom-right", size: EmbedSize = "compact", width: number = EMBED_LIMITS.corner.width.usual): string {
+  const what = target.kind === "live" ? "data-station" : `data-${target.kind}="${attr(target.id)}"`;
+  const wide = position !== "bar" && width !== EMBED_LIMITS.corner.width.usual ? ` data-width="${width}"` : "";
+  return `<script async src="${origin}/widget.js" ${what} data-position="${position}" data-size="${size}"${wide}></script>`;
+}
+
+export type EmbedChoice = {
+  kind: ShareKind;
+  id: string;
+  /** In the page, floating in a corner, or a bar along the bottom. */
+  form: "inline" | "corner" | "bar";
+  size: EmbedSize;
+  corner: (typeof CORNERS)[number];
+  /** Inline: pixels, or null for the full width of its column. Corner: pixels. */
+  width: number | null;
+  /** Inline only. */
+  height: number;
+  /** Inline episodes only: seconds in. */
+  at: number;
+};
+
+const COMPACT_HEIGHT = 84;
+const within = (value: unknown, { min, max }: { min: number; max: number }, usual: number) => {
+  const n = Math.round(Number(value));
+  return value !== null && value !== "" && value !== undefined && Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : usual;
+};
+const oneOf = <T extends string>(value: unknown, all: readonly T[]): T => (all.includes(value as T) ? (value as T) : all[0]);
+
+/** Whatever a form holds, made into a choice that works. Null when it names nothing that can be played. */
+export function embedChoice(raw: Partial<Record<keyof EmbedChoice, unknown>>): EmbedChoice | null {
+  const kind = oneOf(raw.kind, ["show", "episode", "live"] as const);
+  const id = kind === "live" ? LIVE_ID : String(raw.id ?? "").toLowerCase();
+  if (kind !== "live" && !new RegExp(`^${UUID}$`).test(id)) return null;
+  const form = oneOf(raw.form, ["inline", "corner", "bar"] as const);
+  const size = form === "inline" && raw.size === undefined ? "expanded" : oneOf(raw.size, EMBED_SIZE_NAMES);
+  const { inline, corner } = EMBED_LIMITS;
+  return {
+    kind, id, form, size,
+    corner: oneOf(raw.corner, CORNERS),
+    width: form === "corner" ? within(raw.width, corner.width, corner.width.usual) : raw.width === null || raw.width === undefined || raw.width === "" ? null : within(raw.width, inline.width, 640),
+    height: within(raw.height, inline.height, size === "compact" ? COMPACT_HEIGHT : embedHeight(kind)),
+    at: form === "inline" && kind === "episode" ? parseMoment(String(raw.at ?? "")) : 0,
+  };
+}
+
+/** The code to copy, and the address of a sample website running that same code. */
+export function embedCode(choice: EmbedChoice, title: string, origin: string = SITE_ORIGIN): { html: string; preview_url: string } {
+  const { kind, id, form, size, corner, width, height, at } = choice;
+  const html = form === "inline"
+    ? embedHtml({ kind, id, title }, origin, { width: width === null ? "100%" : String(width), height }, at)
+    : widgetHtml({ kind, id }, origin, form === "bar" ? "bar" : corner, size, width ?? undefined);
+  const query = new URLSearchParams({ kind, id, form, size });
+  if (form === "corner") query.set("corner", corner);
+  if (width !== null && form !== "bar") query.set("width", String(width));
+  if (form === "inline") query.set("height", String(height));
+  if (at) query.set("at", String(at));
+  return { html, preview_url: `${origin}/embed/preview?${query}` };
 }
 
 export type ShareLink = { id: string; label: string; href: string };
@@ -151,16 +218,12 @@ export function shareMenu(target: ShareTarget, origin: string = SITE_ORIGIN, at 
           shapes: SHAPES[kind].map((shape) => ({ ...shape, html: embedHtml(target, origin, shape, moment) })),
         }
       : null,
-    widget:
-      target.embeds && kind !== "live"
-        ? { show_id: show?.id ?? id, html: widgetHtml(show?.id ?? id, origin), positions: WIDGET_POSITIONS, sizes: WIDGET_SIZES }
-        : null,
+    widget: target.embeds ? { html: widgetHtml(show ? { kind: "show", id: show.id } : { kind, id }, origin) } : null,
   };
 }
 
 export type ShareMenu = ReturnType<typeof shareMenu>;
 
-const UUID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
 const ADDRESSES: [ShareKind | "listen", RegExp][] = [
   ["episode", new RegExp(`^/(?:episodes|embed/episode)/(${UUID})/?$`, "i")],
   ["show", new RegExp(`^/(?:shows|embed/show)/(${UUID})/?$`, "i")],

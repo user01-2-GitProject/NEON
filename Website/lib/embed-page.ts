@@ -4,7 +4,7 @@
 //
 // lib/sharing.ts decides what may be shown. This file only draws it.
 import { createHash } from "node:crypto";
-import { EMBED_CSS } from "@/lib/embed-style";
+import { EMBED_CSS, EMBED_SIZES } from "@/lib/embed-style";
 import { EMBED_SCRIPT } from "@/lib/embed-script";
 
 export type EmbedEpisode = {
@@ -26,6 +26,8 @@ export type EmbedOptions = {
   /** Set by the site widget: a bar along the bottom, or a card in a corner. */
   widget?: "bar" | "corner" | null;
   resume?: boolean;
+  /** Speed to carry on at. */
+  rate?: number;
   /** A show can leave its list of episodes out. */
   list?: boolean;
 };
@@ -90,6 +92,19 @@ const line = (path: string, cls = "") => `<svg class="${cls}" viewBox="0 0 24 24
 const mark = (origin: string) => `<a class="mark" href="${origin}/" ${external} aria-label="NEON"><img src="/embed-files/mark.webp" alt="" width="24" height="24"><span>NEON</span></a>`;
 const playButton = (disabled = false) => `<button type="button" class="play" id="play" aria-label="Play"${disabled ? " disabled" : ""}>${icon("M8 5v14l11-7z", 24)}</button>`;
 
+// The floating player's own buttons. #grip marks the part people drag: the
+// website it sits on puts the real handle over it (public/widget.js).
+function tools(widget: EmbedOptions["widget"]): string {
+  if (!widget) return "";
+  return `<div class="tools">${widget === "corner" ? `<button type="button" id="size" aria-label="Open the player">${line("M6 15l6-6 6 6", "more")}</button>` : ""}<button type="button" id="close" aria-label="Close the player">${line("M6 6l12 12M18 6L6 18")}</button></div>${widget === "corner" ? '<div class="grip" id="grip" aria-hidden="true"></div>' : ""}`;
+}
+
+/** How tall the website makes the floating player in each state. */
+const sizes = (withNext: boolean) => ({
+  bar: [EMBED_SIZES.bar, EMBED_SIZES.barExpanded],
+  corner: [EMBED_SIZES.compact, withNext ? EMBED_SIZES.openWithNext : EMBED_SIZES.open, withNext ? EMBED_SIZES.queue : EMBED_SIZES.open],
+});
+
 export type EmbedPlayer = {
   kind: "episode" | "show";
   origin: string;
@@ -109,20 +124,17 @@ export function playerPage({ kind, origin, self, show, episodes, options = {} }:
   // The place belongs to the episode that was asked for, not to whichever is first now.
   const start = asked < 0 ? 0 : Math.max(0, Math.min(Math.floor(options.start ?? 0), Math.max(0, (lead.seconds ?? 86_400) - 1)));
   const rows = withList
-    ? `<ol class="list" id="list" aria-label="Episodes">${episodes
+    ? `${widget ? `<button type="button" class="upnext" id="queue" aria-expanded="false" aria-controls="list">Up next<span id="upnext"></span>${line("M6 15l6-6 6 6")}</button>\n` : ""}<ol class="list" id="list" aria-label="Episodes">${episodes
         .map((e, k) => `<li><button type="button" aria-current="${k === first}"><span>${escapeHtml(e.title)}</span><small>${e.seconds ? `${Math.max(1, Math.round(e.seconds / 60))} min` : ""}</small></button></li>`)
         .join("")}</ol>
 <div class="foot"><a href="${escapeHtml(show.href)}" ${external}>All episodes</a><a href="${origin}/shows/new" ${external}>Make your own show</a></div>`
-    : "";
-  const tools = widget
-    ? `<div class="tools">${widget === "corner" ? `<button type="button" id="size" aria-label="Show all episodes">${line("M6 15l6-6 6 6", "more")}</button>` : ""}<button type="button" id="close" aria-label="Close the player">${line("M6 6l12 12M18 6L6 18")}</button></div>`
     : "";
   const body = `<body${widget ? ` class="w w-${widget}"` : ""}>
 <main class="card${withList ? "" : " solo"}">
 <div class="head">
 <a class="art" id="artlink" href="${escapeHtml(lead.href)}" ${external} tabindex="-1" aria-hidden="true"><img id="art" src="${escapeHtml(lead.art)}" alt=""></a>
 <div class="words">
-<a class="show" href="${escapeHtml(show.href)}" ${external}>${escapeHtml(show.title)}</a>
+<a class="show" id="show" href="${escapeHtml(show.href)}" ${external}>${escapeHtml(show.title)}</a>
 <a class="title" id="title" href="${escapeHtml(lead.href)}" ${external}>${escapeHtml(lead.title)}</a>
 <p class="note" id="note"${lead.note ? "" : " hidden"}>${escapeHtml(lead.note)}</p>
 <p class="said" id="said" role="alert" hidden></p>
@@ -139,7 +151,7 @@ ${playButton()}
 ${mark(origin)}
 </div>
 ${rows}
-${tools}
+${tools(widget)}
 <div class="end" id="end" hidden>
 <p>Want a show of your own?</p>
 <div><a class="btn gold" href="${origin}/shows/new" ${external}>Make your own show</a><button type="button" class="btn" id="next">Next episode</button><button type="button" class="btn" id="again">Play again</button></div>
@@ -149,19 +161,19 @@ ${tools}
 </body>`;
   return page(`${lead.title} | ${show.title}`, kind === "episode" ? lead.href : show.href, body, {
     kind, show: show.title, self, list: kind === "show" ? episodes : [lead], first: kind === "show" ? first : 0, start,
-    widget, resume: asked >= 0 && Boolean(options.resume), height: withList ? 420 : 200,
+    widget, sizes: sizes(withList), resume: asked >= 0 && Boolean(options.resume), rate: options.rate ?? 1, height: withList ? 420 : 200,
   });
 }
 
 /** NEON Live. What it plays comes from /embed/live/now (lib/station.ts). */
-export function stationPage(origin: string, self: string): string {
+export function stationPage(origin: string, self: string, { widget = null, resume = false }: Pick<EmbedOptions, "widget" | "resume"> = {}): string {
   const live = `${origin}/live`;
-  const body = `<body>
+  const body = `<body${widget ? ` class="w w-${widget}"` : ""}>
 <main class="card solo">
 <div class="head">
 <a class="art" href="${live}" ${external} tabindex="-1" aria-hidden="true"><img src="/embed-files/live.jpg" alt=""></a>
 <div class="words">
-<a class="show" href="${live}" ${external}>NEON Live</a>
+<div class="top"><a class="show" id="show" href="${live}" ${external}>NEON Live</a><span class="air" id="air" data-on="false" role="img" aria-label="Off the air">ON AIR</span></div>
 <a class="title" id="title" href="${live}" ${external}>Tuning in</a>
 <p class="note" id="note">AI-made music</p>
 <p class="said" id="said" role="alert" hidden></p>
@@ -169,11 +181,12 @@ export function stationPage(origin: string, self: string): string {
 <div class="ctl">${playButton(true)}<a class="btn wide-only" href="${live}" ${external}>Open NEON Live</a><a class="btn gold" href="${origin}/shows/new" ${external}>Make your own show</a></div>
 ${mark(origin)}
 </div>
+${tools(widget)}
 <div class="end" id="end" hidden></div>
 </main>
 <audio id="audio" preload="none"></audio>
 </body>`;
-  return page("NEON Live", live, body, { kind: "live", show: "NEON Live", self, list: [], height: 200 });
+  return page("NEON Live", live, body, { kind: "live", show: "NEON Live", self, list: [], widget, resume, sizes: sizes(false), height: 200 });
 }
 
 /** What a player says when there's nothing it may play. */

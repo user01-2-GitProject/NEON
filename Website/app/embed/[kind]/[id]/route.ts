@@ -40,6 +40,7 @@ export async function GET(req: Request, { params }: Params) {
         episode: query.get("ep")?.toLowerCase(),
         widget: widget === "bar" || widget === "corner" ? widget : null,
         resume: widget !== null && query.get("resume") === "1",
+        rate: [1.25, 1.5, 2].find((r) => String(r) === query.get("r")),
         list: query.get("list") !== "0",
       },
     }));

@@ -59,7 +59,7 @@ export async function findEpisode(db: SqlFn, id: string): Promise<SharedEpisode 
   return rows[0] ?? null;
 }
 
-export async function findShow(db: SqlFn, id: string): Promise<SharedShow | null> {
+export async function findShow(db: SqlFn, id: string, length = LIST_LENGTH): Promise<SharedShow | null> {
   if (!UUID.test(id)) return null;
   const [shows, episodes] = await Promise.all([
     db`
@@ -72,10 +72,20 @@ export async function findShow(db: SqlFn, id: string): Promise<SharedShow | null
       from episodes e join shows s on s.id = e.show_id
       where s.id = ${id.toLowerCase()} and s.is_active and e.status = 'published' and e.audio_url is not null
       order by e.published_at desc nulls last, e.created_at desc
-      limit ${LIST_LENGTH}
+      limit ${length}
     ` as Promise<EpisodeRow[]>,
   ]);
   return shows[0] ? { ...shows[0], episodes } : null;
+}
+
+/** What plays after an episode: the rest of its show's list, newest first, the
+ * same order as the show's page and its players. Empty for one that can't be shared. */
+export async function upNext(db: SqlFn, id: string, count = 10): Promise<SharedEpisode[]> {
+  const current = await findEpisode(db, id);
+  if (!current) return [];
+  const { episodes = [] } = (await findShow(db, current.show_id, 200)) ?? {};
+  const place = episodes.findIndex((e) => e.id === current.id);
+  return place < 0 ? [] : episodes.slice(place + 1, place + 1 + count).map((e) => ({ ...current, ...e }));
 }
 
 /** The show behind a /listen link, which carries the feed's key instead of an id. */
