@@ -131,7 +131,7 @@ export default async function HomePage() {
               <a className="studio-link" href="#discover">Discover shows ↓</a>
             </div>
             <div className="home-video-info">
-              <p className="studio-label">Coming soon · 1 free episode a day</p>
+              <p className="studio-label">1 free episode a day</p>
               <IdeaBox signedIn={Boolean(email)} />
             </div>
           </div>
