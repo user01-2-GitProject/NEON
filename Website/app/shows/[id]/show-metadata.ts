@@ -31,9 +31,11 @@ export function showDescription(show: { title: string; description?: string | nu
 }
 
 export function showMetadata(
-  show: { id: string; title: string; description?: string | null; image_url?: string | null } | undefined,
+  show: { id: string; title: string; description?: string | null; image_url?: string | null; is_active?: boolean } | undefined,
 ): Metadata {
   if (!show) return { title: "Show not found · NEON Podcasts" };
+  // A hidden show's name stays out of link previews, even for its maker.
+  if (show.is_active === false) return { title: "Hidden show · NEON Podcasts", robots: { index: false } };
   const title = `${show.title} · NEON Podcasts`;
   const description = showDescription(show);
   const version = showVersion({ show_id: show.id, show_title: show.title, show_image_url: show.image_url ?? null });

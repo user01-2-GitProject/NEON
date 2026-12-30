@@ -42,10 +42,7 @@ const getShow = cache(async (id: string): Promise<Show | undefined> => {
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   try {
-    const show = await getShow(id);
-    // A hidden show's name stays out of link previews, even for its maker.
-    if (show && !show.is_active) return { title: "Hidden show · NEON Podcasts", robots: { index: false } };
-    return showMetadata(show);
+    return showMetadata(await getShow(id));
   } catch {
     return showMetadata(undefined);
   }

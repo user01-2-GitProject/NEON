@@ -2,13 +2,14 @@ const { test, before, mock } = require("node:test");
 const assert = require("node:assert/strict");
 const { createHash } = require("node:crypto");
 const { readFileSync } = require("node:fs");
+const { NextResponse } = require("next/server");
 
 // Sharing and players on other websites (docs/SHARE-CONTRACT.md): only what is
 // already public gets out, only players can be framed, and a take-down or a
 // switched-off show is polite.
 
 let caller = null;
-mock.module("../lib/require-caller.ts", { namedExports: { requireCaller: async () => caller ?? Response.json({ error: "Please sign in first." }, { status: 401 }) } });
+mock.module("../lib/require-caller.ts", { namedExports: { requireCaller: async () => caller ?? NextResponse.json({ error: "Please sign in first." }, { status: 401 }) } });
 
 const SHOW = "11111111-1111-4111-8111-111111111111";
 const HIDDEN = "22222222-2222-4222-8222-222222222222";

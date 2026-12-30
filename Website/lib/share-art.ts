@@ -131,7 +131,7 @@ export async function drawCard(row: ArtRow, cover: Uint8Array | null, read: Read
       h("div", { style: { width: CARD.width - side, height: side, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "52px 44px 44px", borderLeft: "3px solid #A8895E" } },
         h("div", { style: { display: "flex", flexDirection: "column" } },
           ...(row.title ? [text({ color: "#D9C79A", fontSize: 34, marginBottom: 18 }, clip(row.show_title, 60))] : []),
-          text({ color: "#F9F2E2", fontSize: titleSize(title), lineHeight: 1.12 }, title)),
+          text({ color: row.title ? "#F9F2E2" : "#D9C79A", fontSize: titleSize(title), lineHeight: 1.12 }, title)),
         h("div", { style: { display: "flex", alignItems: "center", gap: 18, color: "#D9C79A", fontSize: 30, letterSpacing: 6 } },
           h("img", { src: `data:image/png;base64,${Buffer.from(logo).toString("base64")}`, width: 64, height: 64 }), "NEON"))),
     { ...CARD, fonts: [{ name: "Playfair Display", data: Buffer.from(font), weight: 700, style: "normal" }] },

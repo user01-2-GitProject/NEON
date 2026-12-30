@@ -88,6 +88,8 @@ test("show metadata uses the show's own description, then archived copy, then a 
   assert.match(showDescription({ title: "Four Season Parenting", description: null }), /field-trip/);
   assert.equal(showDescription({ title: "Unknown", description: " " }), "A podcast on NEON Podcasts.");
   assert.equal(showMetadata(undefined).title, "Show not found · NEON Podcasts");
+  const hidden = showMetadata({ id: "x", title: "Secret name", is_active: false });
+  assert.doesNotMatch(JSON.stringify(hidden), /Secret name/);
 });
 
 test("layout has metadataBase, OG/Twitter image, and the current circle-N apple icon", () => {
