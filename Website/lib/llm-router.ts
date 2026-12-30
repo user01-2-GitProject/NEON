@@ -14,6 +14,8 @@ import { getSettings, maskSecret } from "@/lib/settings";
 import { recordCall } from "@/lib/cost-log";
 import { freeFetch, isFree, OPENROUTER_CHAT_URL } from "@/lib/free-models";
 import { available as canSeal, open, seal } from "@/lib/provider-secrets";
+import { writerModel } from "@/lib/free-models";
+import { freeOnly } from "@/lib/resources";
 
 export { OPENROUTER_CHAT_URL };
 
@@ -161,6 +163,14 @@ function withTimeout(init: RequestInit, ms: number | undefined): RequestInit {
   return ms ? { ...init, signal: AbortSignal.timeout(ms) } : init;
 }
 
+/** The request on a free model, whatever model it names. */
+function freeJob(job: LlmJob, init: RequestInit, opts: LlmFetchOptions): Promise<Response> {
+  const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+  const { plugins: _p, tools: _t, models: _m, ...rest } = body;
+  const model = isFree(body.model) ? body.model : writerModel();
+  return freeFetch(job, { ...init, body: JSON.stringify({ ...rest, model }) }, { send: opts.send, usable: opts.usable, only: opts.only });
+}
+
 function modelOf(init: RequestInit): unknown {
   try {
     return (JSON.parse(String(init.body)) as { model?: unknown }).model;
@@ -175,6 +185,9 @@ function modelOf(init: RequestInit): unknown {
  * failure (no answer, error status, timeout).
  */
 export async function llmFetch(job: LlmJob, init: RequestInit, opts: LlmFetchOptions = {}): Promise<Response> {
+  // A member's standard episode: free models only, and never Hermes, whose
+  // models NEON can't see the price of.
+  if (freeOnly()) return freeJob(job, init, opts);
   const send: Send = opts.send ?? ((u, i) => fetch(u, i));
   const route = opts.route !== undefined ? opts.route : await resolveHermesRoute(job);
   const viaHermes = route ? hermesInit(init, route) : null;

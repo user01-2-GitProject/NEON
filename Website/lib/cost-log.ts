@@ -46,3 +46,15 @@ export async function recordCall(job: string, init: RequestInit, res: Response):
     console.warn(`[cost-log] ${job}: ${err instanceof Error ? err.message : String(err)}`);
   }
 }
+
+/** What a cloned voice, or a paid one on NEON's own key, read out. Voices are priced by the
+ * character, and the services don't say what each request cost. */
+export async function recordVoice(provider: string, characters: number): Promise<void> {
+  const t = tracking.getStore();
+  if (!t?.runId) return;
+  try {
+    await t.sql`insert into llm_calls (run_id, job, model, characters) values (${t.runId}, 'voice', ${provider}, ${characters})`;
+  } catch (err) {
+    console.warn(`[cost-log] voice: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}

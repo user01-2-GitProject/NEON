@@ -31,7 +31,7 @@ function fakeDb(initial = {}) {
 }
 
 const openRouterKey = require("../lib/openrouter-key.ts");
-const settingsWith = (db) => load("lib/settings.ts", { "@/lib/db": { sql: db.sql }, "@/lib/openrouter-key": openRouterKey });
+const settingsWith = (db) => load("lib/settings.ts", { ...require("./helpers/memberships-off.cjs"), "@/lib/db": { sql: db.sql }, "@/lib/openrouter-key": openRouterKey });
 
 function settingsRoute(db, owner) {
   return load("app/api/settings/route.ts", {

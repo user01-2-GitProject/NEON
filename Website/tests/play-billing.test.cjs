@@ -1,5 +1,8 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
+
+// The membership settings are read from the real database: none saved, so off.
+require("../lib/db.ts").useDriver(require("../lib/db-sqlite.ts").createSqliteClient(":memory:"));
 const { generateKeyPairSync, createVerify } = require("node:crypto");
 
 const USER = "11111111-1111-4111-8111-111111111111";

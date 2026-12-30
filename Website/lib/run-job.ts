@@ -1,8 +1,9 @@
 import { sql } from "@/lib/db";
 import { generateEpisode } from "@/lib/generate";
 import { startCloneRender } from "@/lib/clone-render";
-import type { Job, Lane } from "@/lib/jobs";
+import { enqueueJob, type Job, type Lane } from "@/lib/jobs";
 import { narrateEpisode } from "@/lib/narrate-episode";
+import { pumpFreeQueue, startWith } from "@/lib/free-queue";
 import { runGenerationInBackground } from "@/lib/run-generation";
 import { captureServerException } from "@/sentry.server.config";
 
@@ -29,8 +30,12 @@ export async function runJob(job: Job): Promise<void> {
 
   if (job.kind !== "generate") return; // live-channel runs in /api/cron/job
   const [showId, mode, scheduledRun, target, existingRunId] = job.args as Parameters<typeof generateEpisode>;
-  await runGenerationInBackground(job.runId, () => generateEpisode(showId, mode, scheduledRun, target, existingRunId));
+  // Queues can deliver a message twice: a script that is there, or was cancelled, isn't written again.
+  const [written] = target ? [] : ((await sql`select 1 as yes from runs where id = ${job.runId} and (status <> 'running' or episode_id is not null)`) as { yes: number }[]);
+  if (!written) await runGenerationInBackground(job.runId, () => generateEpisode(showId, mode, scheduledRun, target, existingRunId));
   if (job.finishAudio) await startRecording(job.runId, job.lane);
+  // The writer is free again: the next episode in line can start.
+  await pumpFreeQueue(sql, startWith(enqueueJob, runJob)).catch((err) => captureServerException(err, "free queue"));
 }
 
 /** Records the draft a finished script step left, if there is one. */

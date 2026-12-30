@@ -30,7 +30,7 @@ export async function POST(req: Request) {
     if (job.kind !== "audio" || !job.episodeId) return runJob(job);
     // A recording under way: one piece per message (lib/clone-render.ts).
     try {
-      await cloneRenderStep(job.episodeId, job.runId, undefined, { lane: job.lane, tries: job.tries });
+      await cloneRenderStep(job.episodeId, job.runId, undefined, { lane: job.lane, tries: job.tries, seen: job.seen });
     } catch (err) {
       // The run is marked failed with the reason; retrying the message
       // wouldn't help, so it's acknowledged.

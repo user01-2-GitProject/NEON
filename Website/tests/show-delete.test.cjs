@@ -76,6 +76,7 @@ function generate({ publishRows }) {
   };
   const storage = { url: (k) => `/audio/${k}`, put: async () => {}, delete: async (k) => deleted.push(k) };
   const mod = load("lib/generate.ts", {
+    ...require("./helpers/memberships-off.cjs"),
     "@/lib/db": { sql, getSql: () => ({ transaction: async () => [[]] }) },
     "@/lib/cadence": require("../lib/cadence.ts"),
     "@/lib/episode-title": require("../lib/episode-title.ts"),

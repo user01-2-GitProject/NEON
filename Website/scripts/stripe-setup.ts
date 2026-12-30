@@ -7,10 +7,11 @@
 //
 // It asks for a Stripe key. Make a restricted one (Developers > API keys) with
 // Write on: Products, Prices, Customers, Checkout Sessions, Subscriptions,
-// Customer portal and Webhook Endpoints. Once a live key is saved, plans are on sale.
+// Customer portal and Webhook Endpoints, and Read on: PaymentIntents, Charges and Disputes. Once a live key is saved, plans are on sale.
 import { spawnSync } from "node:child_process";
 import { createInterface } from "node:readline";
 import { PLAN_CAPS, PLAN_NAMES, STRIPE_PLANS, type PaidPlan } from "../lib/plans";
+import { CREDIT_PRODUCT_ID } from "../lib/voice-credit-stripe";
 import { STRIPE_API_VERSION, StripeApiError, stripeRequest, WEBHOOK_EVENTS } from "../lib/stripe-billing";
 
 const SITE = "https://needlesslyengineeredonlinenetwork.com";
@@ -77,6 +78,16 @@ async function main() {
       ).id;
     console.log(`✓ ${PLAN_NAMES[plan]} at $${(cents / 100).toFixed(2)}/mo`);
   }
+
+  // Voice credit: the amount is set by each top-up, so it has no price here.
+  const credit = { name: "NEON voice credit", description: "Pays for voices on NEON's keys. Used up as your episodes are read.", tax_code: TAX_CODE };
+  try {
+    await stripeRequest(key, "POST", `products/${CREDIT_PRODUCT_ID}`, credit);
+  } catch (e) {
+    if (!(e instanceof StripeApiError && e.code === "resource_missing")) throw e;
+    await stripeRequest(key, "POST", "products", { id: CREDIT_PRODUCT_ID, ...credit });
+  }
+  console.log("✓ Voice credit");
 
   // Upgrades are charged right away; downgrades and cancelling wait for the
   // end of the month that's already paid.

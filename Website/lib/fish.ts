@@ -78,6 +78,20 @@ export function mapFishModel(m: FishModelEntity): CatalogVoice | null {
   };
 }
 
+const publicVoices = new Set<string>();
+
+/** Whether a Fish voice is one anyone may use. Throws when Fish can't say. */
+export async function isPublicFishVoice(id: string, apiKey: string): Promise<boolean> {
+  if (publicVoices.has(id)) return true;
+  if (!/^[\w-]{1,64}$/.test(id)) return false;
+  const res = await fetchWithTimeout(`${FISH_API_BASE}/model/${id}`, { headers: { Authorization: `Bearer ${apiKey}` } }, "Fish Audio voice");
+  if (res.status === 404) return false;
+  if (!res.ok) throw new Error(`Fish Audio failed (${res.status}): ${await safeText(res)}`);
+  if (((await res.json()) as FishModelEntity).visibility !== "public") return false;
+  publicVoices.add(id);
+  return true;
+}
+
 let listCache: { at: number; voices: CatalogVoice[] } | null = null;
 
 /** The public Fish voice library, best first. Throws on a failed fetch. */

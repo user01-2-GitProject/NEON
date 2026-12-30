@@ -2,6 +2,9 @@
 // make audio and cancel, but only for shows they own; owners keep full access.
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
+
+// The membership settings are read from the real database: none saved, so off.
+require("../lib/db.ts").useDriver(require("../lib/db-sqlite.ts").createSqliteClient(":memory:"));
 const { readFileSync } = require("node:fs");
 const ts = require("typescript");
 
@@ -81,6 +84,7 @@ test("the free show cap counts only non-owners", async () => {
 function generateRoute({ caller = MEMBER, canManage = true, sql, decision = { allowed: true, unlimited: false } }) {
   const enqueued = [];
   const mod = load("app/api/shows/[id]/generate/route.ts", {
+    ...require("./helpers/memberships-off.cjs"),
     "@/lib/require-caller": {
       requireCaller: async () => caller ?? require("next/server").NextResponse.json({ error: "Please sign in first." }, { status: 401 }),
     },
@@ -106,7 +110,7 @@ test("generate: members only for their own shows, one run at a time, capped per 
   assert.equal((await mod.POST(req(), params(SHOW))).status, 404);
   assert.equal(enqueued.length, 0);
 
-  sql = fakeSql([[/status = 'running'/, [{ id: RUN }]]]);
+  sql = fakeSql([[/status in \('running', 'queued'\)/, [{ id: RUN }]]]);
   ({ mod, enqueued } = generateRoute({ sql }));
   let res = await mod.POST(req(), params(SHOW));
   assert.equal(res.status, 202);

@@ -1,6 +1,9 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 
+// The membership settings are read from the real database: none saved, so off.
+require("../lib/db.ts").useDriver(require("../lib/db-sqlite.ts").createSqliteClient(":memory:"));
+
 // Returns the scripted rows for each successive query.
 function scriptedSql(responses = []) {
   const calls = [];

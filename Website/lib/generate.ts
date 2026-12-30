@@ -25,6 +25,8 @@ import { setCostRun, trackCosts } from "@/lib/cost-log";
 import { getStorage } from "@/lib/storage";
 import { selectBriefings, todayIn } from "@/lib/episode-spec";
 import { researchBrief, defaultResearchBrief, isCurrentShow, councilRequired, needsGradeA, lookUp, lookUpStory, lookUpTopics, pastShowBrief, researchBriefing, sourcesNote, SEARCH_COST_CENTS } from "@/lib/research";
+import { resourcesForRun } from "@/lib/membership";
+import { FreeCapacityError, freeOnly, outOfFreeCapacity, resources, withResources } from "@/lib/resources";
 import type { Show, Briefing, Episode, NarrationMode, Pronunciation } from "@/lib/types";
 import { captureServerException } from "@/sentry.server.config";
 
@@ -78,7 +80,9 @@ export interface RegenerateTarget {
 //                 externally (e.g. in Muse) and uploads the finished mp3 into the
 //                 episode via POST /api/episodes/[id]/audio (Pattern A).
 export function generateEpisode(...args: Parameters<typeof writeEpisode>): ReturnType<typeof writeEpisode> {
-  return trackCosts(sql, null, () => writeEpisode(...args));
+  const [showId, , scheduledRun, target, existingRunId] = args;
+  return trackCosts(sql, null, async () =>
+    withResources(await resourcesForRun(sql, showId, target?.runId ?? scheduledRun?.id ?? existingRunId), () => writeEpisode(...args)));
 }
 
 /** A run is cut off after 15 minutes, and a correction with its new check takes
@@ -99,6 +103,9 @@ async function writeEpisode(
   const showRows = (await sql`select * from shows where id = ${showId}`) as Show[];
   const show = showRows[0];
   if (!show) throw new Error("Show not found");
+  // After moving to a smaller plan, a long show is made at the plan's length.
+  const longest = resources()?.maxMinutes;
+  if (longest) show.target_minutes = Math.min(show.target_minutes, longest);
 
   const mode: NarrationMode =
     modeOverride ?? (show.narration_mode === "external" ? "external" : "auto");
@@ -148,6 +155,7 @@ async function writeEpisode(
   setCostRun(runId);
 
   let pendingAudioEpisodeId: string | undefined;
+  let scriptSaved = false;
   // What the run stores as its briefing_snapshot; the fact-check must see exactly this.
   let storedSnapshot = briefingSnapshot;
   try {
@@ -213,6 +221,8 @@ async function writeEpisode(
         try {
           research = await (storyBrief ? story() : topics());
         } catch (err) {
+          // A standard episode waits for the free AI rather than go without facts.
+          if (freeOnly() && outOfFreeCapacity(err)) throw err;
           console.warn(`[research] default look-up failed: ${err instanceof Error ? err.message : String(err)}`);
           captureServerException(err, "default research");
         }
@@ -344,6 +354,8 @@ async function writeEpisode(
     } catch (err) {
       console.error(`[reputation] ${err instanceof Error ? err.message : String(err)}`);
     }
+    // Without its review a member's episode would be held as a draft for good.
+    if (freeOnly() && !reputationCheck?.model) throw new FreeCapacityError("the review");
     const repJson = reputationCheck ? JSON.stringify(reputationCheck) : null;
 
     // Shows that opted in to the fact-check council stay drafts until the
@@ -405,7 +417,8 @@ async function writeEpisode(
               tts_provider = ${queuedAudio ? "queued" : "external"}, cost_cents = ${costCents}, error = ${checkNote},
               script_qa = ${qaJson}, fact_check = ${fcJson}, reputation_check = ${repJson},
               next_attempt_at = null, finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
-            where id = ${runId}
+            where id = ${runId} and status = 'running'
+            returning id
           `,
           tx`
             update shows set next_run_at = ${nextSlotIso(show, scheduledRun.scheduledFor)}
@@ -413,6 +426,12 @@ async function writeEpisode(
           `,
         ]);
         const draft = (results[0] as Episode[])[0];
+        // Cancelled while the script was being written: drop the new draft.
+        if (!results[1]?.length) {
+          await sql`delete from episodes where id = ${episodeId} and status = 'draft'`;
+          return finish({ episode: draft, runId, scriptQa });
+        }
+        scriptSaved = true;
         await runBuiltInCrew(show.fact_check_council, draft.id, lastRoundBy);
         if (queuedAudio) await startCloneRender(draft.id, runId);
         if (checkFirst) await startAudio(draft.id, runId);
@@ -453,13 +472,14 @@ async function writeEpisode(
           error = ${checkNote},
           script_qa = ${qaJson}, fact_check = ${fcJson}, reputation_check = ${repJson},
           finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
-        where id = ${runId} and status = 'running'
+        where id = ${runId} and status = 'running' and (${Boolean(target)} or episode_id is null)
         returning id
       `) as { id: string }[];
-      // Cancelled while the script was being written: drop the new draft.
+      // Cancelled while the script was being written, or written twice: drop the new draft.
       if (!saved[0] && !target) {
         await sql`delete from episodes where id = ${episode.id} and status = 'draft'`;
       }
+      scriptSaved = Boolean(saved[0]);
       if (saved[0]) await runBuiltInCrew(show.fact_check_council, episode.id, lastRoundBy);
       if (saved[0] && queuedAudio) await startCloneRender(episode.id, runId);
       if (saved[0] && checkFirst) await startAudio(episode.id, runId);
@@ -635,7 +655,8 @@ async function writeEpisode(
     } else {
       await sql`
         update runs set status = 'failed', error = ${message}, finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
-        where id = ${runId}
+        -- Not when it was cancelled, or a message that came twice already wrote it.
+        where id = ${runId} and status <> 'cancelled' and (${scriptSaved} or model is null)
       `;
     }
     throw err;

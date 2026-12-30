@@ -18,6 +18,7 @@ function load(path, modules) {
 
 let llm = { provider: "openrouter", openRouterApiKey: "or-key", openRouterModel: "some/model" };
 const research = load("lib/research.ts", {
+    ...require("./helpers/memberships-off.cjs"),
   "@/lib/settings": { resolveLlmConfig: async () => llm },
   "@/lib/claude": { DEFAULT_OPENROUTER_MODEL: "default/model" },
   "@/lib/cost-log": require("../lib/cost-log.ts"),
@@ -168,6 +169,7 @@ test("a show that asks for it gets its look-up as a briefing, sources in the not
   let writerDocs;
   const script = "Good evening. ".repeat(80).trim();
   const gen = load("lib/generate.ts", {
+    ...require("./helpers/memberships-off.cjs"),
     "@/lib/db": { sql, getSql: () => ({ transaction: async () => [[]] }) },
     "@/lib/cadence": require("../lib/cadence.ts"),
     "@/lib/episode-title": require("../lib/episode-title.ts"),
@@ -278,12 +280,13 @@ function loadGenerate(show, lookUp, onWrite, onStep = () => {}) {
     calls.push({ text, values });
     if (/select \* from shows/.test(text)) return [show];
     if (/insert into runs/.test(text)) return [{ id: "run-1" }];
-    if (/status = 'running'\s+returning id/.test(text)) return [{ id: "run-1" }];
+    if (/status = 'running'( and \(\? or episode_id is null\))?\s+returning id/.test(text)) return [{ id: "run-1" }];
     if (/insert into episodes/.test(text)) return [{ id: "ep-1", show_notes: values[3] }];
     return [];
   };
   const script = "Good morning. ".repeat(80).trim();
   const gen = load("lib/generate.ts", {
+    ...require("./helpers/memberships-off.cjs"),
     "@/lib/db": { sql, getSql: () => ({ transaction: async () => [[]] }) },
     "@/lib/cadence": require("../lib/cadence.ts"),
     "@/lib/episode-title": require("../lib/episode-title.ts"),

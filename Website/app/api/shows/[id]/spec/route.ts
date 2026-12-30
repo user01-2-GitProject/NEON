@@ -6,6 +6,7 @@ import { sql } from "@/lib/db";
 import { currentCaller } from "@/lib/current-user";
 import { restartSlot } from "@/lib/cadence";
 import { callerCanManageShow } from "@/lib/show-access";
+import { showLengthRefusal } from "@/lib/membership";
 import {
   coerceShowSpec,
   duplicateTitleMessage,
@@ -91,6 +92,8 @@ export async function PUT(req: Request, { params }: Params) {
     return NextResponse.json({ error: "Send the show setup as { markdown } or { spec }." }, { status: 400 });
   }
   if (errors.length) return NextResponse.json({ error: errors[0], errors }, { status: 400 });
+  const tooLong = await showLengthRefusal(sql, { userId: caller.userId, isOwner: caller.role === "owner" && caller.ownerApproved }, specToShowFields(spec).target_minutes, id);
+  if (tooLong) return NextResponse.json({ error: tooLong.error, code: tooLong.code }, { status: tooLong.status });
   // Members' show text is checked before it goes public; owners skip it.
   if (!(caller.role === "owner" && caller.ownerApproved)) {
     const checked = await moderate({ text: JSON.stringify(spec) });

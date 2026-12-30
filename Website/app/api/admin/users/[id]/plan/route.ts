@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ownerId } from "@/lib/token-owner";
 import { sql } from "@/lib/db";
+import { isTier } from "@/lib/membership-plans";
 import type { Plan } from "@/lib/plans";
 
 export const runtime = "nodejs";
@@ -14,6 +15,17 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const { id } = await params;
   const body = await req.json().catch(() => null);
   const plan = body?.plan as string | undefined;
+  // A membership given by hand. It has no payment behind it and never lapses.
+  if (isTier(plan)) {
+    const given = (await sql`
+      update users set
+        membership_since = case when ${plan} = 'listener' then null when membership is null or membership = 'listener' then strftime('%Y-%m-%dT%H:%M:%fZ','now') else membership_since end,
+        membership = ${plan}
+      where id = ${id} returning id
+    `) as { id: string }[];
+    if (!given.length) return NextResponse.json({ error: "User not found." }, { status: 404 });
+    return NextResponse.json({ ok: true, userId: id, plan });
+  }
   if (!plan || !VALID_PLANS.has(plan as Plan)) {
     return NextResponse.json({ error: "Invalid plan. Use free, light, or glow." }, { status: 400 });
   }

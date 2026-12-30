@@ -21,6 +21,8 @@ test("each step records one piece and heartbeats; the last one joins and publish
   let joined = 0;
   const dropped = [];
   const modules = {
+    ...require("./helpers/memberships-off.cjs"),
+    "@/lib/cost-log": require("../lib/cost-log.ts"),
     "@/lib/pronounce": { applyPronunciations: (s) => s },
     "@/lib/db": { sql },
     "@/lib/episode-pieces": {
