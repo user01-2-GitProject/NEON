@@ -39,6 +39,11 @@
   text-underline-offset: 4px;
 }
 .studio-inner .home-video-info { margin: 0; padding: clamp(16px, 2vw, 30px); border: 3px double #ba9d6d; border-radius: 0; }
+.studio-inner .home-video-info .studio-label {
+  font-size: 13px;
+  letter-spacing: .07em;
+  text-wrap: balance;
+}
 .studio-inner .idea-box label { display: block; font-size: 19px; }
 .studio-inner .idea-box textarea {
   width: 100%;
