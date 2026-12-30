@@ -1,0 +1,192 @@
+// The four memberships and every number that goes with them. The values here
+// are the starting point; Jimmy's changes are saved in Settings
+// (app_settings.membership_config) and win over them, so a price or a limit
+// changes without a rebuild. Safe in the browser. The rules that use them are
+// in lib/membership.ts, and what pages may ask for in docs/MEMBERSHIP-CONTRACT.md.
+
+export const TIERS = ["listener", "creator", "producer", "network"] as const;
+export type Tier = (typeof TIERS)[number];
+export type PaidTier = Exclude<Tier, "listener">;
+export const PAID_TIERS = TIERS.filter((t): t is PaidTier => t !== "listener");
+
+export const isTier = (value: unknown): value is Tier => (TIERS as readonly unknown[]).includes(value);
+export const isPaidTier = (value: unknown): value is PaidTier => isTier(value) && value !== "listener";
+
+/** What one unit of a premium allowance is. */
+export type PremiumUnit = "episodes" | "minutes";
+/** standard: made on free resources only. premium: may use paid voices and AI. */
+export type EpisodeKind = "standard" | "premium";
+
+export interface TierRules {
+  name: string;
+  /** A month, in cents. 0 is free. */
+  cents: number;
+  shows: number;
+  standardPerDay: number;
+  maxMinutes: number;
+  /** A month, for each way of counting; premiumUnit says which one applies. */
+  premiumEpisodes: number;
+  premiumMinutes: number;
+}
+
+export interface MembershipConfig {
+  /** Off: the website keeps the old plans and limits (lib/plans.ts, lib/limits.ts). */
+  live: boolean;
+  /** Paid memberships can be bought. */
+  onSale: boolean;
+  /** Premium episodes can be made. */
+  premiumOpen: boolean;
+  premiumUnit: PremiumUnit;
+  /** The free episode comes back at midnight here. */
+  timeZone: string;
+  /** Free AI models members' standard episodes may use. */
+  freeModels: string[];
+  /** Free AI requests a day (UTC), shared by the whole site. */
+  freeRequestsPerDay: number;
+  /** Of those, kept back for NEON's own shows. */
+  freeRequestsReserved: number;
+  /** Standard episodes being written at the same time. */
+  freeAtOnce: number;
+  plans: Record<Tier, TierRules>;
+}
+
+export const DEFAULT_MEMBERSHIPS: MembershipConfig = {
+  live: false,
+  onSale: false,
+  premiumOpen: false,
+  premiumUnit: "episodes",
+  timeZone: "America/New_York",
+  freeModels: ["z-ai/glm-5.3:free", "prime-intellect/intellect-4:free", "particle-ai/particle-1:free", "google/gemma-4-31b-it:free"],
+  freeRequestsPerDay: 1000,
+  freeRequestsReserved: 100,
+  freeAtOnce: 2,
+  plans: {
+    listener: { name: "Listener", cents: 0, shows: 3, standardPerDay: 1, maxMinutes: 15, premiumEpisodes: 0, premiumMinutes: 0 },
+    creator: { name: "Creator", cents: 499, shows: 5, standardPerDay: 1, maxMinutes: 30, premiumEpisodes: 10, premiumMinutes: 150 },
+    producer: { name: "Producer", cents: 999, shows: 15, standardPerDay: 1, maxMinutes: 45, premiumEpisodes: 25, premiumMinutes: 375 },
+    network: { name: "Network", cents: 1999, shows: 50, standardPerDay: 1, maxMinutes: 60, premiumEpisodes: 60, premiumMinutes: 900 },
+  },
+};
+
+/** Stripe product ids are fixed; a price is found by its lookup key. */
+export const STRIPE_TIERS: Record<PaidTier, { productId: string; lookupKey: string }> = {
+  creator: { productId: "neon_creator", lookupKey: "neon_creator_monthly" },
+  producer: { productId: "neon_producer", lookupKey: "neon_producer_monthly" },
+  network: { productId: "neon_network", lookupKey: "neon_network_monthly" },
+};
+
+/** Where an old Light or Glow account stands until it is moved for good. */
+export const LEGACY_TIER: Record<"light" | "glow", PaidTier> = { light: "creator", glow: "creator" };
+
+export const premiumAllowance = (rules: TierRules, unit: PremiumUnit): number =>
+  unit === "minutes" ? rules.premiumMinutes : rules.premiumEpisodes;
+
+export const priceLabel = (cents: number): string => (cents === 0 ? "Free" : `$${(cents / 100).toFixed(2)}`);
+
+// ---------- Reading and changing the settings ----------
+
+type Check = (value: unknown) => string | null;
+const flag: Check = (v) => (typeof v === "boolean" ? null : "needs to be true or false");
+const whole = (min: number, max: number): Check => (v) =>
+  typeof v === "number" && Number.isInteger(v) && v >= min && v <= max ? null : `needs to be a whole number from ${min} to ${max}`;
+const zone: Check = (v) => {
+  try {
+    if (typeof v !== "string" || !v) return "needs to be a time zone";
+    new Intl.DateTimeFormat("en-US", { timeZone: v });
+    return null;
+  } catch {
+    return "isn't a time zone";
+  }
+};
+
+const FIELDS: Record<Exclude<keyof MembershipConfig, "plans">, Check> = {
+  live: flag,
+  onSale: flag,
+  premiumOpen: flag,
+  premiumUnit: (v) => (v === "episodes" || v === "minutes" ? null : 'needs to be "episodes" or "minutes"'),
+  timeZone: zone,
+  // Only a model whose name says it is free can ever be on this list.
+  freeModels: (v) => (Array.isArray(v) && v.length > 0 && v.length <= 20 && v.every((m) => typeof m === "string" && /^[\w./-]+:free$/.test(m)) ? null : "needs to list free models, each ending in :free"),
+  freeRequestsPerDay: whole(0, 1_000_000),
+  freeRequestsReserved: whole(0, 1_000_000),
+  freeAtOnce: whole(0, 20),
+};
+const PLAN_FIELDS: Record<keyof TierRules, Check> = {
+  name: (v) => (typeof v === "string" && v.trim().length > 0 && v.length <= 40 ? null : "needs to be a name of up to 40 letters"),
+  cents: whole(0, 100_000),
+  shows: whole(0, 1000),
+  standardPerDay: whole(0, 24),
+  maxMinutes: whole(1, 120),
+  premiumEpisodes: whole(0, 10_000),
+  premiumMinutes: whole(0, 100_000),
+};
+
+type Loose = Record<string, unknown>;
+const isObject = (v: unknown): v is Loose => typeof v === "object" && v !== null && !Array.isArray(v);
+const own = (o: object, key: string) => Object.prototype.hasOwnProperty.call(o, key);
+
+/** Splits a patch into what is right and what is wrong, field by field. */
+function sift(patch: unknown): { good: Loose; bad: string[] } {
+  if (!isObject(patch)) return { good: {}, bad: ["Send the settings to change."] };
+  const good: Loose = {};
+  const bad: string[] = [];
+  for (const [key, value] of Object.entries(patch)) {
+    if (key === "plans") {
+      if (!isObject(value)) { bad.push("plans needs to name the plans to change"); continue; }
+      const plans: Loose = {};
+      for (const [tier, rules] of Object.entries(value)) {
+        if (!isTier(tier) || !isObject(rules)) { bad.push(`${tier} isn't a plan`); continue; }
+        const fields: Loose = {};
+        for (const [field, v] of Object.entries(rules)) {
+          const why = own(PLAN_FIELDS, field) ? PLAN_FIELDS[field as keyof TierRules](v) : "isn't a setting";
+          if (why) bad.push(`${tier} ${field} ${why}`);
+          else fields[field] = v;
+        }
+        plans[tier] = fields;
+      }
+      good.plans = plans;
+      continue;
+    }
+    const why = own(FIELDS, key) ? FIELDS[key as keyof typeof FIELDS](value) : "isn't a setting";
+    if (why) bad.push(`${key} ${why}`);
+    else good[key] = value;
+  }
+  return { good, bad };
+}
+
+function merge(base: Loose, patch: Loose): Loose {
+  const plans: Loose = { ...((base.plans as Loose) ?? {}) };
+  for (const [tier, fields] of Object.entries((patch.plans as Loose) ?? {})) plans[tier] = { ...((plans[tier] as Loose) ?? {}), ...(fields as Loose) };
+  return { ...base, ...patch, ...(Object.keys(plans).length ? { plans } : {}) };
+}
+
+/** Listener is what everyone has without paying, and only it is free. */
+function pricesMakeSense(config: MembershipConfig): string | null {
+  if (config.plans.listener.cents !== 0) return "Listener has to stay free.";
+  for (const tier of PAID_TIERS) if (config.plans[tier].cents < 50) return `${config.plans[tier].name} needs a price of at least $0.50.`;
+  return null;
+}
+
+function stored(raw: string | null | undefined): Loose {
+  if (!raw) return {};
+  try {
+    return sift(JSON.parse(raw)).good;
+  } catch {
+    return {};
+  }
+}
+
+/** The settings in force. A stored value that isn't right counts as not set. */
+export function parseMembershipConfig(raw: string | null | undefined): MembershipConfig {
+  return merge(DEFAULT_MEMBERSHIPS as unknown as Loose, stored(raw)) as unknown as MembershipConfig;
+}
+
+/** A change to the settings: what to store, or why it can't be. */
+export function changeMembershipConfig(raw: string | null | undefined, patch: unknown): { value: string; config: MembershipConfig } | { error: string } {
+  const { good, bad } = sift(patch);
+  if (bad.length) return { error: `${bad.join(". ")}.` };
+  const value = JSON.stringify(merge(stored(raw), good));
+  const config = parseMembershipConfig(value);
+  const wrong = pricesMakeSense(config);
+  return wrong ? { error: wrong } : { value, config };
+}
