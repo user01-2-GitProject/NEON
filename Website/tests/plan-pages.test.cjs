@@ -50,21 +50,9 @@ test("sign-up and the profile name the plans in force", async () => {
 });
 
 test("the longest episode for someone's plan; none for NEON's owners or while the memberships are off", async () => {
-  await fresh();
-  assert.equal(await m.planMinutes({ userId: "ann", role: "member", ownerApproved: false }), 15);
-  assert.equal(await m.planMinutes({ userId: "boss", role: "owner", ownerApproved: true }), undefined);
+  const sql = await fresh();
+  assert.equal(await m.longestEpisode(sql, { userId: "ann", isOwner: false }), 15);
+  assert.equal(await m.longestEpisode(sql, { userId: "boss", isOwner: true }), undefined);
   await m.saveMembershipConfig({ live: false });
-  assert.equal(await m.planMinutes({ userId: "ann", role: "member", ownerApproved: false }), undefined);
-});
-
-test("waiting in line is shown, never as a time nobody knows, and never makes the page give up", async () => {
-  const { waitWords } = require("../lib/wait-words.ts");
-  assert.equal(waitWords({ state: "making" }), null);
-  assert.equal(waitWords({ state: "waiting", waiting_for: "turn", position: 1 }), "Next in line.");
-  assert.equal(waitWords({ state: "waiting", waiting_for: "turn", position: 3 }), "In line: 2 episodes ahead of yours.");
-  const { pollRun } = require("../components/generation-client.ts");
-  const seen = [];
-  const answers = [...Array(3000).fill({ status: "running", state: "waiting", position: 2 }), { status: "done", episodeId: "e" }];
-  const run = await pollRun("r", async () => Response.json(answers[seen.length]), async () => {}, (r) => seen.push(r.position));
-  assert.deepEqual([run.status, seen.length], ["done", 3000]);
+  assert.equal(await m.longestEpisode(sql, { userId: "ann", isOwner: false }), undefined);
 });

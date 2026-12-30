@@ -102,6 +102,14 @@ jobs:
       - run: npx playwright install chromium
         if: runner.environment != 'github-hosted'
       - run: npm run test:e2e -- --trace off
+      # Pictures of the main pages on desktop, tablet and phone, to look at.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: page-pictures
+          path: Website/test-results/shots
+          if-no-files-found: ignore
+          retention-days: 7
 
   secret-drop:
     needs: changes

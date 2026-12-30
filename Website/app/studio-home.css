@@ -175,3 +175,10 @@
 @media (max-width: 350px) {
   .studio-tiers { grid-template-columns: 1fr; }
 }
+
+/* The same tiers on /plans, where each one has a button or a word under it. */
+main.studio-plans h1 { margin: 0 0 18px; font: bold clamp(32px, 4vw, 52px)/1.1 var(--font-display); }
+.studio-plans .studio-tiers + p, .studio-plans .studio-tiers ~ p { margin: 22px 0 10px; }
+.studio-plans .plan-action { margin: 14px 0 0; font-size: 16px; }
+.studio-plans .plan-action button { width: 100%; min-height: 44px; }
+.studio-plans p a:not(.btn) { color: inherit; text-decoration: underline; text-underline-offset: 3px; }

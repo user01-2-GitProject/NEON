@@ -190,7 +190,7 @@ export function refuseEpisode(state: MemberState, kind: EpisodeKind, minutes: nu
   }
   if (!config.premiumOpen) return { code: "premium_closed", status: 403, error: "Premium episodes aren't open yet. You can make a standard one." };
   const allowed = premiumAllowance(rules, config.premiumUnit);
-  if (allowed === 0) return { code: "premium_plan", status: 403, error: `${rules.name} doesn't include premium episodes. Get a bigger plan at /plans to make them.` };
+  if (allowed === 0) return { code: "premium_plan", status: 403, error: `${rules.name} doesn't include premium episodes. Pick a bigger plan to make them.` };
   const cost = config.premiumUnit === "minutes" ? minutes : 1;
   if (usage.premium + cost <= allowed) return null;
   const left = Math.max(0, allowed - usage.premium);
@@ -205,14 +205,14 @@ export function refuseEpisode(state: MemberState, kind: EpisodeKind, minutes: nu
 /** `ahead`: shows being made in the same request, before this one. */
 export function refuseShow(state: MemberState, ahead = 0): Refusal | null {
   if (state.usage.shows + ahead < state.rules.shows) return null;
-  return { code: "shows", status: 403, error: `${state.rules.name} comes with ${count(state.rules.shows, "show")}, and you have ${state.usage.shows + ahead}. Delete one to make another, or get a bigger plan at /plans.` };
+  return { code: "shows", status: 403, error: `${state.rules.name} comes with ${count(state.rules.shows, "show")}, and you have ${state.usage.shows + ahead}. Delete one to make another, or pick a bigger plan.` };
 }
 
 /** `was`: the length the show already has. One that was longer than a smaller
  * plan allows can still be edited, and is made at the plan's length. */
 export function refuseLength(state: MemberState, minutes: number, was = 0): Refusal | null {
   if (minutes <= state.rules.maxMinutes || minutes <= was) return null;
-  return { code: "length", status: 400, error: `${state.rules.name} episodes can be up to ${state.rules.maxMinutes} minutes. Pick a shorter length, or get a bigger plan at /plans.` };
+  return { code: "length", status: 400, error: `${state.rules.name} episodes can be up to ${state.rules.maxMinutes} minutes. Pick a shorter length or a bigger plan.` };
 }
 
 /** Why cloned voices can't come out of the plan's minutes. */
@@ -425,12 +425,6 @@ export async function resourcesForRun(db: SqlFn, showId: string, runId: string |
   }
 }
 
-/** The longest episode this person's plan has. Undefined: memberships don't apply. */
-export async function planMinutes(caller: { userId: string; role?: string | null; ownerApproved?: boolean | null }): Promise<number | undefined> {
-  const config = caller.role === "owner" && caller.ownerApproved ? null : await liveMemberships();
-  return config ? config.plans[(await membershipOf(sql, caller.userId)).tier].maxMinutes : undefined;
-}
-
 /** The answer to a show that is longer than the member's plan allows, or null.
  * `showId`: the show being edited, which may keep the length it has. */
 export async function showLengthRefusal(db: SqlFn, subject: { userId: string; isOwner: boolean }, minutes: number, showId?: string): Promise<Refusal | null> {
@@ -439,4 +433,11 @@ export async function showLengthRefusal(db: SqlFn, subject: { userId: string; is
   if (!config) return null;
   const [show] = showId ? ((await db`select target_minutes from shows where id = ${showId}`) as { target_minutes: number }[]) : [];
   return refuseLength(await memberState(db, subject.userId, config), minutes, show?.target_minutes ?? 0);
+}
+
+/** The longest episode this member's plan makes, or undefined when nothing
+ * limits it, so a new show is never set up longer than it can be made. */
+export async function longestEpisode(db: SqlFn, subject: { userId: string; isOwner: boolean }): Promise<number | undefined> {
+  const config = subject.isOwner ? null : await liveMemberships();
+  return config ? config.plans[(await membershipOf(db, subject.userId)).tier].maxMinutes : undefined;
 }

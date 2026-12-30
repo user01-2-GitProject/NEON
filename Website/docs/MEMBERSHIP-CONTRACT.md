@@ -199,7 +199,5 @@ Credit is paid for up front and used up as episodes are read. Nothing is ever ch
 ## What Codex owns, and what to know
 
 - The voice menu (section 9), the key form (section 10) and voice credit (section 11) need pages. `/voices` has today's key form.
-- `/plans`, sign-up, the profile, Settings and the admin page follow the `live` switch by themselves: the old plans while it is off, the four memberships once it is on. The words come from `lib/plan-words.ts`.
-- The home page says "1 free episode a day" in its own words. Use `standard_per_day`.
-- "Create next episode" on a show's page offers a standard or premium episode and shows the place in line (`components/EpisodeAllowance.tsx`, `lib/wait-words.ts`).
-- Buttons that still need this contract: the membership and usage dashboard, the length picker.
+- `/plans` (`components/PlanTiers.tsx`), sign-up, the profile, Settings and the admin page follow the `live` switch by themselves: Free, Light and Glow while it is off, the four memberships once it is on. The home page always shows the four memberships; `tests/plan-pages.test.cjs` checks its numbers against section 1.
+- Buttons that need this contract: Create next episode, the membership and usage dashboard, the length picker.

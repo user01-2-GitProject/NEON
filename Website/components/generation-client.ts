@@ -1,16 +1,48 @@
 import { reportClientError } from "./report-client";
 
+/** A refusal the server explained. `code` and the rest are in docs/MEMBERSHIP-CONTRACT.md, section 3. */
+export class ApiError extends Error {
+  constructor(message: string, readonly body: { code?: string; resets_at?: string; quote?: { about_cents: number; most_cents: number } }) {
+    super(message);
+  }
+}
+
+/** Refusals a bigger plan would solve. */
+const PLAN_CODES = ["premium_plan", "premium_used", "premium_voice", "voice_used", "shows", "length"];
+export const offersPlans = (e: unknown): boolean =>
+  e instanceof Error && (e.message.includes("/plans") || (e instanceof ApiError && PLAN_CODES.includes(e.body.code ?? "")));
+
+export type RunState = {
+  status: string;
+  error?: string | null;
+  episodeId?: string | null;
+  state?: string;
+  position?: number | null;
+  waiting_for?: "turn" | "free_ai" | "tomorrow" | null;
+  next_try_at?: string | null;
+};
+
+/** What to say while an episode waits, or null when it's being made. Never a
+ * wait in minutes: nobody can know it. */
+export function waitingLine(run: Pick<RunState, "state" | "position" | "waiting_for" | "next_try_at">): string | null {
+  if (run.state !== "waiting") return null;
+  const at = run.next_try_at ? new Date(run.next_try_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : null;
+  if (run.waiting_for === "tomorrow") return `Today's free episodes are all used up. Yours carries on ${at ? `at ${at}` : "tomorrow"}.`;
+  if (run.waiting_for === "free_ai") return `The free AI is busy. We'll try again${at ? ` at ${at}` : " soon"}.`;
+  return !run.position || run.position <= 1 ? "You're next in line." : `You're number ${run.position} in line.`;
+}
+
 export async function readJson<T>(res: Response, context: string): Promise<T> {
   const type = res.headers.get("content-type") || "";
   if (!res.ok || !type.includes("application/json")) {
     const raw = await res.text();
     if (type.includes("application/json")) {
-      let message: string | undefined;
+      let refusal: ApiError | undefined;
       try {
         const body = JSON.parse(raw) as { error?: unknown };
-        if (typeof body.error === "string") message = body.error;
+        if (typeof body.error === "string" && body.error) refusal = new ApiError(body.error, body as ApiError["body"]);
       } catch {}
-      if (message) throw new Error(message);
+      if (refusal) throw refusal;
     }
     reportClientError(new Error("Unexpected API response"), { context, status: res.status, contentType: type, response: raw.slice(0, 2000) });
     throw new Error("Generation didn't finish — try again");
@@ -18,17 +50,15 @@ export async function readJson<T>(res: Response, context: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export interface RunState { status: string; error?: string | null; episodeId?: string | null; state?: string; position?: number | null; waiting_for?: string | null; next_try_at?: string | null }
-
-/** `seen` hears every answer, so the page can show a place in line. */
-export async function pollRun(runId: string, fetcher = fetch, delay = (ms: number) => new Promise((r) => setTimeout(r, ms)), seen?: (run: RunState) => void) {
-  for (let i = 0; i < 2400; i++) {
+export async function pollRun(runId: string, fetcher = fetch, delay = (ms: number) => new Promise((r) => setTimeout(r, ms)), onState?: (run: RunState) => void) {
+  // Time in line doesn't count: a free episode can wait until tomorrow.
+  for (let i = 0; i < 2400;) {
     const run = await readJson<RunState>(await fetcher(`/api/runs/${runId}`), "run-status");
     if (run.status !== "running") return run;
-    seen?.(run);
-    // Waiting in line can take hours, so it doesn't count toward giving up.
-    if (run.state === "waiting") i--;
-    await delay(run.state === "waiting" ? 15000 : 3000);
+    onState?.(run);
+    const waiting = run.state === "waiting";
+    if (!waiting) i++;
+    await delay(waiting ? 10_000 : 3000);
   }
   throw new Error("Generation is taking longer than expected. Check back in a few minutes.");
 }
