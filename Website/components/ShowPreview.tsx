@@ -9,10 +9,11 @@
 // heard is kept in memory so replaying it costs nothing.
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { VOICE_CATALOG, creditedLabel } from "@/lib/voices";
+import VoiceWordChips from "@/components/VoiceWordChips";
+import { VOICE_CATALOG, creditedLabel, voiceFits, type DescribedVoice } from "@/lib/voices";
 import type { WizardDraft } from "@/lib/wizard-steps";
 
-type VoiceChoice = { id: string; label: string };
+type VoiceChoice = DescribedVoice;
 
 export default function ShowPreview({ draft, hostName, voice, onVoiceChange }: {
   draft: WizardDraft;
@@ -21,6 +22,7 @@ export default function ShowPreview({ draft, hostName, voice, onVoiceChange }: {
   onVoiceChange: (voice: string) => void;
 }) {
   const [voices, setVoices] = useState<VoiceChoice[]>(() => VOICE_CATALOG.filter(v => v.source === "edge"));
+  const [words, setWords] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
@@ -104,6 +106,7 @@ export default function ShowPreview({ draft, hostName, voice, onVoiceChange }: {
       <label className="muted" htmlFor="preview-voice" style={{ display: "block", fontSize: 13, marginBottom: 4 }}>
         {hostName}'s voice
       </label>
+      <VoiceWordChips voices={voices} picked={words} onPick={setWords} />
       <select
         id="preview-voice"
         className="wizard-input"
@@ -112,7 +115,7 @@ export default function ShowPreview({ draft, hostName, voice, onVoiceChange }: {
         disabled={busy}
       >
         {!known && voice ? <option value={voice}>{voice}</option> : null}
-        {voices.map((v) => (
+        {voices.filter((v) => v.id === voice || voiceFits(v, words)).map((v) => (
           <option key={v.id} value={v.id}>{creditedLabel(v)}</option>
         ))}
       </select>

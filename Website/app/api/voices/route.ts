@@ -5,6 +5,9 @@ import { sql } from "@/lib/db";
 import { listFishVoices } from "@/lib/fish";
 import { kokoroOpen } from "@/lib/kokoro";
 import { usesNeonVoiceKeys } from "@/lib/limits";
+import { ownerId } from "@/lib/token-owner";
+import { saveVoiceWords, voiceWords, wordsFrom } from "@/lib/voice-words";
+import { getMembershipConfig } from "@/lib/membership";
 import { myVoices, personalVoiceKey, voiceKeyStatus } from "@/lib/personal-voice-keys";
 import { resolveTtsConfig } from "@/lib/settings";
 import { HOST_PRESETS, VOICE_CATALOG, needsOwnKey, reservedFor, voiceBy, type CatalogVoice } from "@/lib/voices";
@@ -32,16 +35,20 @@ export async function GET(req: Request) {
   const fishKey = personal.fish && caller
     ? await personalVoiceKey(caller.userId, "fish").catch(() => null)
     : siteKeys && !cfg.fishByokRequired ? cfg.fishApiKey : null;
+  const { machineShows } = await getMembershipConfig();
   const available = {
     edge: true,
     openai: Boolean(personal.openai || (siteKeys && cfg.openAiApiKey)),
     assemblyai: Boolean(personal.assemblyai || (siteKeys && cfg.assemblyAiApiKey)),
     elevenlabs: Boolean(personal.elevenlabs || (siteKeys && cfg.elevenLabsApiKey)),
     kokoro: await kokoroOpen(),
+    // NEON's own machines: owners only until they read everyone's shows.
+    pocket: machineShows.includes("all") || (machineShows.length > 0 && caller?.role === "owner" && caller.ownerApproved),
     fish: Boolean(fishKey),
   };
   let voices: CatalogVoice[] = VOICE_CATALOG.filter((v) =>
     (available.kokoro || v.source !== "kokoro") &&
+    (available.pocket || v.source !== "pocket") &&
     !reservedFor(v.id) &&
     (siteKeys || !needsOwnKey(v.id, personal))
   );
@@ -53,9 +60,13 @@ export async function GET(req: Request) {
       available.fish = false;
     }
   }
+  const own = await voiceWords(sql);
   return NextResponse.json(
     {
-      voices: voices.map((v) => ({ ...v, by: voiceBy(v.id) })),
+      voices: voices.map((v) => ({ ...v, ...(own[v.id] ? { sounds: own[v.id] } : {}), by: voiceBy(v.id) })),
+      // The owner's own words, also for voices this caller can't pick.
+      words: own,
+      can_describe: caller?.role === "owner" && caller.ownerApproved === true,
       site_keys: siteKeys,
       personal,
       mine: caller ? await myVoices(caller.userId) : [],
@@ -70,4 +81,15 @@ export async function GET(req: Request) {
     },
     { headers: { "Cache-Control": "no-store" } },
   );
+}
+
+// PATCH { id, words: "deep, raspy" }, owners only: their own words for a voice.
+// Empty brings the built-in ones back.
+export async function PATCH(req: Request) {
+  if (!(await ownerId())) return NextResponse.json({ error: "You don't have permission to do that." }, { status: 403 });
+  const body = (await req.json().catch(() => null)) as { id?: unknown; words?: unknown } | null;
+  const words = wordsFrom(body?.words);
+  if (!words) return NextResponse.json({ error: "Up to 6 words, with commas between them." }, { status: 400 });
+  if (typeof body?.id !== "string" || !(await saveVoiceWords(sql, body.id, words))) return NextResponse.json({ error: "We don't know that voice." }, { status: 404 });
+  return NextResponse.json({ id: body.id, sounds: words.length ? words : VOICE_CATALOG.find((v) => v.id === body.id)?.sounds ?? [] });
 }

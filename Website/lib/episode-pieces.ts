@@ -12,6 +12,7 @@
 import { createHash } from "node:crypto";
 import { audioTools } from "@/lib/audio-tools";
 import { detectAudioType, joinMp3, mp3Seconds, stripMp3Metadata } from "@/lib/mp3";
+import type { Job } from "@/lib/jobs";
 import { loadPlugs, plugTag } from "@/lib/neon-plug";
 import { resolveTtsConfig } from "@/lib/settings";
 import { getStorage } from "@/lib/storage";
@@ -21,9 +22,12 @@ import { chunkText, mergeSameVoiceRuns, speakerRuns, synthesize, type TtsHost, t
 const PIECE_CHARS = 2500;
 /** Cloned voices are slow: about 40 seconds of speech takes minutes to make. */
 const CLONE_PIECE_CHARS = 600;
+/** NEON's machines: about a minute, so one that stops costs little. */
+const MACHINE_PIECE_CHARS = 800;
 /** One queue message goes on to the next piece until this has passed. */
 const MESSAGE_MS = 60_000;
 const isClone = (voice: string | null | undefined) => /^\s*clone:/i.test(voice || "");
+const isMachine = (voice: string | null | undefined) => /^\s*pocket:/i.test(voice || "");
 
 export interface Piece {
   /** Position plus a fingerprint of the words and voices. A script or voice
@@ -40,7 +44,10 @@ export async function planPieces(script: string, voiceId: string | null, hosts: 
   const clone = lines.some((line) => isClone(line.voice));
   if (!clone) lines = mergeSameVoiceRuns(lines, voiceId, PIECE_CHARS);
   lines = lines.flatMap(({ text, voice }) =>
-    chunkText(text, isClone(voice) ? CLONE_PIECE_CHARS : PIECE_CHARS).map((part) => ({ text: part, voice })),
+    chunkText(text, isClone(voice) ? CLONE_PIECE_CHARS : isMachine(voice) ? MACHINE_PIECE_CHARS : PIECE_CHARS)
+      // One endless word would keep a machine busy for half an hour.
+      .flatMap((part) => (isMachine(voice) ? part.match(new RegExp(`[^]{1,${MACHINE_PIECE_CHARS}}`, "g")) ?? [] : [part]))
+      .map((part) => ({ text: part, voice })),
   );
 
   // The site-wide voice settings pick the voice when the show has none.
@@ -63,15 +70,30 @@ async function toMp3(parts: Uint8Array[]): Promise<Uint8Array> {
   return stripMp3Metadata(await res.arrayBuffer());
 }
 
-// "<piece id>_<milliseconds>_<voice service>"
+// "<piece id>_<milliseconds>_<voice service>", and "_<machine id>" after it
+// when one of NEON's own machines read it.
 const parseName = (name: string) => {
-  const [id, ms, provider] = name.split("_");
-  return { id, ms: Number(ms), provider };
+  const [id, ms, provider, machine] = name.split("_");
+  return { id, ms: Number(ms), provider, machine };
 };
+
+/** The saved pieces of a recording. What a machine read counts only while that
+ * machine is switched on: it may be off for being in the wrong hands. */
+async function savedPieces(jobId: string): Promise<{ name: string; size: number }[]> {
+  const saved = await getStorage().listPieces(jobId);
+  const machines = [...new Set(saved.flatMap((p) => parseName(p.name).machine ?? []))];
+  if (!machines.length) return saved;
+  const { sql } = await import("@/lib/db");
+  const rows = (await sql`
+    select id from machines where enabled = 1 and id in (select value from json_each(${JSON.stringify(machines)}))
+  `) as { id: string }[];
+  const on = new Set(rows.map((r) => r.id));
+  return saved.filter((p) => { const { machine } = parseName(p.name); return !machine || on.has(machine); });
+}
 
 /** The pieces that still have to be read. */
 export async function missingPieces(jobId: string, pieces: Piece[]): Promise<Piece[]> {
-  const saved = new Set((await getStorage().listPieces(jobId)).map((p) => parseName(p.name).id));
+  const saved = new Set((await savedPieces(jobId)).map((p) => parseName(p.name).id));
   return pieces.filter((p) => !saved.has(p.id));
 }
 
@@ -81,10 +103,20 @@ export async function missingPieces(jobId: string, pieces: Piece[]): Promise<Pie
  * keeps the pieces of one recording together, so a retry carries on from the
  * last finished piece. Throws only when the first piece it tries fails: after
  * that there is progress to keep, and the next message tries the failed one.
+ *
+ * Pieces for NEON's own machines go in their line instead, all at once
+ * (lib/machine-jobs.ts). "waiting" once only those are left: whoever brings the
+ * last one sends `line.resume`, so there is no next message to queue.
  */
-export async function recordNextPiece(jobId: string, pieces: Piece[], opts: TtsOptions): Promise<boolean> {
+export async function recordNextPiece(jobId: string, pieces: Piece[], opts: TtsOptions, line?: { episodeId: string; resume: Job }): Promise<boolean | "waiting"> {
   const storage = getStorage();
-  const missing = await missingPieces(jobId, pieces);
+  const all = await missingPieces(jobId, pieces);
+  const machine = all.filter((p) => isMachine(p.line.voice));
+  if (machine.length && line) {
+    const [{ sql }, { lineUp }] = await Promise.all([import("@/lib/db"), import("@/lib/machine-jobs")]);
+    await lineUp(sql, jobId, line.episodeId, line.resume, machine.map((p) => ({ ...p, position: pieces.indexOf(p) })));
+  }
+  const missing = machine.length && line ? all.filter((p) => !machine.includes(p)) : all;
   const until = Date.now() + MESSAGE_MS;
   for (const [i, { id, line }] of missing.entries()) {
     if (i && (isClone(line.voice) || Date.now() > until)) return false;
@@ -97,6 +129,10 @@ export async function recordNextPiece(jobId: string, pieces: Piece[], opts: TtsO
       console.warn(`[audio] ${jobId}: a piece failed, trying again: ${err instanceof Error ? err.message : String(err)}`);
       return false;
     }
+  }
+  if (machine.length && line) {
+    const [{ sql }, { park }] = await Promise.all([import("@/lib/db"), import("@/lib/machine-jobs")]);
+    return (await park(sql, jobId)) ? "waiting" : false;
   }
   return true;
 }
@@ -114,7 +150,7 @@ export interface JoinedEpisode {
 /** plug-1 + every piece in order + plug-2, saved as the episode's one mp3. */
 export async function joinPieces(jobId: string, episodeId: string, pieces: Piece[]): Promise<JoinedEpisode> {
   const storage = getStorage();
-  const saved = new Map((await storage.listPieces(jobId)).map((p) => [parseName(p.name).id, p]));
+  const saved = new Map((await savedPieces(jobId)).map((p) => [parseName(p.name).id, p]));
   const files = pieces.map((piece) => {
     const file = saved.get(piece.id);
     if (!file) throw new Error("A piece of the recording is missing.");
