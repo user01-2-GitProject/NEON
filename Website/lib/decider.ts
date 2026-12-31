@@ -7,7 +7,7 @@
 
 import { recordCall } from "@/lib/cost-log";
 import { openRouterSend } from "@/lib/openrouter-backup";
-import { freeOnly, resources } from "@/lib/resources";
+import { resources } from "@/lib/resources";
 import type { ScriptGrade } from "@/lib/fact-check";
 
 export const DECISIONS_URL = "https://openrouter.ai/api/v1/decisions";
@@ -98,7 +98,7 @@ export async function askDecider(opts: {
   apiKey: string;
   fetchImpl?: typeof fetch;
 }): Promise<DeciderAnswer | null> {
-  const allowed = freeOnly() ? resources()!.freeModels : null;
+  const allowed = resources()?.freeModels;
   for (const model of allowed ? DECIDER_MODELS.filter((m) => allowed.includes(m)) : DECIDER_MODELS) {
     try {
       const init = {
