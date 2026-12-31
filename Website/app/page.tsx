@@ -100,8 +100,7 @@ export default async function HomePage() {
   const moreEpisodes = officialEpisodes.slice(6, 12);
   const wordShow = rails.your_shows[0] ?? rails.official[0] ?? null;
 
-  // One tile per show. Give members the lead once they can fill a shelf.
-  const communityFirst = communityTiles.length >= 6;
+  // Community leads, with Originals under it (Jimmy, 2026-12-30).
   const originals = newEpisodes.length > 0 && (
     <section className="studio-shelf" aria-label="New episodes">
       <div className="studio-head">
@@ -165,7 +164,6 @@ export default async function HomePage() {
         </section>
 
         <div id="discover">
-          {!communityFirst && originals}
           <section className="studio-shelf" aria-labelledby="community-title">
             <h2 id="community-title">Community shows</h2>
             <nav className="community-rooms" aria-label="Community">
@@ -189,7 +187,7 @@ export default async function HomePage() {
               </div>
             )}
           </section>
-          {communityFirst && originals}
+          {originals}
         </div>
 
         <section className="studio-shelf" aria-label="NEON TV">
