@@ -474,8 +474,9 @@ test("a show's maker turns an episode into a clip, all on their own computer", a
 
   // Their own part: tap where it starts, tap where it ends.
   await page.getByRole("button", { name: "Choose my own part" }).click();
-  await page.getByRole("button", { name: /Every evening the same ferry/ }).click();
-  await page.getByRole("button", { name: /It was locked/ }).last().click();
+  const line = (words: RegExp) => page.locator(".clip-lines").getByRole("button", { name: words });
+  await line(/Every evening the same ferry/).click();
+  await line(/It was locked/).click();
   await expect(page.locator(".clip-lines [aria-pressed=true]")).toHaveCount(3);
   await shot(page, "clip-own", true);
   await page.getByRole("button", { name: "Make the clip" }).click();

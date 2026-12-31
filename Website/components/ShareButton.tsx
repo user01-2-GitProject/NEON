@@ -25,7 +25,7 @@ export function CopyButton({ text, label, done, className = "secondary" }: { tex
         }
       }}
     >
-      <span role="status">{copied ? done : label}</span>
+      <span aria-live="polite">{copied ? done : label}</span>
     </button>
   );
 }
