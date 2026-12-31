@@ -108,7 +108,7 @@ export default function QuickShow() {
       return wrong.focus();
     }
     setProblem(null);
-    setMaking("Making your show…");
+    setMaking("Making your episode…");
     const got = await send({ spec: plan.current.spec }).catch(lost);
     if (got.show) return start(got.show.id);
     busy.current = false;
@@ -139,8 +139,8 @@ export default function QuickShow() {
       <div className="show-make">
         <h1 tabIndex={-1} ref={title}>Add more details, or make the show as is?</h1>
         <div className="show-make-bar">
-          <button type="button" disabled={making !== null} onClick={() => void make()}>{making ?? "Make the show"}</button>
-          <p role="status">{ready ? "Your first episode starts right away." : "NEON is working out the rest. You can press this now."}</p>
+          <button type="button" disabled={making !== null} onClick={() => void make()}>{making ?? "Generate episode"}</button>
+          <p role="status">{ready ? "This makes your show and its first episode, just as it reads below." : "NEON is working out the rest. Press now to make it as is, or wait and look first."}</p>
           {said}
         </div>
         {ready ? (

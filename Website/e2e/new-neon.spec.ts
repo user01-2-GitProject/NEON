@@ -126,7 +126,7 @@ test("four answers go straight to the details, and one button makes the show", a
   // Straight to the details, with the button there before they are worked out.
   await next.click();
   await expect(page.getByRole("heading", { name: "Add more details, or make the show as is?", level: 1 })).toBeVisible();
-  const make = page.getByRole("button", { name: "Make the show" });
+  const make = page.getByRole("button", { name: "Generate episode" });
   await expect(make).toBeEnabled();
   await expect(make).toBeInViewport({ ratio: 1 });
   await shot(page, "details-working");
@@ -202,7 +202,7 @@ test("pressing the button early makes exactly what NEON worked out", async ({ pa
   await page.goto("/shows/new");
   await page.getByLabel("What is the show about?").fill("Fixing one old sailboat");
   await page.getByRole("button", { name: "Next", exact: true }).click();
-  await page.getByRole("button", { name: "Make the show" }).click();
+  await page.getByRole("button", { name: "Generate episode" }).click();
   await expect(page.getByRole("button", { name: "Finishing the details first…" })).toBeVisible();
   expect(made).toHaveLength(0);
   letPlanThrough();

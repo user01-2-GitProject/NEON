@@ -163,7 +163,7 @@ export default function GeneratePanel({
             ? progress || "Making it… (~a few minutes)"
             : mode === "external" && !mine
               ? "Generate script"
-              : "Generate now"}
+              : "Generate episode"}
         </button>
       </div>
       {busy && runId ? <p className="muted">You can leave this page. NEON will keep working on the episode.</p> : null}
