@@ -4,13 +4,14 @@
 // get on, anything else. One button, then the first episode is on its way.
 // NEON picks everything else, says what it picked, and all of it can be changed
 // later. What this page sends and gets back is docs/FOUR-QUESTIONS-CONTRACT.md.
-// The full card stays at /shows/new.
+// Every way into a new show opens this. The older card and wizard still work at
+// /shows/new?form=card and ?guided=1, but nothing links to them.
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { SHOWS_STAY } from "@/lib/contact";
 import { reportClientError } from "@/components/report-client";
 import { EMPTY_ANSWERS, FOUR_QUESTIONS, answersProblem, type FourAnswers } from "@/lib/four-questions";
-import { carryToFullForm, clearFourDraft, nameFromIdea, saveFourDraft, savedFourDraft } from "@/lib/show-idea";
+import { clearFourDraft, saveFourDraft, savedFourDraft } from "@/lib/show-idea";
 
 type Made = {
   title: string;
@@ -94,7 +95,7 @@ export default function QuickShow() {
           <>
             <h2>What we picked for you</h2>
             <ul>{made.chosen.map((c) => <li key={c.field + c.text}>{c.text}</li>)}</ul>
-            <p className="muted">You can change any of it on your show&apos;s page.</p>
+            <p className="muted">You can change any of it whenever you like. <Link href={result.href.replace(/\?.*/, "/lines")}>Change something now</Link></p>
           </>
         ) : null}
         <Link href={result.href} className="btn">Go to my show</Link>
@@ -132,9 +133,6 @@ export default function QuickShow() {
         <button type="submit">{progress ?? "Make my first episode"}</button>
         <p className="muted">{SHOWS_STAY} See the <Link href="/terms#your-shows">Terms</Link>.</p>
       </fieldset>
-      <p className="muted">
-        Want to choose the voices, tone and schedule first? <Link href="/shows/new" onClick={() => carryToFullForm(answers.about, nameFromIdea(answers.about))}>Use the full form</Link>
-      </p>
     </form>
   );
 }

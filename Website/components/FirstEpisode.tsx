@@ -105,6 +105,7 @@ export default function FirstEpisode({ showId, title, run, episode }: {
       <section className="panel first-episode" aria-labelledby="first-episode-title">
         <h2 id="first-episode-title">Your first episode is ready</h2>
         <p>{episode.title}</p>
+        <p><Link href={`/shows/${showId}/lines`}>Change anything about this show</Link></p>
         <audio controls preload="metadata" src={episode.audio_url!} aria-label={`Audio player: ${episode.title}`} />
         {episode.status === "published" ? (
           <div className="first-episode-actions">

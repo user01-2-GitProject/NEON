@@ -27,5 +27,5 @@ export function freeOffer(view: PlansView): string {
   return `Free accounts get ${many(free.shows, "show")} and ${many(free.standard_per_day, "episode")} a day.`;
 }
 
-/** What sign-up shows about the plans, whichever are in force. */
-export interface SignupOffer { free: string; plans: { name: string; lines: string }[] }
+/** What sign-up shows about the plans. `soon`: the four plans haven't started. */
+export interface SignupOffer { soon: boolean; free: string; plans: { name: string; lines: string }[] }

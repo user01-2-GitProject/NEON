@@ -139,5 +139,5 @@ So it's a link on the show's page and next to the finished first episode, like "
 
 ## What Codex owns, and what to know
 
-- The page itself. `/shows/new` still opens the old card, `?guided=1` the old wizard and `?start=idea` the two-box form. All three still work, so nothing breaks before yours is ready. Tell Claude when they can go.
+- The pages are built: the questions are `components/QuickShow.tsx`, the lines are `components/ShowLines.tsx`. Restyle both freely in `app/globals.css` (`.quick-show`, `.show-lines`). Every way into a new show opens the questions. The old card (`/shows/new?form=card`) and wizard (`?guided=1`) still work, but nothing links to them.
 - `POST /api/shows/spec` and Edit show are unchanged. Shows that exist already are untouched.

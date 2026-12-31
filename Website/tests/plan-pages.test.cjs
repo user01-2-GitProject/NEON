@@ -1,23 +1,10 @@
-// The pages that show the plans follow the switch, and say what the home page says.
+// The pages that show the plans follow the switch.
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
 const { fresh } = require("./helpers/members.cjs");
-const { DEFAULT_MEMBERSHIPS } = require("../lib/membership-plans.ts");
 const m = require("../lib/membership.ts");
 const { planLines } = require("../lib/plan-words.ts");
 const { planNameOf, signupOffer } = require("../lib/plan-view.ts");
-
-test("the home page's plans are the ones in the settings", () => {
-  const source = readFileSync("app/page.tsx", "utf8");
-  const list = source.match(/const memberships = (\[[\s\S]*?\n\]);/)?.[1];
-  if (!list) return; // It reads them from the settings by now.
-  const shown = new Function(`return ${list}`)();
-  assert.deepEqual(
-    shown.map((p) => [p.name, p.price, p.shows, p.minutes, p.premium, p.cloneMinutes ?? 0]),
-    Object.values(DEFAULT_MEMBERSHIPS.plans).map((p) => [p.name, m.publicPlan(DEFAULT_MEMBERSHIPS, p.name.toLowerCase()).price_label, p.shows, p.maxMinutes, p.premiumEpisodes, p.voiceMinutes]),
-  );
-});
 
 test("the words for each plan, and what isn't open yet says so", async () => {
   await fresh();
@@ -34,7 +21,7 @@ test("the words for each plan, and what isn't open yet says so", async () => {
   assert.deepEqual([after[1].at(-1), after[3].at(-1)], ["10 premium episodes a month", "600 cloned voice minutes a month"]);
 });
 
-test("sign-up and the profile name the plans in force", async () => {
+test("sign-up and the profile say what is true today", async () => {
   const sql = await fresh();
   await sql`update users set is_subscriber = 1, plus_source = 'admin' where id = 'bo'`;
   const on = await signupOffer();
@@ -45,7 +32,8 @@ test("sign-up and the profile name the plans in force", async () => {
   await m.saveMembershipConfig({ live: false });
   const off = await signupOffer();
   assert.equal(off.free, "Free accounts get 1 show and 3 episodes a month.");
-  assert.deepEqual(off.plans.map((p) => p.name), ["Free", "NEON Light, $1.99/mo", "NEON Glow, $5.99/mo"]);
+  assert.equal(off.soon, true);
+  assert.deepEqual(off.plans, on.plans, "the same four plans, before and after");
   assert.deepEqual(await planNameOf(sql, "bo"), { name: "NEON Glow", free: false });
 });
 

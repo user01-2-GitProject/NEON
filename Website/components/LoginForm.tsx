@@ -49,6 +49,7 @@ export default function LoginForm({ error, next, signup = false, offer }: { erro
         </p>
         {signup && offer ? (
           <div className="signup-plans">
+            {offer.soon ? <p className="muted">These plans start soon:</p> : null}
             {offer.plans.map((plan) => (
               <div key={plan.name} className="signup-plan">
                 <strong>{plan.name}</strong>
