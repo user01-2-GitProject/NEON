@@ -56,6 +56,7 @@ export default function LoginForm({ error, next, signup = false, offer }: { erro
                 <span>{plan.lines}</span>
               </div>
             ))}
+            <p className="muted"><b>Premium episodes:</b> {offer.premium}</p>
           </div>
         ) : null}
         <p className="muted login-switch">

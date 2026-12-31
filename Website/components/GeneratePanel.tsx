@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { NarrationMode } from "@/lib/types";
 import Spinner from "@/components/Spinner";
+import { EPISODE_KINDS } from "@/lib/plan-words";
 import { ApiError, makeEpisodeAudio, offersPlans, plainFailure, pollRun, readJson, waitingLine } from "@/components/generation-client";
 
 type Kind = "standard" | "premium";
@@ -149,12 +150,13 @@ export default function GeneratePanel({
           {mine.premium.open && mine.premium.allowed ? (
             <>
               <label htmlFor="kind">Kind of episode</label>
-              <select id="kind" value={kind} disabled={busy} onChange={(e) => setKind(e.target.value as Kind)}>
-                <option value="standard">Standard, free</option>
+              <select id="kind" aria-describedby="kind-means" value={kind} disabled={busy} onChange={(e) => setKind(e.target.value as Kind)}>
+                <option value="standard">{`Standard, ${mine.standard.left ?? 0} left today`}</option>
                 <option value="premium">{`Premium, ${mine.premium.left} ${mine.premium.unit} left this month`}</option>
               </select>
             </>
           ) : null}
+          <p className="muted" id="kind-means">{EPISODE_KINDS[kind]}</p>
           {mine.standard.left ? (
             <p className="muted">{mine.standard.left === 1 ? "You have 1 free episode left today." : `You have ${mine.standard.left} free episodes left today.`}</p>
           ) : mine.standard.resets_at ? (

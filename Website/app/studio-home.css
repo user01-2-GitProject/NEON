@@ -187,6 +187,17 @@
   .studio-tiers { grid-template-columns: 1fr; }
 }
 
+/* What the two kinds of episode are, under the tiers on both pages. */
+.studio-plans .episode-kinds { margin: 22px 0 0; border: 4px double #a8895e; padding: clamp(12px, 1.5vw, 24px); }
+.episode-kinds h3 { margin: 0 0 12px; color: inherit; font: bold clamp(19px, 2vw, 26px)/1.3 var(--font-display); }
+.episode-kinds dl { display: grid; gap: 14px 28px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
+.episode-kinds dt { font-weight: bold; }
+.episode-kinds dd { margin: 4px 0 0; line-height: 1.45; }
+.studio-plans .episode-kinds p { margin: 14px 0 0; }
+@media (max-width: 500px) {
+  .episode-kinds dl { grid-template-columns: 1fr; }
+}
+
 /* The same tiers on /plans, where each one has a button or a word under it. */
 main.studio-plans h1 { margin: 0 0 18px; font: bold clamp(32px, 4vw, 52px)/1.1 var(--font-display); }
 .studio-plans .studio-tiers + p, .studio-plans .studio-tiers ~ p { margin: 22px 0 10px; }

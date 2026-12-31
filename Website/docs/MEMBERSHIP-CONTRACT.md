@@ -34,7 +34,7 @@ On the server, call `publicPlans(await getMembershipConfig())` from `lib/members
 - `premium_unit` is `"episodes"` or `"minutes"`. `premium_per_month` is counted in that unit, so write the label from both. Jimmy hasn't chosen yet.
 - `on_sale: false`: show "Coming soon" where the buy button goes. Each plan has its own `on_sale` too: a paid one whose `sold` setting is off stays "Coming soon" while the others are sold (Network, until cloned voices open).
 - `premium_open: false`: premium episodes can't be made yet.
-- A premium episode is written and researched by NEON's better writer. It reads in a free voice, unless the plan has voice minutes.
+- What the two kinds are, in the words every page uses, is `EPISODE_KINDS` in `lib/plan-words.ts`: standard is free AI and may wait in line, premium is the paid writer and never waits in that line. Both read in a free voice, unless the plan has voice minutes. Don't call either writer "best".
 - `voice_minutes`: minutes a month in the show's own cloned voices (Network: 600). `0` means the plan has none. They only count for premium episodes, and `voices_open: false` means nobody can use them yet.
 - `credit_open`: voice credit can be bought (sections 9 and 11). Cloned-voice minutes beyond the plan's are paid from it too.
 
