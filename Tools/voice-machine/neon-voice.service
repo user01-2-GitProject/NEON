@@ -1,0 +1,46 @@
+[Unit]
+Description=Reads NEON's episodes aloud
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=neon-voice
+Group=neon-voice
+WorkingDirectory=/opt/neon-voice
+EnvironmentFile=/opt/neon-voice/settings
+Environment=HF_HOME=/opt/neon-voice/models HF_HUB_OFFLINE=1 PYTHONUNBUFFERED=1
+ExecStart=/opt/neon-voice/venv/bin/python -I /opt/neon-voice/neon_machine.py --website ${WEBSITE} --key-file /opt/neon-voice/key --voices /opt/neon-voice/voices
+Restart=always
+RestartSec=30
+
+# Gives way to everything else on this computer, and can't freeze it.
+Nice=19
+CPUWeight=20
+CPUQuota=400%
+MemoryMax=4G
+
+# No one's files, no other programs, nothing to write to.
+ProtectHome=yes
+InaccessiblePaths=-/mnt -/srv -/media
+ProtectSystem=strict
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+UMask=0077
+# This computer, the home network and Tailscale stay out of reach. The one
+# exception is whatever looks up addresses (DNS), often the router: install.sh adds it.
+IPAddressDeny=localhost 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 100.64.0.0/10 fc00::/7 fe80::/10
+
+[Install]
+WantedBy=multi-user.target

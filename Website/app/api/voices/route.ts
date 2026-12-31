@@ -5,6 +5,7 @@ import { sql } from "@/lib/db";
 import { listFishVoices } from "@/lib/fish";
 import { kokoroOpen } from "@/lib/kokoro";
 import { usesNeonVoiceKeys } from "@/lib/limits";
+import { getMembershipConfig } from "@/lib/membership";
 import { myVoices, personalVoiceKey, voiceKeyStatus } from "@/lib/personal-voice-keys";
 import { resolveTtsConfig } from "@/lib/settings";
 import { HOST_PRESETS, VOICE_CATALOG, needsOwnKey, reservedFor, voiceBy, type CatalogVoice } from "@/lib/voices";
@@ -32,16 +33,20 @@ export async function GET(req: Request) {
   const fishKey = personal.fish && caller
     ? await personalVoiceKey(caller.userId, "fish").catch(() => null)
     : siteKeys && !cfg.fishByokRequired ? cfg.fishApiKey : null;
+  const { machineShows } = await getMembershipConfig();
   const available = {
     edge: true,
     openai: Boolean(personal.openai || (siteKeys && cfg.openAiApiKey)),
     assemblyai: Boolean(personal.assemblyai || (siteKeys && cfg.assemblyAiApiKey)),
     elevenlabs: Boolean(personal.elevenlabs || (siteKeys && cfg.elevenLabsApiKey)),
     kokoro: await kokoroOpen(),
+    // NEON's own machines: owners only until they read everyone's shows.
+    pocket: machineShows.includes("all") || (machineShows.length > 0 && caller?.role === "owner" && caller.ownerApproved),
     fish: Boolean(fishKey),
   };
   let voices: CatalogVoice[] = VOICE_CATALOG.filter((v) =>
     (available.kokoro || v.source !== "kokoro") &&
+    (available.pocket || v.source !== "pocket") &&
     !reservedFor(v.id) &&
     (siteKeys || !needsOwnKey(v.id, personal))
   );
