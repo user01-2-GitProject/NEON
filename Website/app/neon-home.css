@@ -2009,3 +2009,19 @@
 @media (min-width: 960px) {
   .home-video { grid-template-columns: 3fr 2fr; align-items: center; max-width: 1240px; padding-top: 16px; }
 }
+
+/* Making and changing a show sit on the same square paper as the home page and Plans. */
+.quick-show, .show-lines {
+  --panel: #f9f2e2; --panel-2: #fffaf0; --text: #10283a; --muted: #46555f; --border: #a8895e; --hairline: #a8895e; --danger: #9b1c1f;
+  padding: clamp(18px, 4vw, 30px); border: 3px double #ba9d6d; border-radius: 0; background: #f9f2e2; color: #10283a;
+}
+.quick-show label { margin-top: 0; color: #10283a; font-size: 17px; font-weight: 600; }
+.show-line label { color: #10283a; font-weight: 600; }
+:is(.quick-show, .show-lines) :is(input, textarea, select) { border-radius: 0; }
+:is(.quick-show, .show-lines) ::placeholder { color: #53616a; opacity: 1; }
+:is(.quick-show, .show-lines) p a:not(.btn) { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.quick-show button[type="submit"] { margin-top: 8px; }
+.show-lines > p { margin: 0; }
+.show-lines .show-lines-status { color: #10283a; font-weight: 600; }
+.show-lines h2 { margin-top: 20px; }
+.show-lines .show-lines-status + section h2 { margin-top: 0; }

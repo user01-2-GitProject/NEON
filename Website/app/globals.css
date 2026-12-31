@@ -824,19 +824,6 @@ p.show-card-problems { padding-left: 0; }
 .show-line :is(textarea, select, input) { flex: 1; min-width: 0; min-height: 44px; margin: 0; font-size: 16px; }
 .show-line textarea { field-sizing: content; }
 .show-line button { display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 44px; min-height: 44px; padding: 0 10px; }
-/* Making and changing a show sit on the same square paper as the home page and Plans. */
-.quick-show, .show-lines {
-  --panel: #f9f2e2; --panel-2: #fffaf0; --text: #10283a; --muted: #46555f; --border: #a8895e; --hairline: #a8895e; --danger: #9b1c1f;
-  padding: clamp(18px, 4vw, 30px); border: 3px double #ba9d6d; border-radius: 0; background: #f9f2e2; color: #10283a;
-}
-.quick-show label { margin-top: 0; color: #10283a; font-size: 17px; font-weight: 600; }
-.show-line label { color: #10283a; font-weight: 600; }
-:is(.quick-show, .show-lines) :is(input, textarea, select) { border-radius: 0; }
-:is(.quick-show, .show-lines) ::placeholder { color: #53616a; opacity: 1; }
-:is(.quick-show, .show-lines) p a:not(.btn) { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
-.quick-show button[type="submit"] { margin-top: 8px; }
-.show-lines .show-lines-status { color: #10283a; font-weight: 600; }
-.show-line button[aria-pressed="true"] { background: #183341; color: #f9f2e2; }
 .first-episode h2 { font-family: var(--font-display); font-size: 24px; }
 .first-episode audio { width: 100%; }
 .first-episode-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; }
