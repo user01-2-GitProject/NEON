@@ -16,7 +16,7 @@ test("the main key is used by default and the backup never is", () => {
   assert.equal(pick.apiKey, MAIN);
 });
 
-test("no automatic failover: a missing main key does not fall over to the backup", () => {
+test("a missing main key does not fall over to the backup: only running out of credit does", () => {
   const pick = pickOpenRouterKey({ openrouter_api_key_backup: BACKUP }, { OPENROUTER_API_KEY_BACKUP: BACKUP_ENV });
   assert.equal(pick.slot, "primary");
   assert.equal(pick.apiKey, null);
@@ -133,6 +133,7 @@ test("swapping needs the owner, an explicit slot and confirm_swap", async () => 
 
   const back = await route(db, "owner").POST(post({ openrouter_key_slot: "primary", confirm_swap: true }));
   assert.equal((await back.json()).openrouter_key_slot, "primary");
+  assert.equal(db.rows.openrouter_key_slot_changed_by, "owner");
 });
 
 test("can't swap onto an empty track, or clear the key the site runs on", async () => {
@@ -154,4 +155,70 @@ test("a non-owner can't save or clear the backup key", async () => {
   const db = fakeDb({ openrouter_api_key: MAIN });
   assert.equal((await route(db, null).POST(post({ openrouter_api_key_backup: BACKUP }))).status, 403);
   assert.equal(db.rows.openrouter_api_key_backup, undefined);
+});
+
+test("Settings says when the website swapped by itself, and when no key has credit", async () => {
+  const at = new Date().toISOString();
+  const db = fakeDb({ openrouter_api_key: MAIN, openrouter_api_key_backup: BACKUP, openrouter_key_slot: "backup", openrouter_key_slot_changed_by: "auto", openrouter_key_slot_changed_at: at });
+  let view = await (await route(db, "owner").GET()).json();
+  assert.equal(view.openrouter_key_slot_changed_by, "auto");
+  assert.equal(view.openrouter_out_of_credit_at, null);
+  db.rows.openrouter_out_of_credit_at = at;
+  view = await (await route(db, "owner").GET()).json();
+  assert.equal(view.openrouter_out_of_credit_at, at);
+  // Old news: the site asks again on every call, and would have said so.
+  db.rows.openrouter_out_of_credit_at = new Date(Date.now() - 25 * 3600_000).toISOString();
+  view = await (await route(db, "owner").GET()).json();
+  assert.equal(view.openrouter_out_of_credit_at, null);
+});
+
+test("a new key or a swap by an owner clears the out-of-credit note, so the next one is told again", async () => {
+  for (const change of [{ openrouter_api_key: "sk-or-new-eeeeeeeeeeeeeeee5555" }, { openrouter_api_key_backup: "sk-or-new-eeeeeeeeeeeeeeee5555" }, { openrouter_key_slot: "primary", confirm_swap: true }]) {
+    const db = fakeDb({ openrouter_api_key: MAIN, openrouter_api_key_backup: BACKUP, openrouter_key_slot: "backup", openrouter_out_of_credit_at: new Date().toISOString() });
+    assert.equal((await route(db, "owner").POST(post(change))).status, 200);
+    assert.equal(db.rows.openrouter_out_of_credit_at, undefined);
+  }
+  const db = fakeDb({ openrouter_api_key: MAIN, openrouter_out_of_credit_at: "2026-12-31T00:00:00.000Z" });
+  await route(db, "owner").POST(post({ openrouter_model: "x/y" }));
+  assert.ok(db.rows.openrouter_out_of_credit_at, "another setting leaves it");
+});
+
+test("checking both keys says whether each works and whether they share one account, and shows no key", async () => {
+  const { checkKeys } = require("../lib/openrouter-check.ts");
+  const accounts = (main, backup) => async (_url, init) => {
+    const data = init.headers.Authorization === `Bearer ${MAIN}` ? main : backup;
+    return data ? Response.json({ data }) : Response.json({ error: { code: 401 } }, { status: 401 });
+  };
+  const info = (over) => ({ label: MAIN, creator_user_id: "user_a", organization_id: null, usage_daily: 1.25, limit_remaining: null, is_free_tier: false, ...over });
+  const both = { primary: MAIN, backup: BACKUP };
+
+  const apart = await checkKeys(both, accounts(info(), info({ creator_user_id: "user_b", limit_remaining: 5 })));
+  assert.deepEqual(apart, {
+    main: { state: "works", spent_today: 1.25, limit_left: null, never_paid: false },
+    backup: { state: "works", spent_today: 1.25, limit_left: 5, never_paid: false },
+    same_account: false,
+  });
+  assert.ok(!JSON.stringify(apart).includes("sk-or"));
+  assert.equal((await checkKeys(both, accounts(info(), info()))).same_account, true);
+  assert.equal((await checkKeys(both, accounts(info(), info({ organization_id: "org_1" })))).same_account, false);
+  assert.equal((await checkKeys({ primary: MAIN, backup: MAIN }, accounts(info(), null))).same_account, true);
+  assert.equal((await checkKeys(both, accounts(info({ creator_user_id: null }), info()))).same_account, null);
+
+  const off = await checkKeys(both, accounts(info(), null));
+  assert.equal(off.backup.state, "refused");
+  assert.equal(off.same_account, null);
+  assert.equal((await checkKeys({ primary: MAIN, backup: null }, accounts(info(), null))).backup.state, "none");
+  assert.equal((await checkKeys(both, async () => { throw new TypeError("down"); })).main.state, "no_answer");
+});
+
+test("only an owner can check the keys", async () => {
+  const check = (owner) => load("app/api/settings/openrouter-check/route.ts", {
+    "next/server": require("next/server"),
+    "@/lib/settings": { getSettings: async () => ({}) },
+    "@/lib/token-owner": { ownerId: async () => owner },
+    "@/lib/openrouter-key": keyModule,
+    "@/lib/openrouter-check": { checkKeys: async () => ({ same_account: false }) },
+  });
+  assert.equal((await check(null).POST()).status, 403);
+  assert.equal((await check("owner").POST()).status, 200);
 });
