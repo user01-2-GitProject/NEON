@@ -48,7 +48,7 @@
 /* The widget card */
 .fivew-card {
   border: 1px solid var(--gold-ink, #A8895E);
-  border-radius: 12px;
+  border-radius: 0;
   overflow: hidden;
   background: var(--panel, #F9F2E2);
 }
@@ -156,7 +156,7 @@
   gap: 8px;
   padding: 8px 16px;
   border: 1px solid rgba(168, 137, 94, 0.5);
-  border-radius: 999px;
+  border-radius: 0;
   font-size: 13px;
   color: #F9F2E2;
 }
@@ -202,7 +202,7 @@
 .fivew-ep-row {
   background: var(--panel, #F9F2E2);
   border: 1px solid var(--gold-ink, #A8895E);
-  border-radius: 10px;
+  border-radius: 0;
   padding: 16px 20px;
   margin-bottom: 12px;
 }

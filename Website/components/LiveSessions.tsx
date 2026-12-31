@@ -182,7 +182,7 @@ export function AgentHowTo({ sessionId, signedIn = true }: { sessionId?: string;
           <p style={{ marginBottom: 8 }}>
             &#10003; Ready. Paste this into Claude Code, Codex, or any agent that can run commands:
           </p>
-          <pre style={{ background: "var(--panel-2)", padding: 12, borderRadius: 8, overflowX: "auto", fontSize: "0.85rem", maxHeight: 240 }}>{prompt}</pre>
+          <pre style={{ background: "var(--panel-2)", padding: 12, borderRadius: 0, overflowX: "auto", fontSize: "0.85rem", maxHeight: 240 }}>{prompt}</pre>
           <button className="btn" type="button" onClick={copy}>{copied ? "Copied" : "Copy prompt"}</button>
           <p className="muted" style={{ marginTop: 8 }}>
             This is shown once. It&rsquo;s saved to your account; you can switch it off anytime in Settings &rarr; Devices.

@@ -28,7 +28,7 @@ export default function UsageMeter() {
       style={{
         margin: "0 0 18px",
         padding: "8px 12px",
-        borderRadius: 8,
+        borderRadius: 0,
         // Always cream with navy text, in either theme.
         background: "var(--cream, var(--bg))",
         color: "var(--navy, var(--text))",
