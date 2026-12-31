@@ -37,6 +37,8 @@ export interface OpenRouterKeyChoice {
   slot: KeySlot;
   /** The key for that track only, or null when that track has no key. */
   apiKey: string | null;
+  /** The site moved the switch by itself, and nobody has touched it since. */
+  movedItself: boolean;
   /** Each track's own key, whichever is in use. */
   primary: string | null;
   backup: string | null;
@@ -70,6 +72,7 @@ export function pickOpenRouterKey(settings: Record<string, string>, env: Env): O
   return {
     slot,
     apiKey: slot === "backup" ? backup.value : primary.value,
+    movedItself: slot === "backup" && settings[KEY_SLOT_BY_SETTING] === "auto",
     primary: primary.value,
     backup: backup.value,
     primarySource: primary.source,

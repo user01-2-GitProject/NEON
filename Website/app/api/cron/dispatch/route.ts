@@ -37,7 +37,6 @@ export async function GET(req: Request) {
   await purgeExpiredSignInCodes(sql).catch(() => {});
   await sweepLapsedPlans(sql).catch(() => {});
   await checkFreeModels().catch((err) => captureServerException(err, "free models check"));
-  await sendOwedKeyAlert();
   await expireStaleEpisodes(sql).catch((err) => captureServerException(err, "expire stale episodes"));
 
   // A worker can die mid-run. Release abandoned claims after a safe buffer.
@@ -173,6 +172,9 @@ export async function GET(req: Request) {
   for (const result of settled) {
     if (result.status === "rejected") captureServerException(result.reason, "scheduled generation");
   }
+
+  // Last, so a slow mail never holds up a show.
+  await sendOwedKeyAlert();
 
   return NextResponse.json({
     dispatched: claimed.length,

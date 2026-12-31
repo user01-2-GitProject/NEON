@@ -92,6 +92,8 @@ export interface LlmConfig {
   openRouterApiKey: string | null;
   openRouterModel: string | null;
   openRouterKeySlot: KeySlot;
+  /** The site moved to the backup by itself: LIVE's own key still has its credit. */
+  openRouterMovedItself: boolean;
 }
 
 export function llmConfigFrom(s: Record<string, string>, env: Record<string, string | undefined>): LlmConfig {
@@ -103,6 +105,7 @@ export function llmConfigFrom(s: Record<string, string>, env: Record<string, str
     openRouterApiKey: key.apiKey,
     openRouterModel: s[SETTING_KEYS.openRouterModel] || env.OPENROUTER_MODEL || null,
     openRouterKeySlot: key.slot,
+    openRouterMovedItself: key.movedItself,
   };
 }
 

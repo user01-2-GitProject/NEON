@@ -9,12 +9,16 @@
 //     fail together, and the owners get one email (lib/openrouter-alert.ts);
 //   - if the backup is out as well, nothing moves and the owners are told.
 //
+// A run that takes a while holds on to the key it began with. If that key has
+// been swapped or replaced since, its request goes on with the one in use now.
+//
 // It only ever goes from main to backup. Going back is the owner's button.
 // A busy model, a rate limit, a bad request or an outage is none of this.
 
 import { sql, type Query } from "@/lib/db";
 import { KEY_OUT_SETTING, KEY_SLOT_BY_SETTING, KEY_SLOT_CHANGED_SETTING, KEY_SLOT_SETTING, pickOpenRouterKey } from "@/lib/openrouter-key";
 import { KEY_ALERT_SETTING, sendOwedKeyAlert, type KeyAlert } from "@/lib/openrouter-alert";
+import { liveAgentKey } from "@/lib/live-providers";
 import { getSettings } from "@/lib/settings";
 import { captureServerException } from "@/sentry.server.config";
 
@@ -45,10 +49,11 @@ export async function keyRefusal(res: Response): Promise<"empty" | "limit" | "cr
   }
   const source = String(error.metadata?.limit_source ?? "");
   if (source === "openrouter_in_flight_budget") return "crowded";
-  if (BUDGETS.includes(source) || /key limit exceeded/i.test(String(error.message ?? ""))) return "limit";
-  if (res.status !== 402) return null;
+  if (BUDGETS.includes(source)) return "limit";
   // The model's maker turned it down, not OpenRouter.
-  return !source && error.metadata?.provider_name ? null : "empty";
+  if (!source && error.metadata?.provider_name) return null;
+  if (/key limit exceeded/i.test(String(error.message ?? ""))) return "limit";
+  return res.status === 402 ? "empty" : null;
 }
 
 const keyOf = (init: RequestInit) => /^Bearer (.+)$/.exec(new Headers(init.headers).get("authorization") ?? "")?.[1] ?? null;
@@ -61,47 +66,54 @@ function withKey(init: RequestInit, key: string): RequestInit {
 
 type Tx = (strings: TemplateStringsArray, ...values: unknown[]) => Query;
 
-const isOpenRouter = (url: string) => url.startsWith("https://openrouter.ai/");
-
-/** Saves a setting in the same transaction as the row it depends on, and only
- * when that row was written at `at`: by us, just now. */
-const alongside = (tx: Tx, dependsOn: string, at: string, key: string, value: string) => tx`
+// Both of the transactions below begin with the alert, which carries an id of
+// its own and is only saved when the rest should happen. Every later step asks
+// for that exact alert, so of all the requests that fail together only one does
+// anything, even when they fail in the same millisecond.
+const whenMine = (tx: Tx, alert: string, key: string, value: string, at: string) => tx`
   insert into app_settings (key, value, updated_at)
-  select ${key}, ${value}, ${at} where (select updated_at from app_settings where key = ${dependsOn}) = ${at}
+  select ${key}, ${value}, ${at} where (select value from app_settings where key = ${KEY_ALERT_SETTING}) = ${alert}
   on conflict (key) do update set value = excluded.value, updated_at = excluded.updated_at`;
+
+const newAlert = (kind: KeyAlert["kind"], reason: KeyAlert["reason"], at: string) =>
+  JSON.stringify({ kind, reason, at, id: crypto.randomUUID() } satisfies KeyAlert);
 
 /** Moves the switch to the backup. False when it was there already, or when an
  * owner used it after this request began: their choice stands. */
 async function moveToBackup(startedAt: string, reason: KeyAlert["reason"]): Promise<boolean> {
   const at = new Date().toISOString();
-  const [moved] = await sql.transaction((tx) => [
+  const alert = newAlert("swapped", reason, at);
+  const [mine] = await sql.transaction((tx) => [
     tx`
-      insert into app_settings (key, value, updated_at) values (${KEY_SLOT_SETTING}, 'backup', ${at})
+      insert into app_settings (key, value, updated_at)
+      select ${KEY_ALERT_SETTING}, ${alert}, ${at}
+      where not exists (select 1 from app_settings where key = ${KEY_SLOT_SETTING} and (value = 'backup' or updated_at >= ${startedAt}))
       on conflict (key) do update set value = excluded.value, updated_at = excluded.updated_at
-        where app_settings.value <> 'backup' and app_settings.updated_at < ${startedAt}
       returning key`,
-    alongside(tx, KEY_SLOT_SETTING, at, KEY_SLOT_CHANGED_SETTING, at),
-    alongside(tx, KEY_SLOT_SETTING, at, KEY_SLOT_BY_SETTING, "auto"),
-    alongside(tx, KEY_SLOT_SETTING, at, KEY_ALERT_SETTING, JSON.stringify({ kind: "swapped", reason, at } satisfies KeyAlert)),
-    tx`delete from app_settings where key = ${KEY_OUT_SETTING} and (select updated_at from app_settings where key = ${KEY_SLOT_SETTING}) = ${at}`,
+    whenMine(tx, alert, KEY_SLOT_SETTING, "backup", at),
+    whenMine(tx, alert, KEY_SLOT_CHANGED_SETTING, at, at),
+    whenMine(tx, alert, KEY_SLOT_BY_SETTING, "auto", at),
+    tx`delete from app_settings where key = ${KEY_OUT_SETTING} and (select value from app_settings where key = ${KEY_ALERT_SETTING}) = ${alert}`,
   ]);
-  return moved.length > 0;
+  return mine.length > 0;
 }
 
 /** Notes that there is no credit left to run on. False when the owners were
  * told less than REMIND_MS ago. */
-async function noteNoCredit(kind: "both_out" | "no_backup", reason: KeyAlert["reason"]): Promise<boolean> {
+async function noteNoCredit(kind: "both_out" | "backup_out" | "no_backup", reason: KeyAlert["reason"]): Promise<boolean> {
   const now = Date.now();
   const at = new Date(now).toISOString();
-  const [noted] = await sql.transaction((tx) => [
+  const alert = newAlert(kind, reason, at);
+  const [mine] = await sql.transaction((tx) => [
     tx`
-      insert into app_settings (key, value, updated_at) values (${KEY_OUT_SETTING}, ${at}, ${at})
+      insert into app_settings (key, value, updated_at)
+      select ${KEY_ALERT_SETTING}, ${alert}, ${at}
+      where not exists (select 1 from app_settings where key = ${KEY_OUT_SETTING} and value >= ${new Date(now - REMIND_MS).toISOString()})
       on conflict (key) do update set value = excluded.value, updated_at = excluded.updated_at
-        where app_settings.value < ${new Date(now - REMIND_MS).toISOString()}
       returning key`,
-    alongside(tx, KEY_OUT_SETTING, at, KEY_ALERT_SETTING, JSON.stringify({ kind, reason, at } satisfies KeyAlert)),
+    whenMine(tx, alert, KEY_OUT_SETTING, at, at),
   ]);
-  return noted.length > 0;
+  return mine.length > 0;
 }
 
 /** Runs the bookkeeping, then the alert. Neither may ever cost the caller its answer. */
@@ -123,56 +135,60 @@ const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
 /** The same sender, with the backup key behind it. */
 export function openRouterSend(send: Send): Send {
+  /** Sends it, and once more after a wait when the key is only crowded. */
+  const ask = async (url: string, init: RequestInit) => {
+    const first = await send(url, init);
+    const why = await keyRefusal(first);
+    if (why !== "crowded") return { res: first, why };
+    const wait = Number(first.headers?.get("retry-after") ?? 2);
+    await pause(Math.min(Number.isFinite(wait) ? Math.max(wait, 0) : 2, MAX_WAIT_S) * 1000);
+    const res = await send(url, init);
+    return { res, why: await keyRefusal(res) };
+  };
+
   return async (url, init) => {
+    const held = url.startsWith("https://openrouter.ai/") ? keyOf(init) : null;
+    if (!held) return send(url, init);
     const startedAt = new Date().toISOString();
-    let res = await send(url, init);
-    const key = isOpenRouter(url) ? keyOf(init) : null;
-    let why = key ? await keyRefusal(res) : null;
+    let { res, why } = await ask(url, init);
     if (!why) return res;
 
     const keys = pickOpenRouterKey(await getSettings(), process.env);
-    const onBackup = key === keys.backup;
-    // LIVE can have a key of its own (lib/live-providers.ts). Not ours to swap.
-    if (!onBackup && key !== keys.primary) return res;
-
-    if (why === "crowded") {
-      const wait = Number(res.headers?.get("retry-after") ?? 2);
-      await pause(Math.min(Number.isFinite(wait) ? Math.max(wait, 0) : 2, MAX_WAIT_S) * 1000);
-      res = await send(url, init);
-      why = await keyRefusal(res);
+    let key = held;
+    if (key !== keys.apiKey) {
+      // LIVE can have a key of its own (lib/live-providers.ts). Not ours to swap.
+      if (key !== keys.primary && key !== keys.backup && key === (await liveAgentKey().catch(() => null))) return res;
+      if (!keys.apiKey) return res;
+      key = keys.apiKey;
+      ({ res, why } = await ask(url, withKey(init, key)));
       if (!why) return res;
     }
 
     if (why === "crowded") {
       // There is money left, just not for this many at once: only this request
       // goes to the backup, and the switch stays where it is.
-      if (onBackup || !keys.backup) return res;
-      const spare = await send(url, withKey(init, keys.backup));
-      return (await keyRefusal(spare)) ? res : spare;
+      if (key === keys.backup || !keys.backup) return res;
+      const spare = await ask(url, withKey(init, keys.backup));
+      return spare.why ? res : spare.res;
     }
 
     const reason = why;
-    if (onBackup) {
+    if (keys.slot === "backup" || !keys.backup) {
       res = await whole(res);
-      await tellOwners(() => noteNoCredit("both_out", reason));
-      return res;
-    }
-    if (!keys.backup) {
-      res = await whole(res);
-      await tellOwners(() => noteNoCredit("no_backup", reason));
+      const kind = keys.slot !== "backup" ? "no_backup" : held === keys.primary ? "both_out" : "backup_out";
+      await tellOwners(() => noteNoCredit(kind, reason));
       return res;
     }
 
     let spare: Response;
     try {
-      spare = await send(url, withKey(init, keys.backup));
-      const spareWhy = await keyRefusal(spare);
-      if (spareWhy === "empty" || spareWhy === "limit") {
+      const answer = await ask(url, withKey(init, keys.backup));
+      if (answer.why === "empty" || answer.why === "limit") {
         res = await whole(res);
         await tellOwners(() => noteNoCredit("both_out", reason));
         return res;
       }
-      spare = await whole(spare);
+      spare = await whole(answer.res);
     } catch (err) {
       // The backup had a bad moment. The main key is out all the same.
       await tellOwners(() => moveToBackup(startedAt, reason));

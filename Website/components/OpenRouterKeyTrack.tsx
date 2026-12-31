@@ -125,13 +125,16 @@ export default function OpenRouterKeyTrack<T extends KeyTrackView>({
         ) : null}
       </p>
       <p className="muted" style={{ fontSize: 13 }}>
-        When the main key runs out of credit, the website moves every show, fact-check and LIVE call
-        to the backup key by itself and emails the owners. It never moves back by itself: add credit
-        to the main key, then use the swap button below. The button also works any time.
+        When the main key runs out of credit, the website moves to the backup key by itself and
+        emails the owners. It never moves back by itself: add credit to the main key, then use the
+        swap button below. The button also works any time. LIVE moves too, unless it has a key of
+        its own.
       </p>
       {view.openrouter_out_of_credit_at ? (
         <p className="error" role="alert">
-          {view.openrouter_backup_key_set
+          {onBackup
+            ? `The backup key was out of credit on ${time(view.openrouter_out_of_credit_at)}.`
+            : view.openrouter_backup_key_set
             ? `Both keys were out of credit on ${time(view.openrouter_out_of_credit_at)}.`
             : `The main key was out of credit on ${time(view.openrouter_out_of_credit_at)}, and no backup key is saved.`}{" "}
           {onBackup

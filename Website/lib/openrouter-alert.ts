@@ -1,6 +1,6 @@
 // The email owners get when an OpenRouter key runs out of credit. What to say is
 // saved first (app_settings.openrouter_key_alert, by lib/openrouter-backup.ts)
-// and removed once it has gone out, so an email that fails is tried again every
+// and removed only once it has gone out, so an email that fails is tried again every
 // hour (app/api/cron/dispatch).
 
 import { sql } from "@/lib/db";
@@ -14,16 +14,22 @@ export const KEY_ALERT_SETTING = "openrouter_key_alert";
 export const KEY_INFO_URL = "https://openrouter.ai/api/v1/key";
 /** An alert nobody could be sent for this long is dropped. */
 const GIVE_UP_MS = 48 * 60 * 60_000;
+/** Whoever started sending this long ago has died. */
+const SENDING_MS = 5 * 60_000;
 
 export interface KeyAlert {
   /** swapped: on the backup now. both_out: neither key has credit.
+   * backup_out: on the backup, and it is out. Nobody asked the main key.
    * no_backup: the main key is out and there is no other. */
-  kind: "swapped" | "both_out" | "no_backup";
+  kind: "swapped" | "both_out" | "backup_out" | "no_backup";
   /** No balance left, or a spending limit reached. */
   reason: "empty" | "limit";
   at: string;
+  id: string;
   /** The owners still to be told. Everyone when missing. */
   to?: string[];
+  /** Someone started sending it then. */
+  sending?: string;
 }
 
 export interface KeySpend {
@@ -80,6 +86,14 @@ export function keyAlertEmail(alert: KeyAlert, spend: KeySpend, onBackup: boolea
       [`Add credit on openrouter.ai, or save a backup key at ${settings}.`],
     );
   }
+  if (alert.kind === "backup_out") {
+    return write(
+      "NEON's backup OpenRouter key is out of credit",
+      [`The backup OpenRouter key ${ranOut} on ${when(alert.at)}, and the website is running on it. New episodes can't be written until this is fixed.`],
+      spendLines(spend),
+      [`If the main key has credit, press "Swap back to main key" under "OpenRouter key track" at ${settings}. If not, add credit to the backup and the website carries on by itself.`],
+    );
+  }
   return write(
     "Both of NEON's OpenRouter keys are out of credit",
     [`Neither OpenRouter key could pay on ${when(alert.at)}. New episodes can't be written until one has credit.`],
@@ -118,38 +132,51 @@ export async function sendOwedKeyAlert(): Promise<void> {
   try {
     const waiting = (await sql`select value from app_settings where key = ${KEY_ALERT_SETTING}`)[0]?.value as string | undefined;
     if (!waiting) return;
-    // Taking the row is taking the job, so two workers never both send it.
-    const mine = await sql`delete from app_settings where key = ${KEY_ALERT_SETTING} and value = ${waiting} returning key`;
-    if (!mine.length) return;
     const alert = JSON.parse(waiting) as KeyAlert;
+    if (alert.sending && Date.now() - Date.parse(alert.sending) < SENDING_MS) return;
+    // Marked first, so two workers never both send it, and kept until it has
+    // gone out, so one that dies halfway leaves it for the next hourly pass.
+    const marked = JSON.stringify({ ...alert, sending: new Date().toISOString() });
+    const mine = await sql`update app_settings set value = ${marked} where key = ${KEY_ALERT_SETTING} and value = ${waiting} returning key`;
+    if (!mine.length) return;
     if (!alert.to) captureServerException(new Error(`OpenRouter key out of credit (${alert.kind})`), "openrouter key");
-    if (Date.now() - Date.parse(alert.at) > GIVE_UP_MS) return;
 
     const owners = alert.to ?? (process.env.OWNER_EMAILS || "").split(",").map((e) => e.trim()).filter(Boolean);
-    const settings = await getSettings();
-    const mail = keyAlertEmail(
-      alert,
-      await keySpend(pickOpenRouterKey(settings, process.env).primary),
-      activeSlot(settings) === "backup",
-      process.env.NEXT_PUBLIC_SITE_URL || "https://needlesslyengineeredonlinenetwork.com",
-    );
-    const left: string[] = [];
-    const send = await parts.mailer().catch(() => null);
-    for (const to of owners) {
-      try {
-        if (!send) throw new Error("Email isn't set up here");
-        await withRequestTimeout("Email", () => send(to, mail), 10_000);
-      } catch (err) {
-        left.push(to);
-        // The address stays out of the report.
-        captureServerException(new Error(`OpenRouter key email failed: ${err instanceof Error ? err.name : "error"}`), "openrouter key");
-      }
-    }
+    const left = Date.now() - Date.parse(alert.at) > GIVE_UP_MS ? [] : await mailOwners(alert, owners);
+    // A newer alert may have taken its place meanwhile: that one stays.
     if (left.length) {
-      // A newer alert in its place matters more.
-      await sql`insert into app_settings (key, value) values (${KEY_ALERT_SETTING}, ${JSON.stringify({ ...alert, to: left })}) on conflict (key) do nothing`;
+      const { sending: _sent, ...rest } = alert;
+      await sql`update app_settings set value = ${JSON.stringify({ ...rest, to: left })} where key = ${KEY_ALERT_SETTING} and value = ${marked}`;
+    } else {
+      await sql`delete from app_settings where key = ${KEY_ALERT_SETTING} and value = ${marked}`;
     }
   } catch (err) {
     captureServerException(err, "openrouter key alert");
   }
+}
+
+/** Emails them all at once. Returns the ones it couldn't reach. */
+async function mailOwners(alert: KeyAlert, owners: string[]): Promise<string[]> {
+  const settings = await getSettings();
+  const mail = keyAlertEmail(
+    alert,
+    await keySpend(pickOpenRouterKey(settings, process.env).primary),
+    activeSlot(settings) === "backup",
+    process.env.NEXT_PUBLIC_SITE_URL || "https://needlesslyengineeredonlinenetwork.com",
+  );
+  const missed = await Promise.all(owners.map(async (to) => {
+    try {
+      await withRequestTimeout("Email", async () => {
+        const send = await parts.mailer();
+        if (!send) throw new Error("Email isn't set up here");
+        await send(to, mail);
+      }, 8_000);
+      return null;
+    } catch (err) {
+      // The address stays out of the report.
+      captureServerException(new Error(`OpenRouter key email failed: ${err instanceof Error ? err.name : "error"}`), "openrouter key");
+      return to;
+    }
+  }));
+  return missed.filter((to): to is string => to !== null);
 }

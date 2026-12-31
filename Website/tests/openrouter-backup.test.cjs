@@ -19,6 +19,7 @@ const save = async (key, value) => { await db.sql`insert into app_settings (key,
 const read = async (key) => (await db.sql`select value from app_settings where key = ${key}`)[0]?.value;
 
 beforeEach(async () => {
+  delete process.env.LIVE_OPENROUTER_API_KEY;
   db.useDriver(createSqliteClient(":memory:"));
   for (const k of ["OPENROUTER_API_KEY", "OPENROUTER_API_KEY_BACKUP"]) delete process.env[k];
   process.env.OWNER_EMAILS = "one@example.com, two@example.com";
@@ -62,6 +63,7 @@ test("only a key that can't pay counts as out of credit", async () => {
     [crowded(), "crowded"],
     [refuse(402, { provider_name: "SomeProvider" }), null],
     [refuse(403, { reasons: ["violence"] }, "flagged"), null],
+    [refuse(403, { provider_name: "SomeProvider" }, "Key limit exceeded"), null],
     [refuse(400), null], [refuse(401), null], [refuse(408), null], [refuse(429), null], [refuse(502), null], [refuse(503), null],
     [new Response("<html>", { status: 402 }), "empty"],
     [good(), null],
@@ -155,6 +157,9 @@ test("the backup runs out after the swap: told once, and it never goes back to t
   assert.equal(await read("openrouter_key_slot"), "backup");
   assert.equal(mails.length, 2);
   assert.match(mails[0].text, /Swap back to main key/);
+  // Nobody asked the main key, so the email mustn't say it is out too.
+  assert.match(mails[0].subject, /backup OpenRouter key is out/);
+  assert.ok(!/both|neither/i.test(mails[0].subject + mails[0].text.split("\n\n")[0]));
 });
 
 test("still empty hours later: one more reminder", async () => {
@@ -175,11 +180,58 @@ test("no backup key saved: the call fails as before, and the owners are told", a
   assert.match(mails[0].text, /no backup key/i);
 });
 
-test("a key that is neither the main nor the backup (LIVE's own) swaps nothing", async () => {
+test("LIVE's own key running out swaps nothing", async () => {
+  process.env.LIVE_OPENROUTER_API_KEY = "sk-or-live-own";
   const or = openRouter({ other: noCredit, backup: good });
   assert.equal((await openRouterSend(or.send)(CHAT, request("sk-or-live-own"))).status, 402);
   assert.deepEqual(or.who(), ["other"]);
   assert.equal(await read("openrouter_key_slot"), undefined);
+  assert.equal(mails.length, 0);
+});
+
+test("a run still holding a key that was replaced goes on with the one in use now", async () => {
+  const or = openRouter({ other: noCredit, main: good, backup: good });
+  assert.ok((await openRouterSend(or.send)(CHAT, request("sk-or-the-old-main-key"))).ok);
+  assert.deepEqual(or.who(), ["other", "main"]);
+  assert.equal(await read("openrouter_key_slot"), undefined);
+  assert.equal(mails.length, 0);
+});
+
+test("a run still holding the empty backup after an owner went back to main goes on with main", async () => {
+  await save("openrouter_key_slot", "primary");
+  const or = openRouter({ main: good, backup: noCredit });
+  assert.ok((await openRouterSend(or.send)(CHAT, request(BACKUP))).ok);
+  assert.equal(mails.length, 0);
+});
+
+test("the backup gets the same wait when everything lands on it at once", async () => {
+  const or = openRouter({ main: noCredit, backup: (n) => (n === 1 ? crowded() : good()) });
+  assert.ok((await openRouterSend(or.send)(CHAT, request())).ok);
+  assert.deepEqual(or.who(), ["main", "backup", "backup"]);
+  assert.equal(await read("openrouter_key_slot"), "backup");
+});
+
+test("calls that fail in the very same millisecond still make one alert", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  await Promise.all([1, 2, 3, 4].map(() => openRouterSend(openRouter({ main: noCredit, backup: good }).send)(CHAT, request())));
+  await alerts.sendOwedKeyAlert();
+  assert.equal(mails.length, 2);
+  assert.equal(await read("openrouter_key_alert"), undefined);
+});
+
+test("an alert whose sender died goes out on a later hourly pass, and not while it is being sent", async () => {
+  alerts.useAlertParts({ mailer: () => new Promise(() => {}) });
+  openRouterSend(openRouter({ main: noCredit, backup: good }).send)(CHAT, request());
+  await new Promise((r) => setTimeout(r, 50));
+  const owed = JSON.parse(await read("openrouter_key_alert"));
+  assert.ok(owed.sending);
+  alerts.useAlertParts({ mailer: async () => async (to, mail) => { mails.push({ to, ...mail }); } });
+  await alerts.sendOwedKeyAlert();
+  assert.equal(mails.length, 0);
+  await save("openrouter_key_alert", JSON.stringify({ ...owed, sending: new Date(Date.now() - 6 * 60_000).toISOString() }));
+  await alerts.sendOwedKeyAlert();
+  assert.equal(mails.length, 2);
+  assert.equal(await read("openrouter_key_alert"), undefined);
 });
 
 test("the backup key only ever goes to OpenRouter", async () => {
@@ -266,4 +318,28 @@ test("a look-up, a cover, a voice, the decider and the daily check ask with the 
 
 test("the hourly pass sends an alert that is still owed", () => {
   assert.match(readFileSync("app/api/cron/dispatch/route.ts", "utf8"), /await sendOwedKeyAlert\(\)/);
+});
+
+test("LIVE keeps its own key when the website swaps by itself, and gives it up when an owner swaps", async () => {
+  process.env.LIVE_OPENROUTER_API_KEY = "sk-or-live-own";
+  const { channelChat } = require("../lib/live-channel-runtime.ts");
+  const { status } = require("../lib/live-providers.ts");
+  const real = globalThis.fetch;
+  const used = [];
+  globalThis.fetch = async (_url, init) => { used.push(new Headers(init.headers).get("authorization")); return good(); };
+  try {
+    await save("openrouter_key_slot", "backup");
+    await save("openrouter_key_slot_changed_by", "auto");
+    await (await channelChat())("x/y", "s", "u");
+    assert.equal((await status()).sources.agent, "LIVE environment");
+    await save("openrouter_key_slot_changed_by", "owner");
+    await (await channelChat())("x/y", "s", "u");
+    assert.equal((await status()).sources.agent, "Backup OpenRouter key");
+    delete process.env.LIVE_OPENROUTER_API_KEY;
+    await save("openrouter_key_slot_changed_by", "auto");
+    await (await channelChat())("x/y", "s", "u");
+  } finally {
+    globalThis.fetch = real;
+  }
+  assert.deepEqual(used, ["Bearer sk-or-live-own", `Bearer ${BACKUP}`, `Bearer ${BACKUP}`]);
 });

@@ -25,8 +25,9 @@ const VOICE_BUDGET_MS = 120_000;
 
 export async function channelChat(): Promise<ChatFn | null> {
   const config = await resolveLlmConfig();
-  // On the backup track every OpenRouter call uses the backup key, LIVE too.
-  if (config.openRouterKeySlot === "backup") {
+  // An owner who swaps to the backup moves every OpenRouter call, LIVE too. When
+  // the site moved by itself only the main key ran out: LIVE's own key goes on.
+  if (config.openRouterKeySlot === "backup" && !config.openRouterMovedItself) {
     return config.openRouterApiKey ? openRouterChat(config.openRouterApiKey) : null;
   }
   const liveKey = await liveAgentKey();
