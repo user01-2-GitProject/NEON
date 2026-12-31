@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { SHOWS_STAY } from "@/lib/contact";
 import CoverArt, { sendCovers, type HeldCovers } from "@/components/CoverArt";
 import ShowLines from "@/components/ShowLines";
+import Spinner from "@/components/Spinner";
 import { reportClientError } from "@/components/report-client";
 import { EMPTY_ANSWERS, FOUR_QUESTIONS, answersProblem, type FourAnswers } from "@/lib/four-questions";
 import { clearFourDraft, saveFourDraft, savePlan, savedFourDraft, savedPlan, type ShowPlan } from "@/lib/show-idea";
@@ -139,8 +140,8 @@ export default function QuickShow() {
       <div className="show-make">
         <h1 tabIndex={-1} ref={title}>Add more details, or make the show as is?</h1>
         <div className="show-make-bar">
-          <button type="button" disabled={making !== null} onClick={() => void make()}>{making ?? "Generate episode"}</button>
-          <p role="status">{ready ? "This makes your show and its first episode, just as it reads below." : "NEON is working out the rest. Press now to make it as is, or wait and look first."}</p>
+          <button type="button" disabled={making !== null} aria-busy={making !== null} onClick={() => void make()}>{making ? <><Spinner />{making}</> : "Generate episode"}</button>
+          <p role="status">{making ? "Keep this page open. Next you'll see your episode being made." : ready ? "This makes your show and its first episode, just as it reads below." : "NEON is working out the rest. Press now to make it as is, or wait and look first."}</p>
           {said}
         </div>
         <fieldset disabled={making !== null}>
@@ -155,8 +156,8 @@ export default function QuickShow() {
           </>
         ) : (
           <div className="panel show-lines">
-            <h2>Working on it…</h2>
-            <p>The name, the hosts, how they talk, their voices and the first episode ideas will show up here. You can change any of them, or none.</p>
+            <h2><Spinner />Working on it…</h2>
+            <p>The name, the hosts, how they talk, their voices and the first episode ideas will show up here soon. You can change any of them, or none.</p>
           </div>
         )}
         {making || !ready ? null : <button type="button" className="linklike" onClick={() => { setProblem(null); setStep("questions"); }}>← Back to the four questions</button>}

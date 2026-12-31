@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { NarrationMode } from "@/lib/types";
-import { ApiError, makeEpisodeAudio, offersPlans, pollRun, readJson, waitingLine } from "@/components/generation-client";
+import Spinner from "@/components/Spinner";
+import { ApiError, makeEpisodeAudio, offersPlans, plainFailure, pollRun, readJson, waitingLine } from "@/components/generation-client";
 
 type Kind = "standard" | "premium";
 /** GET /api/me/membership (docs/MEMBERSHIP-CONTRACT.md, section 2). */
@@ -18,15 +19,15 @@ const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
 export default function GeneratePanel({
   showId,
-  activeBriefings,
   narrationMode,
-  canAddSource = true,
+  place,
 }: {
   showId: string;
-  activeBriefings: number;
   narrationMode: NarrationMode;
-  /** False for members, who have no source material panel to point at. */
-  canAddSource?: boolean;
+  /** The top of their own show's page: one button. Under Advanced options: the
+   * script alone, to read yourself. Neither: what a listener of a show with no
+   * schedule sees. */
+  place?: "top" | "advanced";
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -35,7 +36,7 @@ export default function GeneratePanel({
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
-  const [runId, setRunId] = useState<string | null>(narrationMode === "external" ? searchParams.get("runId") : null);
+  const [runId, setRunId] = useState<string | null>(narrationMode === "external" && place !== "advanced" ? searchParams.get("runId") : null);
   const [runMode, setRunMode] = useState<NarrationMode>(narrationMode);
   const [kind, setKind] = useState<Kind>("standard");
   const [plans, setPlans] = useState(false);
@@ -62,7 +63,7 @@ export default function GeneratePanel({
         setProgress("Writing script…");
         const run = await pollRun(runId, fetch, undefined, (r) => { if (active) setProgress(waitingLine(r) ?? "Writing script…"); });
         if (!active) return;
-        if (run.status === "failed") throw new Error(run.error || "Generation didn't finish — try again");
+        if (run.status === "failed") throw new Error(`${plainFailure(run.error)} Press the button to try again.`);
         let held = false;
         if (runMode === "auto") {
           if (!run.episodeId) throw new Error("The episode didn't come through. Check the show page — if it's not there, try generating it again.");
@@ -87,6 +88,7 @@ export default function GeneratePanel({
     setQuote(null);
     setError(null);
     setDone(null);
+    setProgress("Starting your episode…");
     try {
       const res = await fetch(`/api/shows/${showId}/generate`, {
         method: "POST",
@@ -95,6 +97,7 @@ export default function GeneratePanel({
       });
       const data = await readJson<{ runId: string }>(res, "start-generation");
       // One that's read aloud is followed at the top of the page, then played there.
+      // The button keeps turning until that page is up.
       if (mine || mode === "auto") return router.push(`/shows/${showId}?runId=${encodeURIComponent(data.runId)}`);
       setRunMode(mode);
       setRunId(data.runId);
@@ -102,21 +105,26 @@ export default function GeneratePanel({
       if (err instanceof ApiError && err.body.code === "voice_credit" && err.body.quote) setQuote(err.body.quote);
       setPlans(offersPlans(err));
       setError(err instanceof Error ? err.message : String(err));
-    } finally {
       setBusy(false);
+      setProgress(null);
     }
   }
 
+  // Members' episodes are always read by NEON.
+  if (place === "advanced" && mine) return null;
   return (
-    <div className="panel">
-      <h2>Generate an episode</h2>
+    <div className={`panel${place === "top" ? " make-episode" : ""}`}>
+      <h2>{place === "advanced" ? "Record it yourself" : place === "top" ? "Make a new episode" : "Generate an episode"}</h2>
       <p className="muted">
-        Writes a script from your show{canAddSource ? " and its source material" : ""}, then reads it aloud for you (or gives you the
-        script to record yourself).
+        {place === "advanced"
+          ? "NEON writes the script and you read it. Upload your recording from the episode when it's ready."
+          : place === "top"
+            ? mode === "external" ? "NEON writes the script for you to record." : "NEON writes it and reads it aloud. Your other episodes stay as they are."
+            : "Writes a script from your show, then reads it aloud for you (or gives you the script to record yourself)."}
       </p>
 
       {/* Members' episodes are always read by NEON. */}
-      {mine ? null : <div style={{ marginTop: 10 }}>
+      {mine || place ? null : <div style={{ marginTop: 10 }}>
         <label htmlFor="mode">Who reads it?</label>
         <select
           id="mode"
@@ -149,26 +157,16 @@ export default function GeneratePanel({
         </div>
       ) : null}
 
-      {!canAddSource ? null : activeBriefings === 0 ? (
-        <p className="muted">
-          No source material in use, so this episode will be general. Add notes, a link or a document above
-          for real content.
-        </p>
-      ) : (
-        <p className="muted">
-          Using {activeBriefings} piece{activeBriefings === 1 ? "" : "s"} of source material.
-        </p>
-      )}
       <div style={{ marginTop: 12 }}>
-        <button onClick={() => void generate()} disabled={busy}>
+        <button onClick={() => void generate()} disabled={busy} aria-busy={busy}>
           {busy
-            ? progress || "Making it… (~a few minutes)"
+            ? <><Spinner />{progress || "Making it…"}</>
             : mode === "external" && !mine
               ? "Generate script"
               : "Generate episode"}
         </button>
       </div>
-      {busy && runId ? <p className="muted">You can leave this page. NEON will keep working on the episode.</p> : null}
+      {busy && runId ? <p className="muted" role="status">It usually takes a few minutes. You can leave this page. NEON will keep working on the episode.</p> : null}
       {done ? <p className="muted" style={{ marginTop: 10 }}>✅ {done}</p> : null}
       {error ? <p className="error" role="alert">{error} {plans ? <Link href="/plans">See the plans</Link> : null}</p> : null}
       {quote ? (

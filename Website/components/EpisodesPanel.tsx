@@ -867,8 +867,6 @@ export default function EpisodesPanel({
   qaRuns = [],
   councilPrompts = {},
   councilEnabled = false,
-  councilStrict = false,
-  showId,
   owner,
   manager = owner,
   guest = false,
@@ -884,9 +882,6 @@ export default function EpisodesPanel({
   /** Council prompts built on the server; empty for runs with no briefing. */
   councilPrompts?: Record<string, { quickdraw: string; scholar: string }>;
   councilEnabled?: boolean;
-  councilStrict?: boolean;
-  /** Needed for the owner's council opt-in toggle. */
-  showId?: string;
   owner: boolean;
   /** Owners and the person who made the show: they see drafts and runs. */
   manager?: boolean;
@@ -902,15 +897,6 @@ export default function EpisodesPanel({
   return (
     <div className="panel episodes-panel">
       <h2>Episodes</h2>
-      {manager ? (
-        <p className="muted" style={{ overflowWrap: "anywhere" }}>
-          RSS feed: <a href={`/feed/${rssToken}`}>{`/feed/${rssToken}`}</a>. Submit this URL once
-          to Apple Podcasts Connect and Spotify for Podcasters; newly published episodes then
-          appear there automatically.
-        </p>
-      ) : null}
-      {owner && showId ? <CouncilToggle showId={showId} initialEnabled={councilEnabled} initialStrict={councilStrict} /> : null}
-
       {initialEpisodes.length === 0 ? (
         <p className="muted">No episodes yet.{manager ? " Generate one above." : ""}</p>
       ) : (
@@ -928,6 +914,56 @@ export default function EpisodesPanel({
           const fixRequest = qaRuns.find((run) => run.episode_id === ep.id)?.fix_request ?? null;
           const showFactCheck = owner && (councilEnabled || factCheckHasInfo(factCheck));
           const prompts = owner ? councilPrompts[ep.id] : undefined;
+          const makeAudio = (redo = false) => <MakeAudioButton episodeId={ep.id} runId={runs.find((run) => run.episode_id === ep.id)?.id} redo={redo} />;
+          const notes = (
+            <>
+              {qa ? <QaNotes qa={qa} episodeId={ep.id} hasAudio={!!ep.audio_url} request={fixRequest} /> : null}
+              {showFactCheck ? (
+                <FactCheckNotes factCheck={factCheck} councilEnabled={councilEnabled} episodeId={ep.id} hasAudio={!!ep.audio_url} pendingCorrection={!!ep.pending_correction} request={fixRequest} />
+              ) : null}
+            </>
+          );
+          const tools = (
+            <div style={{ display: "flex", gap: 8, alignItems: "flex-start", flexWrap: "wrap" }}>
+            {guest ? null : (
+              <a className="btn secondary" href={`/api/episodes/${ep.id}/script`}>
+                Download script (.md)
+              </a>
+            )}
+            {owner && ep.script ? (
+              <Link href={`/episodes/${ep.id}/edit`} className="btn secondary">
+                ✏️ Fix a sentence
+              </Link>
+            ) : null}
+            {ep.audio_url ? (
+              <>
+                <a className="btn" href={`${audio}${join}download=1`}>
+                  Download mp3
+                </a>
+                {owner && ep.script ? makeAudio(true) : null}
+              </>
+            ) : manager ? (
+              <>
+                {owner ? <UploadAudio episodeId={ep.id} /> : null}
+              </>
+            ) : null}
+            {owner ? <RegenerateButton episodeId={ep.id} /> : null}
+            {owner && (!ep.audio_url || ep.status === "published") ? <PublishButton episode={ep} /> : null}
+            {owner ? <OfficialToggle episodeId={ep.id} initialOfficial={!!ep.is_official} /> : null}
+            {owner && currentShow ? (
+              <OfficialToggle episodeId={ep.id} initialOfficial={!!ep.keep} field="keep" onLabel="Kept forever (undo)" offLabel="Keep forever" />
+            ) : null}
+            {prompts ? (
+              <>
+                <CopyCouncilPromptButton label="Copy Quickdraw prompt" prompt={prompts.quickdraw} />
+                <CopyCouncilPromptButton label="Copy Scholar prompt" prompt={prompts.scholar} />
+              </>
+            ) : null}
+            {ep.status === "published" ? (
+              <Link className="btn secondary" href={`/listen/${rssToken}`}>Public page</Link>
+            ) : null}
+          </div>
+          );
           return (
           <div className="list-item" key={ep.id} style={{ flexDirection: "column", alignItems: "stretch" }}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
@@ -939,55 +975,23 @@ export default function EpisodesPanel({
                   {ep.status === "scheduled" && ep.scheduled_for ? `ready · comes out ${fmtSlot(ep.scheduled_for)}` : ep.status}
                 </span>{" "}
                 <CorrectionFlag compact corrections={parseCorrections(ep.corrections)} href={ep.status === "published" ? `/episodes/${ep.id}` : undefined} />{" "}
-                {qa ? <QaNotes qa={qa} episodeId={ep.id} hasAudio={!!ep.audio_url} request={fixRequest} /> : null}
-                {showFactCheck ? (
-                  <FactCheckNotes factCheck={factCheck} councilEnabled={councilEnabled} episodeId={ep.id} hasAudio={!!ep.audio_url} pendingCorrection={!!ep.pending_correction} request={fixRequest} />
-                ) : null}
                 <div className="muted">
                   {fmtDuration(ep.duration_seconds)} · {fmtSize(ep.byte_size)} ·{" "}
                   {new Date(ep.created_at).toLocaleString()}
                 </div>
               </div>
-              <div style={{ display: "flex", gap: 8, alignItems: "flex-start", flexWrap: "wrap" }}>
-                {guest ? null : (
-                  <a className="btn secondary" href={`/api/episodes/${ep.id}/script`}>
-                    Download script (.md)
-                  </a>
-                )}
-                {owner && ep.script ? (
-                  <Link href={`/episodes/${ep.id}/edit`} className="btn secondary">
-                    ✏️ Fix a sentence
-                  </Link>
-                ) : null}
-                {ep.audio_url ? (
-                  <>
-                    <a className="btn" href={`${audio}${join}download=1`}>
-                      Download mp3
-                    </a>
-                    {owner && ep.script ? <MakeAudioButton episodeId={ep.id} runId={runs.find((run) => run.episode_id === ep.id)?.id} redo /> : null}
-                  </>
-                ) : manager ? (
-                  <>
-                    {ep.script ? <MakeAudioButton episodeId={ep.id} runId={runs.find((run) => run.episode_id === ep.id)?.id} /> : null}
-                    {owner ? <UploadAudio episodeId={ep.id} /> : null}
-                  </>
-                ) : null}
-                {owner ? <RegenerateButton episodeId={ep.id} /> : null}
-                {owner ? <PublishButton episode={ep} /> : null}
-                {owner ? <OfficialToggle episodeId={ep.id} initialOfficial={!!ep.is_official} /> : null}
-                {owner && currentShow ? (
-                  <OfficialToggle episodeId={ep.id} initialOfficial={!!ep.keep} field="keep" onLabel="Kept forever (undo)" offLabel="Keep forever" />
-                ) : null}
-                {prompts ? (
-                  <>
-                    <CopyCouncilPromptButton label="Copy Quickdraw prompt" prompt={prompts.quickdraw} />
-                    <CopyCouncilPromptButton label="Copy Scholar prompt" prompt={prompts.scholar} />
-                  </>
-                ) : null}
-                {ep.status === "published" ? (
-                  <Link className="btn secondary" href={`/listen/${rssToken}`}>Public page</Link>
-                ) : null}
-              </div>
+              {manager ? (
+                // What gets it finished and out stays in view. The rest is one tap away.
+                <div className="episode-tools">
+                  {!ep.audio_url && ep.script ? makeAudio() : null}
+                  {owner && ep.audio_url && ep.status !== "published" ? <PublishButton episode={ep} /> : null}
+                  <details>
+                    <summary>More for this episode</summary>
+                    {notes}
+                    {tools}
+                  </details>
+                </div>
+              ) : tools}
             </div>
 
             {manager && !owner && ep.status === "draft" ? (
@@ -1026,13 +1030,35 @@ export default function EpisodesPanel({
           );
         })
       )}
+    </div>
+  );
+}
 
-      {manager ? <h3 style={{ marginTop: 24 }}>Run history</h3> : null}
-      {!manager ? null : runs.length === 0 ? (
+/** For Advanced options: the feed, who checks episodes, and what happened to each one. */
+export function ShowRecords({ showId, owner, rssToken, councilEnabled, councilStrict, runs, episodes }: {
+  showId: string;
+  owner: boolean;
+  rssToken: string;
+  councilEnabled: boolean;
+  councilStrict: boolean;
+  runs: Run[];
+  episodes: Pick<Episode, "id" | "duration_seconds">[];
+}) {
+  return (
+    <div className="panel">
+      <h2>Feed and history</h2>
+      <p className="muted" style={{ overflowWrap: "anywhere" }}>
+        RSS feed: <a href={`/feed/${rssToken}`}>{`/feed/${rssToken}`}</a>. Submit this URL once
+        to Apple Podcasts Connect and Spotify for Podcasters; newly published episodes then
+        appear there automatically.
+      </p>
+      {owner ? <CouncilToggle showId={showId} initialEnabled={councilEnabled} initialStrict={councilStrict} /> : null}
+      <h3 style={{ marginTop: 24 }}>Run history</h3>
+      {runs.length === 0 ? (
         <p className="muted">No generation runs yet.</p>
       ) : (
         runs.map((run) => {
-          const episode = initialEpisodes.find((item) => item.id === run.episode_id);
+          const episode = episodes.find((item) => item.id === run.episode_id);
           const cost = run.cost_cents === null ? "—" : `$${(run.cost_cents / 100).toFixed(2)}`;
           return (
             <div className="list-item" key={run.id}>

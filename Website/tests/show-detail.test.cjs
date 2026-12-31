@@ -10,7 +10,7 @@ const episodes = readFileSync("components/EpisodesPanel.tsx", "utf8");
 test("the show page delegates its product-page layout to ShowHero", () => {
   assert.match(page, /import ShowHero from "@\/components\/ShowHero"/);
   assert.match(page, /import "\.\/show-detail\.css"/);
-  assert.match(page, /<ShowHero show=\{show\} owner=\{owner\} manager=\{manager\} justSaved=\{justSaved\} plays=\{plays\}>/);
+  assert.match(page, /<ShowHero show=\{show\} manager=\{manager\} justSaved=\{justSaved\} plays=\{plays\}>/);
   assert.match(page, /<EpisodesPanel[\s\S]*<\/ShowHero>/);
   // No second copy of the old hero panel left behind.
   assert.doesNotMatch(page, /<img className="show-art"/);
@@ -22,7 +22,7 @@ test("the hero puts artwork + owner actions in a sticky column beside the conten
   assert.match(hero, /<div className="show-detail-aside">/);
   assert.match(hero, /<div className="show-detail-main">/);
   assert.match(hero, /\{children\}/);
-  assert.match(hero, /manager \? \([\s\S]*Edit show[\s\S]*Edit schedule[\s\S]*owner[\s\S]*OfficialToggle[\s\S]*ShowArtworkForm[\s\S]*DeleteShowButton/);
+  assert.match(hero, /manager \? \([\s\S]*Change anything[\s\S]*ShowArtworkForm[\s\S]*ShowArtworkForm/);
   assert.match(hero, /show\.is_official \? <OfficialBadge size=\{40\}/);
   assert.match(css, /\.show-detail \{[\s\S]*grid-template-columns: minmax\(260px, 360px\) minmax\(0, 1fr\)/);
   assert.match(css, /\.show-detail-aside \{[\s\S]*position: sticky/);
@@ -70,4 +70,16 @@ test("the show row is fetched once per request and shared with metadata", () => 
   assert.match(page, /const getShow = cache\(async \(id: string\)/);
   assert.match(page, /return showMetadata\(await getShow\(id\)\)/);
   assert.match(page, /const show = await getShow\(id\);/);
+});
+
+test("everything a first episode doesn't need is under Advanced options, and none of it is gone", () => {
+  const settings = readFileSync("components/ShowSettings.tsx", "utf8");
+  const [, inside] = page.match(/<AdvancedOptions>([\s\S]*)<\/AdvancedOptions>/);
+  for (const part of ["ShowSettings", "BriefingsPanel", "ShowSpecPanel", "SteeringPanel", "VoiceClonesPanel", "ShowRecords"]) assert.match(inside, new RegExp(`<${part} `), part);
+  for (const part of ["Edit show", "#schedule", "#genres", "OfficialToggle", "ListenLinksForm", "DeleteShowButton"]) {
+    assert.match(settings, new RegExp(part), part);
+    assert.doesNotMatch(hero, new RegExp(part), part);
+  }
+  // The button to make an episode stays outside it.
+  assert.match(page, /offerNew \? <GeneratePanel showId=\{id\} place="top"[\s\S]*<ShowHero/);
 });

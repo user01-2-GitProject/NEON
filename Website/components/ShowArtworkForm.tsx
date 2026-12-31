@@ -47,8 +47,8 @@ export default function ShowArtworkForm({ showId, initialImageUrl = null, episod
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "That didn't work. Try again.");
       setDone(
-        episode ? (method === "POST" ? "Default episode cover saved." : "Episodes without their own cover now use the show cover.") :
-        method === "POST" ? "New cover saved. It's in your feed now." : "Back to the starter cover.",
+        episode ? (method === "POST" ? "Episode cover saved." : "Episodes without their own cover now use the show cover.") :
+        method === "POST" ? "New cover saved." : "Back to the starter cover.",
       );
       router.refresh();
     } catch (e) {
@@ -79,7 +79,7 @@ export default function ShowArtworkForm({ showId, initialImageUrl = null, episod
         }}
       />
       <button type="button" className="btn secondary" disabled={busy} onClick={() => input.current?.click()}>
-        {busy ? "Saving…" : episode ? "Upload episode cover" : uploaded || held ? "Upload a different cover" : onHold || picture ? "Upload show cover" : "Upload my own cover"}
+        {busy ? "Saving…" : episode ? "Upload episode cover" : uploaded || held ? "Upload a different cover" : brief || onHold || picture ? "Upload show cover" : "Upload my own cover"}
       </button>{" "}
       {held ? <button type="button" className="btn secondary" onClick={() => hold(null)}>Take it off</button> : null}
       {uploaded ? (
