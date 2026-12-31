@@ -9,7 +9,8 @@ import "../voice-donation.css";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Donated voices | NEON", robots: { index: false, follow: false } };
+// Switched off, the page isn't there, and neither is its name.
+export const generateMetadata = async (): Promise<Metadata> => ((await donationsAre()) ? { title: "Donated voices | NEON", robots: { index: false, follow: false } } : { robots: { index: false, follow: false } });
 
 export default async function DonatedPage() {
   const mode = await donationsAre();

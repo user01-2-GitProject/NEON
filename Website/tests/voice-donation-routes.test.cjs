@@ -56,6 +56,8 @@ test("switched off, or on the live address, none of it is there", async () => {
   jar.neon_donation_test = KEY;
   delete process.env.VOICE_DONATIONS;
   assert.deepEqual(await statuses(all()), Array(6).fill(404));
+  const clip = require("../app/api/machine/clips/[id]/route.ts");
+  assert.equal((await clip.POST(new Request("https://preview.example.dev/x", { method: "POST" }), { params: Promise.resolve({ id: "a".repeat(32) }) })).status, 404);
   process.env.VOICE_DONATIONS = "test";
   for (host of ["needlesslyengineeredonlinenetwork.com", "www.NeedlesslyEngineeredOnlineNetwork.com:443"]) assert.deepEqual(await statuses(all()), Array(6).fill(404));
 });
@@ -175,4 +177,16 @@ test("a test copy's made-up hum isn't checked for words, and a member can't ask 
   session = { user: { email: "ann@example.com" } };
   await post(yes);
   assert.equal((await hum()).status, 422);
+});
+
+test("switched off: nothing a visitor can reach names it, and the live settings don't switch it on", () => {
+  const read = (f) => require("node:fs").readFileSync(require("node:path").join(__dirname, "..", f), "utf8");
+  for (const page of ["donate", "donated", "check"]) {
+    const code = read(`app/voices/${page}/page.tsx`);
+    assert.ok(!/export const metadata\b/.test(code) && /await donationsAre\(\)\) \? \{ title/.test(code), page);
+    assert.match(code, /notFound\(\)/);
+  }
+  const [live, previews] = read("wrangler.jsonc").split('"previews"');
+  assert.ok(!live.includes('"VOICE_DONATIONS"'));
+  assert.match(previews, /"VOICE_DONATIONS": "test"/);
 });

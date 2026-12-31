@@ -14,6 +14,7 @@ const noStore = { "Cache-Control": "no-store" };
 // 30 seconds at most. Only while the machine holds the piece and the voice is
 // still given. The machine uses it for this one piece and keeps nothing.
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (!process.env.VOICE_DONATIONS) return NextResponse.json({ error: "Not found" }, { status: 404, headers: noStore });
   const machine = await machineFor(sql, req.headers.get("authorization"));
   if (!machine) return NextResponse.json({ error: "This machine's key isn't right, or it is switched off." }, { status: 401, headers: noStore });
   const clip = await clipForMachine(sql, getStorage(), machine.id, (await params).id, req.headers.get("x-claim") ?? "");

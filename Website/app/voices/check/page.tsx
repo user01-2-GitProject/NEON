@@ -5,12 +5,13 @@ import TestNote from "@/components/donate/TestNote";
 import { sql } from "@/lib/db";
 import { getStorage } from "@/lib/storage";
 import { folderOf, givenVoices, openReports, toCheck } from "@/lib/voice-donation";
-import { personHere } from "@/lib/voice-donation-door";
+import { donationsAre, personHere } from "@/lib/voice-donation-door";
 import "../voice-donation.css";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Voices to check | NEON", robots: { index: false, follow: false } };
+// Switched off, the page isn't there, and neither is its name.
+export const generateMetadata = async (): Promise<Metadata> => ((await donationsAre()) ? { title: "Voices to check | NEON", robots: { index: false, follow: false } } : { robots: { index: false, follow: false } });
 
 export default async function CheckPage() {
   // Anyone else gets the same answer as for a page that isn't there.

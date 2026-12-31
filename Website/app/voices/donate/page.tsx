@@ -7,7 +7,8 @@ import "../voice-donation.css";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Donate your voice | NEON", robots: { index: false, follow: false } };
+// Switched off, the page isn't there, and neither is its name.
+export const generateMetadata = async (): Promise<Metadata> => ((await donationsAre()) ? { title: "Donate your voice | NEON", robots: { index: false, follow: false } } : { robots: { index: false, follow: false } });
 
 // The only page that may use the microphone (next.config.mjs), so links to it
 // have to load it whole: <a href>, never <Link>.

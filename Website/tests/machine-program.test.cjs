@@ -89,6 +89,7 @@ test("it reads what is in line, and what it sends is kept", { skip }, async () =
 });
 
 test("a donated voice comes with its piece, and not after it was taken back", { skip }, async () => {
+  process.env.VOICE_DONATIONS = "on";
   const sql = await fresh({ live: false, machineShows: ["all"] });
   const { toWav } = require("../lib/voice-donation-wav.ts");
   const { server, seen, url } = await website();
@@ -107,6 +108,7 @@ test("a donated voice comes with its piece, and not after it was taken back", { 
     assert.match(out, /a donated voice/);
     assert.ok(!out.includes(id), "no donor's number in the log");
   } finally {
+    delete process.env.VOICE_DONATIONS;
     server.close();
   }
 });
