@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import CoverArt from "@/components/CoverArt";
 import ShowLines from "@/components/ShowLines";
+import Spinner from "@/components/Spinner";
 import { offersPlans, readJson } from "@/components/generation-client";
 
 export default function ChangeShow({ showId, title, art, imageUrl, episodeUrl, reads }: {
@@ -42,8 +43,8 @@ export default function ChangeShow({ showId, title, art, imageUrl, episodeUrl, r
     <div className="show-make">
       <h1>Change anything about {title}</h1>
       <div className="show-make-bar">
-        {reads ? <button type="button" disabled={busy} onClick={() => void generate()}>{busy ? "Starting your episode…" : "Generate episode"}</button> : <Link href={`/shows/${showId}`} className="btn">Go to the show</Link>}
-        <p role="status">{reads ? "Makes a new episode with these changes. Your other episodes stay as they are." : "Make a script on the show's page."}</p>
+        {reads ? <button type="button" disabled={busy} aria-busy={busy} onClick={() => void generate()}>{busy ? <><Spinner />Starting your episode…</> : "Generate episode"}</button> : <Link href={`/shows/${showId}`} className="btn">Go to the show</Link>}
+        <p role="status">{busy ? "Next you'll see your episode being made." : reads ? "Makes a new episode with these changes. Your other episodes stay as they are." : "Make a script on the show's page."}</p>
         {problem ? <p className="error" role="alert">{problem.text} {problem.plans ? <Link href="/plans">See the plans</Link> : null}</p> : null}
       </div>
       <CoverArt showId={showId} art={art} imageUrl={imageUrl} episodeUrl={episodeUrl} />
