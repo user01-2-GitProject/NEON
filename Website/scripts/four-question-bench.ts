@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { completeText, generateScript, parseJsonObject } from "@/lib/claude";
 import { CASTING_VOICES, DESIGN_TOKENS, designProblems, designShow, readAnswers, showFromDesign, whatWeChose } from "@/lib/four-questions";
 import { checkScript, needsRewrite, rewriteNotes } from "@/lib/script-check";
+import { showLanguage } from "@/lib/show-kind";
 import { readLines } from "@/lib/show-lines";
 import { buildStyleGuide } from "@/lib/show-spec";
 import { synthesize } from "@/lib/tts";
@@ -80,6 +81,7 @@ async function main() {
         styleGuide,
         examples: exampleRules(pickExamples(examples, styleGuide, spec.hosts.length)),
         hosts: spec.hosts,
+        language: showLanguage(styleGuide),
         today: new Date().toISOString().slice(0, 10),
         timezone: spec.timezone,
       };
