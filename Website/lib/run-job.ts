@@ -1,6 +1,6 @@
 import { sql } from "@/lib/db";
 import { generateEpisode } from "@/lib/generate";
-import { startCloneRender } from "@/lib/clone-render";
+import { cloneRenderStep, startCloneRender } from "@/lib/clone-render";
 import { enqueueJob, type Job, type Lane } from "@/lib/jobs";
 import { narrateEpisode } from "@/lib/narrate-episode";
 import { pumpFreeQueue, startWith } from "@/lib/free-queue";
@@ -36,6 +36,18 @@ export async function runJob(job: Job): Promise<void> {
   if (job.finishAudio) await startRecording(job.runId, job.lane);
   // The writer is free again: the next episode in line can start.
   await pumpFreeQueue(sql, startWith(enqueueJob, runJob)).catch((err) => captureServerException(err, "free queue"));
+}
+
+/** The next step of a recording NEON's machines handed back (lib/machine-jobs.ts),
+ * where there is no queue to send it through. Never throws. */
+export async function carryOn(job: Job): Promise<void> {
+  if (job.kind !== "audio" || !job.episodeId) return runJob(job);
+  try {
+    await cloneRenderStep(job.episodeId, job.runId, undefined, { lane: job.lane });
+  } catch (err) {
+    // The run is marked failed with the reason.
+    console.error(`[audio] ${job.episodeId}: ${err instanceof Error ? err.message : String(err)}`);
+  }
 }
 
 /** Records the draft a finished script step left, if there is one. */

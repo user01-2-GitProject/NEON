@@ -1,0 +1,9 @@
+# The same versions on every machine, so a voice sounds the same everywhere.
+# pocket-tts 4.0.1 doesn't work with tokenizers 1.0 or later.
+pocket-tts==4.0.1
+tokenizers==0.23.3
+torch==2.16.0
+numpy==2.6.0
+safetensors==0.8.0
+scipy==1.18.1
+soundfile<1

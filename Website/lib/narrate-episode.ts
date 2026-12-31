@@ -124,13 +124,16 @@ export async function narrateEpisode(id: string, redo: boolean, { lane, tries = 
     await sql`delete from app_settings where key = ${leaseKey} and value = ${lease}`;
     locked = false;
   };
-  const next = async (step: Step, waitSeconds = 0) => {
-    if (correction) step.correction = correction;
-    // Still working: keeps the claim fresh, so the page goes on waiting.
+  // Still working: keeps the claim fresh, so the page goes on waiting.
+  const goingOn = async () => {
     await sql`
       update app_settings set updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') where key = ${markerKey(id)} and value = 'running'
     `;
     await release();
+  };
+  const next = async (step: Step, waitSeconds = 0) => {
+    if (correction) step.correction = correction;
+    await goingOn();
     await enqueueJob(
       { kind: "narrate", episodeId: id, redo, ...step },
       () => narrateEpisode(id, redo, step),
@@ -169,12 +172,13 @@ export async function narrateEpisode(id: string, redo: boolean, { lane, tries = 
     const jobId = correction ? `narrate-${id}-${correction}` : `narrate-${id}`;
     const script = applyPronunciations(ep.script, pronunciations);
     const chosen = { voiceId: ep.voice_id, hosts: ep.hosts };
-    const cast = await castVoices(jobId, chosen, script);
+    const cast = await castVoices(jobId, chosen, script, undefined, { showId: ep.show_id });
     const pieces = await planPieces(script, cast.voiceId, cast.hosts);
 
-    let recorded: boolean;
+    let recorded: boolean | "waiting";
     try {
-      recorded = await recordNextPiece(jobId, pieces, { userId: ep.user_id, showId: ep.show_id, counted: true });
+      recorded = await recordNextPiece(jobId, pieces, { userId: ep.user_id, showId: ep.show_id, counted: true },
+        { episodeId: id, resume: { kind: "narrate", episodeId: id, redo, lane, ...(correction ? { correction } : {}) } });
     } catch (err) {
       // The other free service reads the whole episode instead, starting now.
       if (await standInAfter(jobId, err, chosen, script)) return await next({ lane });
@@ -188,6 +192,11 @@ export async function narrateEpisode(id: string, redo: boolean, { lane, tries = 
       const error = friendlyVoiceError(err);
       await finish(id, error);
       return { ok: false, error };
+    }
+    if (recorded === "waiting") {
+      // NEON's machines have the rest: the last piece they hand in goes on from here.
+      await goingOn();
+      return { ok: true, complete: false };
     }
     if (!recorded) return await next({ lane });
 

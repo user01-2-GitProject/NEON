@@ -78,6 +78,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
   const [mine, setMine] = useState<{ id: string; label: string }[]>([]);
   const [siteKeys, setSiteKeys] = useState(false);
   const [kokoro, setKokoro] = useState(false);
+  const [pocket, setPocket] = useState(false);
   useEffect(() => {
     let live = true;
     fetch("/api/voices")
@@ -89,6 +90,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
         setFishVoices((data.voices as CatalogVoice[]).filter((v) => v.source === "fish"));
         setSiteKeys(data.site_keys === true);
         setKokoro(data.available?.kokoro === true);
+        setPocket(data.available?.pocket === true);
       })
       .catch(() => {});
     return () => {
@@ -612,7 +614,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                       {/* Free voices, then premium ones, men then women within each. */}
                       {VOICE_GENDERS.map((g) => (
                         <optgroup key={`free-${g.id}`} label={`Free voices · ${g.label}`}>
-                          {VOICE_CATALOG.filter((o) => (o.source === "edge" || (o.source === "kokoro" && (kokoro || o.id === v))) && o.gender === g.id).map((o) => (
+                          {VOICE_CATALOG.filter((o) => (o.source === "edge" || (o.source === "kokoro" && (kokoro || o.id === v)) || (o.source === "pocket" && (pocket || o.id === v))) && o.gender === g.id).map((o) => (
                             <option key={o.id} value={o.id}>{creditedLabel(o)}</option>
                           ))}
                         </optgroup>

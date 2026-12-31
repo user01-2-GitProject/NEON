@@ -5,6 +5,8 @@
 //     Ids look like "edge:en-GB-RyanNeural".
 //   - "kokoro": free Kokoro voices (lib/kokoro.ts), within a daily limit for
 //     the whole site. Ids look like "kokoro:bm_george".
+//   - "pocket": voices NEON's own machines read (lib/machine-jobs.ts), a whole
+//     episode at a time. Ids look like "pocket:oldNerd2".
 //   - "fish":   Fish Audio voices (paid, needs a Fish Audio key). The catalog
 //     is Fish's whole public voice library, fetched live by lib/fish.ts —
 //     too big and too changeable to hardcode here. Ids look like
@@ -86,7 +88,7 @@ export const TIMEZONE_OPTIONS: string[] = [
 
 // --- Free voices ------------------------------------------------------------
 
-export type VoiceSource = "openai" | "edge" | "kokoro" | "fish" | "assemblyai" | "elevenlabs";
+export type VoiceSource = "openai" | "edge" | "kokoro" | "pocket" | "fish" | "assemblyai" | "elevenlabs";
 
 export interface CatalogVoice {
   id: string;
@@ -220,6 +222,20 @@ export const KOKORO_VOICES: CatalogVoice[] = [
   kokoro("af_sarah", "Sarah - American woman, clear", "woman", "American"),
 ];
 
+/** A voice NEON's own machines read with Kyutai's Pocket TTS. The part after
+ * "pocket:" is the voice file's name on the machine. */
+export interface MachineVoice extends CatalogVoice {
+  /** The Microsoft voice that reads when no machine can. */
+  standIn: string;
+}
+// Each one is a recording its speaker gave away for any use (CC0), from the
+// voice-donations folder of huggingface.co/kyutai/tts-voices. Nobody says there
+// where they are from, so there is no accent. A new voice needs a line here and
+// its file on the machines; a machine only gets work in voices it has.
+export const POCKET_VOICES: MachineVoice[] = [
+  { id: "pocket:oldNerd2", label: "Old Nerd 2", source: "pocket", free: true, gender: "man", accent: "", standIn: "edge:en-US-BrianNeural" },
+];
+
 const OPENAI_GENDER: Record<string, "man" | "woman"> = { coral: "woman", nova: "woman", shimmer: "woman", sage: "woman" };
 export const OPENAI_CATALOG: CatalogVoice[] = OPENAI_VOICE_OPTIONS.map((v) => ({
   id: v.id,
@@ -234,17 +250,18 @@ export const OPENAI_CATALOG: CatalogVoice[] = OPENAI_VOICE_OPTIONS.map((v) => ({
 // engine and character names; ids remain stable for storage and TTS routing.
 const RAW_VOICE_CATALOG: CatalogVoice[] = [...EDGE_VOICES, ...KOKORO_VOICES, ...OPENAI_CATALOG, ...ASSEMBLYAI_VOICES, ...ELEVENLABS_VOICES];
 const voiceGroupCounts = new Map<string, number>();
-export const VOICE_CATALOG: CatalogVoice[] = RAW_VOICE_CATALOG.map((voice) => {
+export const VOICE_CATALOG: CatalogVoice[] = [...RAW_VOICE_CATALOG.map((voice) => {
   const group = `${voice.accent} ${voice.gender === "man" ? "male" : "female"}`;
   const number = (voiceGroupCounts.get(group) ?? 0) + 1;
   voiceGroupCounts.set(group, number);
   return { ...voice, label: `${group} ${number}` };
-});
+}), ...POCKET_VOICES];
 
 // --- Standing in ------------------------------------------------------------
 
-/** The two free services, which stand in for each other (lib/voice-stand-in.ts). */
-export type FreeSource = "edge" | "kokoro";
+/** The free voices. Microsoft and Kokoro stand in for each other, and Microsoft
+ * for NEON's machines (lib/voice-stand-in.ts). */
+export type FreeSource = "edge" | "kokoro" | "pocket";
 
 // Sterling's voice reads Diamond Hands and what jimmy names, so it never fills in.
 const NEVER_STANDS_IN = "edge:en-GB-RyanNeural";
@@ -259,11 +276,17 @@ export function standInVoices(voices: (string | null | undefined)[], out: FreeSo
   const swap = new Map<string, string>();
   for (const voice of voices) {
     if (!voice || swap.has(voice) || voiceSource(voice) !== out) continue;
-    const from = [...EDGE_VOICES, ...KOKORO_VOICES].find((v) => sameVoice(v.id, voice));
+    const machine = POCKET_VOICES.find((v) => sameVoice(v.id, voice));
+    if (machine && !taken.has(voiceKey(machine.standIn))) {
+      taken.add(voiceKey(machine.standIn));
+      swap.set(voice, machine.standIn);
+      continue;
+    }
+    const from = machine ?? [...EDGE_VOICES, ...KOKORO_VOICES].find((v) => sameVoice(v.id, voice));
     const score = (v: CatalogVoice) =>
       (taken.has(voiceKey(v.id)) ? 0 : 4)
       + (v.gender === (from?.gender ?? "man") ? 8 : 0)
-      + (v.accent === from?.accent ? 2 : soundsAmerican(v.accent) === soundsAmerican(from?.accent ?? "American") ? 1 : 0);
+      + (v.accent === from?.accent ? 2 : soundsAmerican(v.accent) === soundsAmerican(from?.accent || "American") ? 1 : 0);
     const pick = pool.reduce((best, v) => (score(v) > score(best) ? v : best));
     taken.add(voiceKey(pick.id));
     swap.set(voice, pick.id);
@@ -282,6 +305,7 @@ export function voiceSource(voiceId: string | null | undefined): VoiceSource | n
   if (!v) return null;
   if (/^edge:/i.test(v) || /^[a-z]{2,3}-[A-Z]{2}-\w+Neural$/.test(v)) return "edge";
   if (/^kokoro:/i.test(v)) return "kokoro";
+  if (/^pocket:/i.test(v)) return "pocket";
   if (/^fish:/i.test(v)) return "fish";
   if (/^assemblyai:/i.test(v)) return "assemblyai";
   if (/^elevenlabs:/i.test(v)) return "elevenlabs";
@@ -342,13 +366,13 @@ export const VOICE_GENDERS: { id: "man" | "woman"; label: string }[] = [
 
 /** The engine's own voice name: "edge:en-GB-RyanNeural" → "en-GB-RyanNeural". */
 export function voiceName(voiceId: string): string {
-  return voiceId.trim().replace(/^(edge|kokoro|fish|assemblyai|elevenlabs|openai):/i, "");
+  return voiceId.trim().replace(/^(edge|kokoro|pocket|fish|assemblyai|elevenlabs|openai):/i, "");
 }
 
 // Who made each voice. Names only: no logos, and nothing that sounds like a
 // partnership (jimmy, Dec 30: "give them the credit").
 const MAKERS: Record<string, string> = {
-  edge: "Microsoft", kokoro: "Kokoro", openai: "OpenAI", fish: "Fish Audio", assemblyai: "AssemblyAI", elevenlabs: "ElevenLabs", clone: "Chatterbox",
+  edge: "Microsoft", kokoro: "Kokoro", pocket: "Kyutai's Pocket TTS", openai: "OpenAI", fish: "Fish Audio", assemblyai: "AssemblyAI", elevenlabs: "ElevenLabs", clone: "Chatterbox",
 };
 
 /** "Voice by Kokoro", or "" for a voice we don't know. */

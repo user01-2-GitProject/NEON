@@ -2,8 +2,12 @@
 // two can't read an episode, the whole episode is read in the nearest voices of
 // the other, so nobody's voice changes half way. The episode remembers it
 // (episodes.voices), and its page and the show's page say so.
+//
+// Microsoft also stands in for NEON's own machines (lib/machine-jobs.ts): when
+// none is on, or they can't finish in time. They never stand in for anyone.
 import { sql as siteSql } from "@/lib/db";
 import { KokoroClosedError, kokoroOpen, takeKokoroLetters } from "@/lib/kokoro";
+import { leaveLine, machinesOut, type About } from "@/lib/machine-jobs";
 import { forMember } from "@/lib/resources";
 import { resolveTtsConfig } from "@/lib/settings";
 import { speakerRuns, type TtsHost } from "@/lib/tts";
@@ -18,7 +22,7 @@ export interface CastNow extends Cast { out: FreeSource | null }
 /** Failures in a row before the other service steps in. Each one is already
  * several tries, some minutes apart (lib/retry-wait.ts). */
 const FAILURES = 3;
-interface Note { failed: number; out: FreeSource | null; counted: boolean }
+interface Note { failed: number; out: FreeSource | null; counted: boolean; machinesOut?: boolean }
 const keyOf = (jobId: string) => `episode_voices:${jobId}`;
 
 /** What happened in this recording so far. A day later it starts afresh. */
@@ -59,14 +63,32 @@ function kokoroLetters(cast: Cast, script: string): number {
  * counted against today's limit, so the limit can't stop it half way; if it
  * doesn't fit, or Kokoro is closed, Microsoft's voices read it from the start.
  */
-export async function castVoices(jobId: string, cast: Cast, script: string, db: SqlFn = siteSql): Promise<CastNow> {
-  const note = uses(cast, "kokoro") || uses(cast, "edge") || !cast.voiceId ? await noteOf(db, jobId) : null;
+export async function castVoices(jobId: string, chosen: Cast, script: string, db: SqlFn = siteSql, about: About = {}): Promise<CastNow> {
+  let cast = chosen;
+  const machines = uses(chosen, "pocket");
+  let note = machines || uses(cast, "kokoro") || uses(cast, "edge") || !cast.voiceId ? await noteOf(db, jobId) : null;
+  if (machines) {
+    const voices = voicesOf(chosen).filter((v): v is string => voiceSource(v) === "pocket");
+    const why = note?.machinesOut ? null : await machinesOut(db as typeof siteSql, jobId, voices, about);
+    if (why) {
+      console.warn(`[machines] ${jobId}: a stand-in reads it, ${why}`);
+      note = { failed: 0, out: null, counted: false, ...note, machinesOut: true };
+      await keep(db, jobId, note);
+      await leaveLine(db as typeof siteSql, jobId);
+    }
+    if (note?.machinesOut) cast = recast(chosen, "pocket");
+  }
+  const now = await freeVoices(jobId, cast, script, note, db);
+  return { ...now, out: now.out ?? (note?.machinesOut ? "pocket" : null) };
+}
+
+async function freeVoices(jobId: string, cast: Cast, script: string, note: Note | null, db: SqlFn): Promise<CastNow> {
   if (note?.out) return { ...recast(withDefault(cast, note.out), note.out), out: note.out };
   if (!uses(cast, "kokoro") || note?.counted) return { ...cast, out: null };
   const letters = kokoroLetters(cast, script);
   if (!letters) return { ...cast, out: null };
   const open = (await kokoroOpen()) && (await takeKokoroLetters(db, letters));
-  await keep(db, jobId, { failed: note?.failed ?? 0, out: open ? null : "kokoro", counted: open });
+  await keep(db, jobId, { ...note, failed: note?.failed ?? 0, out: open ? null : "kokoro", counted: open });
   return open ? { ...cast, out: null } : { ...recast(cast, "kokoro"), out: "kokoro" };
 }
 
@@ -79,7 +101,7 @@ const withDefault = (cast: Cast, out: FreeSource): Cast =>
  * After a piece failed: true when the other service takes over, so the recording
  * goes on at once. False: try the same voice again later, as always.
  */
-export async function standInAfter(jobId: string, err: unknown, cast: Cast, script: string, db: SqlFn = siteSql): Promise<boolean> {
+export async function standInAfter(jobId: string, err: unknown, chosen: Cast, script: string, db: SqlFn = siteSql): Promise<boolean> {
   const closed = err instanceof KokoroClosedError;
   const message = err instanceof Error ? err.message : String(err);
   const out: FreeSource | null = closed || /^Free voice failed \(Kokoro/.test(message) ? "kokoro" : /^Free voice failed \(Microsoft/.test(message) ? "edge" : null;
@@ -87,6 +109,7 @@ export async function standInAfter(jobId: string, err: unknown, cast: Cast, scri
   const note = (await noteOf(db, jobId)) ?? { failed: 0, out: null, counted: false };
   // The stand-in failed too: nobody is left.
   if (note.out) return false;
+  const cast = note.machinesOut ? recast(chosen, "pocket") : chosen;
   const failed = note.failed + 1;
   let ready = closed || failed >= FAILURES;
   if (ready && out === "edge") {
@@ -102,4 +125,5 @@ export async function standInAfter(jobId: string, err: unknown, cast: Cast, scri
 /** The recording is finished. */
 export async function forgetCast(jobId: string, db: SqlFn = siteSql): Promise<void> {
   await db`delete from app_settings where key = ${keyOf(jobId)}`;
+  await leaveLine(db as typeof siteSql, jobId);
 }

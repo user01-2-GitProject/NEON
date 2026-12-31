@@ -12,6 +12,7 @@
 import { createHash } from "node:crypto";
 import { audioTools } from "@/lib/audio-tools";
 import { detectAudioType, joinMp3, mp3Seconds, stripMp3Metadata } from "@/lib/mp3";
+import type { Job } from "@/lib/jobs";
 import { loadPlugs, plugTag } from "@/lib/neon-plug";
 import { resolveTtsConfig } from "@/lib/settings";
 import { getStorage } from "@/lib/storage";
@@ -21,9 +22,12 @@ import { chunkText, mergeSameVoiceRuns, speakerRuns, synthesize, type TtsHost, t
 const PIECE_CHARS = 2500;
 /** Cloned voices are slow: about 40 seconds of speech takes minutes to make. */
 const CLONE_PIECE_CHARS = 600;
+/** NEON's machines: about a minute, so one that stops costs little. */
+const MACHINE_PIECE_CHARS = 800;
 /** One queue message goes on to the next piece until this has passed. */
 const MESSAGE_MS = 60_000;
 const isClone = (voice: string | null | undefined) => /^\s*clone:/i.test(voice || "");
+const isMachine = (voice: string | null | undefined) => /^\s*pocket:/i.test(voice || "");
 
 export interface Piece {
   /** Position plus a fingerprint of the words and voices. A script or voice
@@ -40,7 +44,7 @@ export async function planPieces(script: string, voiceId: string | null, hosts: 
   const clone = lines.some((line) => isClone(line.voice));
   if (!clone) lines = mergeSameVoiceRuns(lines, voiceId, PIECE_CHARS);
   lines = lines.flatMap(({ text, voice }) =>
-    chunkText(text, isClone(voice) ? CLONE_PIECE_CHARS : PIECE_CHARS).map((part) => ({ text: part, voice })),
+    chunkText(text, isClone(voice) ? CLONE_PIECE_CHARS : isMachine(voice) ? MACHINE_PIECE_CHARS : PIECE_CHARS).map((part) => ({ text: part, voice })),
   );
 
   // The site-wide voice settings pick the voice when the show has none.
@@ -81,10 +85,20 @@ export async function missingPieces(jobId: string, pieces: Piece[]): Promise<Pie
  * keeps the pieces of one recording together, so a retry carries on from the
  * last finished piece. Throws only when the first piece it tries fails: after
  * that there is progress to keep, and the next message tries the failed one.
+ *
+ * Pieces for NEON's own machines go in their line instead, all at once
+ * (lib/machine-jobs.ts). "waiting" once only those are left: whoever brings the
+ * last one sends `line.resume`, so there is no next message to queue.
  */
-export async function recordNextPiece(jobId: string, pieces: Piece[], opts: TtsOptions): Promise<boolean> {
+export async function recordNextPiece(jobId: string, pieces: Piece[], opts: TtsOptions, line?: { episodeId: string; resume: Job }): Promise<boolean | "waiting"> {
   const storage = getStorage();
-  const missing = await missingPieces(jobId, pieces);
+  const all = await missingPieces(jobId, pieces);
+  const machine = all.filter((p) => isMachine(p.line.voice));
+  if (machine.length && line) {
+    const [{ sql }, { lineUp }] = await Promise.all([import("@/lib/db"), import("@/lib/machine-jobs")]);
+    await lineUp(sql, jobId, line.episodeId, line.resume, machine.map((p) => ({ ...p, position: pieces.indexOf(p) })));
+  }
+  const missing = machine.length && line ? all.filter((p) => !machine.includes(p)) : all;
   const until = Date.now() + MESSAGE_MS;
   for (const [i, { id, line }] of missing.entries()) {
     if (i && (isClone(line.voice) || Date.now() > until)) return false;
@@ -97,6 +111,10 @@ export async function recordNextPiece(jobId: string, pieces: Piece[], opts: TtsO
       console.warn(`[audio] ${jobId}: a piece failed, trying again: ${err instanceof Error ? err.message : String(err)}`);
       return false;
     }
+  }
+  if (machine.length && line) {
+    const [{ sql }, { park }] = await Promise.all([import("@/lib/db"), import("@/lib/machine-jobs")]);
+    return (await park(sql, jobId)) ? "waiting" : false;
   }
   return true;
 }
