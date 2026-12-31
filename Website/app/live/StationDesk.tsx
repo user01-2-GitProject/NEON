@@ -10,6 +10,7 @@ import { comingUp, cueAt, type StationCue, type StationSlot } from "@/lib/statio
 type OnAir = Extract<StationNow, { on: true }>;
 const slotOf = (now: OnAir) => now.now as StationSlot;
 const KIND: Record<StationCue["kind"], string> = { song: "Now playing", talk: "At the microphone", show: "A NEON show", live: "Live now" };
+const MADE: Record<StationCue["kind"], string> = { song: "AI-made music", talk: "AI voice", show: "AI-made show", live: "Live" };
 
 export default function StationDesk({ first, test }: { first: OnAir; test: boolean }) {
   const [now, setNow] = useState<{ answer: OnAir; ahead: number }>({ answer: first, ahead: 0 });
@@ -64,7 +65,7 @@ export default function StationDesk({ first, test }: { first: OnAir; test: boole
         <h2>{cue.title}</h2>
         <p className="station-by">{[cue.by, cue.dj && cue.kind === "song" ? `Played by ${cue.dj}` : null].filter(Boolean).join(" · ") || "NEON Live"}</p>
         <div className="station-bar" aria-hidden="true"><span style={{ width: `${through}%` }} /></div>
-        <p className="station-foot"><span>{clock(place - cue.at)} of {clock(end - cue.at)}</span><strong>AI-made music</strong></p>
+        <p className="station-foot"><span>{clock(place - cue.at)} of {clock(end - cue.at)}</span><strong>{MADE[cue.kind]}</strong></p>
         {player.station && player.failed ? <p role="alert">We couldn&apos;t tune in. Press Tune in to try again.</p> : null}
       </div>
       <div className="station-next">
