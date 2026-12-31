@@ -7,7 +7,8 @@ import { useHearVoice } from "@/components/useHearVoice";
 import { useEffect, useRef, useState } from "react";
 import { CADENCES, CADENCE_LABELS, DAY_SHORT } from "@/lib/cadence";
 import { GENRES } from "@/lib/genres";
-import { TIMEZONE_OPTIONS, HOST_PRESETS, VOICE_CATALOG, VOICE_GENDERS, ELEVENLABS_SIGNUP_URL, creditedLabel, needsOwnKey, reservedFor, type CatalogVoice } from "@/lib/voices";
+import VoiceWordChips from "@/components/VoiceWordChips";
+import { TIMEZONE_OPTIONS, HOST_PRESETS, VOICE_CATALOG, VOICE_GENDERS, ELEVENLABS_SIGNUP_URL, creditedLabel, needsOwnKey, reservedFor, voiceFits, type CatalogVoice } from "@/lib/voices";
 import {
   BODY_TEMPLATE,
   MAX_SHOW_GENRES,
@@ -79,6 +80,9 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
   const [siteKeys, setSiteKeys] = useState(false);
   const [kokoro, setKokoro] = useState(false);
   const [pocket, setPocket] = useState(false);
+  // The owner's own words for voices, and the words the list is narrowed by.
+  const [ownWords, setOwnWords] = useState<Record<string, string[]>>({});
+  const [voiceWords, setVoiceWords] = useState<string[]>([]);
   useEffect(() => {
     let live = true;
     fetch("/api/voices")
@@ -91,6 +95,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
         setSiteKeys(data.site_keys === true);
         setKokoro(data.available?.kokoro === true);
         setPocket(data.available?.pocket === true);
+        setOwnWords(data.words && typeof data.words === "object" ? data.words : {});
       })
       .catch(() => {});
     return () => {
@@ -586,8 +591,12 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                 const v = host(0).voice;
                 const isKnown = !v || VOICE_CATALOG.some((o) => o.id === v) || fishVoices.some((o) => o.id === v) || mine.some((o) => o.id === v) || clones.some((o) => o.voice === v);
                 const CUSTOM = "__custom__";
+                const catalog = VOICE_CATALOG.map((o) => (ownWords[o.id] ? { ...o, sounds: ownWords[o.id] } : o));
+                const offered = catalog.filter((o) => o.source === "kokoro" ? kokoro || o.id === v : o.source === "pocket" ? pocket || o.id === v : !reservedFor(o.id) || o.id === v);
+                const fits = (o: CatalogVoice) => o.id === v || voiceFits(o, voiceWords);
                 return (
                   <>
+                    <VoiceWordChips voices={offered} picked={voiceWords} onPick={setVoiceWords} />
                     <select
                       id="spec-voice"
                       value={isKnown ? v : CUSTOM}
@@ -614,15 +623,15 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                       {/* Free voices, then premium ones, men then women within each. */}
                       {VOICE_GENDERS.map((g) => (
                         <optgroup key={`free-${g.id}`} label={`Free voices · ${g.label}`}>
-                          {VOICE_CATALOG.filter((o) => (o.source === "edge" || (o.source === "kokoro" && (kokoro || o.id === v)) || (o.source === "pocket" && (pocket || o.id === v))) && o.gender === g.id).map((o) => (
+                          {catalog.filter((o) => (o.source === "edge" || (o.source === "kokoro" && (kokoro || o.id === v)) || (o.source === "pocket" && (pocket || o.id === v))) && o.gender === g.id && fits(o)).map((o) => (
                             <option key={o.id} value={o.id}>{creditedLabel(o)}</option>
                           ))}
                         </optgroup>
                       ))}
                       {VOICE_GENDERS.map((g) => (
                         <optgroup key={`premium-${g.id}`} label={`Premium voices${siteKeys ? "" : " (your own key)"} · ${g.label}`}>
-                          {VOICE_CATALOG.filter(
-                            (o) => (o.source === "openai" || o.source === "assemblyai" || o.source === "elevenlabs") && o.gender === g.id && !reservedFor(o.id),
+                          {catalog.filter(
+                            (o) => (o.source === "openai" || o.source === "assemblyai" || o.source === "elevenlabs") && o.gender === g.id && !reservedFor(o.id) && fits(o),
                           ).map((o) => {
                             const locked = !siteKeys && needsOwnKey(o.id, personal);
                             return (
