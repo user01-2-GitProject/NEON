@@ -32,6 +32,7 @@ A show is read by a machine only when it is on the list (`machineShows` in the m
 - It only reaches out. Nothing on the machine listens.
 - Its key can ask for a piece and hand one in, and nothing else.
 - What people write is only ever read aloud. It never becomes a command, a file name or a line in the log.
+- A voice that a member gave NEON (`Website/lib/voice-donation.ts`) comes with each piece it is needed for. It is in memory while that piece is read, never on the disk, and gone afterwards. There is nothing to clean up here when someone takes their voice back.
 - It runs as its own user, can't see anyone's files or reach the home network, and gives way to everything else on the machine.
 - The website keeps a piece only from the machine that holds it, and only if it is an mp3 in our format that fits the words.
 

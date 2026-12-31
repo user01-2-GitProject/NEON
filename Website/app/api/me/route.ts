@@ -4,6 +4,8 @@ import { accountDeletionBlock, deleteAccount } from "@/lib/account";
 import { getUserProfile } from "@/lib/profile";
 import { requireCaller } from "@/lib/require-caller";
 import { deleteStripeCustomer, stripeConfig } from "@/lib/stripe-billing";
+import { getStorage } from "@/lib/storage";
+import { takeBackAll } from "@/lib/voice-donation";
 import { captureServerException } from "@/sentry.server.config";
 import { resolveViewAs, VIEW_AS_COOKIE } from "@/lib/view-as";
 import { cookies } from "next/headers";
@@ -50,6 +52,8 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ error: "We couldn't cancel your plan with Stripe, so your account wasn't deleted. Try again in a few minutes." }, { status: 502 });
   }
   try {
+    // A voice they gave goes with them, sound and all.
+    await takeBackAll(getSql(), getStorage(), caller.userId, "the account was deleted");
     await deleteAccount(getSql(), caller.userId, caller.email);
   } catch (e) {
     captureServerException(e, "account deletion");

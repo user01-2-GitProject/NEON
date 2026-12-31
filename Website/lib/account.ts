@@ -10,7 +10,8 @@ export function accountDeletionBlock(role: string, tokenLabel: string | null): {
 // NEON keeps the shows: they lose their owner, like the network's own feeds,
 // and stop making new episodes until NEON picks them up. Episodes and
 // the shows' cloned voices stay too (jimmy, 2026-12-22); someone can remove a
-// cloned voice themselves before they go.
+// cloned voice themselves before they go. A voice they donated goes with them:
+// the route takes it back first (takeBackAll in lib/voice-donation.ts).
 export async function deleteAccount(db: Sql, userId: string, email: string): Promise<void> {
   await db.transaction((tx) => [
     tx`delete from subscriptions where subscriber_email = ${email}`,
