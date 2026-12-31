@@ -156,22 +156,27 @@ export function embedCode(choice: EmbedChoice, title: string, origin: string = S
 
 export type ShareLink = { id: string; label: string; href: string };
 
-/** Ready-made links to the big apps. Each opens that app with the words filled in; nothing is posted until the person does it. */
-export function appLinks(text: string, url: string): ShareLink[] {
+/** Ready-made links to the big apps, most used first: the menu shows six and keeps the rest under "More places".
+ * Each opens that app with the words filled in; nothing is posted until the person does it. */
+export function appLinks(text: string, url: string, picture = ""): ShareLink[] {
   const t = encodeURIComponent(text);
   const u = encodeURIComponent(url);
   const both = encodeURIComponent(`${text}\n${url}`);
   return [
-    { id: "x", label: "X", href: `https://x.com/intent/post?text=${t}&url=${u}` },
+    { id: "sms", label: "Text", href: `sms:?&body=${both}` },
     { id: "facebook", label: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${u}` },
-    { id: "threads", label: "Threads", href: `https://www.threads.com/intent/post?text=${t}&url=${u}` },
-    { id: "bluesky", label: "Bluesky", href: `https://bsky.app/intent/compose?text=${both}` },
+    { id: "whatsapp", label: "WhatsApp", href: `https://wa.me/?text=${both}` },
+    { id: "x", label: "X", href: `https://x.com/intent/post?text=${t}&url=${u}` },
+    { id: "email", label: "Email", href: `mailto:?subject=${t}&body=${both}` },
     { id: "reddit", label: "Reddit", href: `https://www.reddit.com/submit?title=${t}&url=${u}` },
     { id: "linkedin", label: "LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?url=${u}` },
-    { id: "whatsapp", label: "WhatsApp", href: `https://wa.me/?text=${both}` },
+    { id: "messenger", label: "Messenger", href: `fb-messenger://share/?link=${u}` },
+    { id: "threads", label: "Threads", href: `https://www.threads.com/intent/post?text=${t}&url=${u}` },
+    { id: "bluesky", label: "Bluesky", href: `https://bsky.app/intent/compose?text=${both}` },
     { id: "telegram", label: "Telegram", href: `https://t.me/share/url?url=${u}&text=${t}` },
-    { id: "sms", label: "Text message", href: `sms:?&body=${both}` },
-    { id: "email", label: "Email", href: `mailto:?subject=${t}&body=${both}` },
+    { id: "pinterest", label: "Pinterest", href: `https://www.pinterest.com/pin/create/button/?url=${u}&description=${t}${picture ? `&media=${encodeURIComponent(picture)}` : ""}` },
+    { id: "tumblr", label: "Tumblr", href: `https://www.tumblr.com/widgets/share/tool?canonicalUrl=${u}&title=${t}` },
+    { id: "mastodon", label: "Mastodon", href: `https://share.joinmastodon.org/#text=${both}` },
   ];
 }
 
@@ -195,6 +200,7 @@ export function shareMenu(target: ShareTarget, origin: string = SITE_ORIGIN, at 
   const link = withMoment(url, moment);
   const text = show ? `${title}, from ${show.title} on NEON` : kind === "live" ? "NEON Live" : `${title} on NEON`;
   const qr = `${origin}/qr/${kind}/${id}`;
+  const picture = { card: `${origin}${shareArtPath(kind, id, "card", version)}`, square: `${origin}${shareArtPath(kind, id, "square", version)}` };
   return {
     kind,
     id,
@@ -208,8 +214,8 @@ export function shareMenu(target: ShareTarget, origin: string = SITE_ORIGIN, at 
     moment,
     can_start_at: kind === "episode",
     seconds: target.seconds,
-    picture: { card: `${origin}${shareArtPath(kind, id, "card", version)}`, square: `${origin}${shareArtPath(kind, id, "square", version)}` },
-    apps: appLinks(text, link),
+    picture,
+    apps: appLinks(text, link, picture.square),
     qr: { svg: withMoment(qr, moment), png: `${qr}?format=png${moment ? `&t=${moment}` : ""}` },
     subscribe: target.feed ? { feed_url: target.feed.url, apps: subscribeLinks(target.feed, show?.title ?? title) } : null,
     embed: target.embeds

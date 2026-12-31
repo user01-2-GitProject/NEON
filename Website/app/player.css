@@ -70,6 +70,12 @@
 .mini-player-queue span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mini-player-queue small { color: #A9BCD0; font-size: 12px; font-variant-numeric: tabular-nums; }
 
+/* An episode has just ended. */
+.mini-player.is-ended { grid-template: "open tools" auto "ask ask" auto "next next" auto / minmax(0, 1fr) auto; }
+.mini-player-ask { grid-area: ask; display: grid; gap: 8px; padding: 0 12px 14px; }
+.mini-player-ask p { margin: 0; font-size: 17px; font-weight: 700; }
+.mini-player-ask .btn { min-height: 48px; margin: 0; font-size: 17px; }
+
 /* The studio sign. Lit only while a song is really on. */
 .on-air { flex: none; padding: 3px 6px 2px; border: 1px solid #6B3A3A; background: #1A2529; color: #8C6A66; font: 700 10px/1 var(--font-body); letter-spacing: 0.12em; white-space: nowrap; }
 .on-air[data-on="true"] { border-color: #F2B8A8; background: #B3202C; color: #FFF3E2; box-shadow: 0 0 10px #E0384ACC, inset 0 0 6px #FF8A7A99; text-shadow: 0 0 6px #FFD9C9; }
@@ -92,6 +98,9 @@
   .is-open .mini-player-grip { right: 62px; bottom: auto; width: auto; height: 18px; padding: 3px 117px; }
   .is-open .mini-player-tools { margin-top: -20px; }
   .is-open .mini-player-info { margin-right: -30px; }
+  .mini-player.is-ended { padding-top: 14px; padding-left: 0; }
+  .is-ended .mini-player-tools { margin-top: 0; }
+  .is-ended .mini-player-info { margin-right: 0; }
 }
 
 .player-round {

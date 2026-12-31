@@ -30,11 +30,11 @@ On the server, call `shareMenu(await shareTarget(sql, kind, id, SITE_ORIGIN), SI
 
 What the menu needs, top to bottom:
 
-1. **Share…** Where `navigator.share` exists (phones, Safari), call it with `native` as it stands. Call it straight from the tap, so have the answer before the menu opens.
+1. **Make a video clip,** only for the person who may (section 11). Then a big **Copy link** and six app tiles. Everything else is folded away, so it's easy for anybody.
 2. **Copy link.** `link`. For an episode, a tick box "Start at 1:23" with the player's place, when `can_start_at`. Tick it and call `shareMenu` again with the seconds.
-3. **Apps.** `apps`, in the order given: X, Facebook, Threads, Bluesky, Reddit, LinkedIn, WhatsApp, Telegram, Text message, Email. `lib/brand-icons.ts` has marks for some. Open `https` ones with `target="_blank" rel="noopener"`.
-4. **Subscribe.** `subscribe.apps`, then `feed_url` with a Copy button. `null` for NEON Live. Show Overcast and Pocket Casts on phones only: they do nothing on a computer without the app.
-5. **Embed.** `embed.shapes`: pick a shape, show `preview_url` in a frame that size, Copy `html`. `null` means this show's players are switched off: leave the part out.
+3. **Apps.** `apps`, in the order given: Text, Facebook, WhatsApp, X, Email, Reddit, LinkedIn, Messenger, Threads, Bluesky, Telegram, Pinterest, Tumblr, Mastodon. Show the first six, and the rest under "More places", with the phone's own share sheet last (`navigator.share(native)`, straight from the tap). Text and Messenger only work on phones: leave them out on a computer. `lib/brand-icons.ts` has the marks. Open `https` ones with `target="_blank" rel="noopener"`.
+4. **Follow in a podcast app.** `subscribe.apps`, then `feed_url` with a Copy button. `null` for NEON Live. Show Overcast and Pocket Casts on phones only: they do nothing on a computer without the app.
+5. **Player for your website.** `embed.shapes`: pick a shape, show `preview_url` in a frame that size, Copy `html`. `null` means this show's players are switched off: leave the part out.
 6. **Player for a whole website.** Copy `widget.html`: the small corner player that opens. Beside it, a link to the setup page (section 8) for every other choice. `null` when players are switched off.
 7. **QR code.** Show `qr.svg`. The Download button is a plain link to `qr.png`.
 
@@ -147,3 +147,14 @@ No script reads a class or a color, so a new look can't break the sound. Two thi
 ## 10. The mobile app
 
 The same player sits above the bottom buttons: `MobileApp/components/PlayerBar.tsx`, over one source of sound, `MobileApp/lib/player.tsx`. It opens, lists what's up next, starts the next episode by itself, keeps the place for a week, and plays NEON Live with its DJ and sign. It uses the same two addresses as the website: `/api/episodes/{id}/queue` and `/embed/live/now`, so please keep their answers the way they are: people have older apps on their phones. The looks are the styles at the bottom of that one file.
+
+## 11. Video clips
+
+`/episodes/{id}/clip` makes a tall 1080 × 1920 video of a part of a published episode: the cover, the words as they're said, "AI-made show" and NEON's address. The look is `lib/clip-video.ts`.
+
+- **It's made in the maker's own browser.** Nothing is uploaded, nothing runs on NEON's servers, and NEON posts nothing: the person sends the video themselves.
+- **Who is offered it:** the show's maker and NEON's owners (`lib/clip-access.ts`). The page uses only what the episode's own page already plays and prints. Where a show's players are switched off for other websites, nobody else can open it.
+- **When each word is said** is worked out from the pauses in the sound (`fitWords` in `lib/clip.ts`). In tests on made-up voices half the words are within a tenth of a second.
+- **Browsers:** Chrome, Edge and Safari 16.4 or newer, and Firefox on a computer. Any other says so politely.
+- It asks for the sound from its second byte, so making a clip never counts as a play.
+- "Your episode is ready" on the show's page links to it. When an episode ends, the player asks "Did you like it? Send it to a friend." for eight seconds before the next one starts. On a locked phone the next one starts at once.

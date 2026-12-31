@@ -415,9 +415,15 @@ test("the player keeps going from page to page, and Share opens the menu", async
   await page.getByRole("button", { name: "Share The Man with Two Umbrellas" }).click();
   const menu = page.getByRole("dialog", { name: /Share The Man/ });
   await expect(menu.getByRole("button", { name: "Copy link" })).toBeVisible();
-  await expect(menu.getByRole("link", { name: "Bluesky" })).toHaveAttribute("href", /bsky\.app/);
+  await expect(menu.getByRole("link", { name: "Bluesky", includeHidden: true })).toHaveAttribute("href", /bsky\.app/);
+  // A visitor isn't offered the maker's clip. The rest is folded away.
+  await expect(menu.getByRole("link", { name: "Make a video clip" })).toHaveCount(0);
+  await expect(menu.getByRole("link", { name: "Facebook" })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Tumblr" })).toBeHidden();
   await shot(page, "share-menu");
-  await menu.getByText("Put a player on your page").click();
+  await menu.getByText("More places").click();
+  await expect(menu.getByRole("link", { name: "Bluesky" })).toBeVisible();
+  await menu.getByText("Player for your website").click();
   await expect(menu.getByLabel("Code for the player")).toHaveValue(new RegExp(`<iframe src="[^"]*/embed/episode/${EPISODES[0]}"`));
   // The local copy gives the live address here, so the player itself is asked for directly.
   await expect(menu.locator("iframe")).toHaveAttribute("src", new RegExp(`/embed/episode/${EPISODES[0]}`));
@@ -434,4 +440,52 @@ test("the player keeps going from page to page, and Share opens the menu", async
   await expect(player.getByText("The Man with Two Umbrellas").first()).toBeVisible();
   expect(await fits(page)).toBe(true);
   await shot(page, "player-small");
+});
+
+/** Bursts of hiss with quiet between them, one for each sentence: enough of a voice to line words up with. */
+function voice(sentences: string[], rate = 8000) {
+  const loud: number[] = [];
+  for (const text of sentences) {
+    for (let i = 0; i < text.length * 0.07 * rate; i++) loud.push(128 + Math.round(60 * Math.sin(i * 0.7) * Math.sin(i * 0.013)));
+    for (let i = 0; i < 0.6 * rate; i++) loud.push(128);
+  }
+  const wav = silence(loud.length / rate, rate).subarray(0, 44);
+  return Buffer.concat([wav, Buffer.from(loud)]);
+}
+
+test("a show's maker turns an episode into a clip, all on their own computer", async ({ page, baseURL }) => {
+  test.setTimeout(150_000);
+  const story = [
+    "Every evening the same ferry left at nine.", "On March 3, 1998, someone left a pram on the car deck.", "It was locked, and it was empty.", "The crew asked every passenger twice.", "Nobody had seen who pushed it aboard!",
+    "The captain wrote it down in the log.", "He gave it a line of its own.", "Why would you lock an empty pram?", "Odile has worked on boats for forty years, and she has never found an answer.", "The pram stayed in the lost property room until spring.", "Then one morning it was gone.", "The lock was still there.",
+  ];
+  local(`update episodes set script = '${story.join(" ")}', duration_seconds = null where id = '${EPISODES[1]}';`);
+  await signIn(page, baseURL!);
+  await page.route("**/api/episodes/*/audio**", (route) => route.fulfill({ body: voice(story), contentType: "audio/wav" }));
+  await page.goto(`/episodes/${EPISODES[1]}`);
+  await page.getByRole("button", { name: "Share The Empty Pram" }).click();
+  await page.getByRole("link", { name: "Make a video clip" }).click();
+  await expect(page).toHaveURL(new RegExp(`/episodes/${EPISODES[1]}/clip$`));
+  await expect(page.getByRole("heading", { name: "Pick the best part" })).toBeVisible();
+  await expect(page.locator(".clip-card").first()).toBeVisible();
+  await expect(page.locator(".clip-card[aria-pressed=true]")).toHaveCount(1);
+  expect(await fits(page)).toBe(true);
+  await shot(page, "clip-pick", true);
+
+  // Their own part: tap where it starts, tap where it ends.
+  await page.getByRole("button", { name: "Choose my own part" }).click();
+  await page.getByRole("button", { name: /Every evening the same ferry/ }).click();
+  await page.getByRole("button", { name: /It was locked/ }).last().click();
+  await expect(page.locator(".clip-lines [aria-pressed=true]")).toHaveCount(3);
+  await shot(page, "clip-own", true);
+  await page.getByRole("button", { name: "Make the clip" }).click();
+  // The free Chromium here may come without a video maker. Then it has to say so.
+  const ready = page.getByRole("heading", { name: "Your clip is ready" });
+  await expect(ready.or(page.getByText("This browser can't make videos yet."))).toBeVisible({ timeout: 90_000 });
+  if (await ready.isVisible()) {
+    const seconds = () => page.locator("video.clip-video").evaluate((v: HTMLVideoElement) => v.duration);
+    await expect.poll(seconds).toBeGreaterThan(8);
+    await expect(page.getByRole("link", { name: /Download the video|Save to my phone/ })).toHaveAttribute("download", "the-empty-pram-clip.mp4");
+  }
+  await shot(page, "clip-made", true);
 });

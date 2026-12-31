@@ -739,24 +739,43 @@
 }
 
 /* What the Share button opens (components/ShareButton.tsx). */
-.share-menu { width: min(520px, 94vw); max-height: 86dvh; padding: 0; overflow-y: auto; border: 4px double #a8895e; border-radius: 0; background: #f9f2e2; color: #10283a; text-align: left; }
-.share-menu::backdrop { background: rgba(4, 14, 20, 0.7); }
-.share-menu-body { padding: clamp(14px, 3vw, 24px); }
+.share-menu { width: min(560px, 94vw); max-height: 92dvh; padding: 0; overflow-y: auto; border: 4px double #a8895e; border-radius: 0; background: #f9f2e2; color: #10283a; text-align: left; }
+.share-menu::backdrop { background: rgba(4, 14, 20, 0.72); }
+.share-menu-body { padding: clamp(14px, 3vw, 22px); }
 .share-menu-head, .share-menu-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .share-menu-head { justify-content: space-between; }
 .share-menu h2 { margin: 0; color: inherit; font: bold 28px/1.2 var(--font-display); }
 .share-menu button { min-height: 40px; padding: 6px 14px; }
-.share-menu-moment { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; color: inherit; font-size: 16px; }
-.share-menu-moment input { width: 20px; height: 20px; margin: 0; }
-.share-menu-apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0 14px; margin: 14px 0; padding: 0; list-style: none; }
+.share-menu .share-menu-close { min-height: 44px; margin-right: -14px; border: 0; background: none; color: inherit; font-size: 18px; font-weight: 700; }
+.share-menu-title { margin: 0 0 12px; font-weight: 700; font-size: 17px; line-height: 1.35; }
+.share-menu .share-menu-big { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 54px; margin: 0 0 8px; font-size: 19px; font-weight: 700; text-decoration: none; }
+.share-menu a.share-menu-big { color: #10283a; font-size: 19px !important; min-height: 54px !important; }
+.share-menu-moment { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; color: inherit; font-size: 17px; }
+.share-menu-moment input { width: 22px; height: 22px; margin: 0; }
+.share-menu-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 12px; padding: 0; list-style: none; }
+.share-menu .share-menu-tiles :is(a, button) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; width: 100%; height: 100%; min-height: 84px; padding: 8px 4px; border: 1px solid #a8895e; border-radius: 0; background: #fffaf0; color: #10283a; font: 650 16px/1.15 var(--font-body); text-align: center; text-decoration: none; cursor: pointer; }
+.share-menu-tiles :is(a, button):hover { background: #fff; border-color: #10283a; }
+.share-menu-letters { font: 800 25px/28px Arial, sans-serif; }
+.share-menu-apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0 14px; margin: 0 0 14px; padding: 0; list-style: none; }
 .share-menu a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
-.share-menu-apps a { display: flex; align-items: center; min-height: 40px; border-top: 1px solid #a8895e80; }
+.share-menu-apps a { display: flex; align-items: center; min-height: 44px; border-top: 1px solid #a8895e80; }
 .share-menu details { border-top: 1px solid #a8895e; }
-.share-menu summary { padding: 12px 0; font-weight: bold; cursor: pointer; }
-.share-menu details > * + * { margin-bottom: 12px; }
+.share-menu summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; font-size: 17px; font-weight: bold; cursor: pointer; list-style: none; }
+.share-menu summary::-webkit-details-marker { display: none; }
+.share-menu summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: -5px 5px 0; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.share-menu details[open] > summary::after { margin-top: 5px; transform: rotate(225deg); }
+.share-menu details > :not(summary) { margin-bottom: 12px; }
 .share-menu textarea { width: 100%; box-sizing: border-box; border: 1px solid #a8895e; border-radius: 0; background: #fffaf0; color: #10283a; font: 14px/1.4 monospace; }
 .share-menu img { display: block; background: #fff; }
 .share-menu :focus-visible { outline: 3px solid #214859; outline-offset: 2px; }
+/* A phone's menu sits at the bottom, under the thumb. */
+@media (max-width: 600px) { .share-menu { width: calc(100vw - 16px); max-width: none; margin: auto auto 8px; } }
+
+/* "Tell people about it", under a new episode (components/FirstEpisode.tsx). */
+.share-nudge { display: grid; gap: 10px; margin: 0 0 18px; padding: 16px; border: 4px double #a8895e; background: #f9f2e2; color: #10283a; }
+.share-nudge h2 { margin: 0; color: inherit; font: bold 23px/1.2 var(--font-display); }
+.share-nudge p { margin: 0; color: inherit; font-size: 17px; }
+.share-nudge .btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px !important; margin: 0; font-size: 18px !important; }
 
 /* --- LIVE box (always the top spot) --- */
 .live-box {

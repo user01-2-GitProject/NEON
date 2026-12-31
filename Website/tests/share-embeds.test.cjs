@@ -177,7 +177,10 @@ test("the share menu has the links, codes and feed for an episode", async () => 
     assert.match(html, /title="Newest &lt;b&gt;one&lt;\/b&gt; on NEON"/);
   }
   assert.match(menu.widget.html, new RegExp(`^<script async src="${SITE}/widget\\.js" data-show="${SHOW}" data-position="bottom-right" data-size="compact"></script>$`));
-  for (const app of menu.apps) assert.ok(/^(https|sms|mailto):/.test(app.href) && !/[<>"\s]/.test(app.href), app.id);
+  for (const app of menu.apps) assert.ok(/^(https|sms|mailto|fb-messenger):/.test(app.href) && !/[<>"\s]/.test(app.href), app.id);
+  // The six the menu shows first, on a phone.
+  assert.deepEqual(menu.apps.slice(0, 6).map((app) => app.id), ["sms", "facebook", "whatsapp", "x", "email", "reddit"]);
+  assert.equal(new Set(menu.apps.map((app) => app.id)).size, 14);
   // A moment past the end is brought back inside the episode.
   assert.equal((await (await GET(req(`/api/share?kind=episode&id=${NEW}&t=99999`))).json()).moment, 599);
 });
