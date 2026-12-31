@@ -24,6 +24,7 @@ const RUN = "5a0c0000-0000-4000-8000-000000000004";
 const DONE = "5a0c0000-0000-4000-8000-000000000007";
 const PRESS_SHOW = "5a0c0000-0000-4000-8000-000000000008";
 const PRESS_RUN = "5a0c0000-0000-4000-8000-000000000009";
+const OTHER_SHOW = "5a0c0000-0000-4000-8000-000000000010";
 const EPISODES = ["5a0c0000-0000-4000-8000-000000000005", "5a0c0000-0000-4000-8000-000000000006"];
 
 function local(sql: string) {
@@ -365,6 +366,17 @@ test("a show's page leads with one button, and the extras wait under Advanced op
   await expect(page.getByRole("heading", { name: "Night Ferry", level: 1 })).toBeVisible();
   await expect(page.getByText("Advanced options")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Generate|Upload/ })).toHaveCount(0);
+});
+
+test("a member never sees a Generate button on someone else's show", async ({ page, baseURL }) => {
+  local(`insert or ignore into shows (id, title, description, target_minutes, cadence) values ('${OTHER_SHOW}', 'Not Yours', 'Made by somebody else.', 10, 'manual');`);
+  await signIn(page, baseURL!);
+  await page.goto(`/shows/${OTHER_SHOW}`);
+  await expect(page.getByRole("heading", { name: "Not Yours", level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Generate|Upload/ })).toHaveCount(0);
+  await expect(page.getByText("Advanced options")).toHaveCount(0);
+  // Pressing it could only ever fail for them.
+  expect((await page.request.post(`/api/shows/${OTHER_SHOW}/generate`)).status()).toBe(404);
 });
 
 test("both pages show the four plans, and nothing can be bought until they are switched on", async ({ page, baseURL }) => {

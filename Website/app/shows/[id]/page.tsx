@@ -61,6 +61,7 @@ export default async function ShowPage({
   const session = await auth();
   const owner = await viewingAsOwner(session);
   const guest = !session?.user;
+  const staff = (session?.user as { role?: string } | undefined)?.role === "staff";
   const { id } = await params;
   const query = await searchParams;
   const justSaved = query.saved === "1";
@@ -219,9 +220,10 @@ export default async function ShowPage({
         <ShowHero show={show} manager={manager} justSaved={justSaved} plays={plays}>
           {standIn ? <p className="muted" role="note">Newest episode: {standIn}</p> : null}
           <ShareButton kind="show" id={id} title={show.title} />
-          {/* Signed-in listeners of a show with no schedule see "generate now" too
-              (jimmy, 2026-11-26). The API only lets owners and the show's maker POST. */}
-          {!manager && !guest && show.cadence === "manual" ? <GeneratePanel showId={id} narrationMode={show.narration_mode === "external" ? "external" : "auto"} /> : null}
+          {/* "Generate now" for people who don't own a show with no schedule (jimmy,
+              2026-11-26). It only ever worked for NEON's staff: for any other member
+              the API answers 404, so they don't see it. */}
+          {!manager && staff && show.cadence === "manual" ? <GeneratePanel showId={id} narrationMode={show.narration_mode === "external" ? "external" : "auto"} /> : null}
 
           {manager ? (
             <AdvancedOptions>
