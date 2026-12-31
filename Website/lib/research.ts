@@ -9,6 +9,7 @@
 // instructions, and the pages here are treated the same way.
 
 import { resolveLlmConfig } from "@/lib/settings";
+import { openRouterSend } from "@/lib/openrouter-backup";
 import { fetchWithTimeout } from "@/lib/request-timeout";
 import { recordCall } from "@/lib/cost-log";
 import { FREE_RESEARCHER, FREE_WRITER, RESEARCHER_MODEL, WRITER_MODEL, freeFetch, holdsJson, isFree, writerModel, OPENROUTER_CHAT_URL } from "@/lib/free-models";
@@ -325,7 +326,7 @@ async function sourcedLookUp(a: ResearchArgs, model: string, apiKey: string, fet
     };
     const res = isFree(model)
       ? await freeFetch("research", init, { send: (u, i) => fetchImpl(u, i), usable })
-      : await fetchImpl(OPENROUTER_CHAT_URL, init);
+      : await openRouterSend((u, i) => fetchImpl(u, i))(OPENROUTER_CHAT_URL, init);
     if (!isFree(model)) {
       await recordCall("research", init, res);
       if (!res.ok) throw new Error(`Couldn't look things up for this episode (search service error ${res.status}).`);
@@ -397,7 +398,7 @@ export async function lookUp(a: ResearchArgs, given: typeof fetch = fetch): Prom
         ],
       }),
     };
-    const send = (u: string, i: RequestInit) => fetchWithTimeout(u, i, "Research request", fetchImpl, modelTimeoutMs(model));
+    const send = openRouterSend((u, i) => fetchWithTimeout(u, i, "Research request", fetchImpl, modelTimeoutMs(model)));
     const res = await send("https://openrouter.ai/api/v1/chat/completions", init);
     await recordCall("research", init, res);
     if (!res.ok) {

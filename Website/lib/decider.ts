@@ -6,6 +6,7 @@
 // to the full council.
 
 import { recordCall } from "@/lib/cost-log";
+import { openRouterSend } from "@/lib/openrouter-backup";
 import { freeOnly, resources } from "@/lib/resources";
 import type { ScriptGrade } from "@/lib/fact-check";
 
@@ -110,7 +111,7 @@ export async function askDecider(opts: {
         }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       };
-      const res = await (opts.fetchImpl ?? fetch)(DECISIONS_URL, init);
+      const res = await openRouterSend((u, i) => (opts.fetchImpl ?? fetch)(u, i))(DECISIONS_URL, init);
       if (!res.ok) throw new Error(`answered ${res.status}`);
       await recordCall("decider", init, res);
       const answer = readAnswer(model, await res.json());

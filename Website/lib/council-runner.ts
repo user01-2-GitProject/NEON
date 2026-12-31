@@ -12,6 +12,7 @@ import { sanitizeError } from "@/lib/errors";
 import { forMember } from "@/lib/resources";
 import { needsSources } from "@/lib/show-kind";
 import { resolveLlmConfig } from "@/lib/settings";
+import { openRouterSend } from "@/lib/openrouter-backup";
 import {
   buildCouncilPrompt,
   FACT_CHECK_KINDS,
@@ -191,7 +192,7 @@ async function findIndependentEvidence(opts: CrewOptions, model: string): Promis
   let res: Response;
   if (isFree(model)) res = await freeFetch("council", init, { send });
   else {
-    res = await send("https://openrouter.ai/api/v1/chat/completions", init);
+    res = await openRouterSend((u, i) => send(u, i))("https://openrouter.ai/api/v1/chat/completions", init);
     await recordCall("council", init, res);
   }
   if (!res.ok) throw new Error("Independent source lookup did not finish");
