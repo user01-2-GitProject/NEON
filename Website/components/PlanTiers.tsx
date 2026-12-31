@@ -27,6 +27,7 @@ export default function PlanTiers({ memberships, action }: {
           <strong>{plan.price_label}{plan.price_cents > 0 && <small> / month</small>}</strong>
           <ul>
             <li>{many(plan.shows, "show")}</li>
+            <li>{many(plan.standard_per_day, plan.price_cents ? "standard episode" : "free episode")} a day</li>
             <li>Up to {plan.max_minutes} min per episode</li>
             <li>{plan.premium_per_month === 0 ? "No premium episodes" : memberships.premium_unit === "minutes"
               ? `${many(plan.premium_per_month, "premium minute")} per month`

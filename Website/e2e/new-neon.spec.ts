@@ -156,6 +156,8 @@ test("both pages show the four plans, and nothing can be bought until they are s
   await page.goto("/plans");
   expect(await page.locator(".studio-tiers article strong").allInnerTexts()).toEqual(home);
   await expect(page.getByText(/These plans start soon/)).toBeVisible();
+  await expect(page.getByLabel("Listener").getByText("1 free episode a day")).toBeVisible();
+  await expect(page.locator(".studio-tiers").getByText("1 standard episode a day")).toHaveCount(3);
   await expect(page.locator("main").getByRole("button")).toHaveCount(0);
   for (const plan of ["creator", "network"]) {
     expect((await page.request.post("/api/billing/stripe/checkout", { data: { plan } })).status()).toBe(503);

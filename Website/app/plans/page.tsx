@@ -53,6 +53,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
         {config.live ? null : (
           <p>These plans start soon. Until then, a free account makes {free.shows} show and {free.episodesPerMonth} new episodes a month.</p>
         )}
+        <p>Every plan includes custom hosts and publishing.</p>
         <PlanTiers
           memberships={memberships}
           action={({ id, name }) =>
