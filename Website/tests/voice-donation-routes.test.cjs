@@ -10,7 +10,7 @@ let session = null;
 const of = (job) => pieces.get(job) ?? pieces.set(job, new Map()).get(job);
 mock.module("next/headers", { namedExports: { cookies: async () => ({ get: (k) => (jar[k] ? { value: jar[k] } : undefined) }), headers: async () => new Headers({ host }) } });
 mock.module("../auth.ts", { namedExports: { auth: async () => session } });
-mock.module("@opennextjs/cloudflare", { namedExports: { getCloudflareContext: async () => ({ env: {} }) } });
+mock.module("@opennextjs/cloudflare", { namedExports: { getCloudflareContext: async () => ({ env: ears }) } });
 mock.module("../sentry.server.config.ts", { namedExports: { captureServerException: () => {} } });
 mock.module("../lib/voice-donation-again.ts", { namedExports: { readAgain: async () => {} } });
 mock.module("../lib/run-job.ts", { namedExports: { carryOn: async () => {} } });
@@ -35,12 +35,14 @@ const talk = toWav(Int16Array.from({ length: RATE * 4 }, (_, i) => 9000 * Math.m
 const say = (n, headers = {}) => line.POST(new Request(`${URL_}/line?n=${n}`, { method: "POST", headers: { "content-type": "audio/wav", ...headers }, body: talk }));
 const yes = { action: "sign", wording: agreementText([]), about_me: true, agree: true, state: "Ohio", name: "Margaret Doe", limits: [] };
 const KEY = "ab".repeat(24);
+let ears = {};
 
 let sql;
 beforeEach(async () => {
   sql = await fresh({ live: false, machineShows: ["all"] });
   pieces.clear();
   jar = {};
+  ears = {};
   host = "preview.example.dev";
   session = null;
   process.env.VOICE_DONATIONS = "test";
@@ -160,4 +162,17 @@ test("on its way out: nothing new, and everyone can still take theirs back", asy
   assert.equal((await say(0)).status, 403);
   assert.equal((await post({ action: "take_back" })).status, 200);
   assert.equal((await post(yes)).status, 403);
+});
+
+test("a test copy's made-up hum isn't checked for words, and a member can't ask to skip the check", async () => {
+  ears = { AI: { run: async () => ({ text: "something else entirely" }) } };
+  const hum = () => line.POST(new Request(`${URL_}/line?n=0&sound=test`, { method: "POST", headers: { "content-type": "audio/wav" }, body: talk }));
+  jar.neon_donation_test = KEY;
+  await post(yes);
+  assert.equal((await say(0)).status, 400);
+  assert.equal((await hum()).status, 200);
+  process.env.VOICE_DONATIONS = "on";
+  session = { user: { email: "ann@example.com" } };
+  await post(yes);
+  assert.equal((await hum()).status, 400);
 });

@@ -204,11 +204,11 @@ function Record({ voice, test, busy, go, reload }: { voice: Voice; test: boolean
         : "Your browser didn't let us use the microphone. Allow it for this website, usually beside the address at the top, and press the button again.");
     }
   }
-  async function keep(wav: Uint8Array) {
+  async function keep(wav: Uint8Array, madeUp = false) {
     setSaving(true);
     setError(null);
     try {
-      await send(wav, `/line?n=${n}`);
+      await send(wav, `/line?n=${n}${madeUp ? "&sound=test" : ""}`);
       setRedo(null);
     } catch (err) {
       setError((err as Error).message);
@@ -267,7 +267,7 @@ function Record({ voice, test, busy, go, reload }: { voice: Voice; test: boolean
             ) : (
               <button type="button" className="vd-main vd-stop" disabled={saving} onClick={() => void start()}>{saving ? "Listening to it…" : on ? "Record this line" : "Switch on my microphone"}</button>
             )}
-            {test && !recording ? <button type="button" className="secondary vd-side" disabled={saving} onClick={() => void keep(testSound(n))}>Use a test sound</button> : null}
+            {test && !recording ? <button type="button" className="secondary vd-side" disabled={saving} onClick={() => void keep(testSound(n), true)}>Use a test sound</button> : null}
           </div>
           <Oops>{error}</Oops>
           <ul className="vd-tips">

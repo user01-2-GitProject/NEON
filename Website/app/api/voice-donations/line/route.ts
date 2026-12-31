@@ -16,9 +16,12 @@ export async function POST(req: Request) {
   return forPerson(req, "audio/wav", async (who) => {
     if ((await donationsAre()) === "closing") throw new DonationError("We aren't taking new voices right now.", 403);
     if (!(await limiter.hit(`donation-line:${who.userId}`)).ok) throw new DonationError("That was a lot of tries. Take a breath, and try again in a minute.", 429);
-    const n = Number(new URL(req.url).searchParams.get("n"));
+    const asked = new URL(req.url).searchParams;
+    const n = Number(asked.get("n"));
     if (!Number.isInteger(n) || n < 0) throw new DonationError("Which line was that?");
-    await saveLine(sql, getStorage(), who.userId, n, await readBody(req, LINE_MAX_BYTES), wordsIn);
+    // A test copy's made-up hum has no words to hear, so it is kept as unchecked.
+    const hum = who.test && asked.get("sound") === "test";
+    await saveLine(sql, getStorage(), who.userId, n, await readBody(req, LINE_MAX_BYTES), hum ? async () => null : wordsIn);
     return null;
   });
 }
