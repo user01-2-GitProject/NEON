@@ -17,6 +17,8 @@ import "../neon-home.css";
 import "./live.css";
 import StudioBroadcast from "./StudioBroadcast";
 import LiveDeskView from "./LiveDeskView";
+import { stationIsTest, stationNow } from "@/lib/station";
+import { STATION_DJS } from "@/lib/station-djs";
 import { initial as defaultStudio, valid as validStudio, type Studio } from "@/lib/live-studio";
 
 export const runtime = "nodejs";
@@ -75,6 +77,8 @@ export default async function LivePage({
     // Scheduled lives: on air now, then coming up (PLAN.md L1).
     listUpcoming(sql),
   ]);
+  // The music station, once it has a list to play (lib/station.ts).
+  const station = await stationNow();
   const studio: Studio = studioResult.status === "fulfilled" ? studioResult.value : defaultStudio;
   const isOwner = ownerResult.status === "fulfilled" ? ownerResult.value : false;
   const upcoming: ScheduledLive[] = upcomingResult.status === "fulfilled" ? upcomingResult.value : [];
@@ -121,7 +125,7 @@ export default async function LivePage({
           {previewStudio && (isOwner || process.env.NODE_ENV === "development") ? (
             <StudioBroadcast signedIn={signedIn} isOwner={isOwner} title={episodes[0]?.title} art={episodes[0]?.image_url}/>
           ) : (
-            <LiveDeskView studio={studio} signedIn={signedIn} isOwner={isOwner} title={episodes[0]?.title} art={episodes[0]?.image_url} />
+            <LiveDeskView station={station.on ? station : null} stationTest={stationIsTest()} studio={studio} signedIn={signedIn} isOwner={isOwner} title={episodes[0]?.title} art={episodes[0]?.image_url} />
           )}
         </section>
 
@@ -155,11 +159,11 @@ export default async function LivePage({
         <section className="live-section radio-roster" aria-labelledby="radio-hosts">
           <h2 id="radio-hosts">Meet the DJs <small>Lineup preview</small></h2>
           <div>
-            {[
+            {(station.on ? STATION_DJS : [
               ["Mornings", "Ruby Reed", "Soul & funk", "A record collector with a quick laugh and an ear for the bass line."],
               ["Evenings", "Kit Mercer", "Indie & electronic", "A studio tinkerer who can pick a vintage synth out of a crowded mix."],
               ["After midnight", "Ellis Blue", "Jazz & ambient", "A night owl who pairs slow records with stories from the city after dark."],
-            ].map(([shift, name, music, bio]) => (
+            ]).map(([shift, name, music, bio]) => (
               <details key={name}>
                 <summary><span>{shift}</span><strong>{name}</strong>{music}</summary>
                 <p>{bio}</p>

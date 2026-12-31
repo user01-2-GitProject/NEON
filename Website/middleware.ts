@@ -10,7 +10,7 @@ import { bearerForbiddenPath, bearerToken, bearerRequestAllowed, isCreatorPath, 
 const GENRE_PATHS = new Set(GENRES.map(({ slug }) => `/${slug}`));
 const PUBLIC_PREFIXES = ["/login", "/signup", "/art", "/episode-art", "/privacy", "/terms", "/email-choices", "/api/email-list", "/api/auth", "/api/cron", "/feed", "/listen", "/_next", "/favicon.ico", "/sw.js", "/manifest.webmanifest", "/brand", "/icon-192.png", "/icon-512.png", "/about", "/robots.txt", "/sitemap.xml", "/og-image.png", "/apple-touch-icon.png", "/5w", "/5W", "/blog", "/atlas", "/5w-atlas.html", "/5w.html", "/google951da3ab6a76f288.html", "/embed", "/embed-files", "/widget.js", "/oembed", "/qr", "/share-art"];
 // The only addresses another website may show in a frame (next.config.mjs).
-const PLAYER_PATH = /^\/embed\/(?:(?:episode|show)\/[0-9a-f-]{36}|live(?:\/now)?|preview)$/;
+const PLAYER_PATH = /^\/embed\/(?:(?:episode|show)\/[0-9a-f-]{36}|live(?:\/now|\/audio\/[a-z0-9-]+\.mp3)?|preview)$/;
 // Pages anyone can read without signing in (signing in is optional for
 // listening). Creating, editing, profile and settings still need an account.
 function isGuestPage(pathname: string, method: string): boolean {

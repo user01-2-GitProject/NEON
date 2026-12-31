@@ -109,7 +109,9 @@
       "NEXT_PUBLIC_SITE_URL": "https://needlesslyengineeredonlinenetwork.com",
       "STORAGE_PROVIDER": "r2",
       "AUTH_TRUST_HOST": "true",
-      "OUTBOUND_FETCH_TIMEOUT_MS": "180000"
+      "OUTBOUND_FETCH_TIMEOUT_MS": "180000",
+      // Test copies only: plays the station's test reels (lib/station-test-list.ts).
+      "STATION_TEST": "1"
     },
     "d1_databases": [
       { "binding": "DB", "database_id": "13ede86f-a14d-45e7-9cf1-397509e2823b" }

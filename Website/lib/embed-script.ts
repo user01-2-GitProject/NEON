@@ -78,36 +78,95 @@ function start(){
   var p=a.play();
   if(p)p.catch(function(e){if(e.name==="AbortError")return;if(e.name==="NotAllowedError"){want=false;draw();if(carrying)el("show").textContent="Press play to carry on";return}fail()});
 }
-// The station: ask what's on this second, join it there, ask again at its end.
-function ask(){return fetch("/embed/live/now",{credentials:"omit",cache:"no-store"}).then(function(r){return r.json()})}
+// The station: ask what's on this second, join it there, then move on by its own
+// clock. The website's player does the same (lib/player-store.ts); keep them alike.
+var air=null,AGAIN=60000;
+function ask(){
+  var sent=Date.now();
+  return fetch("/embed/live/now",{credentials:"omit",cache:"no-store"}).then(function(r){return r.json()}).then(function(s){
+    if(!s.on)return null;
+    var back=Date.now(),n=s.now;
+    return{slot:{src:n.src,seconds:n.seconds,start:Date.parse(n.started_at),until:n.until?Date.parse(n.until):Date.parse(n.started_at)+n.seconds*1000,cues:n.cues||[{at:0,title:n.title,dj:s.dj}]},next:s.next?{src:s.next.src,seconds:s.next.seconds,start:Date.parse(s.next.started_at),until:Date.parse(s.next.until),cues:s.next.cues}:null,ahead:Date.parse(s.at)-(sent+back)/2,trip:back-sent,asked:back,jumped:0,lag:air?air.lag:0};
+  });
+}
+function time(){return Date.now()+(air?air.ahead:0)}
+function due(){return air?(time()-air.slot.start)/1000:0}
+function on(){return !!air&&due()<air.slot.seconds}
 function tune(){
   draw();
   ask().then(function(s){
-    onAir(s);
-    if(!want||!s.on)return;
-    a.src=s.now.src;
-    var asked=Date.now(),gone=(Date.parse(s.at)-Date.parse(s.now.started_at))/1000;
-    a.addEventListener("loadedmetadata",function(){var t=gone+(Date.now()-asked)/1000;if(t>1&&t<a.duration)a.currentTime=t},{once:true});
-    start();
+    air=s;onAir();
+    if(want&&on())put();
   }).catch(function(){sign(false);fail()});
 }
-// The sign is lit only while a song is really on: its own clock puts it out.
+function put(){
+  var mine=air.slot;
+  a.src=mine.src;a.playbackRate=1;
+  a.addEventListener("loadedmetadata",function(){var t=due()+air.lag;if(air&&air.slot===mine&&t>.3&&t<a.duration){air.jumped=Date.now();a.currentTime=t}},{once:true});
+  onAir();start();
+}
+// Runs a few times a second while it plays: name what's on, move on in time,
+// and pull this player back in line with everyone else's.
+function line(){
+  if(!live||!air||a.paused||a.seeking||a.readyState<3)return;
+  if(time()>=air.slot.until-120)return moveOn();
+  name(a.currentTime);
+  if(Date.now()-air.asked>AGAIN)ahead();
+  if(Date.now()-air.jumped<1200)return;
+  var off=a.currentTime-due(),far=Math.abs(off);
+  if(far>.6&&Date.now()-air.jumped>6000){air.lag=Math.min(3,Math.max(0,air.lag-off));air.jumped=Date.now();a.currentTime=due()+air.lag;return}
+  var r=far<.02||far>.6?1:1-(off>0?1:-1)*Math.min(.03,Math.max(.01,Math.round(far*20)/100));
+  if(a.playbackRate!==r)a.playbackRate=r;
+}
+function moveOn(){
+  if(!air||!air.next)return tune();
+  air.slot=air.next;air.next=null;air.jumped=0;air.asked=Date.now()-AGAIN+3000;
+  put();
+}
+function ahead(){
+  air.asked=Date.now();
+  ask().then(function(s){
+    if(!air||!want)return;
+    if(!s)return tune();
+    if(s.trip<=air.trip+30){air.ahead=s.ahead;air.trip=s.trip}
+    air.next=s.next;
+    if(s.slot.start===air.slot.start&&s.slot.src===air.slot.src)air.slot.until=s.slot.until;
+    else if(air.slot.until-time()>2000){air.slot=s.slot;air.jumped=0;put()}
+  }).catch(function(){});
+}
+// The sign is lit only while something is really on: the station's clock puts it out.
 function sign(on){var x=el("air");x.setAttribute("data-on",on?"true":"false");x.setAttribute("aria-label",on?"On air":"Off the air")}
-function onAir(s){
-  var rest=s.on?(Date.parse(s.now.started_at)-Date.parse(s.at))/1000+s.now.seconds:0,on=s.on&&rest>0;
-  play.disabled=!on;if(!on)want=false;
-  sign(on);
-  el("title").textContent=on?s.now.title:"Off the air right now";
-  el("note").textContent=on?(s.dj?"With "+s.dj+" · ":"")+"AI-made music":"The station plays here as soon as it's back.";
-  if(on)media(s.now.title,s.dj||"NEON Live","/embed-files/live.jpg");
+var named=null;
+function name(at){
+  var c=air.slot.cues[0];
+  air.slot.cues.forEach(function(x){if(x.at<=at)c=x});
+  if(c===named)return;
+  named=c;
+  el("title").textContent=c.title;
+  el("note").textContent=(c.dj?"With "+c.dj+" · ":"")+"AI-made music";
+  media(c.title,c.dj||"NEON Live","/embed-files/live.jpg");
+}
+function onAir(){
+  var is=on();
+  play.disabled=!is;if(!is)want=false;
+  sign(is);
+  if(is)name(due());
+  else{named=null;el("title").textContent="Off the air right now";el("note").textContent="The station plays here as soon as it's back."}
   draw();
   clearTimeout(asking);
-  asking=setTimeout(look,on?Math.min(rest+1,300)*1000:60000);
+  asking=setTimeout(look,is?Math.max(1,Math.min(wake(),300))*1000:60000);
+}
+// Not playing? Then look again when the next thing starts.
+function wake(){
+  var t=due(),n=(air.slot.until-time())/1000+1;
+  air.slot.cues.forEach(function(c){if(c.at>t)n=Math.min(n,c.at-t+.2)});
+  return n;
 }
 function look(){
-  // Playing? Then the end of the song asks. Nobody looking? Then wait until somebody is.
+  // Playing? Then line() keeps up. Nobody looking? Then wait until somebody is.
   if(want&&!a.paused&&!a.ended||document.hidden){asking=setTimeout(look,15000);return}
-  ask().then(onAir).catch(function(){sign(false);asking=setTimeout(look,60000)});
+  if(air&&time()<air.slot.until&&Date.now()-air.asked<AGAIN)return onAir();
+  ask().then(function(s){air=s;onAir()}).catch(function(){sign(false);asking=setTimeout(look,60000)});
 }
 function pick(n,from){a.pause();show(n);wait=from||0;if(loaded===n){loaded=-1}go()}
 function jump(t){
@@ -132,14 +191,14 @@ a.addEventListener("play",function(){want=true;draw();state()});
 a.addEventListener("playing",function(){carrying=false});
 a.addEventListener("error",function(){if(a.getAttribute("src"))fail()});
 a.addEventListener("ended",function(){
-  if(live)return tune();
+  if(live)return moveOn();
   want=false;draw();state();
   el("next").hidden=!D.list[i+1];
   end.hidden=false;
   if(D.list[i+1])countdown();
 });
 var last=0;
-a.addEventListener("timeupdate",function(){draw();if(Math.abs(a.currentTime-last)>=3)state()});
+a.addEventListener("timeupdate",function(){draw();line();if(Math.abs(a.currentTime-last)>=3)state()});
 if(!live){
   seek.addEventListener("input",function(){jump(Number(seek.value))});
   el("back").addEventListener("click",function(){jump(at()-15)});

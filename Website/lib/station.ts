@@ -1,19 +1,34 @@
-// What NEON Live is playing this second, for every player that shows the
-// station: the ones on other websites (/embed/live) and NEON's own
-// (lib/player-store.ts). The players are finished; the songs are not here yet.
+// NEON Live, the music station: what is playing this second.
 //
-// FOR THE STATION: make stationNow() answer from the song list and the clock,
-// and every player starts working. Nothing else needs to change.
-//   dj          who is on the air, as it should be read: "Ruby Reed"
+// Every player asks this one place: the website's own player
+// (lib/player-store.ts), the ones on other people's pages (/embed/live/now) and
+// the mobile app.
+//
+// It answers from a list and the clock (lib/station-clock.ts). The station isn't
+// on the air yet, so the only list is the test copy's; everywhere else it says off.
+//
+//   dj          who is on the air
 //   src         an address anyone can play without signing in
-//   started_at  when this song began, so everybody hears the same moment
-//   seconds     how long it is. Must be true: the ON AIR sign goes out when a
-//               song has run its length and nothing has taken its place.
-// The player joins the song at that moment and asks again when it ends.
-// Answer { on: false } whenever nothing is really playing: the sign follows it.
-export type StationSong = { title: string; src: string; seconds: number; started_at: string };
-export type StationNow = { on: true; at: string; dj: string | null; now: StationSong } | { on: false; at: string };
+//   started_at  when this file began, so everybody hears the same moment
+//   seconds     its true length
+//   until       when the station moves on to `next`, which may be before the end
+//   cues        what is on at each place in the file
+import { cueAt, slotAt, type StationSlot } from "./station-clock";
+import { TEST_LIST } from "./station-test-list";
+
+export type StationSong = { title: string; src: string; seconds: number; started_at: string } & Partial<Pick<StationSlot, "until" | "cues">>;
+
+export type StationNow = { on: true; at: string; dj: string | null; now: StationSong; next?: StationSlot | null } | { on: false; at: string };
+
+const stationList = () => (process.env.STATION_TEST === "1" ? TEST_LIST : null);
+
+/** The test copy says so on the page. */
+export const stationIsTest = () => process.env.STATION_TEST === "1";
 
 export async function stationNow(at: Date = new Date()): Promise<StationNow> {
-  return { on: false, at: at.toISOString() };
+  const list = stationList();
+  const slot = list && slotAt(list, at.getTime());
+  if (!list || !slot) return { on: false, at: at.toISOString() };
+  const cue = cueAt(slot, (at.getTime() - Date.parse(slot.started_at)) / 1000);
+  return { on: true, at: at.toISOString(), dj: cue?.dj ?? null, now: { title: cue?.title ?? "NEON Live", ...slot }, next: slotAt(list, Date.parse(slot.until)) };
 }
