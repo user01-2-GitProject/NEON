@@ -209,7 +209,7 @@ function fit(breaths: Breath[], weight: number[], pauses: { from: number; to: nu
 export const partSeconds = (lines: ClipLine[], part: ClipPart) => lines[part.to].end - lines[part.from].start;
 
 const HOOKS = /\b(?:stole|stolen|robbed|murder(?:ed)?|kill(?:ed|er)?|secret|never|nobody|no one|worst|best|strange(?:st)?|wrong|mistake|million|billion|suddenly|disappeared|vanished|caught|police|impossible|except|actually|turns out|why|died|dead|lost|won)\b/gi;
-const LEANS_BACK = /^["“]?(?:he|she|they|it|this|that|these|those|his|her|their|its|and|but|so|or|then|also|still|both|which|there|the (?:same|other|next|second|practical|answer|plan|result|reason|amount|explanation|note|footage))\b/i;
+const LEANS_BACK = /^["“]?(?:he|she|they|it|this|that|these|those|his|her|their|its|and|but|so|or|then|also|now|first|second|finally|still|both|which|there|the (?:same|other|next|second|practical|answer|plan|result|reason|amount|explanation|note|footage))\b/i;
 /** "In 2017, he was sentenced": who? */
 const SOMEONE_UNNAMED = /^(?:\S+\s+){1,5}(?:he|she|they|him|her)\b/i;
 const HOUSEKEEPING = /\b(?:welcome|episode|podcast|subscribe|thanks for|thank you for|listening|join us|next time|see you|I['’]m your host|today we|today['’]s show|let['’]s (?:move|turn|start|begin)|move on|moving on|NEON)\b/i;
@@ -286,7 +286,7 @@ export function captionsFor(words: ClipWord[], part: ClipPart, startsAt: number,
 /** The first line or so of a part, for its card. */
 export function quoteOf(lines: ClipLine[], part: ClipPart, max = 120): string {
   let text = lines[part.from].text;
-  for (let i = part.from + 1; i <= part.to && text.length + lines[i].text.length < max * 0.8; i++) text += ` ${lines[i].text}`;
+  for (let i = part.from + 1; i <= part.to && text.length < 60; i++) text += ` ${lines[i].text}`;
   // It's shown in quote marks of its own, so any inside become single ones.
   text = text.replace(/[“"](?=\S)/g, "‘").replace(/[”"]/g, "’");
   return text.length > max ? `${text.slice(0, max).replace(/[\s,;:—–-]+\S*$/, "")}…` : text;
