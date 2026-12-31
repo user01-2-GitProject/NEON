@@ -98,6 +98,7 @@
   text-decoration: none;
 }
 .community-rooms {
+  container-type: inline-size;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: 0;
@@ -119,10 +120,17 @@
   background: linear-gradient(transparent 52%, #091d30ed 100%);
 }
 .community-rooms a + a { border-left: 1px solid #d9c79a; }
-.community-rooms span {
-  padding: 0 0 clamp(10px, 2vw, 24px);
-  font: bold clamp(16px, 3.2vw, 38px)/1.2 var(--font-display);
-  text-shadow: 0 2px 4px #081825;
+.community-rooms .community-word {
+  display: block;
+  /* A share of the whole strip, so the words keep their place at any width. */
+  height: 6cqw;
+  width: auto;
+  margin-bottom: clamp(8px, 1.9cqw, 24px);
+  overflow: visible;
+  font-family: var(--font-display);
+  font-weight: 800;
+  fill: currentColor;
+  filter: drop-shadow(0 2px 3px #081825);
 }
 .community-rooms a:is(:hover, :focus-visible) {
   color: #fff;
@@ -132,7 +140,6 @@
 @media (max-width: 600px) {
   .community-rooms a { aspect-ratio: .88; min-height: 0; }
   .community-rooms { background-size: 100% auto; background-position: center top; }
-  .community-rooms span { font-size: clamp(14px, 4.4vw, 24px); }
 }
 .studio-card:hover strong { text-decoration: underline; }
 .studio-card img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
