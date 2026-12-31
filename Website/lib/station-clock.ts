@@ -18,6 +18,8 @@ export type StationCutIn = StationPiece & { starts_at: number };
 export type StationSlot = StationPiece & { started_at: string; until: string };
 export type StationList = {
   reels: StationPiece[];
+  /** When the list began, in milliseconds. It goes round from there. */
+  from?: number;
   /** Every cut-in that touches this stretch of time (milliseconds). */
   cutIns?: (from: number, to: number) => StationCutIn[];
 };
@@ -33,7 +35,8 @@ export function slotAt(list: StationList, ms: number): StationSlot | null {
   const live = cutIns(ms).filter((c) => c.starts_at <= ms && ms < c.starts_at + c.seconds * 1000).at(-1);
   if (live) return place(live, live.starts_at, live.starts_at + live.seconds * 1000);
   if (!round) return null;
-  let start = ms - (ms % round);
+  const from = Math.min(list.from ?? 0, ms);
+  let start = ms - ((ms - from) % round);
   for (const reel of reels) {
     const end = start + reel.seconds * 1000;
     if (ms < end) return place(reel, start, Math.min(end, ...cutIns(end).map((c) => c.starts_at).filter((at) => at > ms)));

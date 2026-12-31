@@ -64,6 +64,9 @@ export default auth(async (req) => {
   // NEON's own machines: ask for a piece to read, and hand it in. The routes
   // check the machine's own key, which opens nothing else.
   if (req.method === "POST" && (pathname === "/api/machine/next" || /^\/api\/machine\/pieces\/[0-9a-f]{32}$/.test(pathname))) return NextResponse.next();
+  // NEON Live's desk, on a test copy. The page and routes check who it is
+  // themselves (lib/station-door.ts), and a bot's key opens only its own door.
+  if (process.env.STATION_TEST === "1" && (/^\/(?:api\/)?station$/.test(pathname) || pathname === "/api/station/enter" || pathname === "/api/machine/station")) return NextResponse.next();
   // Stripe's notifications; the route checks their signature.
   if (pathname === "/api/billing/stripe/webhook" && req.method === "POST") return NextResponse.next();
   if ((req.method === "GET" || req.method === "HEAD") && /^\/api\/episodes\/[^/]+\/audio$/.test(pathname) && req.nextUrl.searchParams.has("feed")) {

@@ -13,20 +13,34 @@
 //   seconds     its true length
 //   until       when the station moves on to `next`, which may be before the end
 //   cues        what is on at each place in the file
-import { cueAt, slotAt, type StationSlot } from "./station-clock";
+import { cueAt, slotAt, type StationList, type StationSlot } from "./station-clock";
+import { approvedOrder } from "./station-desk";
+import { sql } from "./db";
 import { TEST_LIST } from "./station-test-list";
 
 export type StationSong = { title: string; src: string; seconds: number; started_at: string } & Partial<Pick<StationSlot, "until" | "cues">>;
 
 export type StationNow = { on: true; at: string; dj: string | null; now: StationSong; next?: StationSlot | null } | { on: false; at: string };
 
-const stationList = () => (process.env.STATION_TEST === "1" ? TEST_LIST : null);
+// Every player asks once a minute, so the list is read again only this often.
+const KEEP_MS = 10_000;
+let kept: { at: number; list: StationList } | null = null;
+
+/** The order a person approved. If it can't be read, what played last plays on. */
+async function stationList(): Promise<StationList | null> {
+  if (!stationIsTest()) return null;
+  if (kept && Date.now() - kept.at < KEEP_MS) return kept.list;
+  const order = await approvedOrder(sql).catch(() => undefined);
+  const list = order === undefined ? kept?.list ?? TEST_LIST : order ? { ...order, cutIns: TEST_LIST.cutIns } : TEST_LIST;
+  kept = { at: Date.now(), list };
+  return list;
+}
 
 /** The test copy says so on the page. */
 export const stationIsTest = () => process.env.STATION_TEST === "1";
 
 export async function stationNow(at: Date = new Date()): Promise<StationNow> {
-  const list = stationList();
+  const list = await stationList();
   const slot = list && slotAt(list, at.getTime());
   if (!list || !slot) return { on: false, at: at.toISOString() };
   const cue = cueAt(slot, (at.getTime() - Date.parse(slot.started_at)) / 1000);

@@ -19,6 +19,7 @@ import StudioBroadcast from "./StudioBroadcast";
 import LiveDeskView from "./LiveDeskView";
 import { stationIsTest, stationNow } from "@/lib/station";
 import { STATION_DJS } from "@/lib/station-djs";
+import { approvedDjs } from "@/lib/station-desk";
 import { initial as defaultStudio, valid as validStudio, type Studio } from "@/lib/live-studio";
 
 export const runtime = "nodejs";
@@ -79,6 +80,9 @@ export default async function LivePage({
   ]);
   // The music station, once it has a list to play (lib/station.ts).
   const station = await stationNow();
+  // The DJs a person approved at the station's desk. Until there are any, stand-ins.
+  const ours = station.on ? await approvedDjs(sql).catch(() => []) : [];
+  const djs: [string, string, string, string][] = ours.length ? ours.map((d) => [d.body.hours.length ? `${d.body.hours.join(", ")} Eastern` : "Hours to come", d.name, d.body.music, d.body.personality]) : STATION_DJS;
   const studio: Studio = studioResult.status === "fulfilled" ? studioResult.value : defaultStudio;
   const isOwner = ownerResult.status === "fulfilled" ? ownerResult.value : false;
   const upcoming: ScheduledLive[] = upcomingResult.status === "fulfilled" ? upcomingResult.value : [];
@@ -159,7 +163,7 @@ export default async function LivePage({
         <section className="live-section radio-roster" aria-labelledby="radio-hosts">
           <h2 id="radio-hosts">Meet the DJs <small>Lineup preview</small></h2>
           <div>
-            {(station.on ? STATION_DJS : [
+            {(station.on ? djs : [
               ["Mornings", "Ruby Reed", "Soul & funk", "A record collector with a quick laugh and an ear for the bass line."],
               ["Evenings", "Kit Mercer", "Indie & electronic", "A studio tinkerer who can pick a vintage synth out of a crowded mix."],
               ["After midnight", "Ellis Blue", "Jazz & ambient", "A night owl who pairs slow records with stories from the city after dark."],
