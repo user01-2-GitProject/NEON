@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Playfair_Display } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
 import { cadenceLabel } from "@/lib/cadence";
@@ -20,6 +21,9 @@ import { BLOG_POSTS, GALLERY, YOUTUBE_CHANNEL_URL, homeVideoSrc } from "@/lib/ho
 import "./neon-home.css";
 import "./live/live.css";
 import "./studio-home.css";
+
+// The real italic. Without it the browser slants the upright letters instead.
+const playfairItalic = Playfair_Display({ subsets: ["latin"], style: "italic", weight: "700" });
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -146,7 +150,7 @@ export default async function HomePage() {
           <div className="studio-inner">
             <div>
               <span className="studio-label">NEON Podcast Studio</span>
-              <h1 id="studio-title">Everyone gets a <em>microphone.</em></h1>
+              <h1 id="studio-title">Everyone gets a <em className={playfairItalic.className}>microphone.</em></h1>
               <p className="studio-copy">
                 Pick a topic and choose your hosts. NEON writes and voices your episode with AI.
                 Share it with the community when you’re ready.
@@ -164,7 +168,8 @@ export default async function HomePage() {
 
         <div id="discover">
           <section className="studio-shelf" aria-labelledby="community-title">
-            <h2 id="community-title">Community shows</h2>
+            {/* For screen readers only: the three pictures say it on the page (Jimmy, 2026-12-30). */}
+            <h2 id="community-title" className="studio-unseen">Community shows</h2>
             <nav className="community-rooms" aria-label="Community">
               <a href="#idea" aria-label="Create a podcast"><span>Create</span></a>
               <Link href="/browse" aria-label="Discover shows"><span>Discover</span></Link>

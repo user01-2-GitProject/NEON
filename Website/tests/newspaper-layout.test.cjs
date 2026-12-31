@@ -31,6 +31,11 @@ test("only the genre bar sticks after the masthead leaves the viewport", () => {
 
 test("creation leads, then Community, then Originals", () => {
   assert.doesNotMatch(home, /communityFirst/);
+  // The pictures carry the section, so its heading is for screen readers only.
+  assert.match(home, /id="community-title" className="studio-unseen"/);
+  assert.match(readFileSync("app/studio-home.css", "utf8"), /\.studio-unseen \{[^}]*clip-path: inset\(50%\)/);
+  // A real italic face, so the browser never fakes one.
+  assert.match(home, /style: "italic"[\s\S]*<em className=\{playfairItalic\.className\}>/);
   assert.match(home, /const originals = newEpisodes\.length > 0 && \([\s\S]*Latest from NEON Originals/);
   assert.doesNotMatch(home, /href="#memberships"/);
   assert.match(home, /id="memberships"[\s\S]*?<\/section>\}\s*<\/main>/);

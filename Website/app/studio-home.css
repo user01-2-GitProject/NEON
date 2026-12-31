@@ -83,6 +83,7 @@
 .studio-shelf { color: #f9f2e2; }
 .studio-shelf + .studio-shelf { border-top: 1px solid #a8895e; }
 .studio-shelf h2 { margin: 0; font: bold clamp(28px, 3vw, 44px)/1.12 var(--font-display); }
+.studio-shelf .studio-unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .studio-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 20px; flex-wrap: wrap; margin-bottom: 18px; }
 .studio-list { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
 .studio-card {
@@ -99,7 +100,7 @@
 .community-rooms {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 18px 0 0;
+  margin: 0;
   border: 3px double #d9c79a;
   background: #10283a url("/brand/community-rooms.webp") center / cover no-repeat;
 }
