@@ -12,6 +12,8 @@ import { encode } from "next-auth/jwt";
 test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), "needs the local copy and its throwaway sign-in key");
 // One at a time: the plans test flips a switch the others read.
 test.describe.configure({ mode: "default" });
+// The site's service worker fetches for the page, past the made-up answers below.
+test.use({ serviceWorkers: "block" });
 
 const LOCAL_KEY = "smoke-test-dummy-secret-not-for-production-0123456789"; // playwright.config.ts
 const MEMBER = { id: "5a0c0000-0000-4000-8000-000000000001", email: "member@example.com" };
