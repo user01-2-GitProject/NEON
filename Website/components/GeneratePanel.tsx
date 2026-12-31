@@ -19,15 +19,17 @@ const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
 export default function GeneratePanel({
   showId,
-  activeBriefings,
   narrationMode,
-  canAddSource = true,
+  place,
+  title,
 }: {
   showId: string;
-  activeBriefings: number;
   narrationMode: NarrationMode;
-  /** False for members, who have no source material panel to point at. */
-  canAddSource?: boolean;
+  /** The top of their own show's page: one button. Under Advanced options: the
+   * script alone, to read yourself. Neither: what a listener of a show with no
+   * schedule sees. */
+  place?: "top" | "advanced";
+  title?: string;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -36,7 +38,7 @@ export default function GeneratePanel({
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
-  const [runId, setRunId] = useState<string | null>(narrationMode === "external" ? searchParams.get("runId") : null);
+  const [runId, setRunId] = useState<string | null>(narrationMode === "external" && place !== "advanced" ? searchParams.get("runId") : null);
   const [runMode, setRunMode] = useState<NarrationMode>(narrationMode);
   const [kind, setKind] = useState<Kind>("standard");
   const [plans, setPlans] = useState(false);
@@ -110,16 +112,21 @@ export default function GeneratePanel({
     }
   }
 
+  // Members' episodes are always read by NEON.
+  if (place === "advanced" && mine) return null;
   return (
-    <div className="panel">
-      <h2>Generate an episode</h2>
+    <div className={`panel${place === "top" ? " make-episode" : ""}`}>
+      <h2>{place === "advanced" ? "Record it yourself" : place === "top" ? `Make a new episode${title ? ` of ${title}` : ""}` : "Generate an episode"}</h2>
       <p className="muted">
-        Writes a script from your show{canAddSource ? " and its source material" : ""}, then reads it aloud for you (or gives you the
-        script to record yourself).
+        {place === "advanced"
+          ? "NEON writes the script and you read it. Upload your recording from the episode when it's ready."
+          : place === "top"
+            ? mode === "external" ? "NEON writes the script for you to record." : "NEON writes it and reads it aloud. Your other episodes stay as they are."
+            : "Writes a script from your show, then reads it aloud for you (or gives you the script to record yourself)."}
       </p>
 
       {/* Members' episodes are always read by NEON. */}
-      {mine ? null : <div style={{ marginTop: 10 }}>
+      {mine || place ? null : <div style={{ marginTop: 10 }}>
         <label htmlFor="mode">Who reads it?</label>
         <select
           id="mode"
@@ -152,16 +159,6 @@ export default function GeneratePanel({
         </div>
       ) : null}
 
-      {!canAddSource ? null : activeBriefings === 0 ? (
-        <p className="muted">
-          No source material in use, so this episode will be general. Add notes, a link or a document above
-          for real content.
-        </p>
-      ) : (
-        <p className="muted">
-          Using {activeBriefings} piece{activeBriefings === 1 ? "" : "s"} of source material.
-        </p>
-      )}
       <div style={{ marginTop: 12 }}>
         <button onClick={() => void generate()} disabled={busy} aria-busy={busy}>
           {busy

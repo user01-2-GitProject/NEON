@@ -48,6 +48,8 @@ test('an episode in line says its place, and never how long', async () => {
 test('a failed episode says why in everyday words', () => {
   assert.equal(plainFailure("Couldn't look things up for this episode (the search came back empty)."), "NEON couldn't find the facts it needed for this episode just now.");
   assert.equal(plainFailure('Generation timed out'), 'It took too long, so NEON stopped.');
+  // Its button there says Try again, so the message never names another one.
+  assert.equal(plainFailure('The recording stopped. Press Make audio on the episode to carry on from where it got to.'), 'The recording stopped partway.');
   assert.equal(plainFailure(null), 'Something went wrong on our side.');
   assert.equal(plainFailure('The free AI was too busy.'), 'The free AI was too busy.');
 });

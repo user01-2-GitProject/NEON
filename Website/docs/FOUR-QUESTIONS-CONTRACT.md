@@ -85,7 +85,7 @@ Covers are optional and need the show to exist, so the page holds both pictures 
 
 ## 4. What we pick, and where it's changed later
 
-Everything can be changed on the page in section 5, and under Edit show.
+Everything can be changed on the page in section 5, and in Edit show, which is under Advanced options on the show's page.
 
 | Picked for them | How |
 |---|---|

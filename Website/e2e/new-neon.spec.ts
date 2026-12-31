@@ -341,6 +341,32 @@ test("something moves from the moment of the press, and a failure stays put with
   expect(presses).toBe(1);
 });
 
+test("a show's page leads with one button, and the extras wait under Advanced options", async ({ page, baseURL }) => {
+  await signIn(page, baseURL!);
+  await page.goto(`/shows/${SHOW}`);
+  await expect(page.getByRole("button", { name: "Generate episode" })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("link", { name: "Change anything" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Upload show cover" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Upload episode cover" })).toBeVisible();
+  const extras = [page.getByRole("link", { name: /Edit show/ }), page.getByRole("link", { name: /Edit schedule/ }), page.getByText("RSS feed:"), page.getByRole("heading", { name: "Run history" })];
+  for (const extra of extras) await expect(extra).toBeHidden();
+  expect(await fits(page)).toBe(true);
+  await shot(page, "show-page-simple", true);
+  await page.getByText("Advanced options", { exact: true }).click();
+  for (const extra of extras) await expect(extra).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  // A link that points into it opens it.
+  await page.goto("/browse");
+  await page.goto(`/shows/${SHOW}#advanced`);
+  await expect(extras[0]).toBeVisible();
+  // Listeners never see any of it.
+  await page.context().clearCookies();
+  await page.goto(`/shows/${SHOW}`);
+  await expect(page.getByRole("heading", { name: "Night Ferry", level: 1 })).toBeVisible();
+  await expect(page.getByText("Advanced options")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Generate|Upload/ })).toHaveCount(0);
+});
+
 test("both pages show the four plans, and nothing can be bought until they are switched on", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto("/");

@@ -9,13 +9,15 @@ import { artworkPath } from "@/lib/cover";
 import { isCurrentShow } from "@/lib/show-kind";
 import { sql } from "@/lib/db";
 import type { Show, Briefing, Episode, Run, Pronunciation } from "@/lib/types";
+import AdvancedOptions from "@/components/AdvancedOptions";
 import BriefingsPanel from "@/components/BriefingsPanel";
 import FirstEpisode from "@/components/FirstEpisode";
 import GeneratePanel from "@/components/GeneratePanel";
 import SteeringPanel from "@/components/SteeringPanel";
-import EpisodesPanel, { type FactCheckRunView } from "@/components/EpisodesPanel";
+import EpisodesPanel, { ShowRecords, type FactCheckRunView } from "@/components/EpisodesPanel";
 import { buildCouncilPrompt } from "@/lib/fact-check";
 import ShowHero from "@/components/ShowHero";
+import ShowSettings from "@/components/ShowSettings";
 import ShareButton from "@/components/ShareButton";
 import ShowSpecPanel from "@/components/ShowSpecPanel";
 import VoiceClonesPanel from "@/components/VoiceClonesPanel";
@@ -149,12 +151,11 @@ export default async function ShowPage({
   const councilStrict = !!show.fact_check_strict;
 
   // A maker's brand-new show leads with its first episode: being made, then
-  // ready to play for its first day. NEON's own admins keep the workbench.
+  // ready to play for its first day.
   const only = episodes.length === 1 ? episodes[0] : null;
   const firstReady = Boolean(only?.audio_url);
-  const showFirst = manager && !owner && show.narration_mode !== "external" && (firstReady
-    ? Date.now() - Date.parse(only!.created_at) < 86_400_000
-    : episodes.length === 0 || only !== null);
+  const showFirst = canManageOwnShow(session, show) && show.narration_mode !== "external"
+    && (episodes.length === 0 || (only !== null && Date.now() - Date.parse(only.created_at) < 86_400_000));
 
   // The episode they just asked for, on any show they run: it moves at the top
   // of the page, then plays there.
@@ -175,6 +176,9 @@ export default async function ShowPage({
   const newestVoices = parseVoicesUsed(episodes.find((e) => e.audio_url)?.voices);
   const standIn = newestVoices?.instead_of ? voicesCredit(newestVoices) : null;
 
+  // One thing to do at the top: the button, unless an episode is being made or
+  // the card up there has a button of its own.
+  const offerNew = manager && !beingMade && !failed && (!showFirst || firstReady);
   const activeBriefings = briefings.filter((b) => b.is_active).length;
 
   return (
@@ -211,27 +215,26 @@ export default async function ShowPage({
             episode={only ? { id: only.id, title: only.title, status: only.status, audio_url: only.audio_url } : null}
           />
         ) : null}
-        <ShowHero show={show} owner={owner} manager={manager} justSaved={justSaved} plays={plays}>
+        {offerNew ? <GeneratePanel showId={id} place="top" title={show.title} narrationMode={show.narration_mode === "external" ? "external" : "auto"} /> : null}
+        <ShowHero show={show} manager={manager} justSaved={justSaved} plays={plays}>
           {standIn ? <p className="muted" role="note">Newest episode: {standIn}</p> : null}
           <ShareButton kind="show" id={id} title={show.title} />
-          {owner ? <BriefingsPanel showId={id} initialBriefings={briefings} owner={owner} /> : null}
+          {/* Signed-in listeners of a show with no schedule see "generate now" too
+              (jimmy, 2026-11-26). The API only lets owners and the show's maker POST. */}
+          {!manager && !guest && show.cadence === "manual" ? <GeneratePanel showId={id} narrationMode={show.narration_mode === "external" ? "external" : "auto"} /> : null}
 
-          {/* Make an episode now: always visible to owners and the show's maker; also shown when the
-              show's cadence is manual, so a non-owner reading a manual show
-              sees the "generate now" option (jimmy, 2026-11-26). The API only
-              lets owners and the show's maker POST. */}
-          {(manager && !beingMade && !failed && (!showFirst || firstReady)) || (!manager && !guest && show.cadence === "manual") ? <GeneratePanel
-            showId={id}
-            activeBriefings={activeBriefings}
-            canAddSource={owner}
-            narrationMode={show.narration_mode === "external" ? "external" : "auto"}
-          /> : null}
-
-          {owner ? <ShowSpecPanel showId={id} /> : null}
-
-          {owner ? <SteeringPanel showId={id} initialStyleGuide={show.style_guide} initialRules={pronunciations} /> : null}
-
-          {owner && show.narration_mode !== "external" ? <VoiceClonesPanel showId={id} showTitle={show.title} /> : null}
+          {manager ? (
+            <AdvancedOptions>
+              <ShowSettings show={show} owner={owner} plays={plays} />
+              {owner ? <BriefingsPanel showId={id} initialBriefings={briefings} owner={owner} /> : null}
+              {owner ? <p className="muted">{activeBriefings ? `Episodes use ${activeBriefings} piece${activeBriefings === 1 ? "" : "s"} of source material.` : "No source material in use. Add notes, a link or a document above to build episodes on them."}</p> : null}
+              {show.narration_mode !== "external" ? <GeneratePanel showId={id} place="advanced" narrationMode="external" /> : null}
+              {owner ? <ShowSpecPanel showId={id} /> : null}
+              {owner ? <SteeringPanel showId={id} initialStyleGuide={show.style_guide} initialRules={pronunciations} /> : null}
+              {owner && show.narration_mode !== "external" ? <VoiceClonesPanel showId={id} showTitle={show.title} /> : null}
+              <ShowRecords showId={id} owner={owner} rssToken={show.rss_token} councilEnabled={councilEnabled} councilStrict={councilStrict} runs={runs} episodes={episodes.map(({ id: episodeId, duration_seconds }) => ({ id: episodeId, duration_seconds }))} />
+            </AdvancedOptions>
+          ) : null}
 
           <EpisodesPanel
             // Published audio goes out with its public address. The bare one needs a
@@ -244,8 +247,6 @@ export default async function ShowPage({
             qaRuns={qaRuns}
             councilPrompts={councilPrompts}
             councilEnabled={councilEnabled}
-            councilStrict={councilStrict}
-            showId={id}
             owner={owner}
             manager={manager}
             guest={guest}

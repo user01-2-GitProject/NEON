@@ -37,6 +37,8 @@ export function plainFailure(error: string | null | undefined): string {
   if (!error) return "Something went wrong on our side.";
   if (/look things up|search came back/i.test(error)) return "NEON couldn't find the facts it needed for this episode just now.";
   if (/timed out|longer than expected/i.test(error)) return "It took too long, so NEON stopped.";
+  if (/voice didn't answer/i.test(error)) return "The voice didn't answer.";
+  if (/recording stopped/i.test(error)) return "The recording stopped partway.";
   if (/^cancell?ed\.?$/i.test(error)) return "It was stopped before it finished.";
   return /[.!?]$/.test(error) ? error : `${error}.`;
 }

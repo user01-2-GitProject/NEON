@@ -6,11 +6,8 @@ import { artworkPath } from "@/lib/cover";
 import { genresForShow } from "@/lib/genres";
 import { playsLabel, type PlayStats } from "@/lib/plays";
 import type { Show } from "@/lib/types";
-import DeleteShowButton from "@/components/DeleteShowButton";
 import OfficialBadge from "@/components/OfficialBadge";
-import OfficialToggle from "@/components/OfficialToggle";
 import ShowArtworkForm from "@/components/ShowArtworkForm";
-import ListenLinksForm from "@/components/ListenLinksForm";
 import ShowPlatformLinks from "@/components/ShowPlatformLinks";
 
 // "18:00" → "6:00 PM"
@@ -22,17 +19,17 @@ export function friendlyTime(hhmm: string): string {
 }
 
 // Product-page header for a show: large display title, gold hairline, and an
-// art + actions column that stays reachable while the episode list scrolls.
+// art + actions column that stays reachable while the episode list scrolls. For
+// the person who runs it: Change anything and both covers. Everything else of
+// theirs is under Advanced options (ShowSettings.tsx).
 export default function ShowHero({
   show,
-  owner,
-  manager = owner,
+  manager = false,
   justSaved,
   plays,
   children,
 }: {
   show: Show;
-  owner: boolean;
   /** Owners and the person who made the show. */
   manager?: boolean;
   justSaved: boolean;
@@ -64,14 +61,8 @@ export default function ShowHero({
         {manager ? (
           <div className="show-detail-actions">
             <Link href={`/shows/${show.id}/lines`} className="btn primary">Change anything</Link>
-            <Link href={`/shows/${show.id}/edit`} className="btn secondary">✏️ Edit show</Link>
-            <Link href={`/shows/${show.id}/edit#schedule`} className="btn secondary">🗓️ Edit schedule</Link>
-            <Link href={`/shows/${show.id}/edit#genres`} className="btn secondary">🏷️ Edit genres</Link>
-            {owner ? <OfficialToggle showId={show.id} initialOfficial={!!show.is_official} /> : null}
-            <ShowArtworkForm showId={show.id} initialImageUrl={show.image_url ?? null} />
-            <ShowArtworkForm episode showId={show.id} initialImageUrl={show.default_episode_art_url ?? null} />
-            {owner ? <ListenLinksForm showId={show.id} initialApple={show.apple_podcasts_url ?? null} initialSpotify={show.spotify_url ?? null} /> : null}
-            {owner ? <DeleteShowButton showId={show.id} showTitle={show.title} /> : null}
+            <ShowArtworkForm brief showId={show.id} initialImageUrl={show.image_url ?? null} />
+            <ShowArtworkForm brief episode showId={show.id} initialImageUrl={show.default_episode_art_url ?? null} />
           </div>
         ) : null}
       </div>
@@ -88,21 +79,13 @@ export default function ShowHero({
               <li key={genre.slug}><Link className="genre-tag" href={`/${genre.slug}`}>{genre.heading ?? genre.label}</Link></li>
             ))}
           </ul>
-        ) : manager ? (
-          <p className="muted"><Link href={`/shows/${show.id}/edit#genres`}>Add genres</Link> so listeners find this show on the genre pages.</p>
         ) : null}
         <p className="show-detail-description">{show.description || "No description."}</p>
         <p className="muted show-detail-meta">{[...meta, plays && plays.total > 0 ? playsLabel(plays.total) : null].filter(Boolean).join(" · ")}</p>
-        {manager && plays && plays.total > 0 ? (
-          <p className="muted play-sources">Where people listen: {plays.bySource.map((row) => `${row.label} ${row.plays.toLocaleString("en-US")}`).join(" · ")}</p>
-        ) : null}
         {manager && justSaved ? (
           <div className="notice-safe" role="status">
             <strong>Saved.</strong> Your episodes are all still here. New episodes will use your changes.
           </div>
-        ) : null}
-        {manager ? (
-          <p className="muted">Editing is safe. You won&apos;t start over, and your episodes stay put.</p>
         ) : null}
         <Link className="btn secondary show-detail-listen" href={`/listen/${show.rss_token}`}>Listen to this show →</Link>
         <ShowPlatformLinks apple={show.apple_podcasts_url} spotify={show.spotify_url} />
