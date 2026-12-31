@@ -9,7 +9,7 @@
 // heard is kept in memory so replaying it costs nothing.
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { VOICE_CATALOG } from "@/lib/voices";
+import { VOICE_CATALOG, creditedLabel } from "@/lib/voices";
 import type { WizardDraft } from "@/lib/wizard-steps";
 
 type VoiceChoice = { id: string; label: string };
@@ -113,7 +113,7 @@ export default function ShowPreview({ draft, hostName, voice, onVoiceChange }: {
       >
         {!known && voice ? <option value={voice}>{voice}</option> : null}
         {voices.map((v) => (
-          <option key={v.id} value={v.id}>{v.label}</option>
+          <option key={v.id} value={v.id}>{creditedLabel(v)}</option>
         ))}
       </select>
       <div style={{ marginTop: 12 }}>

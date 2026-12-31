@@ -3,19 +3,20 @@ import { auth } from "@/auth";
 import { currentCaller } from "@/lib/current-user";
 import { sql } from "@/lib/db";
 import { listFishVoices } from "@/lib/fish";
+import { kokoroOpen } from "@/lib/kokoro";
 import { usesNeonVoiceKeys } from "@/lib/limits";
 import { myVoices, personalVoiceKey, voiceKeyStatus } from "@/lib/personal-voice-keys";
 import { resolveTtsConfig } from "@/lib/settings";
-import { HOST_PRESETS, VOICE_CATALOG, needsOwnKey, reservedFor, type CatalogVoice } from "@/lib/voices";
+import { HOST_PRESETS, VOICE_CATALOG, needsOwnKey, reservedFor, voiceBy, type CatalogVoice } from "@/lib/voices";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // Every voice a show can use, plus the one-tap hosts, for pickers (the setup
 // wizard's host step and voice preview). Free voices come first. `available`
-// says which sources can actually speak right now: OpenAI needs a key, Kokoro
-// needs a reachable local voice server, Edge needs nothing. Kokoro voices are
-// left out when no local server is set, so nobody picks a voice that can't talk.
+// says which sources can actually speak right now: OpenAI needs a key, Edge
+// needs nothing, and Kokoro is left out until it is switched on (lib/kokoro.ts),
+// so nobody picks a voice that can't talk. `by` names who made each voice: show it.
 //
 // Fish Audio voices are Fish's whole public library, fetched live (and
 // cached) whenever a Fish key can speak for this caller — their own key, or
@@ -36,7 +37,7 @@ export async function GET(req: Request) {
     openai: Boolean(personal.openai || (siteKeys && cfg.openAiApiKey)),
     assemblyai: Boolean(personal.assemblyai || (siteKeys && cfg.assemblyAiApiKey)),
     elevenlabs: Boolean(personal.elevenlabs || (siteKeys && cfg.elevenLabsApiKey)),
-    kokoro: Boolean(process.env.LOCAL_TTS_URL),
+    kokoro: await kokoroOpen(),
     fish: Boolean(fishKey),
   };
   let voices: CatalogVoice[] = VOICE_CATALOG.filter((v) =>
@@ -54,7 +55,7 @@ export async function GET(req: Request) {
   }
   return NextResponse.json(
     {
-      voices,
+      voices: voices.map((v) => ({ ...v, by: voiceBy(v.id) })),
       site_keys: siteKeys,
       personal,
       mine: caller ? await myVoices(caller.userId) : [],

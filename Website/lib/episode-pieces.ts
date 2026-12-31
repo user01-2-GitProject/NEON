@@ -107,6 +107,8 @@ export interface JoinedEpisode {
   seconds: number | null;
   contentType: string;
   provider: string;
+  /** Every voice service that read a part. */
+  providers: string[];
 }
 
 /** plug-1 + every piece in order + plug-2, saved as the episode's one mp3. */
@@ -143,5 +145,6 @@ export async function joinPieces(jobId: string, episodeId: string, pieces: Piece
     seconds: speech ? seconds : null,
     contentType: "audio/mpeg",
     provider: parseName(files[files.length - 1].name).provider,
+    providers: [...new Set(files.map((f) => parseName(f.name).provider))],
   };
 }

@@ -15,6 +15,7 @@ import ShareButton from "@/components/ShareButton";
 import { episodePlayStats, playsLabel } from "@/lib/plays";
 import { parseMoment, playerLink, shareArtPath } from "@/lib/share-links";
 import { episodeVersion } from "@/lib/sharing";
+import { parseVoicesUsed, voicesCredit } from "@/lib/voices";
 import "./episode-player.css";
 
 export const dynamic = "force-dynamic";
@@ -34,6 +35,8 @@ type PublicEpisode = {
   default_episode_art_url: string | null;
   show_image_url: string | null;
   corrections: string | null;
+  voices: string | null;
+  read_by: string | null;
 };
 
 /** Seconds in, for a link shared at a moment (?t=83). */
@@ -42,7 +45,8 @@ const startOf = (t: string | string[] | undefined) => parseMoment(typeof t === "
 const getEpisode = cache(async (id: string) => {
   if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) notFound();
   const [episode] = (await sql`
-    select e.title, e.show_id, e.show_notes, e.script, e.audio_url, e.published_at, e.image_url, e.corrections,
+    select e.title, e.show_id, e.show_notes, e.script, e.audio_url, e.published_at, e.image_url, e.corrections, e.voices,
+           (select r.tts_provider from runs r where r.episode_id = e.id and r.status = 'done' order by r.started_at desc limit 1) as read_by,
            s.title as show_title, s.is_official as show_is_official, s.rss_token, s.image_url as show_image_url, s.default_episode_art_url
     from episodes e join shows s on s.id = e.show_id
     where e.id = ${id} and e.status = 'published' and s.is_active
@@ -98,6 +102,8 @@ export default async function EpisodePage({ params, searchParams }: Props) {
   const art = episodeArtwork(episode) ?? episode.default_episode_art_url;
   const showArt = artworkPath({ id: episode.show_id, title: episode.show_title, image_url: episode.show_image_url });
   const [links, plays] = await Promise.all([listenLinks(episode.show_id), episodePlayStats(sql, episode.id)]);
+  // Older episodes only know which service their last run used.
+  const credit = audio ? voicesCredit(parseVoicesUsed(episode.voices) ?? { by: episode.read_by ? [episode.read_by] : [] }) : null;
   const dateLabel = date ? date.toLocaleDateString("en-US", { dateStyle: "long", timeZone: "America/Detroit" }) : null;
   return (
     <main className="container episode-page">
@@ -150,6 +156,7 @@ export default async function EpisodePage({ params, searchParams }: Props) {
         )}
       </article>
       ) : null}
+      {credit ? <p className="muted" style={{ fontSize: 13 }}>{credit}</p> : null}
     </main>
   );
 }

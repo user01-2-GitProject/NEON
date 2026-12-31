@@ -4,6 +4,7 @@
 // each, to change, like or dislike. Every line saves by itself, and the next
 // episode follows it. docs/FOUR-QUESTIONS-CONTRACT.md, section 5.
 import { useEffect, useRef, useState } from "react";
+import { useHearVoice } from "@/components/useHearVoice";
 import type { Feeling, LineGroup, ShowLine } from "@/lib/show-lines";
 
 type Change = { key: string; was?: string; value?: string; feeling?: Feeling | null };
@@ -16,7 +17,9 @@ function Thumb({ down }: { down?: boolean }) {
   );
 }
 
-function Line({ line, error, save }: { line: ShowLine; error: string | null; save: (change: Change) => void }) {
+type Hear = ReturnType<typeof useHearVoice>;
+
+function Line({ line, error, save, voices }: { line: ShowLine; error: string | null; save: (change: Change) => void; voices: Hear }) {
   const id = `line-${line.key}`;
   const { key, value } = line;
   const change = (next: string) => { if (next.trim() !== value) save({ key, was: value, value: next.trim() }); };
@@ -43,6 +46,17 @@ function Line({ line, error, save }: { line: ShowLine; error: string | null; sav
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } }}
           />
         )}
+        {key.endsWith(".voice") && value ? (
+          <button
+            type="button"
+            className="secondary"
+            disabled={voices.sample?.state === "loading"}
+            aria-label={`Hear ${line.choices?.find((c) => c.value === value)?.label ?? "this voice"}`}
+            onClick={() => void voices.hear(value, line.choices?.find((c) => c.value === value)?.label.split(" · ")[0] ?? "Your host")}
+          >
+            {voices.buttonText(value)}
+          </button>
+        ) : null}
         {line.can_rate && value ? (["like", "dislike"] as const).map((f) => (
           <button
             key={f}
@@ -57,6 +71,7 @@ function Line({ line, error, save }: { line: ShowLine; error: string | null; sav
         )) : null}
       </div>
       {error ? <p className="error" role="alert" id={`${id}-error`}>{error}</p> : null}
+      {key.endsWith(".voice") && voices.sample?.voice === value && voices.sample.state === "error" ? <p className="error" role="alert">{voices.sample.message}</p> : null}
     </div>
   );
 }
@@ -65,6 +80,7 @@ export default function ShowLines({ showId }: { showId: string }) {
   const [groups, setGroups] = useState<LineGroup[] | null>(null);
   const [problem, setProblem] = useState<{ key?: string; text: string } | null>(null);
   const [saved, setSaved] = useState("");
+  const voices = useHearVoice();
   // One save at a time, so each one knows what the last one left behind.
   const queue = useRef<Promise<void>>(Promise.resolve());
 
@@ -106,7 +122,7 @@ export default function ShowLines({ showId }: { showId: string }) {
         <section key={group.id} aria-label={group.label}>
           <h2>{group.label}</h2>
           {/* The value is part of the key, so a saved line is drawn fresh. */}
-          {group.lines.map((line) => <Line key={`${line.key}:${line.value}`} line={line} error={problem?.key === line.key ? problem.text : null} save={save} />)}
+          {group.lines.map((line) => <Line key={`${line.key}:${line.value}`} line={line} error={problem?.key === line.key ? problem.text : null} save={save} voices={voices} />)}
           {group.add ? (
             <form
               className="show-line"

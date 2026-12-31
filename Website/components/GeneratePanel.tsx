@@ -94,7 +94,7 @@ export default function GeneratePanel({
         body: JSON.stringify({ mode, kind, ...(agreed ? { voice_credit_cents: agreed } : {}) }),
       });
       const data = await readJson<{ runId: string }>(res, "start-generation");
-      setRunMode(mode);
+      setRunMode(mine ? "auto" : mode);
       setRunId(data.runId);
     } catch (err) {
       if (err instanceof ApiError && err.body.code === "voice_credit" && err.body.quote) setQuote(err.body.quote);
@@ -113,7 +113,8 @@ export default function GeneratePanel({
         script to record yourself).
       </p>
 
-      <div style={{ marginTop: 10 }}>
+      {/* Members' episodes are always read by NEON. */}
+      {mine ? null : <div style={{ marginTop: 10 }}>
         <label htmlFor="mode">Who reads it?</label>
         <select
           id="mode"
@@ -123,7 +124,7 @@ export default function GeneratePanel({
           <option value="auto">The app reads it aloud</option>
           <option value="external">Just the script, I'll record it myself</option>
         </select>
-      </div>
+      </div>}
 
       {mine ? (
         <div style={{ marginTop: 10 }}>
@@ -160,7 +161,7 @@ export default function GeneratePanel({
         <button onClick={() => void generate()} disabled={busy}>
           {busy
             ? progress || "Making it… (~a few minutes)"
-            : mode === "external"
+            : mode === "external" && !mine
               ? "Generate script"
               : "Generate now"}
         </button>

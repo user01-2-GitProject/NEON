@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useHearVoice } from "@/components/useHearVoice";
-import type { CatalogVoice } from "@/lib/voices";
+import { voiceBy, type CatalogVoice } from "@/lib/voices";
 
 const providers = {
   openai: "OpenAI",
@@ -17,7 +17,7 @@ type ShowVoice = { id: string; title: string; voice: string | null; voiceLabel: 
 const endpoint = "/api/me/voice-keys";
 const sourceNames: Record<string, string> = {
   edge: "Free voices",
-  kokoro: "Free, on your own computer (Kokoro)",
+  kokoro: "Free voices",
   openai: "OpenAI",
   assemblyai: "AssemblyAI",
   elevenlabs: "ElevenLabs",
@@ -281,10 +281,11 @@ function VoiceBrowser({
                 <div className="muted" style={{ fontSize: 12 }}>
                   {sourceNames[v.source] ?? v.source}
                   {v.accent ? ` · ${v.accent}` : ""}
+                  {voiceBy(v.id) ? ` · ${voiceBy(v.id)}` : ""}
                 </div>
                 {sampleError(v.id)}
               </div>
-              {v.source === "kokoro" ? null : hearButton(v.id, v.label)}
+              {hearButton(v.id, v.label)}
             </li>
           ))}
           {shown.length === 0 && <li className="muted">No voices match.</li>}

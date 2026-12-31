@@ -39,7 +39,7 @@ test("speakTurn applies show pronunciation, stores mp3, and marks audio ready", 
     defaultVoice: async () => "alloy",
   });
   assert.equal(ok, true);
-  assert.deepEqual(spoken, [["Neon", "edge:en-US-AvaNeural", null, { userId: "creator", showId: "show1" }]]);
+  assert.deepEqual(spoken, [["Neon", "edge:en-US-AvaNeural", null, { userId: "creator", showId: "show1", standIn: true }]]);
   assert.equal(saved[0][0], "t1");
   assert.equal(saved[0][1].toString(), "mp3");
   assert.match(calls.at(-1).text, /audio_status = 'ready'/);

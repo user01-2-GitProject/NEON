@@ -8,6 +8,7 @@ import { joinPieces, planPieces, recordNextPiece } from "@/lib/episode-pieces";
 import { enqueueJob, type Lane } from "@/lib/jobs";
 import { retryWait } from "@/lib/retry-wait";
 import { estimateSecondsFromWords } from "@/lib/script-length";
+import { castVoices, forgetCast, standInAfter } from "@/lib/voice-stand-in";
 import type { Pronunciation } from "@/lib/types";
 
 // "Make audio" / "Redo audio" for an episode that already has a script. It
@@ -166,12 +167,17 @@ export async function narrateEpisode(id: string, redo: boolean, { lane, tries = 
       select * from show_pronunciations where show_id = ${ep.show_id} order by created_at asc
     `) as Pronunciation[];
     const jobId = correction ? `narrate-${id}-${correction}` : `narrate-${id}`;
-    const pieces = await planPieces(applyPronunciations(ep.script, pronunciations), ep.voice_id, ep.hosts);
+    const script = applyPronunciations(ep.script, pronunciations);
+    const chosen = { voiceId: ep.voice_id, hosts: ep.hosts };
+    const cast = await castVoices(jobId, chosen, script);
+    const pieces = await planPieces(script, cast.voiceId, cast.hosts);
 
     let recorded: boolean;
     try {
-      recorded = await recordNextPiece(jobId, pieces, { userId: ep.user_id, showId: ep.show_id });
+      recorded = await recordNextPiece(jobId, pieces, { userId: ep.user_id, showId: ep.show_id, counted: true });
     } catch (err) {
+      // The other free service reads the whole episode instead, starting now.
+      if (await standInAfter(jobId, err, chosen, script)) return await next({ lane });
       const wait = retryWait(tries + 1, err);
       if (wait) {
         console.warn(`[audio] ${id}: a piece failed (try ${tries + 1}), trying again in ${wait}s: ${err instanceof Error ? err.message : String(err)}`);
@@ -199,6 +205,7 @@ export async function narrateEpisode(id: string, redo: boolean, { lane, tries = 
         audio_url = ${getStorage().url(id)}, byte_size = ${audio.size},
         duration_seconds = ${audio.seconds ?? estimateSecondsFromWords(ep.script)},
         audio_content_type = ${audio.contentType},
+        voices = ${JSON.stringify({ by: audio.providers, instead_of: cast.out })},
         corrections = case when ${Boolean(correction)} then null else corrections end,
         pending_correction = case when pending_correction = ${correction ?? null} then null else pending_correction end,
         approved_correction = case when pending_correction = ${correction ?? null} then null else approved_correction end,
@@ -212,6 +219,7 @@ export async function narrateEpisode(id: string, redo: boolean, { lane, tries = 
         and (${correction ?? null} is null or (pending_correction = ${correction ?? null} and script = ${ep.script}))
     `;
     await getStorage().deletePieces(jobId);
+    await forgetCast(jobId);
     await finish(id, null);
     return { ok: true, complete: true };
   } catch (err) {
