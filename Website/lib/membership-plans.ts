@@ -25,6 +25,8 @@ export interface TierRules {
   name: string;
   /** A month, in cents. 0 is free. */
   cents: number;
+  /** Can be bought once paid memberships are on sale. Off: "Coming soon". */
+  sold: boolean;
   shows: number;
   standardPerDay: number;
   maxMinutes: number;
@@ -91,10 +93,11 @@ export const DEFAULT_MEMBERSHIPS: MembershipConfig = {
   kokoroLettersPerDay: 1_000_000,
   machineShows: [],
   plans: {
-    listener: { name: "Listener", cents: 0, shows: 3, standardPerDay: 1, maxMinutes: 15, premiumEpisodes: 0, premiumMinutes: 0, voiceMinutes: 0 },
-    creator: { name: "Creator", cents: 499, shows: 5, standardPerDay: 1, maxMinutes: 30, premiumEpisodes: 10, premiumMinutes: 150, voiceMinutes: 0 },
-    producer: { name: "Producer", cents: 999, shows: 15, standardPerDay: 1, maxMinutes: 45, premiumEpisodes: 25, premiumMinutes: 375, voiceMinutes: 0 },
-    network: { name: "Network", cents: 1999, shows: 50, standardPerDay: 1, maxMinutes: 45, premiumEpisodes: 30, premiumMinutes: 1350, voiceMinutes: 600 },
+    listener: { name: "Listener", cents: 0, sold: true, shows: 3, standardPerDay: 1, maxMinutes: 15, premiumEpisodes: 0, premiumMinutes: 0, voiceMinutes: 0 },
+    creator: { name: "Creator", cents: 499, sold: true, shows: 5, standardPerDay: 1, maxMinutes: 30, premiumEpisodes: 10, premiumMinutes: 150, voiceMinutes: 0 },
+    producer: { name: "Producer", cents: 999, sold: true, shows: 15, standardPerDay: 1, maxMinutes: 45, premiumEpisodes: 25, premiumMinutes: 375, voiceMinutes: 0 },
+    // Waits for its cloned-voice minutes (jimmy, Dec 31: sell the other two).
+    network: { name: "Network", cents: 1999, sold: false, shows: 50, standardPerDay: 1, maxMinutes: 45, premiumEpisodes: 30, premiumMinutes: 1350, voiceMinutes: 600 },
   },
 };
 
@@ -151,6 +154,7 @@ const FIELDS: Record<Exclude<keyof MembershipConfig, "plans" | "voiceServices">,
 const PLAN_FIELDS: Record<keyof TierRules, Check> = {
   name: (v) => (typeof v === "string" && v.trim().length > 0 && v.length <= 40 ? null : "needs to be a name of up to 40 letters"),
   cents: whole(0, 100_000),
+  sold: flag,
   shows: whole(0, 1000),
   standardPerDay: whole(0, 24),
   maxMinutes: whole(1, 120),

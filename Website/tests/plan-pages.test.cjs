@@ -37,6 +37,17 @@ test("sign-up and the profile say what is true today", async () => {
   assert.deepEqual(await planNameOf(sql, "bo"), { name: "NEON Glow", free: false });
 });
 
+test("on sale: the plans that are sold, and Network stays coming soon", async () => {
+  await fresh();
+  const selling = async () => m.publicPlans(await m.getMembershipConfig()).plans.map((p) => p.on_sale);
+  assert.deepEqual(await selling(), [false, false, false, false]);
+  await m.saveMembershipConfig({ onSale: true });
+  assert.deepEqual(await selling(), [false, true, true, false]);
+  assert.deepEqual((await signupOffer()).plans.map((p) => /coming soon$/.test(p.lines)), [false, false, false, true]);
+  await m.saveMembershipConfig({ live: false });
+  assert.deepEqual(await selling(), [false, false, false, false]);
+});
+
 test("the longest episode for someone's plan; none for NEON's owners or while the memberships are off", async () => {
   const sql = await fresh();
   assert.equal(await m.longestEpisode(sql, { userId: "ann", isOwner: false }), 15);

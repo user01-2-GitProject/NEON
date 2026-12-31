@@ -132,3 +132,29 @@ test("an owner sees what each member's episodes cost in a month", async () => {
   assert.equal((await call("../app/api/memberships/costs/route.ts", "GET", "/x?month=dec")).status, 400);
   owner = null;
 });
+
+test("the checkout sells Creator and Producer at the price shown, and refuses Network", async (t) => {
+  await fresh();
+  caller = { ...member("ann"), email: "ann@example.com", tokenId: null };
+  Object.assign(process.env, { STRIPE_SECRET_KEY: "sk_live_x", STRIPE_WEBHOOK_SECRET: "whsec_x" });
+  t.after(() => { delete process.env.STRIPE_SECRET_KEY; delete process.env.STRIPE_WEBHOOK_SECRET; });
+  const prices = { neon_creator_monthly: 499, neon_producer_monthly: 999, neon_network_monthly: 1999 };
+  const sold = [];
+  t.mock.method(global, "fetch", async (url, init) => {
+    const { pathname, searchParams } = new URL(url);
+    const key = searchParams.get("lookup_keys[0]");
+    if (pathname === "/v1/prices") return Response.json({ data: [{ id: `price_${key}`, product: key.replace("_monthly", ""), unit_amount: prices[key], currency: "usd" }] });
+    if (pathname === "/v1/customers") return Response.json({ id: "cus_1" });
+    if (init.method === "GET") return Response.json({ data: [] });
+    sold.push(new URLSearchParams(init.body).get("line_items[0][price]"));
+    return Response.json({ url: "https://checkout.stripe.com/c/1" });
+  });
+  const buy = (plan) => call("../app/api/billing/stripe/checkout/route.ts", "POST", "/", { body: { plan } });
+  assert.equal((await buy("creator")).status, 503, "nothing is sold before the switch");
+  await saveMembershipConfig({ onSale: true });
+  assert.deepEqual([(await buy("creator")).url, (await buy("producer")).url], ["https://checkout.stripe.com/c/1", "https://checkout.stripe.com/c/1"]);
+  const no = await buy("network");
+  assert.deepEqual([no.status, no.error], [503, "Network isn't on sale yet."]);
+  assert.equal((await buy("glow")).status, 503);
+  assert.deepEqual(sold, ["price_neon_creator_monthly", "price_neon_producer_monthly"]);
+});

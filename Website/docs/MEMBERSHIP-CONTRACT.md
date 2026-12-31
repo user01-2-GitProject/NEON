@@ -22,6 +22,7 @@ On the server, call `publicPlans(await getMembershipConfig())` from `lib/members
   "credit_open": false,
   "plans": [
     { "id": "listener", "name": "Listener", "price_cents": 0, "price_label": "Free",
+      "on_sale": false,
       "shows": 3, "standard_per_day": 1, "max_minutes": 15, "premium_per_month": 0, "voice_minutes": 0 },
     { "id": "creator", "name": "Creator", "price_cents": 499, "price_label": "$4.99",
       "shows": 5, "standard_per_day": 1, "max_minutes": 30, "premium_per_month": 10 }
@@ -31,7 +32,7 @@ On the server, call `publicPlans(await getMembershipConfig())` from `lib/members
 
 - Four plans, in order: `listener`, `creator`, `producer`, `network`.
 - `premium_unit` is `"episodes"` or `"minutes"`. `premium_per_month` is counted in that unit, so write the label from both. Jimmy hasn't chosen yet.
-- `on_sale: false`: show "Coming soon" where the buy button goes.
+- `on_sale: false`: show "Coming soon" where the buy button goes. Each plan has its own `on_sale` too: a paid one whose `sold` setting is off stays "Coming soon" while the others are sold (Network, until cloned voices open).
 - `premium_open: false`: premium episodes can't be made yet.
 - A premium episode is written and researched by NEON's better writer. It reads in a free voice, unless the plan has voice minutes.
 - `voice_minutes`: minutes a month in the show's own cloned voices (Network: 600). `0` means the plan has none. They only count for premium episodes, and `voices_open: false` means nobody can use them yet.
@@ -132,7 +133,7 @@ Offer only lengths up to `max_minutes`. After moving to a smaller plan nobody lo
 
 ## 7. Buying: `POST /api/billing/stripe/checkout`
 
-Send `{ "plan": "creator" }`, `"producer"` or `"network"`. Answers `{ "url" }`, Stripe's checkout page. `503` while `on_sale` is `false`. Changing and cancelling stay at `POST /api/billing/stripe/portal`.
+Send `{ "plan": "creator" }`, `"producer"` or `"network"`. Answers `{ "url" }`, Stripe's checkout page. `503` while that plan's `on_sale` is `false`. Changing and cancelling stay at `POST /api/billing/stripe/portal`.
 
 ## 8. Settings, owners only: `PUT /api/memberships`
 

@@ -201,6 +201,12 @@ test("what a run may spend: nothing for a member's standard episode, no limits f
   // Closing premium stops the spending at once, also for one already asked for.
   await m.saveMembershipConfig({ premiumOpen: false });
   assert.deepEqual(await allowed(premium), ["free", false]);
+  // An owner tries a plan out: counted like a member's, so made like one.
+  await m.saveMembershipConfig({ premiumOpen: true });
+  await sql`insert into generation_charges (run_id, user_id, kind, day, minutes) values ('trial', 'boss', 'premium', '2026-12-31', 10)`;
+  const trial = await spend(neons, "trial");
+  assert.deepEqual([trial.kind, trial.clonedVoices, trial.credit], ["premium", false, null]);
+  assert.equal(await spend(neons, "any"), undefined);
   await m.saveMembershipConfig({ live: false });
   assert.equal(await spend(mine, premium), undefined);
 });
