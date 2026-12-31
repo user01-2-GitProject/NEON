@@ -88,7 +88,7 @@ const PLAN_KEY = "neon.plan.v1";
 export function savedPlan(answers: FourAnswers): ShowPlan | null {
   try {
     const kept = JSON.parse(localStorage.getItem(PLAN_KEY) ?? "null") as { answers?: string; plan?: ShowPlan } | null;
-    return kept?.answers === JSON.stringify(answers) && Array.isArray(kept.plan?.spec?.hosts) ? kept.plan! : null;
+    return kept?.answers === JSON.stringify(answers) && Array.isArray(kept.plan?.spec?.hosts) && Array.isArray(kept.plan?.chosen) ? kept.plan! : null;
   } catch { return null; }
 }
 

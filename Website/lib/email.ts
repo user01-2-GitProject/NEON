@@ -40,3 +40,16 @@ export async function signInCodeSender(
     await binding.send({ from: { email: from, name: "NEON" }, to, ...signInEmail(code) });
   };
 }
+
+/** Sends one plain email from NEON, or null when email isn't configured here. */
+export async function plainMailer(
+  env: Record<string, string | undefined> = process.env,
+  getBinding: () => Promise<EmailBinding | null> = emailBinding,
+): Promise<((to: string, mail: { subject: string; text: string }) => Promise<void>) | null> {
+  const binding = await getBinding();
+  if (!binding) return null;
+  const from = env.EMAIL_FROM || DEFAULT_FROM;
+  return async (to, mail) => {
+    await binding.send({ from: { email: from, name: "NEON" }, to, ...mail });
+  };
+}

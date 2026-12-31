@@ -44,7 +44,7 @@ export function friendlyVoiceError(err: unknown): string {
   const message = err instanceof Error ? err.message : String(err);
   if (/^That voice needs your own key|^Cloned voices come with|^You've used all/.test(message)) return `The script is saved. ${message}`;
   if (/^Free voice failed/.test(message)) {
-    return "The script is saved, but the free voice didn't answer. Press Make audio on the episode to try again, or pick another voice in Edit show.";
+    return "The script is saved, but the free voice didn't answer. Press Make audio on the episode to try again, or pick another voice under Change anything.";
   }
   if (/^No OpenAI voice key/.test(message)) {
     return "The script is saved, but there's no voice key yet. Add one under Settings → Voice, then press Make audio on the episode.";

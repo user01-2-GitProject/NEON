@@ -12,6 +12,7 @@
 
 import { getSettings, maskSecret } from "@/lib/settings";
 import { recordCall } from "@/lib/cost-log";
+import { openRouterSend } from "@/lib/openrouter-backup";
 import { freeFetch, isFree, OPENROUTER_CHAT_URL } from "@/lib/free-models";
 import { available as canSeal, open, seal } from "@/lib/provider-secrets";
 import { writerModel } from "@/lib/free-models";
@@ -205,7 +206,7 @@ export async function llmFetch(job: LlmJob, init: RequestInit, opts: LlmFetchOpt
   }
   // Live rooms keep their own list, with its own order and a paid backup.
   if (job !== "live" && job !== "moderation" && isFree(modelOf(init))) return freeFetch(job, init, { send: opts.send, usable: opts.usable, only: opts.only });
-  const res = await send(OPENROUTER_CHAT_URL, withTimeout(init, opts.timeoutMs));
+  const res = await openRouterSend(send)(OPENROUTER_CHAT_URL, withTimeout(init, opts.timeoutMs));
   await recordCall(job, init, res);
   return res;
 }

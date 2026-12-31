@@ -9,6 +9,7 @@ import { sql } from "@/lib/db";
 import { getMembershipConfig } from "@/lib/membership";
 import { fetchWithTimeout } from "@/lib/request-timeout";
 import { resolveLlmConfig } from "@/lib/settings";
+import { openRouterSend } from "@/lib/openrouter-backup";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 
@@ -60,11 +61,11 @@ export async function kokoroSpeech(text: string, voice: string, counted = false)
   const { openRouterApiKey } = await resolveLlmConfig();
   let res: Response;
   try {
-    res = await fetchWithTimeout(KOKORO_URL, {
+    res = await openRouterSend((u, i) => fetchWithTimeout(u, i, "Kokoro"))(KOKORO_URL, {
       method: "POST",
       headers: { Authorization: `Bearer ${openRouterApiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({ model: KOKORO_MODEL, voice, input: text, response_format: "mp3", provider: { only: ["deepinfra"] } }),
-    }, "Kokoro");
+    });
   } catch (err) {
     throw new Error(`Free voice failed (Kokoro): ${err instanceof Error ? err.message : String(err)}`);
   }

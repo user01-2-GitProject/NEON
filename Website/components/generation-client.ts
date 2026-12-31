@@ -32,6 +32,17 @@ export function waitingLine(run: Pick<RunState, "state" | "position" | "waiting_
   return !run.position || run.position <= 1 ? "You're next in line." : `You're number ${run.position} in line.`;
 }
 
+/** Why an episode didn't get made, in everyday words. */
+export function plainFailure(error: string | null | undefined): string {
+  if (!error) return "Something went wrong on our side.";
+  if (/look things up|search came back/i.test(error)) return "NEON couldn't find the facts it needed for this episode just now.";
+  if (/timed out|longer than expected/i.test(error)) return "It took too long, so NEON stopped.";
+  if (/voice didn't answer/i.test(error)) return "The voice didn't answer.";
+  if (/recording stopped/i.test(error)) return "The recording stopped partway.";
+  if (/^cancell?ed\.?$/i.test(error)) return "It was stopped before it finished.";
+  return /[.!?]$/.test(error) ? error : `${error}.`;
+}
+
 export async function readJson<T>(res: Response, context: string): Promise<T> {
   const type = res.headers.get("content-type") || "";
   if (!res.ok || !type.includes("application/json")) {

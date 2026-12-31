@@ -9,6 +9,7 @@ import { purgeExpiredSignInCodes } from "@/lib/app-sign-in";
 import { sweepLapsedPlans } from "@/lib/entitlements";
 import { checkFreeModels } from "@/lib/free-models-check";
 import { checkStorySearch } from "@/lib/story-search-check";
+import { sendOwedKeyAlert } from "@/lib/openrouter-alert";
 import { expireStaleEpisodes } from "@/lib/expire-episodes";
 import { skipFinishedSlots } from "@/lib/finished-slots";
 import { captureServerException } from "@/sentry.server.config";
@@ -175,6 +176,9 @@ export async function GET(req: Request) {
   for (const result of settled) {
     if (result.status === "rejected") captureServerException(result.reason, "scheduled generation");
   }
+
+  // Last, so a slow mail never holds up a show.
+  await sendOwedKeyAlert();
 
   return NextResponse.json({
     dispatched: claimed.length,

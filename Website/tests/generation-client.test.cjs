@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readJson, pollRun, makeEpisodeAudio, waitingLine, offersPlans, ApiError } = require('../components/generation-client.ts');
+const { readJson, pollRun, makeEpisodeAudio, waitingLine, offersPlans, plainFailure, ApiError } = require('../components/generation-client.ts');
 
 test('rejects non-JSON and unsuccessful responses with a friendly message', async () => {
   await assert.rejects(readJson(new Response('<html>oops</html>', { status: 500, headers: { 'content-type': 'text/html' } }), 'test'), /Generation didn't finish/);
@@ -43,6 +43,15 @@ test('an episode in line says its place, and never how long', async () => {
   const seen = [];
   await pollRun('a', async () => new Response(JSON.stringify(states.shift()), { headers: { 'content-type': 'application/json' } }), async () => {}, (r) => seen.push(r.state));
   assert.deepEqual(seen, ['waiting', 'making']);
+});
+
+test('a failed episode says why in everyday words', () => {
+  assert.equal(plainFailure("Couldn't look things up for this episode (the search came back empty)."), "NEON couldn't find the facts it needed for this episode just now.");
+  assert.equal(plainFailure('Generation timed out'), 'It took too long, so NEON stopped.');
+  // Its button there says Try again, so the message never names another one.
+  assert.equal(plainFailure('The recording stopped. Press Make audio on the episode to carry on from where it got to.'), 'The recording stopped partway.');
+  assert.equal(plainFailure(null), 'Something went wrong on our side.');
+  assert.equal(plainFailure('The free AI was too busy.'), 'The free AI was too busy.');
 });
 
 test('a refusal keeps its code, and points to the plans only when a bigger one helps', async () => {

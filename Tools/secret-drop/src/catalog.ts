@@ -24,7 +24,7 @@ export const CATALOG: KnownSecret[] = [
   // Neither OpenRouter entry guesses from the paste: both keys start sk-or-,
   // so a guess could put the backup over the main key. Pick one by hand.
   { name: "OPENROUTER_API_KEY", dest: "site", hint: "Main OpenRouter key (scripts, fact-checks, LIVE)" },
-  { name: "OPENROUTER_API_KEY_BACKUP", dest: "site", hint: "Locked backup OpenRouter key (only used after a manual swap in Settings)" },
+  { name: "OPENROUTER_API_KEY_BACKUP", dest: "site", hint: "Backup OpenRouter key (used when the main one runs out of credit, or after a swap in Settings)" },
   { name: "OPENAI_API_KEY", dest: "site", hint: "OpenAI TTS / models", detect: /^sk-(proj-|svcacct-)?[A-Za-z0-9_-]{20,}$/ },
   { name: "ELEVENLABS_API_KEY", dest: "site", hint: "ElevenLabs voices", detect: /^sk_[0-9a-f]{40,}$/ },
   { name: "GOOGLE_CLIENT_ID", dest: "site", hint: "Google sign-in (web client)", detect: /\.apps\.googleusercontent\.com$/ },
