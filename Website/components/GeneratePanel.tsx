@@ -26,8 +26,8 @@ export default function GeneratePanel({
   showId: string;
   narrationMode: NarrationMode;
   /** The top of their own show's page: one button. Under Advanced options: the
-   * script alone, to read yourself. Neither: what a listener of a show with no
-   * schedule sees. */
+   * script alone, to read yourself. Neither: what NEON's staff see on a show
+   * with no schedule. */
   place?: "top" | "advanced";
   title?: string;
 }) {
@@ -100,7 +100,13 @@ export default function GeneratePanel({
       const data = await readJson<{ runId: string }>(res, "start-generation");
       // One that's read aloud is followed at the top of the page, then played there.
       // The button keeps turning until that page is up.
-      if (mine || mode === "auto") return router.push(`/shows/${showId}?runId=${encodeURIComponent(data.runId)}`);
+      if (place === "top" && (mine || mode === "auto")) return router.push(`/shows/${showId}?runId=${encodeURIComponent(data.runId)}`);
+      // Staff can start one, but its progress is for the people who run the show.
+      if (!place) {
+        setDone("Started. The episode shows up on this page when it's made.");
+        setBusy(false);
+        return setProgress(null);
+      }
       setRunMode(mode);
       setRunId(data.runId);
     } catch (err) {
