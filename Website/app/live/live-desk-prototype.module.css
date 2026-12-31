@@ -330,7 +330,7 @@
 .prototype input,
 .prototype select {
   border: 1px solid #716849;
-  border-radius: 3px;
+  border-radius: 0;
   min-height: 40px;
   min-width: 0;
   padding: 8px 12px;

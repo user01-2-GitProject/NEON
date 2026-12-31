@@ -40,7 +40,7 @@
   aspect-ratio: 1;
   object-fit: cover;
   border: 1px solid #A8895E;
-  border-radius: 5px;
+  border-radius: 0;
 }
 .episode-player-show {
   display: inline-flex;
@@ -90,7 +90,7 @@
   height: 40px;
   padding: 0 10px;
   border: 1px solid rgba(217, 199, 154, 0.6);
-  border-radius: 999px;
+  border-radius: 0;
   background: transparent;
   color: #F9F2E2;
   font-weight: 700;
@@ -132,11 +132,11 @@
 }
 .episode-player-scrub input[type="range"]::-webkit-slider-runnable-track {
   height: 4px;
-  border-radius: 2px;
+  border-radius: 0;
   background: linear-gradient(90deg, #D9C79A var(--progress, 0%), rgba(249, 242, 226, 0.22) var(--progress, 0%));
 }
-.episode-player-scrub input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: rgba(249, 242, 226, 0.22); }
-.episode-player-scrub input[type="range"]::-moz-range-progress { height: 4px; border-radius: 2px; background: #D9C79A; }
+.episode-player-scrub input[type="range"]::-moz-range-track { height: 4px; border-radius: 0; background: rgba(249, 242, 226, 0.22); }
+.episode-player-scrub input[type="range"]::-moz-range-progress { height: 4px; border-radius: 0; background: #D9C79A; }
 .episode-player-scrub input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
@@ -158,7 +158,7 @@
   align-items: center;
   gap: 8px;
   padding: 8px 14px;
-  border-radius: 999px;
+  border-radius: 0;
   background: #F9F2E2;
   color: #0B2230 !important;
   font-size: 14px;
