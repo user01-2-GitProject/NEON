@@ -164,7 +164,7 @@ test("words instead of audio, or a live line, never go out as silence", async ()
 });
 
 test("the maker stands next to every voice, and in an episode's small print", () => {
-  assert.equal(v.creditedLabel({ id: "kokoro:bf_emma", label: "British female 3" }), "British female 3 · Voice by Kokoro");
+  assert.equal(v.creditedLabel({ id: "kokoro:bf_emma", label: "British female 3" }), "British female 3 | warm · Voice by Kokoro");
   for (const voice of v.VOICE_CATALOG) assert.match(v.voiceBy(voice.id), /^Voice by \w/);
   assert.equal(v.voiceBy("something-else"), "");
   assert.equal(v.voicesCredit(v.parseVoicesUsed('{"by":["edge","kokoro"],"instead_of":null}')), "Voices by Microsoft and Kokoro.");

@@ -97,6 +97,8 @@ export interface CatalogVoice {
   free: boolean;
   gender: "man" | "woman";
   accent: string;
+  /** How it sounds, a word or two at a time: ["deep", "serious"]. */
+  sounds?: string[];
 }
 
 const edge = (name: string, label: string, gender: "man" | "woman", accent: string): CatalogVoice => ({
@@ -259,13 +261,21 @@ export const OPENAI_CATALOG: CatalogVoice[] = OPENAI_VOICE_OPTIONS.map((v) => ({
 
 // Free voices first: they cost nothing to try. Labels intentionally avoid
 // engine and character names; ids remain stable for storage and TTS routing.
+/** "Wyatt - older American man, deep and calm" → ["older", "deep", "calm"]. */
+function soundsIn(description: string): string[] {
+  const [who, ...rest] = description.replace(/^.*? - /, "").replace(/\s*\(.*\)$/, "").split(/,\s*/);
+  const person = /^(older|young|middle-aged)?\s*(?:[A-Z][\w ]+ )?(?:man|woman)$/.exec(who);
+  const words = [...(person ? [person[1] ?? ""] : [who]), ...rest.flatMap((part) => part.split(/ and /))];
+  return words.map((w) => w.trim()).filter((w) => w && w !== "the default voice" && w !== "British");
+}
+
 const RAW_VOICE_CATALOG: CatalogVoice[] = [...EDGE_VOICES, ...KOKORO_VOICES, ...OPENAI_CATALOG, ...ASSEMBLYAI_VOICES, ...ELEVENLABS_VOICES];
 const voiceGroupCounts = new Map<string, number>();
 export const VOICE_CATALOG: CatalogVoice[] = [...RAW_VOICE_CATALOG.map((voice) => {
   const group = `${voice.accent} ${voice.gender === "man" ? "male" : "female"}`;
   const number = (voiceGroupCounts.get(group) ?? 0) + 1;
   voiceGroupCounts.set(group, number);
-  return { ...voice, label: `${group} ${number}` };
+  return { ...voice, label: `${group} ${number}`, sounds: soundsIn(voice.label) };
 }), ...POCKET_VOICES];
 
 // --- Standing in ------------------------------------------------------------
@@ -394,8 +404,35 @@ export function voiceBy(voiceId: string | null | undefined): string {
   return maker ? `Voice by ${maker}` : "";
 }
 
-/** A voice's name in a list, with its maker: "British male 5 · Voice by Kokoro". */
-export const creditedLabel = (v: { id: string; label: string }): string => [v.label, voiceBy(v.id)].filter(Boolean).join(" · ");
+export type DescribedVoice = { id: string; label: string; accent?: string; gender?: "man" | "woman"; sounds?: string[] };
+
+/** Everything that says how a voice sounds, for a list or a search. */
+export function voiceWordList(v: DescribedVoice): string[] {
+  const known = VOICE_CATALOG.find((c) => sameVoice(c.id, v.id));
+  return [v.accent ?? known?.accent ?? "", ...(v.sounds ?? known?.sounds ?? [])].filter(Boolean);
+}
+
+/** A voice in a list: "American male 7 | deep | serious". */
+export function describedLabel(v: DescribedVoice): string {
+  return [v.label, ...voiceWordList(v).filter((w) => !v.label.includes(w))].join(" | ");
+}
+
+/** The same with its maker: "British male 5 | deep · Voice by Kokoro". */
+export const creditedLabel = (v: DescribedVoice): string => [describedLabel(v), voiceBy(v.id)].filter(Boolean).join(" · ");
+
+/** The words worth narrowing a list by: what two or more voices share, most used first. */
+export function voiceWordsIn(voices: DescribedVoice[], keep: string[] = [], most = 14): string[] {
+  const count = new Map<string, number>();
+  for (const voice of voices) for (const word of voiceWordList(voice)) count.set(word, (count.get(word) ?? 0) + 1);
+  const shared = [...count].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).slice(0, most).map(([w]) => w);
+  return [...shared, ...keep.filter((w) => !shared.includes(w))];
+}
+
+/** Does it have every one of these words? */
+export const voiceFits = (v: DescribedVoice, words: string[]): boolean => {
+  const has = voiceWordList(v);
+  return words.every((w) => has.includes(w));
+};
 
 /** What an episode remembers about its voices (episodes.voices). */
 export interface VoicesUsed {

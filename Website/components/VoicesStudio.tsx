@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useHearVoice } from "@/components/useHearVoice";
-import { voiceBy, type CatalogVoice } from "@/lib/voices";
+import VoiceWordChips from "@/components/VoiceWordChips";
+import { describedLabel, voiceBy, voiceFits, voiceWordList, type CatalogVoice } from "@/lib/voices";
 
 const providers = {
   openai: "OpenAI",
@@ -18,6 +19,7 @@ const endpoint = "/api/me/voice-keys";
 const sourceNames: Record<string, string> = {
   edge: "Free voices",
   kokoro: "Free voices",
+  pocket: "NEON voices",
   openai: "OpenAI",
   assemblyai: "AssemblyAI",
   elevenlabs: "ElevenLabs",
@@ -236,21 +238,37 @@ function VoiceBrowser({
   const [query, setQuery] = useState("");
   const [source, setSource] = useState("");
   const [gender, setGender] = useState("");
+  const [words, setWords] = useState<string[]>([]);
+  const [mayDescribe, setMayDescribe] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [problem, setProblem] = useState("");
   useEffect(() => {
     fetch("/api/voices", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((data) => setVoices(Array.isArray(data?.voices) ? data.voices : []))
+      .then((data) => {
+        setVoices(Array.isArray(data?.voices) ? data.voices : []);
+        setMayDescribe(data?.can_describe === true);
+      })
       .catch(() => setVoices([]));
   }, []);
+  async function describe(id: string, text: string) {
+    setProblem("");
+    const res = await fetch("/api/voices", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, words: text }) }).catch(() => null);
+    const data = await res?.json().catch(() => null);
+    if (!res?.ok) return setProblem(data?.error || "That didn't save. Try again.");
+    setVoices((list) => (list ?? []).map((v) => (v.id === id ? { ...v, sounds: data.sounds } : v)));
+    setEditing(null);
+  }
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     return (voices ?? []).filter(
       (v) =>
         (!source || v.source === source) &&
         (!gender || v.gender === gender) &&
-        (!q || `${v.label} ${v.accent}`.toLowerCase().includes(q)),
+        voiceFits(v, words) &&
+        (!q || `${v.label} ${voiceWordList(v).join(" ")}`.toLowerCase().includes(q)),
     );
-  }, [voices, query, source, gender]);
+  }, [voices, query, source, gender, words]);
   const sources = [...new Set((voices ?? []).map((v) => v.source))];
   return (
     <section id="browse" className="panel">
@@ -270,6 +288,7 @@ function VoiceBrowser({
           <option value="man">Men’s voices</option>
         </select>
       </div>
+      <VoiceWordChips voices={voices ?? []} picked={words} onPick={setWords} />
       {voices === null ? (
         <p className="muted">Loading voices…</p>
       ) : (
@@ -277,12 +296,25 @@ function VoiceBrowser({
           {shown.map((v) => (
             <li key={v.id} style={{ padding: "8px 0", borderTop: "1px solid var(--line, #333)", display: "flex", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
               <div>
-                <div>{v.label}</div>
+                <div>{describedLabel(v)}</div>
                 <div className="muted" style={{ fontSize: 12 }}>
                   {sourceNames[v.source] ?? v.source}
-                  {v.accent ? ` · ${v.accent}` : ""}
                   {voiceBy(v.id) ? ` · ${voiceBy(v.id)}` : ""}
+                  {mayDescribe && editing !== v.id ? (
+                    <> · <button type="button" className="linklike" style={{ font: "inherit" }} onClick={() => { setProblem(""); setEditing(v.id); }}>Change words</button></>
+                  ) : null}
                 </div>
+                {editing === v.id ? (
+                  <form
+                    style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}
+                    onSubmit={(e) => { e.preventDefault(); void describe(v.id, String(new FormData(e.currentTarget).get("words") ?? "")); }}
+                  >
+                    <input name="words" aria-label={`Words for ${v.label}`} defaultValue={(v.sounds ?? []).join(", ")} placeholder="American, deep, raspy" autoFocus style={{ flex: "1 1 160px" }} />
+                    <button type="submit">Save</button>
+                    <button type="button" className="secondary" onClick={() => setEditing(null)}>Cancel</button>
+                    {problem ? <span className="error" style={{ flexBasis: "100%", fontSize: 13 }}>{problem}</span> : null}
+                  </form>
+                ) : null}
                 {sampleError(v.id)}
               </div>
               {hearButton(v.id, v.label)}
