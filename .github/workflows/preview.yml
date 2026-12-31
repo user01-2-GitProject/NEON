@@ -50,3 +50,10 @@ jobs:
           workingDirectory: Website
           command: preview --name neon-pr-${{ github.event.pull_request.number }}
           gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+      # The test copies share one database and it starts empty. Give them a show to play, once.
+      - name: Make sure there is a sample show to look at
+        continue-on-error: true
+        run: node scripts/preview-sample.mjs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: e67e83b7bfef8bed7cfb691b9c9421fc

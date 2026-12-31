@@ -1,0 +1,60 @@
+/* "Make a video clip" (components/ClipMaker.tsx). One big step at a time on a
+   phone; the video beside the choices on a wide screen. */
+.clip-page { max-width: 1200px; padding-bottom: 110px; }
+.clip-main { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.clip-main > * { margin: 0; }
+.clip-main h1 { font: 700 clamp(28px, 4vw, 36px)/1.15 var(--font-display); scroll-margin-top: 140px; outline: none; }
+.clip-from { font-size: 16px; line-height: 1.4; }
+.clip-from a { text-decoration: none; }
+.clip-from .show-title-text { font-weight: 700; }
+.clip-note { color: #A9BFD0; font-size: 18px; line-height: 1.4; }
+.clip-main :is(button, .btn):not(.clip-card, .clip-lines button) { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 54px; margin: 0; padding: 8px 16px; font-size: 19px; font-weight: 700; }
+.clip-cards { display: grid; gap: 12px; }
+.clip-main .clip-card { display: block; width: 100%; min-height: 0; padding: 12px 14px; border: 1px solid #3D6B80; background: #1F3D4D; color: #F9F2E2; font: 400 18px/1.38 var(--font-body); text-align: left; cursor: pointer; }
+.clip-main .clip-card small { display: block; margin-bottom: 3px; color: #DCC48D; font-size: 15px; font-weight: 700; }
+.clip-main .clip-card[aria-pressed="true"] { padding: 11px 13px; border: 2px solid #F2D07F; background: #2A4F61; }
+.clip-own { display: grid; gap: 8px; }
+.clip-own p { margin: 0; font-size: 18px; }
+.clip-lines { position: relative; max-height: min(420px, 55vh); margin: 0; padding: 0; overflow-y: auto; border: 1px solid #A8895E; background: #17323F; list-style: none; overscroll-behavior: contain; }
+.clip-lines button { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 8px; width: 100%; min-height: 44px; padding: 9px 12px; border: 0; border-bottom: 1px solid #2B4C5D; background: transparent; color: #F9F2E2; font: 400 17px/1.35 var(--font-body); text-align: left; cursor: pointer; }
+.clip-lines small { padding-top: 2px; color: #A9BFD0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.clip-lines button[aria-pressed="true"] { background: #2A4F61; box-shadow: inset 5px 0 #F2D07F; }
+.clip-progress { padding: 18px 16px; border: 1px solid #3D6B80; background: #1F3D4D; text-align: center; }
+.clip-progress p { margin: 0; font-size: 18px; }
+.clip-progress progress { appearance: none; width: 100%; height: 14px; margin: 14px 0 8px; border: 1px solid #DCC48D; background: #17323F; }
+.clip-progress progress::-webkit-progress-bar { background: #17323F; }
+.clip-progress progress::-webkit-progress-value { background: #DCC48D; }
+.clip-progress progress::-moz-progress-bar { background: #DCC48D; }
+.clip-problem { display: grid; gap: 10px; padding: 14px 16px; border-left: 4px solid #E0A08F; background: #1F3D4D; }
+.clip-problem p { margin: 0; font-size: 18px; }
+.clip-ready { display: grid; gap: 10px; justify-items: center; }
+.clip-ready > * { margin: 0; }
+.clip-video, .clip-preview canvas { display: block; width: auto; max-width: 100%; height: min(62vh, 620px); aspect-ratio: 9 / 16; border: 2px solid #A8895E; background: #0D2230; }
+.clip-apps { display: flex; justify-content: center; gap: 18px; color: #F9F2E2; }
+.clip-ready .clip-note { font-size: 16px; text-align: center; }
+.clip-page .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.clip-page :focus-visible { outline: 3px solid #F6E2A4; outline-offset: 2px; }
+.clip-preview, .clip-wave { display: none; }
+
+@media (min-width: 900px) {
+  .clip-maker:not([data-step="ready"]) { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 36px; align-items: start; }
+  .clip-preview { position: sticky; top: 130px; display: grid; gap: 10px; justify-items: center; }
+  .clip-preview canvas { height: min(604px, calc(100vh - 290px)); }
+  .clip-preview button { width: 100%; min-height: 48px; font-size: 18px; }
+  .clip-ready { grid-template-columns: auto minmax(0, 420px); column-gap: 40px; justify-content: start; justify-items: stretch; }
+  .clip-ready .clip-video { grid-row: 1 / span 8; }
+  .clip-ready .clip-apps { justify-content: flex-start; }
+  .clip-ready .clip-note { text-align: left; }
+  .clip-wave { display: block; padding: 14px 16px; border: 1px solid #3D6B80; background: #1F3D4D; }
+  .clip-wave p { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 8px; }
+  .clip-wave p span { flex: none; color: #DCC48D; }
+  .clip-wave-bars { position: relative; display: flex; align-items: center; gap: 3px; height: 60px; }
+  .clip-wave-bars i { flex: 1; background: #5B7A8A; }
+  .clip-wave-bars i[data-on="true"] { background: #F2D07F; }
+  /* Two sliders on one track: only their handles take the mouse. */
+  .clip-wave input { position: absolute; inset: 0 -7px; width: calc(100% + 14px); height: 60px; margin: 0; padding: 0; appearance: none; border: 0; background: none; box-shadow: none; pointer-events: none; }
+  .clip-wave input::-webkit-slider-runnable-track { height: 60px; background: none; }
+  .clip-wave input::-webkit-slider-thumb { appearance: none; width: 14px; height: 60px; border: 1px solid #7A5C2E; background: linear-gradient(90deg, #F6E2A4, #D9C79A 45%, #A8895E); cursor: ew-resize; pointer-events: auto; }
+  .clip-wave input::-moz-range-track { height: 60px; background: none; }
+  .clip-wave input::-moz-range-thumb { width: 12px; height: 58px; border: 1px solid #7A5C2E; border-radius: 0; background: #D9C79A; cursor: ew-resize; pointer-events: auto; }
+}
