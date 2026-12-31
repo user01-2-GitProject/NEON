@@ -838,7 +838,7 @@ p.show-card-problems { padding-left: 0; }
 /* Something is happening: a turning circle in the button, a bar that sweeps. */
 .spinner { display: inline-block; width: 1em; height: 1em; margin-right: 9px; border: 3px solid currentColor; border-right-color: transparent; border-radius: 50%; vertical-align: -0.12em; animation: first-episode-spin 1s linear infinite; }
 button[aria-busy="true"]:disabled { opacity: 0.9; cursor: progress; }
-.working-bar { height: 8px; margin: 4px 0 12px; border: 1px solid var(--accent); background: linear-gradient(90deg, transparent 0 35%, #7d1f2a 35% 65%, transparent 65%) 0 0 / 200% 100%; animation: working-bar 1.8s linear infinite; }
+.working-bar { height: 8px; margin: 4px 0 12px; border: 1px solid var(--accent); background: linear-gradient(90deg, transparent 0 35%, var(--accent) 35% 65%, transparent 65%) 0 0 / 200% 100%; animation: working-bar 1.8s linear infinite; }
 @keyframes working-bar { from { background-position: 150% 0; } to { background-position: -50% 0; } }
 @media (prefers-reduced-motion: reduce) { .spinner, .working-bar { animation-duration: 6s; } }
 .first-episode-steps .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
