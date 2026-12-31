@@ -8,7 +8,7 @@
 // working on the same setup.
 // Pure: no network and no database. The route is app/api/shows/[id]/lines.
 
-import { CASTING_VOICES, HEADINGS, HEADING_ORDER, MAX_MINUTES, MIN_MINUTES, NAME, isShrug, line } from "@/lib/four-questions";
+import { CASTING_VOICES, HEADINGS, HEADING_ORDER, LOOK_UP_CHARS, MAX_MINUTES, MIN_MINUTES, NAME, isShrug, line } from "@/lib/four-questions";
 import type { ShowSpec } from "@/lib/show-spec";
 import { KOKORO_VOICES, VOICE_CATALOG, creditedLabel, sameVoice, voiceLabel } from "@/lib/voices";
 
@@ -264,7 +264,7 @@ function open(spec: ShowSpec, kokoro = false) {
     groups.push({ id: "keep", label: "Stays the same" });
     items("keep", "keep", "Always true", HEADINGS.keep, 140);
     groups.push({ id: "more", label: "Facts and anything else" });
-    paragraph("more", "look_up", "Facts to look up before each episode", HEADINGS.lookUp, 300, false);
+    paragraph("more", "look_up", "Facts to look up before each episode", HEADINGS.lookUp, LOOK_UP_CHARS, false);
     const owner = find(HEADINGS.owner);
     const also = owner?.rows.find((r) => r.text.startsWith("- Also: "));
     text({

@@ -17,14 +17,14 @@ import { runScriptQa, type ScriptQa } from "@/lib/script-qa";
 import { withPlugAudio } from "@/lib/neon-plug";
 import { showPace } from "@/lib/show-pace";
 import { runFactCheck } from "@/lib/fact-check";
-import { runReputationCheck, type ReputationResult } from "@/lib/reputation-check";
+import { fixNotesFor, runReputationCheck, unsettled, type ReputationResult } from "@/lib/reputation-check";
 import { showSubject } from "@/lib/limits";
-import { isPastShow, needsFreshEpisodes, needsSources } from "@/lib/show-kind";
+import { hasExactTarget, isPastShow, needsFreshEpisodes, needsSources, showLanguage } from "@/lib/show-kind";
 import { runCrewForEpisode } from "@/lib/council-runner";
 import { setCostRun, trackCosts } from "@/lib/cost-log";
 import { getStorage } from "@/lib/storage";
 import { selectBriefings, todayIn } from "@/lib/episode-spec";
-import { researchBrief, defaultResearchBrief, isCurrentShow, councilRequired, needsGradeA, lookUp, lookUpStory, lookUpTopics, pastShowBrief, researchBriefing, sourcesNote, SEARCH_COST_CENTS } from "@/lib/research";
+import { researchBrief, defaultResearchBrief, isCurrentShow, councilRequired, needsGradeA, lookUp, lookUpStory, lookUpTopics, pastShowBrief, researchBriefing, showTarget, sourcesNote, SEARCH_COST_CENTS } from "@/lib/research";
 import { resourcesForRun } from "@/lib/membership";
 import { FreeCapacityError, freeOnly, outOfFreeCapacity, resources, withResources } from "@/lib/resources";
 import type { Show, Briefing, Episode, NarrationMode, Pronunciation } from "@/lib/types";
@@ -195,6 +195,9 @@ async function writeEpisode(
     const storyBrief = !ownBrief && tellsStory && !memberShow ? pastShowBrief(show, selection.docs) : null;
     const brief = ownBrief ?? storyBrief ?? defaultResearchBrief(show.style_guide, show.description, !selection.docs.length && needsSources(show));
     if (brief) {
+      // Shows made from the four questions are searched for by their exact target.
+      // One that nothing fits stops, so NEON's own shows are looked up as before.
+      const target = show.is_official ? "" : showTarget(show.style_guide);
       const args = {
         showTitle: show.title,
         showDescription: show.description,
@@ -204,6 +207,7 @@ async function writeEpisode(
         timezone: show.timezone,
         episodeTitle: selection.plan?.title || undefined,
         priority: mostImportant(show.style_guide),
+        ...(target && !tellsStory ? { target } : {}),
       };
       // One true story per episode: pick it, then look the story itself up.
       const story = async () => {
@@ -274,6 +278,7 @@ async function writeEpisode(
       currentShow,
       freshFacts,
       lookedUp: Boolean(research),
+      language: showLanguage(show.style_guide),
     };
     let { result, model, inputTokens, outputTokens } = await generateScript(scriptArgs);
 
@@ -319,41 +324,45 @@ async function writeEpisode(
     // safety, accuracy, tone, timing, and legal issues. When the script
     // doesn't earn an A, the manager's rewrite guidance is fed back to the
     // writer for one more pass. A grade of F holds the episode as a draft.
+    // A show made from the four questions, and any member's show, is reviewed by
+    // its own language choice, gets a second rewrite, and stays a draft while
+    // something that can't go out is still in it. Before Dec 30, 2026 an episode
+    // went out after one rewrite, whatever the second review said.
+    // NEON's own shows keep to their slot: a problem is noted, never a new reason
+    // to stop or hold them (5:01 comes out at 5:01).
+    const houseRules = !show.is_official && (memberShow || hasExactTarget(show.style_guide)) ? { language: showLanguage(show.style_guide) } : undefined;
     let reputationCheck: ReputationResult | null = null;
     try {
       const requiredGrade = needsFreshEpisodes(show) ? "A" as const : "B" as const;
-      reputationCheck = await runReputationCheck({
+      const review = () => runReputationCheck({
         script: result.script,
         briefingSnapshot: storedSnapshot,
         showTitle: show.title,
         showDescription: show.description || "",
         airDate,
         requiredGrade,
+        ...(houseRules ? { rules: houseRules } : {}),
       });
-      if (reputationCheck.verdict === "revise" && reputationCheck.rewrite_guidance && Date.now() < lastRoundBy - REWRITE_MS) {
+      reputationCheck = await review();
+      for (let round = 0; round < (houseRules ? 2 : 1); round++) {
+        if (reputationCheck.verdict !== "revise" || !(reputationCheck.rewrite_guidance || reputationCheck.must_fix?.length) || Date.now() >= lastRoundBy - REWRITE_MS) break;
+        // The second rewrite is only for what can't go out.
+        if (round && !unsettled(reputationCheck)) break;
         console.warn(`[reputation] ${show.title}: grade ${reputationCheck.grade}, rewriting`);
-        const revised = await generateScript({
-          ...scriptArgs,
-          previous: result,
-          fixNotes: `REPUTATION MANAGER NOTES (fix these issues):\n${reputationCheck.rewrite_guidance}`,
-        });
+        const revised = await generateScript({ ...scriptArgs, previous: result, fixNotes: fixNotesFor(reputationCheck) });
         inputTokens += revised.inputTokens;
         outputTokens += revised.outputTokens;
         result = revised.result;
         model = revised.model;
         issues = checkScript(result.script, show.target_minutes, dateCheck, pace);
-        reputationCheck = await runReputationCheck({
-          script: result.script,
-          briefingSnapshot: storedSnapshot,
-          showTitle: show.title,
-          showDescription: show.description || "",
-          airDate,
-          requiredGrade,
-        });
+        const again = await review();
+        // A review that couldn't run says nothing about what the last one found.
+        reputationCheck = houseRules && !again.model ? { ...reputationCheck, checked_at: again.checked_at } : again;
       }
     } catch (err) {
       console.error(`[reputation] ${err instanceof Error ? err.message : String(err)}`);
     }
+    const stillWrong = houseRules ? unsettled(reputationCheck) : null;
     // Without its review a member's episode would be held as a draft for good.
     if (freeOnly() && !reputationCheck?.model) throw new FreeCapacityError("the review");
     const repJson = reputationCheck ? JSON.stringify(reputationCheck) : null;
@@ -363,7 +372,7 @@ async function writeEpisode(
     // keeps the episode as a draft.
     // Members' episodes also wait as drafts when the review couldn't run, so
     // nothing unchecked from a member goes public.
-    const reputationHold = reputationCheck?.verdict === "hold" || (memberShow && !reputationCheck?.model);
+    const reputationHold = reputationCheck?.verdict === "hold" || Boolean(stillWrong) || (memberShow && !reputationCheck?.model);
     const reputationNote = reputationCheck
       ? `Reputation: grade ${reputationCheck.grade}${reputationCheck.verdict === "hold" ? " (held)" : ""}${reputationCheck.notes?.length ? ` — ${reputationCheck.notes.map((n) => n.message).join("; ")}` : ""}.`
       : null;
@@ -373,7 +382,7 @@ async function writeEpisode(
       : null);
     const checkNote = [
       ...(holdReason ? [holdReason] : []),
-      ...(reputationHold ? ["Held by reputation manager: the script didn't pass brand review."] : []),
+      ...(reputationHold ? [stillWrong ? `Held by reputation manager: this still has to change. ${stillWrong}` : "Held by reputation manager: the script didn't pass brand review."] : []),
       ...(reputationNote ? [reputationNote] : []),
       ...(issues.length ? [`Script check: ${issues.map((i) => i.message).join(" ")}`] : []),
     ].join(" ") || null;
