@@ -146,6 +146,15 @@ test("Create opens the four questions, and any line of a show can be changed", a
   await name.blur();
   await expect(page.getByText("Another show has that name.")).toBeVisible();
   await expect(name).toHaveValue("Last Boat Over");
+
+  // A refused idea stays in its box.
+  await page.unroute(`**/api/shows/${SHOW}/lines`);
+  await page.route(`**/api/shows/${SHOW}/lines`, (route) => route.fulfill({ status: 400, json: { error: "That one's too long.", code: "value" } }));
+  const add = page.locator('.show-lines form input[name="new"]').first();
+  await add.fill("The horn that answered back");
+  await add.press("Enter");
+  await expect(page.getByText("That one's too long.")).toBeVisible();
+  await expect(add).toHaveValue("The horn that answered back");
 });
 
 test("both pages show the four plans, and nothing can be bought until they are switched on", async ({ page, baseURL }) => {

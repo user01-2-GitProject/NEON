@@ -82,34 +82,45 @@ export default function ShowLines({ showId }: { showId: string }) {
   const [saved, setSaved] = useState("");
   const voices = useHearVoice();
   // One save at a time, so each one knows what the last one left behind.
-  const queue = useRef<Promise<void>>(Promise.resolve());
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const last = useRef<Change | null>(null);
 
-  async function ask(init?: RequestInit): Promise<void> {
+  /** True once it worked. */
+  async function ask(init?: RequestInit): Promise<boolean> {
     try {
       const res = await fetch(`/api/shows/${showId}/lines`, { cache: "no-store", ...init });
       const data = (await res.json().catch(() => null)) as { groups?: LineGroup[]; error?: string; key?: string } | null;
       if (data?.groups) setGroups(data.groups);
       if (!res.ok || !data) {
         setSaved("");
-        return setProblem({ key: data?.key, text: data?.error ?? "That didn't work. Try again in a minute." });
+        setProblem({ key: data?.key, text: data?.error ?? "That didn't work. Try again in a minute." });
+        return false;
       }
       setProblem(null);
       if (init) setSaved("Saved. The next episode follows it.");
+      return true;
     } catch {
       setSaved("");
       setProblem({ text: "We lost the connection. Try again." });
+      return false;
     }
   }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { void ask(); }, [showId]);
+  useEffect(() => { queue.current = ask(); }, [showId]);
 
-  const save = (change: Change) => {
+  const save = (change: Change): Promise<boolean> => {
     setSaved("Saving…");
-    queue.current = queue.current.then(() => ask({
+    // A thumb pressed straight after an edit rates the words just typed.
+    const before = last.current;
+    if (change.value === undefined && before?.value && before.key === change.key && before.was === change.was) change = { ...change, was: before.value };
+    else last.current = change;
+    const done = queue.current.then(() => ask({
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ changes: [change] }),
     }));
+    queue.current = done;
+    return done;
   };
 
   const keys = new Set(groups?.flatMap((g) => g.lines.map((l) => l.key)));
@@ -129,8 +140,9 @@ export default function ShowLines({ showId }: { showId: string }) {
               onSubmit={(e) => {
                 e.preventDefault();
                 const box = e.currentTarget.elements.namedItem("new") as HTMLInputElement;
-                if (box.value.trim()) save({ key: group.add!.key, value: box.value.trim() });
-                box.value = "";
+                const typed = box.value.trim();
+                // A refused one stays in the box, to put right.
+                if (typed) void save({ key: group.add!.key, value: typed }).then((ok) => { if (ok && box.value.trim() === typed) box.value = ""; });
               }}
             >
               <label htmlFor={`add-${group.id}`}>{group.add.label}</label>

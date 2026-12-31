@@ -140,5 +140,5 @@ So it's a link on the show's page and next to the finished first episode, like "
 
 ## What Codex owns, and what to know
 
-- The pages are built: the questions are `components/QuickShow.tsx`, the lines are `components/ShowLines.tsx`. Restyle both freely in `app/globals.css` (`.quick-show`, `.show-lines`). Every way into a new show opens the questions. The old card (`/shows/new?form=card`) and wizard (`?guided=1`) still work, but nothing links to them.
+- The pages are built: the questions are `components/QuickShow.tsx`, the lines are `components/ShowLines.tsx`. Restyle both freely in `app/globals.css` (`.quick-show`, `.show-lines`). Every way into a new show opens the questions. The old card (`/shows/new?form=card`) and wizard (`?guided=1`) still work, but only the old card links to the wizard.
 - `POST /api/shows/spec` and Edit show are unchanged. Shows that exist already are untouched.

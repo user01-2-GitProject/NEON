@@ -78,6 +78,8 @@ export async function POST(req: Request) {
   const allowed = await checkShowCreation(sql, subject);
   if (!allowed.allowed) return refuse(allowed.reason, 403, { code: "shows" });
 
+  // So is everything else it needs, so a paid answer is never thrown away.
+  const maxMinutes = await longestEpisode(sql, subject);
   const taken = (await sql`select title from shows`) as { title: string }[];
   let design: ShowDesign;
   try {
@@ -89,7 +91,7 @@ export async function POST(req: Request) {
     return refuse(setupFailure(friendlyGenerateError(err).message, owner), 503, { code: "busy" });
   }
 
-  const spec = showFromDesign(design, answers, { timezone: timezoneFrom(body.timezone), taken: taken.map((t) => t.title), maxMinutes: await longestEpisode(sql, subject) });
+  const spec = showFromDesign(design, answers, { timezone: timezoneFrom(body.timezone), taken: taken.map((t) => t.title), maxMinutes });
   let res: Response;
   try {
     const headers = new Headers({ "Content-Type": "application/json" });
