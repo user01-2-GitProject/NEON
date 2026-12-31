@@ -10,6 +10,8 @@ import { sweepLapsedPlans } from "@/lib/entitlements";
 import { checkFreeModels } from "@/lib/free-models-check";
 import { expireStaleEpisodes } from "@/lib/expire-episodes";
 import { skipFinishedSlots } from "@/lib/finished-slots";
+import { getStorage } from "@/lib/storage";
+import { tendDonations } from "@/lib/voice-donation";
 import { captureServerException } from "@/sentry.server.config";
 import { AHEAD_MAX_HOURS, shouldStartEpisode, type UpcomingShow } from "@/lib/make-ahead";
 import { PUBLISH_DUE_SQL } from "@/lib/publish-due";
@@ -36,6 +38,7 @@ export async function GET(req: Request) {
   await purgeExpiredSignInCodes(sql).catch(() => {});
   await sweepLapsedPlans(sql).catch(() => {});
   await checkFreeModels().catch((err) => captureServerException(err, "free models check"));
+  await tendDonations(sql, getStorage()).catch((err) => captureServerException(err, "donated voices"));
   await expireStaleEpisodes(sql).catch((err) => captureServerException(err, "expire stale episodes"));
 
   // A worker can die mid-run. Release abandoned claims after a safe buffer.

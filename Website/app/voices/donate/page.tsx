@@ -1,0 +1,20 @@
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
+import DonateVoice from "@/components/donate/DonateVoice";
+import { donationsAre, personHere } from "@/lib/voice-donation-door";
+import { donorState } from "@/lib/voice-donation-state";
+import "../voice-donation.css";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Donate your voice | NEON", robots: { index: false, follow: false } };
+
+// The only page that may use the microphone (next.config.mjs), so links to it
+// have to load it whole: <a href>, never <Link>.
+export default async function DonatePage() {
+  const mode = await donationsAre();
+  const who = await personHere();
+  if (!mode || (mode === "test" && !who)) notFound();
+  if (!who) redirect("/login?next=/voices/donate");
+  return <DonateVoice first={await donorState(who)} />;
+}

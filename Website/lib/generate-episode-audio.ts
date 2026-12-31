@@ -70,7 +70,7 @@ async function recordEpisode(episodeId: string, runId: string, lane?: Lane): Pro
     ? ((await sql`
         update episodes set audio_url = ${getStorage().url(episodeId)}, byte_size = ${audio.size},
           audio_content_type = ${audio.contentType}, duration_seconds = coalesce(${audio.seconds}, episodes.duration_seconds),
-          voices = ${JSON.stringify({ by: audio.providers, instead_of: cast.out })},
+          voices = ${JSON.stringify({ by: audio.providers, instead_of: cast.out, ...(cast.donated?.length ? { donated: cast.donated } : {}) })},
           status = case when review.hold then episodes.status
             when episodes.scheduled_for > strftime('%Y-%m-%dT%H:%M:%fZ','now') then 'scheduled'
             else 'published' end,

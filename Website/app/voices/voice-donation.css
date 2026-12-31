@@ -1,4 +1,4 @@
-/* The voice donation drawing (page.tsx beside this). Square corners, the site's own paper and buttons. */
+/* The voice donation pages (components/donate). Square corners, the site's own paper and buttons. */
 .vd .vd-panel{max-width:760px;margin:0 auto 24px;font-size:18px;line-height:1.45}
 .vd .vd-wide{max-width:1040px}
 .vd-panel h1{font-size:clamp(28px,6vw,38px);line-height:1.15;margin:0 0 8px}
@@ -60,4 +60,16 @@
 .vd-checks{list-style:none;padding:0!important}.vd-checks li{color:#1f5a3a;font-weight:600}
 @media(min-width:760px){.vd-two{grid-template-columns:1fr 1fr}.vd-ticks4{grid-template-columns:repeat(4,auto)}.vd-cards{grid-template-columns:1fr 1fr}.vd-review{grid-template-columns:1.2fr 1fr}.vd-main{flex:0 1 auto;min-width:260px}.vd-ask .vd-main{min-width:150px}}
 .vd-kicker{margin:0;color:#7a5c2e;font-weight:700}
-.vd-credit{border-top:3px double #ba9d6d;margin-top:18px}.vd-credit p{margin:0}
+
+.vd:focus{outline:none}
+.vd-test{max-width:760px;margin:0 auto 10px;padding:8px 12px;border:1px solid #a8895e;color:#f9f2e2;font-size:16px}
+.vd-oops{border-left:4px solid #a3202f;background:#fffaf0;color:#7a1420;font-weight:600;padding:10px 14px;margin:10px 0}
+.vd-warn{font-size:16px;font-weight:700;color:#7a4a12}
+.vd-panel .vd-link{min-height:44px;padding:0 4px;border:0;background:none;color:#10283a;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;box-shadow:none}
+.vd-hide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.vd-panel legend{padding:0}.vd-panel .vd-tick input[type=radio]{border-radius:50%}
+.vd-review+.vd-review,.vd-reports{border-top:3px double #ba9d6d;margin-top:18px;padding-top:10px}
+.vd-reported{border-top:1px solid #d9c79a;padding:8px 0}.vd-reported h3{margin:6px 0;font:700 20px var(--font-display)}
+.vd-checks .vd-warn{color:#7a4a12}
+.vd-credit h2{margin-top:0}
+.vd-cards form label{margin-top:8px}

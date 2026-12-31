@@ -1,0 +1,33 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import CheckVoices from "@/components/donate/CheckVoices";
+import { sql } from "@/lib/db";
+import { getStorage } from "@/lib/storage";
+import { folderOf, openReports, toCheck } from "@/lib/voice-donation";
+import { personHere } from "@/lib/voice-donation-door";
+import "../voice-donation.css";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Voices to check | NEON", robots: { index: false, follow: false } };
+
+export default async function CheckPage() {
+  // Anyone else gets the same answer as for a page that isn't there.
+  if (!(await personHere())?.owner) notFound();
+  const [donations, reports] = await Promise.all([toCheck(sql), openReports(sql)]);
+  const signed = new Set(((await sql`select donation_id from donation_agreements where ended_at is null and donation_id in (select id from voice_donations where status = 'waiting')`) as { donation_id: string }[]).map((r) => r.donation_id));
+  const waiting = await Promise.all(donations.map(async (d) => ({
+    id: d.id, credit: d.credit ?? "", sound: d.sound, limits: d.limits, lines: d.lines.map((l) => l.text), signed: signed.has(d.id),
+    words: d.lines.some((l) => l.state === "mismatch") ? "mismatch" as const : d.lines.some((l) => l.state !== "ok") ? "unchecked" as const : "ok" as const,
+    copy: Boolean(d.copy_piece) && (await getStorage().listPieces(folderOf(d.id))).some((f) => f.name.startsWith(`${d.copy_piece}_`)),
+  })));
+  return (
+    <main className="container vd">
+      <section className="panel quick-show vd-panel vd-wide">
+        <div className="vd-linehead"><h1>Voices to check</h1><span className="vd-ok">{waiting.length ? `${waiting.length} waiting` : "Nothing waiting"}</span></div>
+        <p className="vd-lead">Only NEON sees this page. Nobody can use a voice until you say yes.</p>
+        <CheckVoices waiting={waiting} reports={reports} />
+      </section>
+    </main>
+  );
+}

@@ -219,7 +219,7 @@ export async function narrateEpisode(id: string, redo: boolean, { lane, tries = 
         audio_url = ${getStorage().url(id)}, byte_size = ${audio.size},
         duration_seconds = ${audio.seconds ?? estimateSecondsFromWords(ep.script)},
         audio_content_type = ${audio.contentType},
-        voices = ${JSON.stringify({ by: audio.providers, instead_of: cast.out })},
+        voices = ${JSON.stringify({ by: audio.providers, instead_of: cast.out, ...(cast.donated?.length ? { donated: cast.donated } : {}) })},
         corrections = case when ${Boolean(correction)} then null else corrections end,
         pending_correction = case when pending_correction = ${correction ?? null} then null else pending_correction end,
         approved_correction = case when pending_correction = ${correction ?? null} then null else approved_correction end,

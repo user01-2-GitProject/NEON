@@ -109,8 +109,14 @@
       "NEXT_PUBLIC_SITE_URL": "https://needlesslyengineeredonlinenetwork.com",
       "STORAGE_PROVIDER": "r2",
       "AUTH_TRUST_HOST": "true",
-      "OUTBOUND_FETCH_TIMEOUT_MS": "180000"
+      "OUTBOUND_FETCH_TIMEOUT_MS": "180000",
+      // Voice donations as a test: only for people with a test link
+      // (lib/voice-donation-door.ts). Not set on the live website, so there
+      // they don't exist.
+      "VOICE_DONATIONS": "test"
     },
+    // Checks that someone read the right line (lib/voice-donation-listen.ts).
+    "ai": { "binding": "AI" },
     "d1_databases": [
       { "binding": "DB", "database_id": "13ede86f-a14d-45e7-9cf1-397509e2823b" }
     ],

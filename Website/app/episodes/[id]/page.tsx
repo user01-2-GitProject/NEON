@@ -15,7 +15,11 @@ import ShareButton from "@/components/ShareButton";
 import { episodePlayStats, playsLabel } from "@/lib/plays";
 import { parseMoment, playerLink, shareArtPath } from "@/lib/share-links";
 import { episodeVersion } from "@/lib/sharing";
+import DonatedCredit from "@/components/donate/DonatedCredit";
+import { creditsFor } from "@/lib/voice-donation";
+import { donationsAre } from "@/lib/voice-donation-door";
 import { parseVoicesUsed, voicesCredit } from "@/lib/voices";
+import "../../voices/voice-donation.css";
 import "./episode-player.css";
 
 export const dynamic = "force-dynamic";
@@ -104,6 +108,7 @@ export default async function EpisodePage({ params, searchParams }: Props) {
   const [links, plays] = await Promise.all([listenLinks(episode.show_id), episodePlayStats(sql, episode.id)]);
   // Older episodes only know which service their last run used.
   const credit = audio ? voicesCredit(parseVoicesUsed(episode.voices) ?? { by: episode.read_by ? [episode.read_by] : [] }) : null;
+  const donors = parseVoicesUsed(episode.voices)?.donated?.length && (await donationsAre()) ? await creditsFor(sql, episode.voices) : [];
   const dateLabel = date ? date.toLocaleDateString("en-US", { dateStyle: "long", timeZone: "America/Detroit" }) : null;
   return (
     <main className="container episode-page">
@@ -156,6 +161,7 @@ export default async function EpisodePage({ params, searchParams }: Props) {
         )}
       </article>
       ) : null}
+      <DonatedCredit voices={donors} episode={episode.id} />
       {credit ? <p className="muted" style={{ fontSize: 13 }}>{credit}</p> : null}
     </main>
   );

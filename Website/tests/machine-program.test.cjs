@@ -9,8 +9,9 @@ const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 
 const saved = [];
+const clips = new Map();
 mock.module("@opennextjs/cloudflare", { namedExports: { getCloudflareContext: async () => ({ env: { JOBS: { send: async () => {} } } }) } });
-mock.module("../lib/storage.ts", { namedExports: { getStorage: () => ({ putPiece: async (job, name, bytes) => void saved.push({ job, name, bytes }) }) } });
+mock.module("../lib/storage.ts", { namedExports: { getStorage: () => ({ putPiece: async (job, name, bytes) => void saved.push({ job, name, bytes }), getPiece: async (job, name) => (name === "clip.wav" ? clips.get(job) ?? null : null) }) } });
 mock.module("../sentry.server.config.ts", { namedExports: { captureServerException: () => {} } });
 
 const { fresh, addShow } = require("./helpers/members.cjs");
@@ -19,6 +20,25 @@ const { mp3Seconds } = require("../lib/mp3.ts");
 const program = join(__dirname, "../../Tools/voice-machine/neon_machine.py");
 const has = (cmd, flag) => spawnSync(cmd, [flag]).status === 0;
 const skip = has("python3", "--version") && has("ffmpeg", "-version") ? false : "needs python3 and ffmpeg";
+
+/** The website's own routes on this computer, and what was asked of them. */
+async function website() {
+  const next = require("../app/api/machine/next/route.ts");
+  const handIn = require("../app/api/machine/pieces/[id]/route.ts");
+  const clip = require("../app/api/machine/clips/[id]/route.ts");
+  const seen = [];
+  const server = createServer(async (req, res) => {
+    const parts = [];
+    for await (const p of req) parts.push(p);
+    const request = new Request(`http://localhost${req.url}`, { method: req.method, headers: req.headers, body: Buffer.concat(parts) });
+    const [, kind, id] = /^\/api\/machine\/(pieces|clips)\/(\w+)$/.exec(req.url) ?? [];
+    const answer = id ? await (kind === "clips" ? clip : handIn).POST(request, { params: Promise.resolve({ id }) }) : await next.POST(request);
+    seen.push(`${{ pieces: "piece", clips: "clip" }[kind] ?? "next"} ${answer.status}`);
+    res.writeHead(answer.status, Object.fromEntries(answer.headers)).end(Buffer.from(await answer.arrayBuffer()));
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  return { server, seen, url: `http://127.0.0.1:${server.address().port}` };
+}
 
 /** Runs the program until `done` or 20 seconds. */
 async function run(args, done) {
@@ -36,19 +56,7 @@ async function run(args, done) {
 
 test("it reads what is in line, and what it sends is kept", { skip }, async () => {
   const sql = await fresh({ live: false, machineShows: ["all"] });
-  const next = require("../app/api/machine/next/route.ts");
-  const handIn = require("../app/api/machine/pieces/[id]/route.ts");
-  const seen = [];
-  const server = createServer(async (req, res) => {
-    const parts = [];
-    for await (const p of req) parts.push(p);
-    const request = new Request(`http://localhost${req.url}`, { method: req.method, headers: req.headers, body: Buffer.concat(parts) });
-    const piece = /^\/api\/machine\/pieces\/(\w+)$/.exec(req.url)?.[1];
-    const answer = piece ? await handIn.POST(request, { params: Promise.resolve({ id: piece }) }) : await next.POST(request);
-    seen.push(`${piece ? "piece" : "next"} ${answer.status}`);
-    res.writeHead(answer.status, Object.fromEntries(answer.headers)).end(Buffer.from(await answer.arrayBuffer()));
-  });
-  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const { server, seen, url } = await website();
   const dir = mkdtempSync(join(tmpdir(), "machine-"));
   try {
     const show = await addShow("ann");
@@ -61,7 +69,7 @@ test("it reads what is in line, and what it sends is kept", { skip }, async () =
     const { key } = await m.addMachine(sql, "The bat", 0);
     const file = join(dir, "key");
     writeFileSync(file, key + "\n", { mode: 0o600 });
-    const args = ["--website", `http://127.0.0.1:${server.address().port}`, "--key-file", file, "--test-tone", "oldNerd2"];
+    const args = ["--website", url, "--key-file", file, "--test-tone", "oldNerd2"];
 
     const out = await run(args, async () => seen.includes("next 204"));
     assert.deepEqual(seen, ["next 200", "piece 204", "next 200", "piece 204", "next 204"], out);
@@ -77,4 +85,40 @@ test("it reads what is in line, and what it sends is kept", { skip }, async () =
   } finally {
     server.close();
   }
+});
+
+test("a donated voice comes with its piece, and not after it was taken back", { skip }, async () => {
+  const sql = await fresh({ live: false, machineShows: ["all"] });
+  const { toWav } = require("../lib/voice-donation-wav.ts");
+  const { server, seen, url } = await website();
+  saved.length = 0;
+  const file = join(mkdtempSync(join(tmpdir(), "machine-")), "key");
+  try {
+    const [id, gone] = ["a".repeat(32), "b".repeat(32)];
+    await sql`insert into voice_donations (id, user_id, status) values (${id}, 'ann', 'recording'), (${gone}, 'bo', 'recording')`;
+    for (const d of [id, gone]) await m.lineUp(sql, `donation-${d}`, d, {}, [{ id: "copy-1", position: 0, line: { text: "Hello from NEON.", voice: `pocket:donated-${d}` } }]);
+    // The second one's sound is already deleted when a machine asks for it.
+    clips.set(`donation-${id}`, toWav(new Int16Array(24000)));
+    writeFileSync(file, (await m.addMachine(sql, "The bat", 0)).key, { mode: 0o600 });
+    const out = await run(["--website", url, "--key-file", file, "--test-tone", "oldNerd2"], async () => seen.filter((s) => s.startsWith("clip")).length === 2);
+    assert.deepEqual(seen, ["next 200", "clip 200", "piece 204", "next 200", "clip 409"], out);
+    assert.deepEqual(saved.map((s) => s.job), [`donation-${id}`]);
+    assert.match(out, /a donated voice/);
+    assert.ok(!out.includes(id), "no donor's number in the log");
+  } finally {
+    server.close();
+  }
+});
+
+test("the machine opens nothing but the website's own kind of clip", { skip }, () => {
+  const { toWav } = require("../lib/voice-donation-wav.ts");
+  const dir = mkdtempSync(join(tmpdir(), "machine-"));
+  const ok = (bytes) => {
+    writeFileSync(join(dir, "clip"), bytes);
+    return spawnSync("python3", ["-c", "import sys; sys.path.insert(0, sys.argv[1]); from neon_machine import right_clip; print(right_clip(open(sys.argv[2], 'rb').read()))", join(program, ".."), join(dir, "clip")]).stdout.toString().trim();
+  };
+  assert.equal(ok(toWav(new Int16Array(24000 * 30))), "True");
+  assert.equal(ok(toWav(new Int16Array(24000 * 30 + 1))), "False");
+  assert.equal(ok(toWav(new Int16Array(0))), "False");
+  assert.equal(ok(Buffer.from("RIFF".padEnd(100, "x"))), "False");
 });

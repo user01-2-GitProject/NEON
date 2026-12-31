@@ -1,0 +1,23 @@
+import { sql } from "@/lib/db";
+import { createLimiter } from "@/lib/rate-limit";
+import { readBody } from "@/lib/read-body";
+import { getStorage } from "@/lib/storage";
+import { DonationError, saveLine } from "@/lib/voice-donation";
+import { forPerson } from "@/lib/voice-donation-door";
+import { wordsIn } from "@/lib/voice-donation-listen";
+import { LINE_MAX_BYTES } from "@/lib/voice-donation-wav";
+
+export const runtime = "nodejs";
+
+const limiter = createLimiter("AUTH_RATE_LIMIT");
+
+// POST the wav of one line (?n=0 to 3), recorded live on /voices/donate.
+export async function POST(req: Request) {
+  return forPerson(req, "audio/wav", async (who) => {
+    if (!(await limiter.hit(`donation-line:${who.userId}`)).ok) throw new DonationError("That was a lot of tries. Take a breath, and try again in a minute.", 429);
+    const n = Number(new URL(req.url).searchParams.get("n"));
+    if (!Number.isInteger(n) || n < 0) throw new DonationError("Which line was that?");
+    await saveLine(sql, getStorage(), who.userId, n, await readBody(req, LINE_MAX_BYTES), wordsIn);
+    return null;
+  });
+}

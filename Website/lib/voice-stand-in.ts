@@ -5,24 +5,28 @@
 //
 // Microsoft also stands in for NEON's own machines (lib/machine-jobs.ts): when
 // none is on, or they can't finish in time. They never stand in for anyone.
+// So it does for a donated voice that was taken back, or whose donor (or NEON)
+// doesn't want it to read this script (lib/voice-donation-script.ts).
+import { createHash } from "node:crypto";
 import { sql as siteSql } from "@/lib/db";
 import { KokoroClosedError, kokoroOpen, takeKokoroLetters } from "@/lib/kokoro";
 import { leaveLine, machinesOut, type About } from "@/lib/machine-jobs";
 import { forMember } from "@/lib/resources";
 import { resolveTtsConfig } from "@/lib/settings";
 import { speakerRuns, type TtsHost } from "@/lib/tts";
-import { DEFAULT_EDGE_VOICE, standInVoices, voiceSource, type FreeSource } from "@/lib/voices";
+import { voicesMayRead, type Donor } from "@/lib/voice-donation-script";
+import { DEFAULT_EDGE_VOICE, donationOf, standInVoices, voiceSource, type FreeSource } from "@/lib/voices";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 
 export interface Cast { voiceId: string | null; hosts: TtsHost[] | null }
 /** `out`: the service this recording goes without. */
-export interface CastNow extends Cast { out: FreeSource | null }
+export interface CastNow extends Cast { out: FreeSource | null; /** Donated voices that read it. */ donated?: string[] }
 
 /** Failures in a row before the other service steps in. Each one is already
  * several tries, some minutes apart (lib/retry-wait.ts). */
 const FAILURES = 3;
-interface Note { failed: number; out: FreeSource | null; counted: boolean; machinesOut?: boolean }
+interface Note { failed: number; out: FreeSource | null; counted: boolean; machinesOut?: boolean; /** The script and donors' wishes that were checked, as a fingerprint. */ mayRead?: string }
 const keyOf = (jobId: string) => `episode_voices:${jobId}`;
 
 /** What happened in this recording so far. A day later it starts afresh. */
@@ -45,10 +49,27 @@ const voicesOf = ({ voiceId, hosts }: Cast) => [voiceId, ...(hosts ?? []).map((h
 const uses = (cast: Cast, source: FreeSource) => voicesOf(cast).some((v) => voiceSource(v) === source);
 
 /** The show's voices with every voice of `out` replaced by one of the other service. */
-export function recast(cast: Cast, out: FreeSource): Cast {
-  const swap = standInVoices(voicesOf(cast), out);
+export function recast(cast: Cast, out: FreeSource, donated?: ReadonlyMap<string, "man" | "woman">): Cast {
+  const swap = standInVoices(voicesOf(cast), out, donated);
   const other = (v: string | null) => (v && swap.get(v)) || v;
   return { voiceId: other(cast.voiceId), hosts: cast.hosts?.map((h) => ({ ...h, voice: other(h.voice) ?? h.voice })) ?? null };
+}
+
+const donatedIn = (cast: Cast) => [...new Set(voicesOf(cast).map(donationOf).filter((id): id is string => Boolean(id)))];
+
+/** The same, and a donated voice gets the kind of voice its donor named. */
+export async function recastFor(db: SqlFn, cast: Cast, out: FreeSource): Promise<Cast> {
+  const ids = out === "pocket" ? donatedIn(cast) : [];
+  const kinds = ids.length ? ((await db`select id, stand_in from voice_donations where id in (select value from json_each(${JSON.stringify(ids)}))`) as { id: string; stand_in: "man" | "woman" }[]) : [];
+  return recast(cast, out, new Map(kinds.map((k) => [k.id, k.stand_in])));
+}
+
+/** Null when these donated voices may read this script. `asked`: what the last yes was about. */
+async function mayNot(db: SqlFn, ids: string[], script: string, asked?: string): Promise<{ why: string } | { yes: string }> {
+  const donors = (await db`select credit, limits from voice_donations where id in (select value from json_each(${JSON.stringify(ids)})) order by id`) as { credit: string | null; limits: string }[];
+  const wishes: Donor[] = donors.map((d) => ({ credit: d.credit, limits: JSON.parse(d.limits) as string[] }));
+  const yes = createHash("sha256").update(JSON.stringify([ids, wishes, script])).digest("hex");
+  return asked === yes || (await voicesMayRead(script, wishes)) ? { yes } : { why: "the script isn't for this donated voice, or couldn't be checked" };
 }
 
 /** The letters of the script that are read in a Kokoro voice. */
@@ -69,17 +90,26 @@ export async function castVoices(jobId: string, chosen: Cast, script: string, db
   let note = machines || uses(cast, "kokoro") || uses(cast, "edge") || !cast.voiceId ? await noteOf(db, jobId) : null;
   if (machines) {
     const voices = voicesOf(chosen).filter((v): v is string => voiceSource(v) === "pocket");
-    const why = note?.machinesOut ? null : await machinesOut(db as typeof siteSql, jobId, voices, about);
+    const donated = donatedIn(chosen);
+    let why = note?.machinesOut ? null : await machinesOut(db as typeof siteSql, jobId, voices, about);
+    if (donated.length && !why && !note?.machinesOut) {
+      const answer = await mayNot(db, donated, script, note?.mayRead);
+      if ("why" in answer) why = answer.why;
+      else if (note?.mayRead !== answer.yes) {
+        note = { failed: 0, out: null, counted: false, ...note, mayRead: answer.yes };
+        await keep(db, jobId, note);
+      }
+    }
     if (why) {
       console.warn(`[machines] ${jobId}: a stand-in reads it, ${why}`);
       note = { failed: 0, out: null, counted: false, ...note, machinesOut: true };
       await keep(db, jobId, note);
       await leaveLine(db as typeof siteSql, jobId);
     }
-    if (note?.machinesOut) cast = recast(chosen, "pocket");
+    if (note?.machinesOut) cast = await recastFor(db, chosen, "pocket");
   }
   const now = await freeVoices(jobId, cast, script, note, db);
-  return { ...now, out: now.out ?? (note?.machinesOut ? "pocket" : null) };
+  return { ...now, out: now.out ?? (note?.machinesOut ? "pocket" : null), ...(donatedIn(now).length ? { donated: donatedIn(now) } : {}) };
 }
 
 async function freeVoices(jobId: string, cast: Cast, script: string, note: Note | null, db: SqlFn): Promise<CastNow> {
@@ -109,7 +139,7 @@ export async function standInAfter(jobId: string, err: unknown, chosen: Cast, sc
   const note = (await noteOf(db, jobId)) ?? { failed: 0, out: null, counted: false };
   // The stand-in failed too: nobody is left.
   if (note.out) return false;
-  const cast = note.machinesOut ? recast(chosen, "pocket") : chosen;
+  const cast = note.machinesOut ? await recastFor(db, chosen, "pocket") : chosen;
   const failed = note.failed + 1;
   let ready = closed || failed >= FAILURES;
   if (ready && out === "edge") {

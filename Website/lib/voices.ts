@@ -236,6 +236,12 @@ export const POCKET_VOICES: MachineVoice[] = [
   { id: "pocket:oldNerd2", label: "Old Nerd 2", source: "pocket", free: true, gender: "man", accent: "", standIn: "edge:en-US-BrianNeural" },
 ];
 
+/** A voice a member gave NEON: "pocket:donated-<id>" (lib/voice-donation.ts).
+ * A machine copies it from a clip that the website sends with the words. */
+export const donatedVoice = (donationId: string) => `pocket:donated-${donationId}`;
+/** The donation behind a voice id, or null. */
+export const donationOf = (voiceId: string | null | undefined): string | null => /^\s*(?:pocket:)?donated-([0-9a-f]{32})\s*$/i.exec(voiceId ?? "")?.[1].toLowerCase() ?? null;
+
 const OPENAI_GENDER: Record<string, "man" | "woman"> = { coral: "woman", nova: "woman", shimmer: "woman", sage: "woman" };
 export const OPENAI_CATALOG: CatalogVoice[] = OPENAI_VOICE_OPTIONS.map((v) => ({
   id: v.id,
@@ -270,7 +276,7 @@ const soundsAmerican = (accent: string) => accent === "American" || accent === "
 
 /** The nearest voice of the other free service for each voice of `out`: the same
  * kind of voice, the nearest accent, and a different one for each. */
-export function standInVoices(voices: (string | null | undefined)[], out: FreeSource): Map<string, string> {
+export function standInVoices(voices: (string | null | undefined)[], out: FreeSource, donated?: ReadonlyMap<string, "man" | "woman">): Map<string, string> {
   const pool = (out === "edge" ? KOKORO_VOICES : EDGE_VOICES).filter((v) => v.id !== NEVER_STANDS_IN);
   const taken = new Set(voices.filter((v): v is string => Boolean(v) && voiceSource(v) !== out).map(voiceKey));
   const swap = new Map<string, string>();
@@ -283,9 +289,11 @@ export function standInVoices(voices: (string | null | undefined)[], out: FreeSo
       continue;
     }
     const from = machine ?? [...EDGE_VOICES, ...KOKORO_VOICES].find((v) => sameVoice(v.id, voice));
+    // Donors say which kind of voice sounds most like theirs.
+    const gender = from?.gender ?? donated?.get(donationOf(voice) ?? "") ?? "man";
     const score = (v: CatalogVoice) =>
       (taken.has(voiceKey(v.id)) ? 0 : 4)
-      + (v.gender === (from?.gender ?? "man") ? 8 : 0)
+      + (v.gender === gender ? 8 : 0)
       + (v.accent === from?.accent ? 2 : soundsAmerican(v.accent) === soundsAmerican(from?.accent || "American") ? 1 : 0);
     const pick = pool.reduce((best, v) => (score(v) > score(best) ? v : best));
     taken.add(voiceKey(pick.id));
@@ -390,6 +398,8 @@ export interface VoicesUsed {
   by: string[];
   /** The service these voices stood in for. */
   instead_of?: FreeSource | null;
+  /** The donated voices in it (lib/voice-donation.ts). */
+  donated?: string[];
 }
 
 export function parseVoicesUsed(raw: unknown): VoicesUsed | null {
@@ -415,6 +425,7 @@ export function voiceLabel(voiceId: string | null | undefined): string {
   if (!v) return "Default voice";
   // A show's own cloned voice (lib/voice-clones.ts); the Voices panel names it.
   if (/^clone:/i.test(v)) return "Cloned voice";
+  if (donationOf(v)) return "Donated voice";
   // Fish voices live in Fish's library, not the static catalog; their real
   // names come from /api/voices. Here the honest generic label will do.
   if (/^fish:/i.test(v)) return "Fish Audio voice";
