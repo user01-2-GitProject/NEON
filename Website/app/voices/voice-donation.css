@@ -24,9 +24,11 @@
 .vd-ticks4{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
 .vd-panel .vd-tick{display:flex;gap:12px;align-items:flex-start;padding:8px 0;font-weight:400;font-size:18px;margin:0}
 .vd-panel .vd-tick input{appearance:none;flex:0 0 28px;width:28px;min-height:0;height:28px;margin:0;padding:0;border:2px solid #10283a;background:#fffaf0}
-.vd-panel .vd-tick input:checked{background:#214859}
+.vd-panel .vd-tick input:checked{background:#214859;display:grid;place-content:center}
+.vd-panel .vd-tick input:checked::before{content:"\2713";color:#f9f2e2;font:700 19px/1 var(--font-body,serif)}
+.vd-panel .vd-tick input[type=radio]:checked::before{content:"";width:10px;height:10px;border-radius:50%;background:#f9f2e2}
 .vd-sign{padding-top:8px!important}
-.vd-panel :is(input:not([type=checkbox]),select){width:100%;min-height:48px;padding:10px 12px;border:1px solid #a8895e;background:#fffaf0;color:#10283a;font-size:18px}
+.vd-panel :is(input:not([type=checkbox],[type=radio]),select){width:100%;min-height:48px;padding:10px 12px;border:1px solid #a8895e;background:#fffaf0;color:#10283a;font-size:18px}
 .vd-panel label{display:block;margin:10px 0 4px}
 .vd-linehead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 14px;margin-bottom:6px}
 .vd-linehead h1{margin:0}
@@ -67,7 +69,10 @@
 .vd-warn{font-size:16px;font-weight:700;color:#7a4a12}
 .vd-panel .vd-link{min-height:44px;padding:0 4px;border:0;background:none;color:#10283a;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;box-shadow:none}
 .vd-hide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.vd-panel legend{padding:0}.vd-panel .vd-tick input[type=radio]{border-radius:50%}
+/* Under the line, not on it. */
+.vd-panel legend:not(.vd-hide){float:left;width:100%;padding:10px 0 0}.vd-panel legend+*{clear:both}.vd-panel legend h2{margin-top:0}
+.vd-report{flex:1 1 100%}.vd-credit .btn{display:inline-flex;align-items:center;min-height:48px;font-size:17px;padding:0 20px}
+.vd-panel .vd-tick input[type=radio]{border-radius:50%}
 .vd-review+.vd-review,.vd-reports{border-top:3px double #ba9d6d;margin-top:18px;padding-top:10px}
 .vd-reported{border-top:1px solid #d9c79a;padding:8px 0}.vd-reported h3{margin:6px 0;font:700 20px var(--font-display)}
 .vd-checks .vd-warn{color:#7a4a12}
