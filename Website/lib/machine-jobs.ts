@@ -15,7 +15,7 @@ import type { Job } from "@/lib/jobs";
 import { getMembershipConfig } from "@/lib/membership";
 import { frameLength, stripMp3Metadata } from "@/lib/mp3";
 import { getStorage } from "@/lib/storage";
-import { POCKET_SAMPLE, POCKET_VOICES, donationOf, voiceName } from "@/lib/voices";
+import { POCKET_SAMPLE, POCKET_VOICES, voiceName } from "@/lib/voices";
 
 type Db = typeof SiteSql;
 
@@ -51,6 +51,7 @@ export interface Machine { id: string; name: string; helps_after: number }
 /** A voice someone gave NEON (lib/voice-donation.ts): no machine has it, the ones
  * that can copy a voice get its clip with each piece. */
 const DONATED = "donated-*";
+const isDonated = (name: string) => /^donated-/i.test(name);
 export interface MachineRow extends Machine { enabled: boolean; voices: string[]; last_seen_at: string | null; last_done_at: string | null; working: boolean }
 
 /** The machine a request comes from, or null. Switching one off closes its key at once. */
@@ -111,7 +112,7 @@ export interface Work { id: string; claim: string; voice: string; text: string }
 /** The voices a machine says it has. Anything that doesn't look like a name is dropped. */
 export const voicesIn = (body: unknown): string[] => {
   const voices = (body as { voices?: unknown } | null)?.voices;
-  return Array.isArray(voices) ? [...new Set(voices.filter((v): v is string => typeof v === "string" && /^[\w-]{1,60}$/.test(v) && !donationOf(v)))].slice(0, 500) : [];
+  return Array.isArray(voices) ? [...new Set(voices.filter((v): v is string => typeof v === "string" && /^[\w-]{1,60}$/.test(v) && !isDonated(v)))].slice(0, 500) : [];
 };
 
 /** The next piece for this machine, or null. It works on one at a time, so
@@ -306,8 +307,8 @@ export async function machinesOut(db: Db, recording: string, voices: string[], a
           and (m.last_seen_at > strftime('%Y-%m-%dT%H:%M:%fZ','now', ${ago(SEEN_MINUTES)})
             or exists (select 1 from machine_jobs j where j.machine_id = m.id and j.state in ('taken', 'saving') and j.taken_until > strftime('%Y-%m-%dT%H:%M:%fZ','now')))
       )) as nobody_has,
-      (select count(*) from json_each(${JSON.stringify([...new Set(voices.map(donationOf).filter(Boolean))])}) v
-        where not exists (select 1 from voice_donations d where d.id = v.value and d.status = 'in_use')) as not_given,
+      (select count(*) from json_each(${JSON.stringify([...new Set(voices.map(voiceName).filter(isDonated))])}) v
+        where not exists (select 1 from voice_donations d where 'donated-' || d.id = v.value and d.status = 'in_use')) as not_given,
       (select count(*) from machine_jobs where recording = ${recording} and state <> 'done' and tries >= ${MAX_TRIES}
         and (state = 'waiting' or taken_until < strftime('%Y-%m-%dT%H:%M:%fZ','now'))) as given_up,
       coalesce((select min(created_at) from machine_jobs where recording = ${recording}) < strftime('%Y-%m-%dT%H:%M:%fZ','now', ${ago(LONGEST_WAIT_MINUTES)}), 0) as too_long,

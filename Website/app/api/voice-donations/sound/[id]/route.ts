@@ -8,11 +8,11 @@ export const dynamic = "force-dynamic";
 
 // GET ?of=copy: the computer copy reading its sample. The donor, NEON, and any
 // member while the voice can be picked. ?of=recording: what the donor read, for
-// the donor's and NEON's ears only.
+// the donor's and NEON's ears only. One tester never hears another.
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   return forPerson(req, null, async (who) => {
     const voice = await donationById(sql, (await params).id);
-    const near = voice && (voice.user_id === who.userId || who.owner);
+    const near = voice && (voice.user_id === who.userId || (who.owner && !who.test));
     const of = new URL(req.url).searchParams.get("of") === "recording" ? "recording" : "copy";
     if (!voice || !(near || (of === "copy" && voice.status === "in_use"))) return no(404, "Not found");
     const sound = await soundOf(getStorage(), voice, of);

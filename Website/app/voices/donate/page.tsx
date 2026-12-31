@@ -16,5 +16,7 @@ export default async function DonatePage() {
   const who = await personHere();
   if (!mode || (mode === "test" && !who)) notFound();
   if (!who) redirect("/login?next=/voices/donate");
-  return <DonateVoice first={await donorState(who)} />;
+  const first = await donorState(who);
+  if (mode === "closing" && !["recording", "waiting", "in_use", "paused"].includes(first.voice?.status ?? "")) notFound();
+  return <DonateVoice first={first} />;
 }

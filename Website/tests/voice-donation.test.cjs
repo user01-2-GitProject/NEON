@@ -22,6 +22,7 @@ const { voiceLabel, donatedVoice } = require("../lib/voices.ts");
 /** Storage that shows what is in it. */
 function shelf() {
   const jobs = new Map();
+  const gone = [];
   const of = (job) => jobs.get(job) ?? jobs.set(job, new Map()).get(job);
   return {
     jobs,
@@ -30,13 +31,15 @@ function shelf() {
     listPieces: async (job) => [...of(job)].map(([name, b]) => ({ name, size: b.length })),
     deletePiece: async (job, name) => void of(job).delete(name),
     deletePieces: async (job) => void jobs.delete(job),
+    delete: async (key) => void gone.push(key),
+    gone,
   };
 }
 const talk = (seconds = 4, { loud = 0.3, noise = 0 } = {}) => wav.toWav(Int16Array.from({ length: seconds * wav.RATE }, (_, i) => {
   const t = i / wav.RATE;
   return Math.round(32767 * Math.max(-1, Math.min(1, loud * Math.max(0, Math.sin(t * 9)) * Math.sin(t * 900) + noise * Math.sin(t * 1300))));
 }));
-const yes = { version: words.AGREEMENT_VERSION, about_me: true, agree: true, state: "Ohio", name: "Margaret Ann Doe", limits: ["politics", "swearing", "nonsense"] };
+const yes = { wording: words.agreementText(["politics", "swearing"]), about_me: true, agree: true, state: "Ohio", name: "Margaret Ann Doe", limits: ["politics", "swearing", "nonsense"] };
 const hears = (db, user) => async () => (await v.donationOfUser(db, user)).lines.find((l) => !l.state)?.text ?? "";
 
 let sql, store;
@@ -45,6 +48,7 @@ beforeEach(async () => {
   store = shelf();
   script = true;
   asked = [];
+  process.env.VOICE_DONATIONS = "on";
 });
 
 async function machine(name = "The bat") {
@@ -114,7 +118,7 @@ test("nothing is recorded before a real yes, and the yes is kept word for word",
   await refuses(() => v.saveLine(sql, store, "ann", 0, talk(), async () => ""), /nothing to record/);
   await refuses(() => v.sign(sql, "ann", { ...yes, about_me: false }), /both boxes/);
   await refuses(() => v.sign(sql, "ann", { ...yes, agree: "true" }), /both boxes/);
-  await refuses(() => v.sign(sql, "ann", { ...yes, version: "old" }), /have changed/);
+  await refuses(() => v.sign(sql, "ann", { ...yes, wording: words.agreementText(["politics"]) }), /have changed/);
   await refuses(() => v.sign(sql, "ann", { ...yes, state: "Illinois" }), /Illinois/);
   await refuses(() => v.sign(sql, "ann", { ...yes, state: "Outside the US" }), /United States/);
   await refuses(() => v.sign(sql, "ann", { ...yes, state: "Atlantis" }), /state/);
@@ -198,7 +202,7 @@ test("a script the donor didn't want, or that couldn't be checked, is read by a 
   const { who } = await episode(id);
   const good = await who();
   assert.deepEqual([good.voiceId, good.out, good.donated], [donatedVoice(id), null, [id]]);
-  assert.deepEqual(asked[0].donors, [{ credit: "Marge from Toledo", limits: ["politics", "swearing"] }]);
+  assert.deepEqual(asked[0].donors, [{ limits: ["politics", "swearing"] }]);
   await who();
   assert.equal(asked.length, 1, "asked once for each script");
   await v.addLimits(sql, id, ["ads"]);
@@ -272,13 +276,13 @@ test("a pause holds it for everyone, and only who paused it starts it again", as
   await m.takeNext(sql, await machine(), [], true);
   const { who, show } = await episode(id);
   assert.equal((await who()).out, null);
-  assert.equal(await v.pause(sql, id, "donor"), true);
+  assert.equal(await v.pause(sql, store, id, "donor"), true);
   assert.equal((await who()).out, "pocket");
   assert.ok(JSON.stringify(await sql`select voice_id from shows where id = ${show}`).includes(id), "the show keeps it for later");
   assert.deepEqual(await v.library(sql), []);
   assert.equal(await v.resume(sql, id, "neon"), false, "NEON can't start what the donor stopped");
   assert.equal(await v.resume(sql, id, "donor"), true);
-  await v.pause(sql, id, "neon");
+  await v.pause(sql, store, id, "neon");
   assert.equal(await v.resume(sql, id, "donor"), false);
   assert.equal(await v.resume(sql, id, "neon"), true);
 });
@@ -286,20 +290,21 @@ test("a pause holds it for everyone, and only who paused it starts it again", as
 test("a report waits for a person, and stops the voice when someone says it is theirs", async () => {
   const id = await given();
   const is = async () => (await v.donationById(sql, id)).status;
-  await refuses(() => v.report(sql, id, { reason: "because" }, null), /what's wrong/);
-  assert.equal(await v.report(sql, id, { reason: "mine" }, null), false);
+  await refuses(() => v.report(sql, store, id, { reason: "because" }, null), /what's wrong/);
+  assert.equal(await v.report(sql, store, id, { reason: "mine" }, null), false);
   assert.equal(await is(), "in_use", "not on the word of someone who isn't signed in");
-  assert.equal(await v.report(sql, id, { reason: "harmful", note: "x".repeat(900), episode_id: "' or 1=1" }, "bo"), false);
+  assert.equal(await v.report(sql, store, id, { reason: "harmful", note: "x".repeat(900), episode_id: "' or 1=1" }, "bo"), false);
   assert.equal(await is(), "in_use");
-  assert.equal(await v.report(sql, id, { reason: "mine" }, "bo"), true);
+  assert.equal(await v.report(sql, store, id, { reason: "mine" }, "bo"), true);
   assert.equal(await is(), "paused");
   const open = await v.openReports(sql);
-  assert.deepEqual(open.map((r) => [r.reason, r.episode_id, r.note?.length ?? 0]), [["mine", null, 0], ["harmful", null, 500], ["mine", null, 0]]);
-  for (let i = 0; i < 80; i++) await v.report(sql, id, { reason: "other" }, null);
-  assert.equal((await sql`select count(*) as n from donation_reports`)[0].n, 50);
+  assert.deepEqual(open.map((r) => [r.reason, r.episode_id, r.note?.length ?? 0]).sort(), [["harmful", null, 500], ["mine", null, 0], ["mine", null, 0]]);
+  for (let i = 0; i < 40; i++) await v.report(sql, store, id, { reason: "other" }, null);
+  for (let i = 0; i < 5; i++) await v.report(sql, store, id, { reason: "harmful" }, "bo");
+  assert.equal((await sql`select count(*) as n from donation_reports`)[0].n, 22, "however often it is pressed");
   await v.closeReports(sql, id);
   assert.deepEqual(await v.openReports(sql), []);
-  assert.equal(await v.report(sql, "0".repeat(32), { reason: "mine" }, "bo"), false, "says nothing about a voice that isn't there");
+  assert.equal(await v.report(sql, store, "0".repeat(32), { reason: "mine" }, "bo"), false, "says nothing about a voice that isn't there");
 });
 
 test("the name comes off every episode with the voice", async () => {
@@ -346,4 +351,145 @@ test("unfinished recordings go after a week, and voices nobody asked after in tw
   await sql`update voice_donations set last_contact_at = strftime('%Y-%m-%dT%H:%M:%fZ','now','-731 days') where id = ${id}`;
   await v.tendDonations(sql, store);
   assert.equal((await v.donationById(sql, id)).status, "taken_back");
+});
+
+// ---------- What the security review found ----------
+
+test("nothing a member writes in a show can keep a voice from being taken back", async () => {
+  const id = await given();
+  const voice = donatedVoice(id);
+  const [named, bent, real] = [
+    await addShow("bo", { hosts: [{ name: voice, voice: "edge:en-US-GuyNeural" }], voice: "edge:en-US-GuyNeural" }),
+    await addShow("bo", { hosts: [{ name: "Al", voice: `${voice}x` }], voice: `${voice}x` }),
+    await addShow("bo", { hosts: [{ name: voice, voice }], voice }),
+  ];
+  assert.equal(await v.takeBack(sql, store, id, { status: "taken_back", why: "x" }), true);
+  assert.deepEqual(await store.listPieces(v.folderOf(id)), []);
+  const hosts = async (show) => (await sql`select hosts from shows where id = ${show}`)[0].hosts[0];
+  assert.deepEqual(await hosts(named), { name: voice, voice: "edge:en-US-GuyNeural" });
+  assert.equal((await hosts(bent)).voice, `${voice}x`);
+  assert.match((await hosts(real)).voice, /^edge:/);
+  assert.equal((await hosts(real)).name, voice);
+});
+
+test("when storage is down the voice is still over at once, and the folder is emptied later", async () => {
+  const [ann, bo] = [await given("ann"), await given("bo")];
+  const broken = { ...store, deletePieces: async (job) => { if (job === v.folderOf(ann)) throw new Error("storage is down"); return store.deletePieces(job); } };
+  await assert.rejects(() => v.takeBack(sql, broken, ann, { status: "taken_back", why: "x" }), /storage is down/);
+  assert.equal((await v.donationById(sql, ann)).status, "taken_back");
+  await sql`update voice_donations set last_contact_at = '2020-01-01T00:00:00.000Z' where id = ${bo}`;
+  await assert.rejects(() => v.tendDonations(sql, broken), AggregateError);
+  assert.equal((await v.donationById(sql, bo)).status, "taken_back", "one in trouble doesn't hold up the others");
+  assert.deepEqual(await store.listPieces(v.folderOf(bo)), []);
+  await v.tendDonations(sql, store);
+  assert.deepEqual(await store.listPieces(v.folderOf(ann)), []);
+});
+
+test("an episode made ahead in the voice doesn't come out in it", async () => {
+  for (const how of ["back", "pause"]) {
+    const user = how === "back" ? "ann" : "bo";
+    const id = await given(user);
+    const show = await addShow("bo", { voice: donatedVoice(id) });
+    const used = JSON.stringify({ by: ["pocket"], instead_of: null, donated: [id] });
+    const soon = new Date(Date.now() + 3600e3).toISOString();
+    for (const status of ["scheduled", "draft", "published"]) {
+      await sql`insert into episodes (id, show_id, title, script, status, audio_url, voices, scheduled_for) values (${how + status}, ${show}, 'x', 'x', ${status}, '/a', ${used}, ${status === "scheduled" ? soon : null})`;
+    }
+    if (how === "back") await v.takeBack(sql, store, id, { status: "taken_back", why: "x" });
+    else await v.pause(sql, store, id, "donor");
+    const rows = Object.fromEntries((await sql`select id, status, audio_url, voices from episodes where show_id = ${show}`).map((e) => [e.id.slice(how.length), [e.status, e.audio_url, e.voices]]));
+    assert.deepEqual(rows, { scheduled: ["draft", null, '{"by":[],"again":true}'], draft: ["draft", null, null], published: ["published", "/a", used] });
+  }
+  assert.deepEqual(store.gone.sort(), ["backdraft", "backscheduled", "pausedraft", "pausescheduled"]);
+  const { PUBLISH_DUE_SQL } = require("../lib/publish-due.ts");
+  await sql`update episodes set scheduled_for = '2020-01-0' || (1 + (id glob 'pause*')) || 'T00:00:00.000Z' where id glob '*scheduled'`;
+  assert.deepEqual(await sql.query(PUBLISH_DUE_SQL), []);
+});
+
+test("an episode that is out can be reported after its voice and donor are gone", async () => {
+  const id = await given();
+  const show = await addShow("bo", { voice: donatedVoice(id) });
+  await sql`insert into episodes (id, show_id, title, script, status, audio_url, voices) values ('old', ${show}, 'Old one', 'x', 'published', '/a', ${JSON.stringify({ by: ["pocket"], donated: [id] })})`;
+  await v.takeBackAll(sql, store, "ann", "x");
+  await v.report(sql, store, id, { reason: "harmful", episode_id: "old" }, "ann");
+  await deleteAccount(sql, "ann", "ann@example.com");
+  await v.report(sql, store, id, { reason: "pretending", episode_id: "old" }, null);
+  assert.deepEqual((await v.openReports(sql)).map((r) => [r.reason, r.episode, r.credit]).sort(), [["harmful", "Old one", null], ["pretending", "Old one", null]]);
+  await v.report(sql, store, id, { reason: "harmful", episode_id: "not an episode" }, "bo");
+  assert.equal((await v.openReports(sql)).length, 2);
+});
+
+test("one person can't silence every voice, nor one voice again and again", async () => {
+  const [a, b] = [await given("ann"), await given("bo")];
+  assert.equal(await v.report(sql, store, a, { reason: "mine" }, "boss"), true);
+  assert.equal(await v.report(sql, store, b, { reason: "mine" }, "boss"), false, "once a day");
+  assert.equal((await v.donationById(sql, b)).status, "in_use");
+  await v.closeReports(sql, a);
+  await v.resume(sql, a, "neon");
+  await sql`update donation_reports set created_at = '2020-01-01T00:00:00.000Z'`;
+  assert.equal(await v.report(sql, store, a, { reason: "mine" }, "boss"), false, "NEON already looked at that");
+  assert.equal((await v.openReports(sql)).length, 2, "and it is still there to read");
+});
+
+test("NEON's stop holds when the donor had paused it, and the other way round", async () => {
+  const id = await given();
+  const is = async () => (await v.donationById(sql, id)).status;
+  await v.pause(sql, store, id, "donor");
+  await v.pause(sql, store, id, "neon");
+  assert.equal(await v.resume(sql, id, "donor"), true);
+  assert.equal(await is(), "paused");
+  assert.equal(await v.resume(sql, id, "donor"), false);
+  await v.pause(sql, store, id, "donor");
+  assert.equal(await v.resume(sql, id, "neon"), true);
+  assert.equal(await is(), "paused");
+  assert.equal(await v.resume(sql, id, "donor"), true);
+  assert.equal(await is(), "in_use");
+});
+
+test("a pile of reports on one voice hides no other", async () => {
+  const [a, b] = [await given("ann"), await given("bo")];
+  for (let i = 0; i < 30; i++) await v.report(sql, store, a, { reason: "other", note: `${i}` }, null);
+  await v.report(sql, store, a, { reason: "harmful" }, "boss");
+  await v.report(sql, store, b, { reason: "limits" }, null);
+  const open = await v.openReports(sql);
+  assert.equal(open.length, 11);
+  assert.ok(open.some((r) => r.donation_id === b) && open.some((r) => r.user_id && r.reason === "harmful"));
+});
+
+test("an account that goes in the middle of a recording leaves nothing behind", async () => {
+  await v.takeBackAll(sql, store, "ann", "x");
+  const id = await v.sign(sql, "ann", yes);
+  await v.saveLine(sql, store, "ann", 0, talk(), hears(sql, "ann"));
+  await deleteAccount(sql, "ann", "ann@example.com");
+  await v.tendDonations(sql, store);
+  assert.deepEqual(await store.listPieces(v.folderOf(id)), []);
+  assert.equal((await sql`select ended_why from donation_agreements`)[0].ended_why, "the account was deleted");
+});
+
+test("a second press of Make my copy never empties a given voice", async () => {
+  const id = await v.sign(sql, "ann", yes);
+  for (let n = 0; n < 4; n++) await v.saveLine(sql, store, "ann", n, talk(), hears(sql, "ann"));
+  const slow = { ...store, putPiece: async (...args) => { await store.putPiece(...args); await sql`update voice_donations set status = 'in_use'`; } };
+  await v.makeCopy(sql, slow, "ann");
+  assert.equal((await store.listPieces(v.folderOf(id))).length, 5);
+});
+
+test("signing over and over stops for the day", async () => {
+  for (let i = 0; i < 5; i++) await v.takeBack(sql, store, await v.sign(sql, "ann", yes), { status: "taken_back", why: "x" });
+  await refuses(() => v.sign(sql, "ann", yes), /tomorrow/);
+});
+
+test("switched off, a given voice reads nothing, and a voice without its prefix never counts as one", async () => {
+  const id = await given();
+  await m.takeNext(sql, await machine(), [], true);
+  const { who, show } = await episode(id);
+  for (const set of ["closing", undefined]) {
+    if (set) process.env.VOICE_DONATIONS = set;
+    else delete process.env.VOICE_DONATIONS;
+    assert.equal((await who()).out, "pocket");
+    await sql`delete from app_settings`;
+  }
+  process.env.VOICE_DONATIONS = "on";
+  const bare = await castVoices("r2", { voiceId: `donated-${id}`, hosts: null }, "Hello.", sql, { showId: show });
+  assert.equal(bare.donated, undefined);
 });

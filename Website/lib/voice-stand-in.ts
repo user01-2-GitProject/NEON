@@ -64,10 +64,18 @@ export async function recastFor(db: SqlFn, cast: Cast, out: FreeSource): Promise
   return recast(cast, out, new Map(kinds.map((k) => [k.id, k.stand_in])));
 }
 
+/** Is every one of these still given? Asked right before an episode is finished:
+ * a voice can be taken back while its pieces are being joined. */
+export async function stillGiven(db: SqlFn, ids: string[] | undefined): Promise<boolean> {
+  if (!ids?.length) return true;
+  const [row] = (await db`select count(*) as n from voice_donations where status = 'in_use' and id in (select value from json_each(${JSON.stringify(ids)}))`) as { n: number }[];
+  return row.n === ids.length;
+}
+
 /** Null when these donated voices may read this script. `asked`: what the last yes was about. */
 async function mayNot(db: SqlFn, ids: string[], script: string, asked?: string): Promise<{ why: string } | { yes: string }> {
-  const donors = (await db`select credit, limits from voice_donations where id in (select value from json_each(${JSON.stringify(ids)})) order by id`) as { credit: string | null; limits: string }[];
-  const wishes: Donor[] = donors.map((d) => ({ credit: d.credit, limits: JSON.parse(d.limits) as string[] }));
+  const donors = (await db`select limits from voice_donations where id in (select value from json_each(${JSON.stringify(ids)})) order by id`) as { limits: string }[];
+  const wishes: Donor[] = donors.map((d) => ({ limits: JSON.parse(d.limits) as string[] }));
   const yes = createHash("sha256").update(JSON.stringify([ids, wishes, script])).digest("hex");
   return asked === yes || (await voicesMayRead(script, wishes)) ? { yes } : { why: "the script isn't for this donated voice, or couldn't be checked" };
 }
@@ -91,7 +99,9 @@ export async function castVoices(jobId: string, chosen: Cast, script: string, db
   if (machines) {
     const voices = voicesOf(chosen).filter((v): v is string => voiceSource(v) === "pocket");
     const donated = donatedIn(chosen);
-    let why = note?.machinesOut ? null : await machinesOut(db as typeof siteSql, jobId, voices, about);
+    // Switched off, or on its way out: nothing new is made with a given voice.
+    const off = donated.length && !["on", "test"].includes(process.env.VOICE_DONATIONS ?? "") ? "donated voices are switched off" : null;
+    let why = note?.machinesOut ? null : off ?? await machinesOut(db as typeof siteSql, jobId, voices, about);
     if (donated.length && !why && !note?.machinesOut) {
       const answer = await mayNot(db, donated, script, note?.mayRead);
       if ("why" in answer) why = answer.why;

@@ -18,7 +18,7 @@ export const AGREEMENT: { title: string; points: string[] }[] = [
     title: "What happens",
     points: [
       "Needlessly Engineered Online Network LLC (\"NEON\") records you and makes a computer copy of your voice.",
-      "A computer turns what you read into text, to check the words. A person at NEON listens before anyone can use your voice.",
+      "A computer at Cloudflare, the company that runs our website, turns what you read into text to check the words, and keeps nothing. A person at NEON listens before anyone can use your voice.",
       "Any member can then pick it for a made-up host, on free shows and paid ones.",
       "The host will say things you never said. NEON says that its voices are made by AI.",
       "This is a gift. NEON can earn money from those shows. You aren't paid.",
@@ -38,14 +38,14 @@ export const AGREEMENT: { title: string; points: string[] }[] = [
     points: [
       "Your recording stays in NEON's own storage. NEON's own computers borrow it while they read a piece aloud, and keep nothing.",
       "We keep it until you take it back, or for 2 years after we last hear from you. Then we delete it for good.",
-      "We keep this page with your name on it, without any sound, as proof that you said yes.",
+      "We keep this page with your name and state on it, without any sound, as proof that you said yes.",
     ],
   },
   {
     title: "If you take it back",
     points: [
       "You can do that anytime, with one button on the website, or by writing to NEON. You don't need a reason.",
-      "No new episode uses your voice, and we delete the recording and the copy.",
+      "No new episode uses your voice, and we delete the recording and the copy. One that was already made but isn't out yet is read again in another voice.",
       "Episodes already out stay up, without your name on them. You can report any of them.",
     ],
   },

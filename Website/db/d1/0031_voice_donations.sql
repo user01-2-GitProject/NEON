@@ -19,7 +19,9 @@ create table voice_donations (
   lines text not null default '[]',
   -- The finished sample of the copy: its file name.
   copy_piece text,
-  paused_by text check (paused_by in ('donor', 'report', 'neon')),
+  -- Two switches: only who paused it can start it again.
+  donor_paused integer not null default 0,
+  paused_by text check (paused_by in ('report', 'neon')),
   -- Why it was turned down.
   why text,
   last_contact_at text not null default (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
@@ -50,12 +52,15 @@ create index idx_donation_agreements_donation on donation_agreements(donation_id
 
 create table donation_reports (
   id text primary key default (lower(hex(randomblob(16)))),
-  donation_id text not null references voice_donations(id) on delete cascade,
+  -- No link: an episode that is out can be reported after its voice and donor are gone.
+  donation_id text not null,
   episode_id text,
   reason text not null,
   note text,
   -- Null when the person wasn't signed in.
   user_id text,
+  -- It paused the voice at once.
+  stopped integer not null default 0,
   created_at text not null default (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   done_at text
 );
@@ -70,6 +75,12 @@ create table donation_wipes (
   tried_at text,
   done_at text
 );
+
+-- However a donation goes, with its account too, its folder goes after it.
+create trigger voice_donation_gone after delete on voice_donations begin
+  insert or replace into donation_wipes (donation_id) values (old.id);
+  update donation_agreements set ended_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), ended_why = 'the account was deleted' where donation_id = old.id and ended_at is null;
+end;
 
 -- A machine that can copy a voice from a clip the website sends along.
 alter table machines add column copies integer not null default 0;

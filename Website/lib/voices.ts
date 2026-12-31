@@ -245,7 +245,7 @@ export const POCKET_SAMPLE = "Good evening, humans. I read four hundred pages ab
  * A machine copies it from a clip that the website sends with the words. */
 export const donatedVoice = (donationId: string) => `pocket:donated-${donationId}`;
 /** The donation behind a voice id, or null. */
-export const donationOf = (voiceId: string | null | undefined): string | null => /^\s*(?:pocket:)?donated-([0-9a-f]{32})\s*$/i.exec(voiceId ?? "")?.[1].toLowerCase() ?? null;
+export const donationOf = (voiceId: string | null | undefined): string | null => /^\s*pocket:donated-([0-9a-f]{32})\s*$/i.exec(voiceId ?? "")?.[1].toLowerCase() ?? null;
 
 const OPENAI_GENDER: Record<string, "man" | "woman"> = { coral: "woman", nova: "woman", shimmer: "woman", sage: "woman" };
 export const OPENAI_CATALOG: CatalogVoice[] = OPENAI_VOICE_OPTIONS.map((v) => ({
@@ -405,6 +405,8 @@ export interface VoicesUsed {
   instead_of?: FreeSource | null;
   /** The donated voices in it (lib/voice-donation.ts). */
   donated?: string[];
+  /** Its voice was taken back before it came out: it is being read again. */
+  again?: boolean;
 }
 
 export function parseVoicesUsed(raw: unknown): VoicesUsed | null {

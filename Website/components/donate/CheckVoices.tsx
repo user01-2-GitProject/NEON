@@ -8,12 +8,13 @@ import { REPORT_REASONS, TURN_DOWN_REASONS, keptOutOf } from "@/lib/voice-donati
 export interface ToCheck { id: string; credit: string; sound: string | null; limits: string[]; copy: boolean; words: "ok" | "unchecked" | "mismatch"; lines: string[]; signed: boolean }
 
 /** NEON's own page: listen to each voice before anyone can use it, and look at reports. */
-export default function CheckVoices({ waiting, reports }: { waiting: ToCheck[]; reports: Report[] }) {
+export default function CheckVoices({ waiting, reports, given }: { waiting: ToCheck[]; reports: Report[]; given: { id: string; credit: string; paused: boolean }[] }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [downing, setDowning] = useState<string | null>(null);
   const [reason, setReason] = useState("");
+  const [ending, setEnding] = useState<string | null>(null);
   async function does(id: string, what: string, why?: string) {
     setBusy(true);
     setError(null);
@@ -21,6 +22,7 @@ export default function CheckVoices({ waiting, reports }: { waiting: ToCheck[]; 
       await send({ action: "check", id, does: what, reason: why });
       setDowning(null);
       setReason("");
+      setEnding(null);
     } catch (err) {
       setError((err as Error).message);
     }
@@ -64,18 +66,32 @@ export default function CheckVoices({ waiting, reports }: { waiting: ToCheck[]; 
       {voices.length ? <h2 className="vd-reports">Reports</h2> : null}
       {voices.map((all) => (
         <article key={all[0].donation_id} className="vd-reported">
-          <h3>{all[0].credit} {all[0].status === "paused" ? <span className="vd-warn">paused</span> : null}</h3>
+          <h3>{all[0].credit ?? "A voice that was taken back"} {all[0].status === "paused" ? <span className="vd-warn">paused</span> : null}</h3>
           <ul>
             {all.map((r) => (
               <li key={r.id}><b>{REPORT_REASONS.find((x) => x.id === r.reason)?.label ?? r.reason}</b>{r.note ? <>: &ldquo;{r.note}&rdquo;</> : null}{r.episode_id && r.episode ? <> on <a href={`/episodes/${r.episode_id}`}>{r.episode}</a></> : null}</li>
             ))}
           </ul>
           <div className="vd-row">
-            <button type="button" className="secondary" disabled={busy} onClick={() => void does(all[0].donation_id, "fine")}>It&apos;s fine</button>
-            <button type="button" className="danger" disabled={busy} onClick={() => void does(all[0].donation_id, "stop")}>Stop this voice</button>
+            <button type="button" className="secondary" disabled={busy} onClick={() => void does(all[0].donation_id, "fine")}>{all[0].credit ? "It's fine" : "I've looked at it"}</button>
+            {all[0].credit ? <button type="button" className="danger" disabled={busy} onClick={() => void does(all[0].donation_id, "stop")}>Stop this voice</button> : null}
           </div>
         </article>
       ))}
+      {given.length ? (
+        <details className="vd-given">
+          <summary>Voices in use ({given.length})</summary>
+          <p className="muted">If a donor writes to NEON to take their voice back, do it here.</p>
+          <ul>
+            {given.map((g) => (
+              <li key={g.id}><b>{g.credit}</b>{g.paused ? " (paused)" : ""}{" "}
+                {ending === g.id ? <><button type="button" className="danger" disabled={busy} onClick={() => void does(g.id, "end")}>Yes, delete this voice</button> <button type="button" className="vd-link" onClick={() => setEnding(null)}>Cancel</button></>
+                  : <button type="button" className="vd-link" disabled={busy} onClick={() => setEnding(g.id)}>Take it back for them</button>}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
     </>
   );
 }

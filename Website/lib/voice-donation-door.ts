@@ -3,7 +3,8 @@
 // VOICE_DONATIONS isn't set on the live website: every page and route answers
 // "not found". "test" is for previews: only someone with a test link gets in,
 // as a made-up member, and never on the live address, whatever the setting says.
-// "on" will be everyone who is signed in.
+// "on" will be everyone who is signed in. "closing" is how to switch it off once
+// people have given voices: nothing new, but everyone can still take theirs back.
 import { cookies, headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
@@ -18,14 +19,14 @@ const LIVE = /(^|\.)needlesslyengineeredonlinenetwork\.com(:\d+)?$/i;
 
 export interface Person {
   userId: string;
-  /** May listen to voices and let them in. On a test copy, the tester does both. */
+  /** May listen to voices and let them in. A tester does both, for their own voice only. */
   owner: boolean;
   test: boolean;
 }
 
-export async function donationsAre(): Promise<"on" | "test" | null> {
+export async function donationsAre(): Promise<"on" | "closing" | "test" | null> {
   const set = process.env.VOICE_DONATIONS;
-  if (set === "on") return "on";
+  if (set === "on" || set === "closing") return set;
   if (set !== "test") return null;
   return LIVE.test((await headers()).get("host") ?? "") ? null : "test";
 }
@@ -46,7 +47,7 @@ export async function personHere(): Promise<Person | null> {
     const userId = await testerFor((await cookies()).get(TEST_COOKIE)?.value);
     return userId ? { userId, owner: true, test: true } : null;
   }
-  if (mode !== "on") return null;
+  if (!mode) return null;
   // A browser session only: an app key can't sign for a person.
   const caller = await currentCaller({ session: await auth(), authHeader: null, db: sql });
   return caller && { userId: caller.userId, owner: caller.role === "owner" && caller.ownerApproved, test: false };

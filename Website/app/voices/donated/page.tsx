@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Donated voices | NEON", robots: { in
 export default async function DonatedPage() {
   const mode = await donationsAre();
   const who = await personHere();
-  if (!mode || (mode === "test" && !who)) notFound();
+  if (!mode || mode === "closing" || (mode === "test" && !who)) notFound();
   if (!who) redirect("/login?next=/voices/donated");
   const [voices, shows] = await Promise.all([
     library(sql),

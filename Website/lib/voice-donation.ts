@@ -28,7 +28,8 @@ export interface Donation {
   limits: string[];
   lines: Line[];
   copy_piece: string | null;
-  paused_by: "donor" | "report" | "neon" | null;
+  donor_paused: number;
+  paused_by: "report" | "neon" | null;
   why: string | null;
   donated_at: string | null;
 }
@@ -39,7 +40,7 @@ export class DonationError extends Error {
     super(message);
   }
 }
-type Store = Pick<StorageProvider, "putPiece" | "getPiece" | "listPieces" | "deletePiece" | "deletePieces">;
+type Store = Pick<StorageProvider, "delete" | "putPiece" | "getPiece" | "listPieces" | "deletePiece" | "deletePieces">;
 
 /** The folder's name wherever pieces of recordings are kept, and its place in the machines' line. */
 export const folderOf = (id: string) => `donation-${id}`;
@@ -56,6 +57,8 @@ const ID = /^[0-9a-f]{32}$/;
 const DRAFT_DAYS = 7;
 const SILENT_DAYS = 730;
 const MAX_TRIES_IN_LINE = 3;
+/** Starting over and over keeps a signed page each time. */
+const SIGNED_PER_DAY = 5;
 
 const read = (row: Record<string, unknown>): Donation => ({
   ...(row as unknown as Donation),
@@ -89,15 +92,18 @@ export const heardFrom = (db: Sql, userId: string) => db`
 // ---------- Giving a voice ----------
 
 /** The yes comes before the microphone. What was on the page is kept word for word. */
-export async function sign(db: Sql, userId: string, body: { name?: unknown; state?: unknown; limits?: unknown; about_me?: unknown; agree?: unknown; version?: unknown }): Promise<string> {
-  if (body.version !== AGREEMENT_VERSION) throw new DonationError("The words on this page have changed since you opened it. Please open it again and read them.", 409);
+export async function sign(db: Sql, userId: string, body: { name?: unknown; state?: unknown; limits?: unknown; about_me?: unknown; agree?: unknown; wording?: unknown }): Promise<string> {
+  const limits = limitsIn(body.limits);
+  // What was on their screen, to the letter.
+  if (body.wording !== agreementText(limits)) throw new DonationError("The words on this page have changed since you opened it. Please open it again and read them.", 409);
   if (body.about_me !== true || body.agree !== true) throw new DonationError("Tick both boxes to go on.");
   const state = String(body.state ?? "");
   if (!STATES.includes(state)) throw new DonationError("Choose the state you live in.");
   if (CLOSED_STATES[state]) throw new DonationError(CLOSED_STATES[state], 403);
   const name = text(body.name, 120);
   if (!/\p{L}{2,}.*\s.*\p{L}/u.test(name)) throw new DonationError("Type your first and last name to sign.");
-  const limits = limitsIn(body.limits);
+  const [today] = (await db`select count(*) as n from donation_agreements where user_id = ${userId} and signed_at > strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 day')`) as { n: number }[];
+  if (today.n >= SIGNED_PER_DAY) throw new DonationError("You've started over a few times today. Try again tomorrow.", 429);
   const id = bytesToHex(crypto.getRandomValues(new Uint8Array(16)));
   const lines: Line[] = freshLines().map((t) => ({ text: t, state: "", tries: 0 }));
   const [made] = await db.transaction((tx) => [
@@ -173,8 +179,13 @@ export async function makeCopy(db: Sql, store: Store, userId: string): Promise<v
       where exists (select 1 from voice_donations where id = ${donation.id} and status = 'recording')
     `,
   ]);
-  if (!mine.length) await store.deletePieces(folder);
-  else for (const f of await store.listPieces(folder)) if (f.name.startsWith("copy-") && !f.name.startsWith(piece)) await store.deletePiece(folder, f.name);
+  if (!mine.length) {
+    // Taken back meanwhile: gone again. Given meanwhile: this was a second press, and all is well.
+    const now = await donationById(db, donation.id);
+    if (!now || FINAL.includes(now.status)) await store.deletePieces(folder);
+    return;
+  }
+  for (const f of await store.listPieces(folder)) if (f.name.startsWith("copy-") && !f.name.startsWith(piece)) await store.deletePiece(folder, f.name);
 }
 
 /** `none`: not asked for yet. `off`: no machine that can do it is on. */
@@ -217,21 +228,40 @@ export async function give(db: Sql, userId: string, body: { credit?: unknown; so
 
 // ---------- After it was given ----------
 
-/** The donor pauses it, or a report or NEON does. Shows keep it picked, and a stand-in reads. */
-export async function pause(db: Sql, id: string, by: "donor" | "report" | "neon"): Promise<boolean> {
+/** The donor, a report or NEON pauses it. Shows keep it picked, a stand-in reads,
+ * and episodes in it that aren't out yet are read again. */
+export async function pause(db: Sql, store: Store, id: string, by: "donor" | "report" | "neon"): Promise<boolean> {
+  const donor = by === "donor";
   const [rows] = await db.transaction((tx) => [
-    tx`update voice_donations set status = 'paused', paused_by = ${by} where id = ${id} and status = 'in_use' returning id`,
+    tx`
+      update voice_donations set status = 'paused', donor_paused = max(donor_paused, ${donor}), paused_by = case when ${donor} then paused_by else ${donor ? null : by} end
+      where id = ${id} and status in ('in_use', 'paused') returning id
+    `,
     letGo(tx, id),
   ]);
+  if (rows.length) await unread(db, store, id);
   return rows.length > 0;
 }
 
-/** Only who paused it can start it again: the donor, or NEON after a report. */
+/** Takes back one's own pause. It goes back to work when nobody else's is left. */
 export async function resume(db: Sql, id: string, by: "donor" | "neon"): Promise<boolean> {
+  const donor = by === "donor";
   return (await db`
-    update voice_donations set status = 'in_use', paused_by = null
-    where id = ${id} and status = 'paused' and (paused_by = 'donor') = ${by === "donor"} returning id
+    update voice_donations set
+      status = case when ${donor} and paused_by is not null or not ${donor} and donor_paused then 'paused' else 'in_use' end,
+      donor_paused = case when ${donor} then 0 else donor_paused end, paused_by = case when ${donor} then paused_by end
+    where id = ${id} and status = 'paused' and case when ${donor} then donor_paused else paused_by is not null end returning id
   `).length > 0;
+}
+
+/** Episodes in this voice that aren't out yet lose their recording. The ones with
+ * a time are read again (lib/voice-donation-again.ts). */
+async function unread(db: Sql, store: Store, id: string): Promise<void> {
+  const rows = (await db`
+    update episodes set audio_url = null, voices = case when status = 'scheduled' then '{"by":[],"again":true}' end, status = 'draft'
+    where status <> 'published' and audio_url is not null and instr(coalesce(voices, ''), ${id}) > 0 returning id
+  `) as { id: string }[];
+  for (const e of rows) await store.delete(e.id);
 }
 
 /** Keeps it out of more. Never of less: for that they have to sign again. */
@@ -253,34 +283,48 @@ const letGo = (tx: Tx, id: string) => tx`
 
 /**
  * The end of a donation: by the donor, by NEON turning it down, or by the clock.
- * From this moment no machine gets the clip and no new episode uses the voice;
- * shows that had it get a similar one. Then the sound is deleted.
+ * The first step stands on its own: from then on no machine gets the clip, no new
+ * episode uses the voice, and the folder is on the list of what has to go. If
+ * anything after it fails, tendDonations does it within the hour.
  */
 export async function takeBack(db: Sql, store: Store, id: string, how: { status: "taken_back" | "turned_down"; why: string }): Promise<boolean> {
-  const donation = await donationById(db, id);
-  if (!donation || FINAL.includes(donation.status)) return false;
-  const voice = donatedVoice(id);
-  const shows = (await db`select id, voice_id, hosts from shows where voice_id = ${voice} or instr(hosts, ${voice}) > 0`) as { id: string; voice_id: string | null; hosts: { name: string; voice: string }[] | null }[];
-  const swaps = shows.map((s) => ({ id: s.id, to: standInVoices([s.voice_id, ...(s.hosts ?? []).map((h) => h.voice)], "pocket", new Map([[id, donation.stand_in]])).get(voice) as string }));
   const [ended] = await db.transaction((tx) => [
     tx`
-      update voice_donations set status = ${how.status}, why = ${how.why}, copy_piece = null, paused_by = null, sound = null, lines = '[]',
+      update voice_donations set status = ${how.status}, why = ${how.why}, copy_piece = null, paused_by = null, donor_paused = 0, sound = null, lines = '[]',
         ended_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
       where id = ${id} and status not in ('turned_down', 'taken_back') returning id
     `,
-    tx`update donation_agreements set ended_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), ended_why = ${how.why} where donation_id = ${id} and ended_at is null`,
-    tx`delete from machine_jobs where recording = ${folderOf(id)}`,
-    letGo(tx, id),
-    ...swaps.map((s) => tx`
-      update shows set voice_id = case when voice_id = ${voice} then ${s.to} else voice_id end, hosts = replace(hosts, ${voice}, ${s.to}) where id = ${s.id}
-    `),
     tx`
-      insert into donation_wipes (donation_id) values (${id})
+      update donation_agreements set ended_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), ended_why = ${how.why}
+      where donation_id = ${id} and ended_at is null and exists (select 1 from voice_donations where id = ${id} and status in ('turned_down', 'taken_back'))
+    `,
+    tx`delete from machine_jobs where recording = ${folderOf(id)} and exists (select 1 from voice_donations where id = ${id} and status in ('turned_down', 'taken_back'))`,
+    letGo(tx, id),
+    tx`
+      insert into donation_wipes (donation_id) select id from voice_donations where id = ${id} and status in ('turned_down', 'taken_back')
       on conflict (donation_id) do update set asked_at = excluded.asked_at, done_at = null
     `,
   ]);
+  if (!ended.length) return false;
   await wipe(db, store, id);
-  return ended.length > 0;
+  return true;
+}
+
+/** Shows that have this voice get a similar one that no other host of theirs has. */
+async function leaveShows(db: Sql, id: string): Promise<void> {
+  const voice = donatedVoice(id);
+  const [kind] = (await db`select stand_in from voice_donations where id = ${id}`) as { stand_in: "man" | "woman" }[];
+  const shows = (await db`select id, voice_id, hosts from shows where voice_id = ${voice} or instr(hosts, ${voice}) > 0`) as { id: string; voice_id: string | null; hosts: { name: string; voice: string }[] | null }[];
+  for (const s of shows) {
+    // Only where it is the voice itself: people can write anything in a host's name.
+    const to = standInVoices([s.voice_id, ...(s.hosts ?? []).map((h) => h.voice)], "pocket", new Map(kind ? [[id, kind.stand_in]] : [])).get(voice);
+    if (!to) continue;
+    const other = (v: string) => (v === voice ? to : v);
+    await db`
+      update shows set voice_id = ${s.voice_id && other(s.voice_id)}, hosts = ${JSON.stringify((s.hosts ?? []).map((h) => ({ ...h, voice: other(h.voice) })))}
+      where id = ${s.id} and json(hosts) is ${JSON.stringify(s.hosts ?? [])}
+    `;
+  }
 }
 
 /** Everything of a person who deletes their account. Their agreement stays. */
@@ -289,16 +333,26 @@ export async function takeBackAll(db: Sql, store: Store, userId: string, why: st
   for (const { id } of rows) await takeBack(db, store, id, { status: "taken_back", why });
 }
 
-/** Empties a donation's folder. Finished once it was found empty ten minutes or
- * more after it was asked for: until then something could still have been on its way in. */
+/** Empties a donation's folder, first of all, and takes the voice out of shows and
+ * of episodes that aren't out. Finished once the folder was found empty ten minutes
+ * or more after it was asked for: until then something could still have been on its way in. */
 async function wipe(db: Sql, store: Store, id: string): Promise<void> {
   await store.deletePieces(folderOf(id));
+  await leaveShows(db, id);
+  await unread(db, store, id);
   const empty = (await store.listPieces(folderOf(id))).length === 0;
   await db`
     update donation_wipes set tried_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'),
       done_at = case when ${empty} and asked_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-10 minutes') then strftime('%Y-%m-%dT%H:%M:%fZ','now') end
     where donation_id = ${id}
   `;
+}
+
+/** One that fails must not hold up the others. */
+async function each(ids: string[], run: (id: string) => Promise<unknown>): Promise<void> {
+  const failed: unknown[] = [];
+  for (const id of ids) await run(id).catch((err) => failed.push(err));
+  if (failed.length) throw new AggregateError(failed, `${failed.length} donated voices couldn't be tended`);
 }
 
 /** Every hour: unfinished recordings, donors nobody heard from, and sound that still has to go. */
@@ -309,9 +363,10 @@ export async function tendDonations(db: Sql, store: Store): Promise<void> {
       or (status in ('waiting', 'in_use', 'paused') and last_contact_at < strftime('%Y-%m-%dT%H:%M:%fZ','now',${`-${SILENT_DAYS} days`}))
     limit 50
   `) as { id: string; status: string }[];
-  for (const { id, status } of old) await takeBack(db, store, id, { status: "taken_back", why: status === "recording" ? "never finished" : "not heard from for 2 years" });
+  const why = new Map(old.map((o) => [o.id, o.status === "recording" ? "never finished" : "not heard from for 2 years"]));
+  await each([...why.keys()], (id) => takeBack(db, store, id, { status: "taken_back", why: why.get(id)! }));
   const open = (await db`select donation_id from donation_wipes where done_at is null order by coalesce(tried_at, '') limit 50`) as { donation_id: string }[];
-  for (const { donation_id } of open) await wipe(db, store, donation_id);
+  await each(open.map((o) => o.donation_id), (id) => wipe(db, store, id));
 }
 
 // ---------- What there is to hear ----------
@@ -415,34 +470,57 @@ export async function turnDown(db: Sql, store: Store, id: string, reason: unknow
 }
 
 /**
- * Someone reports a donated voice. "This is my voice" from a signed-in person
- * stops it until NEON has looked; anything else waits for NEON, so that one
- * angry visitor can't silence every voice. True when it was stopped.
+ * Someone reports a donated voice, or an episode that is out with one, also after
+ * the voice was taken back. "This is my voice" from a signed-in person stops it
+ * until NEON has looked: once a day for each person, and not after NEON found that
+ * same claim to be nothing, so that nobody can silence every voice. True when it was stopped.
  */
-export async function report(db: Sql, id: string, body: { reason?: unknown; note?: unknown; episode_id?: unknown }, userId: string | null): Promise<boolean> {
+export async function report(db: Sql, store: Store, id: string, body: { reason?: unknown; note?: unknown; episode_id?: unknown }, userId: string | null): Promise<boolean> {
   const reason = REPORT_REASONS.find((r) => r.id === body.reason)?.id;
   if (!reason) throw new DonationError("Choose what's wrong.");
+  if (!ID.test(id)) return false;
   const donation = await donationById(db, id);
-  // Same answer for a voice that is gone: the report is about nothing any more.
-  if (!donation || !["in_use", "paused"].includes(donation.status)) return false;
-  const episode = typeof body.episode_id === "string" && /^[0-9a-f-]{36}$/i.test(body.episode_id) ? body.episode_id : null;
-  await db`
+  const given = donation && ["in_use", "paused"].includes(donation.status);
+  const [episode] = (await db`
+    select id from episodes where id = ${typeof body.episode_id === "string" ? body.episode_id : ""} and status = 'published' and instr(coalesce(voices, ''), ${id}) > 0
+  `) as { id: string }[];
+  if (!given && !episode) return false;
+  const [made] = (await db`
     insert into donation_reports (donation_id, episode_id, reason, note, user_id)
-    select ${id}, ${episode}, ${reason}, ${text(body.note, 500) || null}, ${userId}
-    -- However often it is pressed, there is only so much to read.
-    where (select count(*) from donation_reports where donation_id = ${id} and done_at is null) < 50
-  `;
-  return reason === "mine" && Boolean(userId) && userId !== donation.user_id && pause(db, id, "report");
+    select ${id}, ${episode?.id ?? null}, ${reason}, ${text(body.note, 500) || null}, ${userId}
+    -- Pressed again and again it is still one report, and from people we don't know there is only so much to read.
+    where case when ${userId} is null
+      then (select count(*) from donation_reports where donation_id = ${id} and user_id is null and done_at is null) < 20
+      else not exists (select 1 from donation_reports where donation_id = ${id} and user_id = ${userId} and reason = ${reason} and episode_id is ${episode?.id ?? null} and done_at is null) end
+    returning id
+  `) as { id: string }[];
+  if (!made || !given || reason !== "mine" || !userId || userId === donation.user_id) return false;
+  const [stops] = (await db`
+    update donation_reports set stopped = 1 where id = ${made.id}
+      and not exists (select 1 from donation_reports o where o.user_id = ${userId} and o.stopped = 1 and o.created_at > strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 day'))
+      and not exists (select 1 from donation_reports o where o.donation_id = ${id} and o.reason = 'mine' and o.done_at is not null)
+    returning id
+  `) as { id: string }[];
+  return Boolean(stops) && pause(db, store, id, "report");
 }
 
-export interface Report { id: string; donation_id: string; credit: string | null; status: string; reason: string; note: string | null; episode_id: string | null; episode: string | null; created_at: string }
+export interface Report { id: string; donation_id: string; user_id: string | null; credit: string | null; status: string | null; reason: string; note: string | null; episode_id: string | null; episode: string | null; created_at: string }
 
+/** At most ten for each voice, the most serious first, so that a pile on one hides no other. */
 export async function openReports(db: Sql): Promise<Report[]> {
   return (await db`
-    select r.id, r.donation_id, d.credit, d.status, r.reason, r.note, r.episode_id, e.title as episode, r.created_at
-    from donation_reports r join voice_donations d on d.id = r.donation_id left join episodes e on e.id = r.episode_id
-    where r.done_at is null and d.status in ('in_use', 'paused') order by r.created_at limit 100
+    select * from (
+      select r.id, r.donation_id, d.user_id, case when d.status in ('in_use', 'paused') then d.credit end as credit, d.status, r.reason, r.note, r.episode_id, e.title as episode, r.created_at,
+        row_number() over (partition by r.donation_id order by r.user_id is null, r.reason <> 'mine', r.created_at) as place
+      from donation_reports r left join voice_donations d on d.id = r.donation_id left join episodes e on e.id = r.episode_id
+      where r.done_at is null
+    ) where place <= 10 order by created_at limit 500
   `) as Report[];
+}
+
+/** Everything members gave that NEON let in, for the person who has to take one back for a donor who wrote. */
+export async function givenVoices(db: Sql): Promise<Donation[]> {
+  return (await db`select * from voice_donations where status in ('in_use', 'paused') order by credit limit 500`).map(read);
 }
 
 /** NEON looked at every open report on a voice. */

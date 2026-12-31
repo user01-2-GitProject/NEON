@@ -8,7 +8,7 @@ import { joinPieces, planPieces, recordNextPiece } from "@/lib/episode-pieces";
 import { enqueueJob, type Lane } from "@/lib/jobs";
 import { retryWait } from "@/lib/retry-wait";
 import { estimateSecondsFromWords } from "@/lib/script-length";
-import { castVoices, forgetCast, standInAfter } from "@/lib/voice-stand-in";
+import { castVoices, forgetCast, standInAfter, stillGiven } from "@/lib/voice-stand-in";
 import type { Pronunciation } from "@/lib/types";
 
 // "Make audio" / "Redo audio" for an episode that already has a script. It
@@ -214,6 +214,7 @@ export async function narrateEpisode(id: string, redo: boolean, { lane, tries = 
       }
     }
     const audio = await joinPieces(jobId, id, pieces);
+    const given = JSON.stringify(cast.donated ?? []);
     await sql`
       update episodes set
         audio_url = ${getStorage().url(id)}, byte_size = ${audio.size},
@@ -231,7 +232,10 @@ export async function narrateEpisode(id: string, redo: boolean, { lane, tries = 
           else strftime('%Y-%m-%dT%H:%M:%fZ','now') end
       where id = ${id} and (${redo} or audio_url is null)
         and (${correction ?? null} is null or (pending_correction = ${correction ?? null} and script = ${ep.script}))
+        and not exists (select 1 from json_each(${given}) g where not exists (select 1 from voice_donations d where d.id = g.value and d.status = 'in_use'))
     `;
+    // A donated voice was taken back just now: a stand-in reads it all.
+    if (!(await stillGiven(sql, cast.donated))) return await next({ lane });
     await getStorage().deletePieces(jobId);
     await forgetCast(jobId);
     await finish(id, null);
