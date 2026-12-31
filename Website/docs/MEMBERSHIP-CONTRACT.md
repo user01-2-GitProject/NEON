@@ -196,6 +196,13 @@ Credit is paid for up front and used up as episodes are read. Nothing is ever ch
 - `balance_cents` can be below zero after a refund of credit that was already used. Then nothing can be spent until it's topped up.
 - Before someone deletes their account, show what credit they have left. It goes with the account, and episodes still being made are stopped.
 
+## 12. Free voices: Microsoft's and Kokoro's
+
+- Both are in the same list, `GET /api/voices`. Microsoft's is what a new show gets, so the four questions ask nothing more. The choice sits on "Change anything" (`/shows/{id}/lines`) and in Edit show, each voice with a button to hear it.
+- **Name the maker next to every voice.** Each voice has `by`, for example `"Voice by Kokoro"`; services in section 9 have `credit`. Names only: no logos, and nothing that sounds like a partnership.
+- `kokoroOpen` (section 8) puts Kokoro on the list. `kokoroLettersPerDay` is the most it reads a day for the whole site. `available.kokoro` says whether it can be picked now.
+- An episode is counted against the limit before it starts. When it doesn't fit, or a service keeps failing, the other one reads the whole episode in similar voices. `episodes.voices` keeps `{ "by": ["edge"], "instead_of": "kokoro" }`; `voicesCredit()` in `lib/voices.ts` turns it into the small print on the episode's page and the note on the show's page.
+
 ## What Codex owns, and what to know
 
 - The voice menu (section 9), the key form (section 10) and voice credit (section 11) need pages. `/voices` has today's key form.

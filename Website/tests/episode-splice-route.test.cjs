@@ -71,6 +71,8 @@ function harness({ episode = EPISODE, failVoice = false, failSplice = false, cal
     "@/lib/generate": { friendlyVoiceError: (err) => `voice: ${err.message}` },
     "@/lib/pronounce": { applyPronunciations: (s) => s },
     "@/lib/storage": { getStorage: () => storage },
+    "@/lib/voice-stand-in": require("./helpers/no-stand-in.cjs"),
+    "@/lib/voices": require("../lib/voices.ts"),
     "@/lib/tts": {
       estimateDurationSeconds,
       synthesize: async (text, voice) => {

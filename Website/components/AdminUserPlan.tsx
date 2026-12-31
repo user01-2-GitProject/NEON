@@ -2,13 +2,8 @@
 
 import { useState } from "react";
 
-const PLANS = [
-  { value: "free", label: "Free" },
-  { value: "light", label: "NEON Light" },
-  { value: "glow", label: "NEON Glow" },
-] as const;
-
-export default function AdminUserPlan({ userId, current }: { userId: string; current: string }) {
+/** `plans`: the ones in force (app/admin/page.tsx). */
+export default function AdminUserPlan({ userId, current, plans }: { userId: string; current: string; plans: { value: string; label: string }[] }) {
   const [plan, setPlan] = useState(current);
   const [saving, setSaving] = useState(false);
 
@@ -33,7 +28,7 @@ export default function AdminUserPlan({ userId, current }: { userId: string; cur
       disabled={saving}
       onChange={(e) => change(e.target.value)}
     >
-      {PLANS.map((p) => (
+      {plans.map((p) => (
         <option key={p.value} value={p.value}>{p.label}</option>
       ))}
     </select>

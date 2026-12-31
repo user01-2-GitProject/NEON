@@ -70,6 +70,8 @@ export function voiceMenu(services: Record<VoiceService, VoiceServiceRules>, cre
     return {
       id,
       name,
+      // Names only: nothing here says the service works with NEON.
+      credit: id === "clone" ? "Voice by Chatterbox" : `Voice by ${name}`,
       own_key: keyUrl === null ? null : {
         open: rules.own,
         saved: Boolean(saved[id]),

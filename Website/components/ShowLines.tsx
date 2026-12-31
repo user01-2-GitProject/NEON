@@ -4,6 +4,7 @@
 // each, to change, like or dislike. Every line saves by itself, and the next
 // episode follows it. docs/FOUR-QUESTIONS-CONTRACT.md, section 5.
 import { useEffect, useRef, useState } from "react";
+import { useHearVoice } from "@/components/useHearVoice";
 import type { Feeling, LineGroup, ShowLine } from "@/lib/show-lines";
 
 type Change = { key: string; was?: string; value?: string; feeling?: Feeling | null };
@@ -16,7 +17,9 @@ function Thumb({ down }: { down?: boolean }) {
   );
 }
 
-function Line({ line, error, save }: { line: ShowLine; error: string | null; save: (change: Change) => void }) {
+type Hear = ReturnType<typeof useHearVoice>;
+
+function Line({ line, error, save, voices }: { line: ShowLine; error: string | null; save: (change: Change) => void; voices: Hear }) {
   const id = `line-${line.key}`;
   const { key, value } = line;
   const change = (next: string) => { if (next.trim() !== value) save({ key, was: value, value: next.trim() }); };
@@ -43,6 +46,17 @@ function Line({ line, error, save }: { line: ShowLine; error: string | null; sav
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } }}
           />
         )}
+        {key.endsWith(".voice") && value ? (
+          <button
+            type="button"
+            className="secondary"
+            disabled={voices.sample?.state === "loading"}
+            aria-label={`Hear ${line.choices?.find((c) => c.value === value)?.label ?? "this voice"}`}
+            onClick={() => void voices.hear(value, line.choices?.find((c) => c.value === value)?.label.split(" · ")[0] ?? "Your host")}
+          >
+            {voices.buttonText(value)}
+          </button>
+        ) : null}
         {line.can_rate && value ? (["like", "dislike"] as const).map((f) => (
           <button
             key={f}
@@ -57,6 +71,7 @@ function Line({ line, error, save }: { line: ShowLine; error: string | null; sav
         )) : null}
       </div>
       {error ? <p className="error" role="alert" id={`${id}-error`}>{error}</p> : null}
+      {key.endsWith(".voice") && voices.sample?.voice === value && voices.sample.state === "error" ? <p className="error" role="alert">{voices.sample.message}</p> : null}
     </div>
   );
 }
@@ -65,35 +80,47 @@ export default function ShowLines({ showId }: { showId: string }) {
   const [groups, setGroups] = useState<LineGroup[] | null>(null);
   const [problem, setProblem] = useState<{ key?: string; text: string } | null>(null);
   const [saved, setSaved] = useState("");
+  const voices = useHearVoice();
   // One save at a time, so each one knows what the last one left behind.
-  const queue = useRef<Promise<void>>(Promise.resolve());
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const last = useRef<Change | null>(null);
 
-  async function ask(init?: RequestInit): Promise<void> {
+  /** True once it worked. */
+  async function ask(init?: RequestInit): Promise<boolean> {
     try {
       const res = await fetch(`/api/shows/${showId}/lines`, { cache: "no-store", ...init });
       const data = (await res.json().catch(() => null)) as { groups?: LineGroup[]; error?: string; key?: string } | null;
       if (data?.groups) setGroups(data.groups);
       if (!res.ok || !data) {
         setSaved("");
-        return setProblem({ key: data?.key, text: data?.error ?? "That didn't work. Try again in a minute." });
+        setProblem({ key: data?.key, text: data?.error ?? "That didn't work. Try again in a minute." });
+        return false;
       }
       setProblem(null);
       if (init) setSaved("Saved. The next episode follows it.");
+      return true;
     } catch {
       setSaved("");
       setProblem({ text: "We lost the connection. Try again." });
+      return false;
     }
   }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { void ask(); }, [showId]);
+  useEffect(() => { queue.current = ask(); }, [showId]);
 
-  const save = (change: Change) => {
+  const save = (change: Change): Promise<boolean> => {
     setSaved("Saving…");
-    queue.current = queue.current.then(() => ask({
+    // A thumb pressed straight after an edit rates the words just typed.
+    const before = last.current;
+    if (change.value === undefined && before?.value && before.key === change.key && before.was === change.was) change = { ...change, was: before.value };
+    else last.current = change;
+    const done = queue.current.then(() => ask({
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ changes: [change] }),
     }));
+    queue.current = done;
+    return done;
   };
 
   const keys = new Set(groups?.flatMap((g) => g.lines.map((l) => l.key)));
@@ -106,15 +133,16 @@ export default function ShowLines({ showId }: { showId: string }) {
         <section key={group.id} aria-label={group.label}>
           <h2>{group.label}</h2>
           {/* The value is part of the key, so a saved line is drawn fresh. */}
-          {group.lines.map((line) => <Line key={`${line.key}:${line.value}`} line={line} error={problem?.key === line.key ? problem.text : null} save={save} />)}
+          {group.lines.map((line) => <Line key={`${line.key}:${line.value}`} line={line} error={problem?.key === line.key ? problem.text : null} save={save} voices={voices} />)}
           {group.add ? (
             <form
               className="show-line"
               onSubmit={(e) => {
                 e.preventDefault();
                 const box = e.currentTarget.elements.namedItem("new") as HTMLInputElement;
-                if (box.value.trim()) save({ key: group.add!.key, value: box.value.trim() });
-                box.value = "";
+                const typed = box.value.trim();
+                // A refused one stays in the box, to put right.
+                if (typed) void save({ key: group.add!.key, value: typed }).then((ok) => { if (ok && box.value.trim() === typed) box.value = ""; });
               }}
             >
               <label htmlFor={`add-${group.id}`}>{group.add.label}</label>

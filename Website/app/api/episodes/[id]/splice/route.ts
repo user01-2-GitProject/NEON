@@ -17,6 +17,8 @@ import { applyPronunciations } from "@/lib/pronounce";
 import { hasPlugMark, loadPlugs, markPlugged, wrapWithPlugs } from "@/lib/neon-plug";
 import { getStorage } from "@/lib/storage";
 import { estimateDurationSeconds, synthesize } from "@/lib/tts";
+import { recast } from "@/lib/voice-stand-in";
+import { parseVoicesUsed } from "@/lib/voices";
 import type { Pronunciation } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -53,11 +55,12 @@ export async function POST(req: Request, { params }: Params) {
     voice_id: string | null;
     hosts: { name: string; voice: string }[] | null;
     user_id: string | null;
+    voices?: unknown;
   } | undefined;
   let pronunciations: Pronunciation[] = [];
   try {
     const rows = (await sql`
-      select e.id, e.show_id, e.script, e.audio_url, e.pending_correction, s.voice_id, s.hosts, s.user_id
+      select e.id, e.show_id, e.script, e.audio_url, e.pending_correction, e.voices, s.voice_id, s.hosts, s.user_id
       from episodes e join shows s on s.id = e.show_id
       where e.id = ${id}
     `) as typeof episode[];
@@ -141,7 +144,11 @@ export async function POST(req: Request, { params }: Params) {
 
   let replacement: Awaited<ReturnType<typeof synthesize>>;
   try {
-    replacement = await synthesize(applyPronunciations(retold, pronunciations), episode.voice_id, episode.hosts, { userId: episode.user_id, showId: episode.show_id });
+    // Read by stand-ins: the new part has to sound like the rest.
+    const out = parseVoicesUsed(episode.voices)?.instead_of;
+    const cast = { voiceId: episode.voice_id, hosts: episode.hosts };
+    const { voiceId, hosts } = out ? recast(cast, out) : cast;
+    replacement = await synthesize(applyPronunciations(retold, pronunciations), voiceId, hosts, { userId: episode.user_id, showId: episode.show_id });
   } catch (err) {
     // Same friendly-error blind spot as narrate: report the voice failure
     // here so a dead TTS voice reaches Sentry.

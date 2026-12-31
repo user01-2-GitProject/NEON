@@ -8,6 +8,7 @@ import { trackCosts } from "@/lib/cost-log";
 import { creditFor, getMembershipConfig, resourcesForRun } from "@/lib/membership";
 import { mayUseClonedVoices, voiceCredit, withResources } from "@/lib/resources";
 import { checkCreditFor } from "@/lib/voice-credit";
+import { castVoices, forgetCast, standInAfter } from "@/lib/voice-stand-in";
 
 /**
  * Records the next piece of a run's episode. After the last one it joins them
@@ -36,10 +37,20 @@ async function recordEpisode(episodeId: string, runId: string): Promise<{ comple
   const pronunciations = (await sql`
     select * from show_pronunciations where show_id = ${episode.show_id} order by created_at asc
   `) as Pronunciation[];
-  const pieces = await planPieces(applyPronunciations(episode.script, pronunciations), episode.voice_id, episode.hosts);
+  const script = applyPronunciations(episode.script, pronunciations);
+  const chosen = { voiceId: episode.voice_id, hosts: episode.hosts };
+  const cast = await castVoices(runId, chosen, script);
+  const pieces = await planPieces(script, cast.voiceId, cast.hosts);
   const payer = voiceCredit();
   if (payer) await checkCreditFor(sql, payer, await creditFor(pieces, payer.userId, mayUseClonedVoices(), await getMembershipConfig()));
-  const recorded = await recordNextPiece(runId, pieces, { userId: episode.user_id, showId: episode.show_id });
+  let recorded: boolean;
+  try {
+    recorded = await recordNextPiece(runId, pieces, { userId: episode.user_id, showId: episode.show_id, counted: true });
+  } catch (err) {
+    // The other free service reads the whole episode instead, starting now.
+    if (!(await standInAfter(runId, err, chosen, script))) throw err;
+    recorded = false;
+  }
   await sql`update runs set heartbeat_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') where id = ${runId} and status = 'running'`;
   if (!recorded) return { complete: false };
 
@@ -55,6 +66,7 @@ async function recordEpisode(episodeId: string, runId: string): Promise<{ comple
     ? ((await sql`
         update episodes set audio_url = ${getStorage().url(episodeId)}, byte_size = ${audio.size},
           audio_content_type = ${audio.contentType}, duration_seconds = coalesce(${audio.seconds}, episodes.duration_seconds),
+          voices = ${JSON.stringify({ by: audio.providers, instead_of: cast.out })},
           status = case when review.hold then episodes.status
             when episodes.scheduled_for > strftime('%Y-%m-%dT%H:%M:%fZ','now') then 'scheduled'
             else 'published' end,
@@ -76,5 +88,6 @@ async function recordEpisode(episodeId: string, runId: string): Promise<{ comple
     : [];
   if (!saved[0]) throw new Error("The generation run ended before its audio could be saved.");
   await getStorage().deletePieces(runId);
+  await forgetCast(runId);
   return { complete: true };
 }

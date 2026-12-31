@@ -3,8 +3,8 @@
 //     Ids are the bare names ("onyx"), so older shows keep working.
 //   - "edge":   free Microsoft Edge read-aloud voices. No key, no account.
 //     Ids look like "edge:en-GB-RyanNeural".
-//   - "kokoro": free Kokoro voices on your own computer (Kokoro-FastAPI at
-//     LOCAL_TTS_URL). Ids look like "kokoro:bm_george".
+//   - "kokoro": free Kokoro voices (lib/kokoro.ts), within a daily limit for
+//     the whole site. Ids look like "kokoro:bm_george".
 //   - "fish":   Fish Audio voices (paid, needs a Fish Audio key). The catalog
 //     is Fish's whole public voice library, fetched live by lib/fish.ts —
 //     too big and too changeable to hardcode here. Ids look like
@@ -202,8 +202,8 @@ export const EDGE_VOICES: CatalogVoice[] = [
   edge("en-ZA-LukeNeural", "Luke - South African man", "man", "South African"),
 ];
 
-// Kokoro's English voices (Kokoro-FastAPI names). Only listed when the app
-// can reach a local voice server (LOCAL_TTS_URL).
+// Kokoro's English voices. Only offered while they are open (kokoroOpen in
+// lib/kokoro.ts).
 export const KOKORO_VOICES: CatalogVoice[] = [
   kokoro("bm_george", "George - British man, distinguished", "man", "British"),
   kokoro("bm_lewis", "Lewis - British man, deep", "man", "British"),
@@ -240,6 +240,36 @@ export const VOICE_CATALOG: CatalogVoice[] = RAW_VOICE_CATALOG.map((voice) => {
   voiceGroupCounts.set(group, number);
   return { ...voice, label: `${group} ${number}` };
 });
+
+// --- Standing in ------------------------------------------------------------
+
+/** The two free services, which stand in for each other (lib/voice-stand-in.ts). */
+export type FreeSource = "edge" | "kokoro";
+
+// Sterling's voice reads Diamond Hands and what jimmy names, so it never fills in.
+const NEVER_STANDS_IN = "edge:en-GB-RyanNeural";
+/** Kokoro only has American and British voices. */
+const soundsAmerican = (accent: string) => accent === "American" || accent === "Canadian";
+
+/** The nearest voice of the other free service for each voice of `out`: the same
+ * kind of voice, the nearest accent, and a different one for each. */
+export function standInVoices(voices: (string | null | undefined)[], out: FreeSource): Map<string, string> {
+  const pool = (out === "edge" ? KOKORO_VOICES : EDGE_VOICES).filter((v) => v.id !== NEVER_STANDS_IN);
+  const taken = new Set(voices.filter((v): v is string => Boolean(v) && voiceSource(v) !== out).map(voiceKey));
+  const swap = new Map<string, string>();
+  for (const voice of voices) {
+    if (!voice || swap.has(voice) || voiceSource(voice) !== out) continue;
+    const from = [...EDGE_VOICES, ...KOKORO_VOICES].find((v) => sameVoice(v.id, voice));
+    const score = (v: CatalogVoice) =>
+      (taken.has(voiceKey(v.id)) ? 0 : 4)
+      + (v.gender === (from?.gender ?? "man") ? 8 : 0)
+      + (v.accent === from?.accent ? 2 : soundsAmerican(v.accent) === soundsAmerican(from?.accent ?? "American") ? 1 : 0);
+    const pick = pool.reduce((best, v) => (score(v) > score(best) ? v : best));
+    taken.add(voiceKey(pick.id));
+    swap.set(voice, pick.id);
+  }
+  return swap;
+}
 
 // The free voice a show falls back to when no voice is set and the app's
 // voice setting is "Free voices".
@@ -313,6 +343,46 @@ export const VOICE_GENDERS: { id: "man" | "woman"; label: string }[] = [
 /** The engine's own voice name: "edge:en-GB-RyanNeural" → "en-GB-RyanNeural". */
 export function voiceName(voiceId: string): string {
   return voiceId.trim().replace(/^(edge|kokoro|fish|assemblyai|elevenlabs|openai):/i, "");
+}
+
+// Who made each voice. Names only: no logos, and nothing that sounds like a
+// partnership (jimmy, Dec 30: "give them the credit").
+const MAKERS: Record<string, string> = {
+  edge: "Microsoft", kokoro: "Kokoro", openai: "OpenAI", fish: "Fish Audio", assemblyai: "AssemblyAI", elevenlabs: "ElevenLabs", clone: "Chatterbox",
+};
+
+/** "Voice by Kokoro", or "" for a voice we don't know. */
+export function voiceBy(voiceId: string | null | undefined): string {
+  const maker = MAKERS[/^\s*clone:/i.test(voiceId ?? "") ? "clone" : voiceSource(voiceId) ?? ""];
+  return maker ? `Voice by ${maker}` : "";
+}
+
+/** A voice's name in a list, with its maker: "British male 5 · Voice by Kokoro". */
+export const creditedLabel = (v: { id: string; label: string }): string => [v.label, voiceBy(v.id)].filter(Boolean).join(" · ");
+
+/** What an episode remembers about its voices (episodes.voices). */
+export interface VoicesUsed {
+  /** Voice services that read it. */
+  by: string[];
+  /** The service these voices stood in for. */
+  instead_of?: FreeSource | null;
+}
+
+export function parseVoicesUsed(raw: unknown): VoicesUsed | null {
+  try {
+    const used = (typeof raw === "string" ? JSON.parse(raw) : raw) as VoicesUsed | null;
+    return Array.isArray(used?.by) ? used : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The small print on an episode. Null when nobody known read it. */
+export function voicesCredit(used: VoicesUsed | null): string | null {
+  const makers = [...new Set((used?.by ?? []).map((s) => MAKERS[s]).filter(Boolean))];
+  if (!makers.length) return null;
+  const by = `${makers.length > 1 ? "Voices" : "Voice"} by ${makers.join(" and ")}.`;
+  return used?.instead_of ? `${by} ${MAKERS[used.instead_of]} couldn't read this one, so a similar voice did.` : by;
 }
 
 /** Friendly label for any voice id, for review screens and show pages. */

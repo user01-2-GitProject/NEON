@@ -63,6 +63,10 @@ export interface MembershipConfig {
   freeRequestsReserved: number;
   /** Standard episodes being written at the same time. */
   freeAtOnce: number;
+  /** Kokoro's voices can be picked. */
+  kokoroOpen: boolean;
+  /** Letters Kokoro may read a day (UTC), for the whole site. */
+  kokoroLettersPerDay: number;
   plans: Record<Tier, TierRules>;
 }
 
@@ -81,6 +85,8 @@ export const DEFAULT_MEMBERSHIPS: MembershipConfig = {
   freeRequestsPerDay: 1000,
   freeRequestsReserved: 100,
   freeAtOnce: 2,
+  kokoroOpen: false,
+  kokoroLettersPerDay: 1_000_000,
   plans: {
     listener: { name: "Listener", cents: 0, shows: 3, standardPerDay: 1, maxMinutes: 15, premiumEpisodes: 0, premiumMinutes: 0, voiceMinutes: 0 },
     creator: { name: "Creator", cents: 499, shows: 5, standardPerDay: 1, maxMinutes: 30, premiumEpisodes: 10, premiumMinutes: 150, voiceMinutes: 0 },
@@ -123,6 +129,8 @@ const zone: Check = (v) => {
 const FIELDS: Record<Exclude<keyof MembershipConfig, "plans" | "voiceServices">, Check> = {
   live: flag,
   onSale: flag,
+  kokoroOpen: flag,
+  kokoroLettersPerDay: whole(0, 20_000_000),
   premiumOpen: flag,
   voicesOpen: flag,
   creditOpen: flag,

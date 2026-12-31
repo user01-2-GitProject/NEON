@@ -60,6 +60,7 @@ function harness({ failVoice = false, pieces = 1, claimTaken = false, episode = 
   const lib = load("lib/narrate-episode.ts", {
     "@/lib/db": { sql },
     "@/lib/jobs": { enqueueJob: async (job) => void calls.queued.push(job) },
+    "@/lib/voice-stand-in": require("./helpers/no-stand-in.cjs"),
     "@/lib/retry-wait": require("../lib/retry-wait.ts"),
     "@/lib/script-length": require("../lib/script-length.ts"),
     "@/lib/episode-pieces": {

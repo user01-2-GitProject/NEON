@@ -15,9 +15,10 @@ test("sign-up page offers Google and shows the plans", async ({ page }) => {
   expect(response?.status()).toBe(200);
   await expect(page.getByRole("heading", { name: /Make your free NEON account/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Sign up with Google" })).toBeVisible();
-  await expect(page.getByText("1 show, 3 new episodes a month")).toBeVisible();
-  await expect(page.getByText("NEON Light, $1.99/mo")).toBeVisible();
-  await expect(page.getByText("NEON Glow, $5.99/mo")).toBeVisible();
+  // The memberships are off here: what a free account gets today, then the four plans to come.
+  await expect(page.getByText("Free accounts get 1 show and 3 episodes a month.")).toBeVisible();
+  await expect(page.getByText("These plans start soon:")).toBeVisible();
+  for (const name of ["Listener, free", "Creator, $4.99/mo", "Producer, $9.99/mo", "Network, $19.99/mo"]) await expect(page.getByText(name)).toBeVisible();
 });
 
 test("visitors see a Sign up button in the header", async ({ page }) => {

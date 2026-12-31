@@ -54,6 +54,7 @@ Answer `201`:
 ```
 
 - `chosen` is what we decided for them, in sentences to show as they are. `field` is `title`, `hosts`, `dynamic`, `voices`, `length`, `schedule`, `facts` or `replaced`.
+- Next to a host's `voice_label`, `voiceBy(voice)` from `lib/voices.ts` names its maker.
 - `replaced` means they asked for a famous person or character and got an original host. Always show that one.
 - `200` with `already: true` has `show` but no `made`: this `request_id` made it earlier.
 
@@ -139,5 +140,5 @@ So it's a link on the show's page and next to the finished first episode, like "
 
 ## What Codex owns, and what to know
 
-- The pages are built: the questions are `components/QuickShow.tsx`, the lines are `components/ShowLines.tsx`. Restyle both freely in `app/globals.css` (`.quick-show`, `.show-lines`). Every way into a new show opens the questions. The old card (`/shows/new?form=card`) and wizard (`?guided=1`) still work, but nothing links to them.
+- The pages are built: the questions are `components/QuickShow.tsx`, the lines are `components/ShowLines.tsx`. Restyle both freely in `app/globals.css` (`.quick-show`, `.show-lines`). Every way into a new show opens the questions. The old card (`/shows/new?form=card`) and wizard (`?guided=1`) still work, but only the old card links to the wizard.
 - `POST /api/shows/spec` and Edit show are unchanged. Shows that exist already are untouched.

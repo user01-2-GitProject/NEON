@@ -53,7 +53,7 @@ export async function speakTurn(turnId: string, deps: SpeakDeps = defaults): Pro
     const rules = row.show_id
       ? await deps.db`select * from show_pronunciations where show_id = ${row.show_id} order by created_at asc` as Pronunciation[]
       : [];
-    const audio = await withRequestTimeout("Live voice synthesis", () => deps.speak(applyPronunciations(row!.text, rules), voice, null, { userId: row!.voice_user_id, showId: row!.show_id, ...(live?.apiKey ? {liveOpenAiKey:live.apiKey} : {}) }));
+    const audio = await withRequestTimeout("Live voice synthesis", () => deps.speak(applyPronunciations(row!.text, rules), voice, null, { userId: row!.voice_user_id, showId: row!.show_id, standIn: true, ...(live?.apiKey ? {liveOpenAiKey:live.apiKey} : {}) }));
     await withRequestTimeout("Live voice storage", () => deps.storage.putLiveTurn(turnId, audio.audio, audio.contentType));
     await deps.db`
       update live_turns set audio_status = 'ready', audio_url = ${`/api/live/turns/${turnId}/audio`},

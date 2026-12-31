@@ -65,6 +65,8 @@ export interface Briefing {
 }
 
 export interface Episode {
+  /** Who read it (VoicesUsed in lib/voices.ts), as JSON. */
+  voices?: string | null;
   image_url?: string | null;
   id: string;
   show_id: string;

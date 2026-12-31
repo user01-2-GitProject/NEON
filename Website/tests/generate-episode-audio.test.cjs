@@ -22,6 +22,7 @@ test("each step records one piece and heartbeats; the last one joins and publish
   const dropped = [];
   const modules = {
     ...require("./helpers/memberships-off.cjs"),
+    "@/lib/voice-stand-in": require("./helpers/no-stand-in.cjs"),
     "@/lib/cost-log": require("../lib/cost-log.ts"),
     "@/lib/pronounce": { applyPronunciations: (s) => s },
     "@/lib/db": { sql },
