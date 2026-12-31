@@ -21,6 +21,8 @@ const NOT_BACKED_UP = new Set([
   "episode_plays",
   // Members' own voice keys: one that is deleted has to be gone everywhere.
   "member_voice_keys",
+  // The machines' line: members' words, gone again within minutes.
+  "machine_jobs",
 ]);
 
 test("every other table in db/d1 is in the nightly backup", () => {

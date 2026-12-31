@@ -76,3 +76,15 @@ export function needsFreshEpisodes(show: ShowKindInput): boolean {
     return Boolean(genre && genreIncludesShow(genre, target));
   });
 }
+
+export type ShowLanguage = "clean" | "rough";
+
+/** The show's own choice (lib/show-lines.ts "Language"), or null for a show
+ * that was never asked. */
+export function showLanguage(styleGuide: string | null | undefined): ShowLanguage | null {
+  const m = /^Language: (keep it clean|explicit is fine)\.\s*$/im.exec(styleGuide || "");
+  return m ? (/clean/i.test(m[1]) ? "clean" : "rough") : null;
+}
+
+/** Shows made from the four questions have these headings (lib/four-questions.ts). */
+export const hasExactTarget = (styleGuide: string | null | undefined): boolean => /^##\s+(?:The target|How each host talks)\s*$/im.test(styleGuide || "");

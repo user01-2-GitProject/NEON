@@ -10,7 +10,7 @@ const compiled = ts.transpileModule(source, {
 
 function route() {
   const exports = {};
-  const sql = () => [{ title: "Range test episode", status: episodeStatus }];
+  const sql = () => [{ title: episodeTitle, show_title: showTitle, status: episodeStatus }];
   const storage = {
     info: async () => ({ size: 10, contentType: "audio/mpeg" }),
     read: async (_key, offset, length) => Buffer.from("0123456789").subarray(offset, offset + length),
@@ -53,6 +53,8 @@ function route() {
 // these to prove a draft needs the owner (and that the owner gets it).
 let episodeStatus = "published";
 let caller = null;
+let episodeTitle = "Range test episode";
+let showTitle = "The Test Show";
 
 async function get(headers = {}, url = "https://podcasts.example/api/episodes/episode-1/audio") {
   return route().GET(new Request(url, { headers }), { params: Promise.resolve({ id: "episode-1" }) });
@@ -100,7 +102,27 @@ test("audio GET keeps the download disposition on ranged responses", async () =>
     "https://podcasts.example/api/episodes/episode-1/audio?download=1&feed=public-token",
   );
   assert.equal(response.status, 206);
-  assert.equal(response.headers.get("content-disposition"), 'attachment; filename="range-test-episode.mp3"');
+  assert.equal(response.headers.get("content-disposition"), `attachment; filename="The Test Show - Range test episode.mp3"; filename*=UTF-8''The%20Test%20Show%20-%20Range%20test%20episode.mp3`);
+});
+
+test("a downloaded episode is named after its show and title, whatever is in them", async () => {
+  const name = async (show, title) => {
+    [showTitle, episodeTitle] = [show, title];
+    return (await get({}, "https://podcasts.example/api/episodes/episode-1/audio?download=1&feed=t")).headers.get("content-disposition");
+  };
+  const real = (header) => decodeURIComponent(header.split("filename*=UTF-8''")[1]);
+  try {
+    const odd = await name('Who/What: "Now"?', "Caf\u00e9\r\nX-Evil: 1; it\u2019s 100%");
+    assert.equal(real(odd), "Who What Now - Caf\u00e9 X-Evil 1; it\u2019s 100%.mp3");
+    assert.match(odd, /^attachment; filename="Who What Now - Cafe X-Evil 1 it's 100\.mp3"; /);
+    const other = await name("\u65b0\u805e", "\u4eca\u65e5");
+    assert.equal(real(other), "\u65b0\u805e - \u4eca\u65e5.mp3");
+    assert.match(other, /filename="NEON episode\.mp3"/);
+    assert.equal(real(await name(null, "../..")), "NEON episode.mp3");
+    assert.ok(real(await name("S".repeat(400), "\ud83e\udd88".repeat(400))).length < 150);
+  } finally {
+    [showTitle, episodeTitle] = ["The Test Show", "Range test episode"];
+  }
 });
 
 test("audio GET refuses a draft to a non-owner when no feed token is present", async () => {

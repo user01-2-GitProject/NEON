@@ -11,7 +11,8 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
 import PlayIcon from "@/components/PlayIcon";
-import { closeEpisode, clock, cycleSpeed, restorePlayer, seekEpisode, toggleEpisode, toggleStation, usePlayer } from "@/lib/player-store";
+import ShareButton from "@/components/ShareButton";
+import { closeEpisode, clock, cycleSpeed, holdNext, playNext, restorePlayer, seekEpisode, toggleEpisode, toggleStation, usePlayer } from "@/lib/player-store";
 import { cornerByKey, FIRST_PLACE, nearestCorner, readPlace, savePlace, type Corner, type Place } from "@/lib/player-place";
 
 const Line = ({ d, size = 18 }: { d: string; size?: number }) => (
@@ -42,12 +43,13 @@ function useClearOfBars(ref: RefObject<HTMLElement | null>, corner: Corner, shap
 }
 
 export default function MiniPlayer() {
-  const { track, playing, loading, failed, time, duration, speed, onPage, queue, station, waiting } = usePlayer();
+  const { track, playing, loading, failed, time, duration, speed, onPage, queue, station, waiting, ended } = usePlayer();
   const [place, setPlace] = useState<Place>(FIRST_PLACE);
   const box = useRef<HTMLElement>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
   const from = useRef<DOMRect | null>(null);
-  const shown = Boolean(track && !onPage);
+  // The question at the end shows even over the episode's own page.
+  const shown = Boolean(track && (!onPage || ended));
   const open = place.open;
   const listed = open && place.queue && queue.length > 0;
 
@@ -64,7 +66,7 @@ export default function MiniPlayer() {
     document.addEventListener("focusin", uncover);
     return () => document.removeEventListener("focusin", uncover);
   }, [shown]);
-  useClearOfBars(box, place.corner, `${shown} ${open} ${listed}`);
+  useClearOfBars(box, place.corner, `${shown} ${open} ${listed} ${Boolean(ended)}`);
   // Glide from where it was dropped to its corner.
   useLayoutEffect(() => {
     const was = from.current;
@@ -106,6 +108,31 @@ export default function MiniPlayer() {
     event.preventDefault();
     if (corner !== place.corner) moveTo(corner);
   }
+
+  if (ended) return (
+    <section ref={box} className="mini-player is-open is-ended" data-corner={place.corner} aria-label="That was the end">
+      <Link href={`/episodes/${track.id}`} className="mini-player-open">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="mini-player-art" src={track.art} alt="" width={84} height={84} />
+        <span className="mini-player-info">
+          <span className="mini-player-subtitle"><span>{track.showTitle}</span></span>
+          <span className="mini-player-title">{track.title}</span>
+        </span>
+      </Link>
+      <div className="mini-player-tools">
+        <button type="button" onClick={closeEpisode} aria-label="Close the player"><Line d="M6 6l12 12M18 6L6 18" /></button>
+      </div>
+      <div className="mini-player-ask" onClickCapture={holdNext}>
+        <p role="status">Did you like it? Send it to a friend.</p>
+        <ShareButton kind="episode" id={track.id} title={track.title} className="btn" />
+      </div>
+      {queue.length > 0 ? (
+        <button type="button" className="mini-player-next" onClick={() => playNext()}>
+          {ended.next ? `Next in ${ended.next}` : "Play next"}<span>{queue[0].title}</span>
+        </button>
+      ) : null}
+    </section>
+  );
 
   const progress = duration ? Math.min(100, (time / duration) * 100) : 0;
   const under = failed ? (station ? "We couldn't tune in. Press play to try again." : "The audio didn't load. Press play to try again.")

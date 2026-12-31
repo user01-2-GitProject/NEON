@@ -92,20 +92,38 @@ const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ??
 const soon = () => new Promise((done) => setTimeout(done, 5));
 const answers = (body) => { globalThis.fetch = async () => ({ ok: true, json: async () => body }); };
 
-test("the next episode plays by itself, and a pick keeps the rest of the queue", async () => {
-  answers({ episodes: [track("b"), track("c"), track("d")] });
+test("the next episode plays by itself after a short question, and a pick keeps the rest of the queue", async (t) => {
+  answers({ episodes: [track("b"), track("c"), track("d"), track("e")] });
   store.toggleEpisode(track("a"));
   await soon();
-  assert.deepEqual(store.playerState().queue.map((t) => t.id), ["b", "c", "d"]);
-  answers({});
+  assert.deepEqual(store.playerState().queue.map((t) => t.id), ["b", "c", "d", "e"]);
   globalThis.fetch = async () => { throw new Error("offline"); };
   store.toggleEpisode(track("c"));
-  assert.deepEqual(store.playerState().queue.map((t) => t.id), ["d"]);
-  made[0].dispatchEvent(new Event("ended"));
-  assert.deepEqual([store.playerState().track.id, store.playerState().playing, store.playerState().queue.length], ["d", true, 0]);
-  made[0].paused = true;
-  made[0].dispatchEvent(new Event("ended"));
-  assert.deepEqual([store.playerState().track.id, store.playerState().playing], ["d", false]);
+  assert.deepEqual(store.playerState().queue.map((t) => t.id), ["d", "e"]);
+  const end = () => { made[0].paused = true; made[0].dispatchEvent(new Event("ended")); };
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const wait = (seconds) => { for (let i = 0; i < seconds; i++) t.mock.timers.tick(1000); };
+  end();
+  assert.deepEqual([store.playerState().track.id, store.playerState().ended], ["c", { next: store.PAUSE_BEFORE_NEXT }]);
+  wait(3);
+  assert.deepEqual(store.playerState().ended, { next: store.PAUSE_BEFORE_NEXT - 3 });
+  wait(store.PAUSE_BEFORE_NEXT - 3);
+  assert.deepEqual([store.playerState().track.id, store.playerState().playing, store.playerState().ended], ["d", true, null]);
+  // Sharing stops the count: the next one waits to be asked for.
+  end();
+  store.holdNext();
+  wait(20);
+  assert.deepEqual([store.playerState().track.id, store.playerState().ended], ["d", { next: null }]);
+  // A locked phone goes straight on.
+  store.toggleEpisode(track("d"));
+  document.visibilityState = "hidden";
+  end();
+  document.visibilityState = "visible";
+  assert.deepEqual([store.playerState().track.id, store.playerState().playing, store.playerState().queue.length], ["e", true, 0]);
+  // Nothing follows the last one: only the question.
+  end();
+  wait(20);
+  assert.deepEqual([store.playerState().track.id, store.playerState().playing, store.playerState().ended], ["e", false, { next: null }]);
 });
 
 test("NEON Live: the sign is lit only while a song is really on", async () => {

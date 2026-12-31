@@ -121,6 +121,9 @@ export function bearerForbiddenPath(pathname: string, method: string): boolean {
   return (
     pathname === "/api/tokens" ||
     pathname.startsWith("/api/tokens/") ||
+    // The machines' keys are made and switched off on the website only.
+    pathname === "/api/machines" ||
+    pathname.startsWith("/api/machines/") ||
     (method === "POST" && (pathname === "/api/me/tokens" || pathname === "/api/me/tokens/connect"))
   );
 }

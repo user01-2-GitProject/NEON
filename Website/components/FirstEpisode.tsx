@@ -134,6 +134,7 @@ export default function FirstEpisode({ showId, title, art, run, episode, asked =
 
   if (ready && episode) {
     return (
+      <>
       <section className="panel first-episode" aria-labelledby="first-episode-title">
         <h2 id="first-episode-title">Your episode is ready</h2>
         <p>{episode.title}</p>
@@ -143,7 +144,6 @@ export default function FirstEpisode({ showId, title, art, run, episode, asked =
         <p><Link href={`/shows/${showId}/lines`}>Change anything about this show</Link></p>
         {episode.status === "published" ? (
           <div className="first-episode-actions">
-            <ShareButton kind="show" id={showId} title={title} />
             <Link href={`/shows/${showId}/edit#schedule`} className="btn secondary">Get new ones on a schedule</Link>
           </div>
         ) : (
@@ -152,6 +152,15 @@ export default function FirstEpisode({ showId, title, art, run, episode, asked =
           </p>
         )}
       </section>
+      {episode.status === "published" ? (
+        <section className="share-nudge" aria-labelledby="share-nudge-title">
+          <h2 id="share-nudge-title">Tell people about it</h2>
+          <p>NEON can make a short video of the best part.</p>
+          <Link href={`/episodes/${episode.id}/clip`} className="btn">Make my clip</Link>
+          <ShareButton kind="episode" id={episode.id} title={episode.title} label="Share the episode" className="btn secondary" clip={`/episodes/${episode.id}/clip`} />
+        </section>
+      ) : null}
+      </>
     );
   }
 

@@ -16,7 +16,8 @@ const PLAYER_PATH = /^\/embed\/(?:(?:episode|show)\/[0-9a-f-]{36}|live(?:\/now)?
 function isGuestPage(pathname: string, method: string): boolean {
   if (method !== "GET" && method !== "HEAD") return false;
   if (pathname === "/" || pathname === "/browse" || pathname === "/ask" || pathname === "/subscriptions" || pathname === "/plans" || pathname === "/live" || pathname === "/forum" || pathname.startsWith("/forum/") || GENRE_PATHS.has(pathname)) return true;
-  if (/^\/episodes\/[0-9a-f-]{36}$/i.test(pathname)) return true;
+  // Making a clip uses only what the episode's own page already shows and plays.
+  if (/^\/episodes\/[0-9a-f-]{36}(?:\/clip)?$/i.test(pathname)) return true;
   return /^\/shows\/[^/]+$/.test(pathname) && pathname !== "/shows/new";
 }
 // Decode the v5 session with Auth.js while keeping Node-only password code out of Edge.
@@ -61,6 +62,9 @@ export default auth(async (req) => {
   if (pathname === "/api/share" && (req.method === "GET" || req.method === "HEAD")) return NextResponse.next();
   // Google Play's notifications (Pub/Sub push); the route checks its shared secret.
   if (pathname === "/api/billing/play/rtdn" && req.method === "POST") return NextResponse.next();
+  // NEON's own machines: ask for a piece to read, and hand it in. The routes
+  // check the machine's own key, which opens nothing else.
+  if (req.method === "POST" && (pathname === "/api/machine/next" || /^\/api\/machine\/pieces\/[0-9a-f]{32}$/.test(pathname))) return NextResponse.next();
   // Stripe's notifications; the route checks their signature.
   if (pathname === "/api/billing/stripe/webhook" && req.method === "POST") return NextResponse.next();
   if ((req.method === "GET" || req.method === "HEAD") && /^\/api\/episodes\/[^/]+\/audio$/.test(pathname) && req.nextUrl.searchParams.has("feed")) {

@@ -16,7 +16,9 @@ import {
   takePreview,
 } from "@/lib/preview";
 import { KokoroClosedError } from "@/lib/kokoro";
-import { synthesize } from "@/lib/tts";
+import { voiceSample } from "@/lib/machine-jobs";
+import { voiceSource } from "@/lib/voices";
+import { MachineVoiceError, synthesize } from "@/lib/tts";
 import { isCloneVoice } from "@/lib/voice-clones";
 import { BRIEF_EDIT_KEY, EMPTY_WIZARD, brandedTitle, wizardBrief, type WizardDraft } from "@/lib/wizard-steps";
 
@@ -52,6 +54,14 @@ export async function POST(req: Request) {
   }
   const hostName = typeof body.host_name === "string" && body.host_name.trim() ? body.host_name.trim().slice(0, 60) : "your host";
   const given = typeof body.script === "string" ? cleanPreviewScript(body.script) : "";
+
+  // A voice that NEON's own machines read has one sample, already made, so
+  // hearing it costs nothing.
+  const sample = voiceSource(voice) === "pocket" ? await voiceSample(sql, voice) : null;
+  const heard = (script: string) =>
+    sample && NextResponse.json({ script, audio_base64: sample.bytes.toString("base64"), content_type: sample.contentType });
+  const ready = given && heard(given);
+  if (ready) return ready;
 
   // Guardrails for non-owners: none once the day's episode budget is gone,
   // and PREVIEWS_PER_DAY fresh previews a day.
@@ -105,6 +115,8 @@ export async function POST(req: Request) {
   if (!script) return NextResponse.json({ error: "The writer came back empty. Try again." }, { status: 502 });
 
   try {
+    const played = heard(script);
+    if (played) return played;
     const tts = await withResources(memberships ? { ...FREE_RESOURCES, ownKeys: ownKeyServices(memberships) } : undefined, () =>
       synthesize(script.slice(0, MAX_PREVIEW_CHARS), voice || null, null, { userId: caller.userId }));
     return NextResponse.json({
@@ -118,7 +130,7 @@ export async function POST(req: Request) {
     if (raw.startsWith("That voice comes with NEON Glow.")) return NextResponse.json({ error: raw, script }, { status: 403 });
     const error = /^No OpenAI voice key/.test(raw)
       ? "There's no voice key yet. An owner can add one under Settings → Voice, or pick a free voice."
-      : /^No Fish Audio key/.test(raw) || err instanceof KokoroClosedError
+      : /^No Fish Audio key/.test(raw) || err instanceof KokoroClosedError || err instanceof MachineVoiceError
         ? raw
         : "That voice didn't work just now. Try another voice, or try again in a minute.";
     // The script is sent back so trying another voice doesn't pay for it again.
