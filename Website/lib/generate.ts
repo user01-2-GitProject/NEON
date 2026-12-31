@@ -60,7 +60,7 @@ export interface ScheduledRunContext {
 // Same test as showUsesClone() in lib/clone-render.ts, kept inline so this
 // module doesn't load the cloned-voice code unless a show needs it.
 const usesCloneVoice = (show: { voice_id?: string | null; hosts?: { voice: string }[] | null }) =>
-  [show.voice_id, ...(Array.isArray(show.hosts) ? show.hosts.map((h) => h?.voice) : [])].some((v) => /^\s*clone:/i.test(v || ""));
+  [show.voice_id, ...(Array.isArray(show.hosts) ? show.hosts.map((h) => h?.voice) : [])].some((v) => /^\s*(clone|pocket):/i.test(v || ""));
 const startCloneRender = async (episodeId: string, runId: string) =>
   (await import("@/lib/clone-render")).startCloneRender(episodeId, runId);
 const startAudio = async (episodeId: string, runId: string) =>

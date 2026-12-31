@@ -35,7 +35,7 @@ export default async function VoicesPage() {
         <Link href="/settings" className="settings-back" aria-label="Back">←</Link>
         <h1 className="settings-title">Voices</h1>
       </header>
-      <main className="settings-body">
+      <main className="settings-body square-corners">
         <VoicesStudio shows={shows} />
       </main>
     </div>

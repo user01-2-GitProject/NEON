@@ -5,6 +5,7 @@ import SettingsForm from "@/components/SettingsForm";
 import HermesSettings from "@/components/HermesSettings";
 import LimitsPanel from "@/components/LimitsPanel";
 import VoiceSettingsPanel from "@/components/VoiceSettingsPanel";
+import MachinesPanel from "@/components/MachinesPanel";
 import DevicesPanel from "@/components/DevicesPanel";
 import TokenAdmin from "@/components/TokenAdmin";
 import DeleteAccountPanel from "@/components/DeleteAccountPanel";
@@ -99,6 +100,7 @@ export default async function SettingsPage() {
           </p>
         ) : null}
         {isOwner ? <VoiceSettingsPanel /> : null}
+        {isOwner ? <MachinesPanel /> : null}
         {/* These caps are the old plans': the memberships have their own. */}
         {isOwner && !memberships.live ? <LimitsPanel /> : null}
         {isOwner ? <TokenAdmin /> : null}

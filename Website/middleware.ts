@@ -61,6 +61,9 @@ export default auth(async (req) => {
   if (pathname === "/api/share" && (req.method === "GET" || req.method === "HEAD")) return NextResponse.next();
   // Google Play's notifications (Pub/Sub push); the route checks its shared secret.
   if (pathname === "/api/billing/play/rtdn" && req.method === "POST") return NextResponse.next();
+  // NEON's own machines: ask for a piece to read, and hand it in. The routes
+  // check the machine's own key, which opens nothing else.
+  if (req.method === "POST" && (pathname === "/api/machine/next" || /^\/api\/machine\/pieces\/[0-9a-f]{32}$/.test(pathname))) return NextResponse.next();
   // Stripe's notifications; the route checks their signature.
   if (pathname === "/api/billing/stripe/webhook" && req.method === "POST") return NextResponse.next();
   if ((req.method === "GET" || req.method === "HEAD") && /^\/api\/episodes\/[^/]+\/audio$/.test(pathname) && req.nextUrl.searchParams.has("feed")) {
