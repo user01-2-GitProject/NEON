@@ -857,3 +857,7 @@ button[aria-busy="true"]:disabled { opacity: 0.9; cursor: progress; }
 .signup-email { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 16px; font-size: 14px; line-height: 1.4; cursor: pointer; text-align: left; }
 .signup-email input { width: 20px; height: 20px; flex: none; margin: 0; }
 .login-legal { font-size: 13px; margin: 12px 0 0; }
+
+/* Square, like a newspaper (jimmy, Dec 25). A page opts in until .panel and the
+   fields themselves are square everywhere. */
+.square-corners :is(.panel, input, textarea, select) { border-radius: 0; }

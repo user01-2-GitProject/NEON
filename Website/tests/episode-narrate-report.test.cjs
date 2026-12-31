@@ -46,6 +46,7 @@ function harness({ failVoice = false, pieces = 1, claimTaken = false, episode = 
       return claimTaken ? [] : [{ key: values[0] }];
     }
     if (/update app_settings set updated_at/.test(text)) return [];
+    if (/select key from app_settings/.test(text)) return calls.markers.at(-1) === "cleared" ? [] : [{ key: values[0] }];
     if (/update app_settings set value/.test(text)) {
       calls.markers.push(values[0]);
       return [];
@@ -242,4 +243,11 @@ test("after a fresh A the check route's startAudio queues replacement, not a new
   assert.equal(await approved.start.startAudio("ep-1", "r1"), true);
   assert.deepEqual(approved.calls.queued, [{ kind: "narrate", episodeId: "ep-1", redo: true, correction: "rev1" }]);
   assert.deepEqual(approved.calls.put, []);
+});
+
+test("a second copy of a finished Redo's message records nothing again", async () => {
+  const { lib, calls } = harness();
+  assert.equal((await lib.narrateEpisode("ep-1", true)).complete, true);
+  assert.equal((await lib.narrateEpisode("ep-1", true)).complete, true);
+  assert.equal(calls.renders, 1);
 });

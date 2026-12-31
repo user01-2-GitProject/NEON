@@ -33,7 +33,9 @@ test("voice labels are generic, stable, and unique", async () => {
   const { VOICE_CATALOG, voiceLabel } = await import("../lib/voices.ts");
   const labels = VOICE_CATALOG.map((v) => v.label);
   assert.equal(new Set(labels).size, labels.length);
-  assert.ok(labels.every((label) => /^(British|American|Australian|Irish|Canadian|Indian|South African) (male|female) \d+$/.test(label)));
+  // Voices NEON's own machines read keep the name they were picked by.
+  const others = VOICE_CATALOG.filter((v) => v.source !== "pocket").map((v) => v.label);
+  assert.ok(others.every((label) => /^(British|American|Australian|Irish|Canadian|Indian|South African) (male|female) \d+$/.test(label)));
   assert.equal(voiceLabel("edge:en-GB-RyanNeural"), "British male 1");
   assert.equal(voiceLabel("fish:8afa9a38f85e4c09a4d691735475e123"), "Fish Audio voice");
   assert.equal(voiceLabel("unknown-custom-id"), "Custom voice");
