@@ -20,8 +20,9 @@
 3. Checks those copies say what they were given, keeps the best, and makes a
    page with a player for each.
 
-It judges the recording, never the person: it doesn't guess at anyone's accent,
-age, gender or where they are from. It changes nothing in the folder it reads.
+It judges the recording, never the person: it says how a copy sounds (deep,
+bright, slow, lively) and doesn't guess at anyone's accent, age, gender or where
+they are from. Those words are for whoever listens to add, on the page. It changes nothing in the folder it reads.
 """
 
 import argparse
@@ -118,6 +119,68 @@ def judge(m: dict) -> tuple[int, list[str]]:
     return round(score), [name for name, (_, good) in parts.items() if good < 0.5]
 
 
+def pitch(sound: np.ndarray) -> np.ndarray:
+    """How high the voice is, in Hz, every 20 ms where it hums (vowels, mostly)."""
+    size, step = 1024, 320
+    found = []
+    loud = np.abs(sound).max(initial=0) * 0.05
+    window = np.hanning(size)
+    # A window fades its own echo; dividing by the fade puts that right.
+    fade = np.fft.irfft(np.abs(np.fft.rfft(window, 4096)) ** 2)
+    low, high = RATE // 400, RATE // 60
+    for at in range(0, len(sound) - size, step):
+        part = sound[at : at + size]
+        if np.sqrt((part**2).mean()) < loud:
+            continue
+        echo = np.fft.irfft(np.abs(np.fft.rfft((part - part.mean()) * window, 4096)) ** 2)
+        echo = echo[:high] / fade[:high] / max(echo[0] / fade[0], 1e-12)
+        best = echo[low:].max()
+        if best < 0.6:
+            continue
+        # The first echo that is nearly the best: later ones are the same voice an octave down.
+        tops = [i for i in range(low + 1, high - 1) if echo[i] >= best * 0.9 and echo[i - 1] <= echo[i] >= echo[i + 1]]
+        if tops:
+            found.append(RATE / tops[0])
+    return np.array(found)
+
+
+def numbers(path: Path) -> dict:
+    """How high a copy is, how far it goes up and down, and how fast it talks."""
+    sound = load(path)
+    count = len(sound) // FRAME
+    level = np.sqrt((sound[: count * FRAME].reshape(count, FRAME) ** 2).mean(axis=1))
+    talking = np.flatnonzero(level > level.max(initial=0) * 0.03)
+    seconds = (talking[-1] - talking[0]) * 0.02 if len(talking) else 0
+    hz = pitch(sound)
+    if len(hz) < 20 or not seconds:
+        return {"hz": 0, "swing": 0.0, "pace": 0}
+    # In piano keys, without the odd wrong reading.
+    keys = 12 * np.log2(hz)
+    return {"hz": round(float(np.median(hz))), "swing": round(float(np.percentile(keys, 90) - np.percentile(keys, 10)), 1), "pace": round(len(words(LINES)) / seconds * 60)}
+
+
+def describe(row: dict, everyone: list[dict]) -> list[str]:
+    """A copy's sound in plain words. All copies read the same lines, so apart
+    from deep and high a word means: clearly more so than the others here."""
+    if not row["hz"]:
+        return []
+    usual = {key: float(np.median([r[key] for r in everyone if r["hz"]])) for key in ("swing", "copy_bright", "pace")}
+    return [
+        word
+        for word, fits in (
+            ("deep", row["hz"] < 115),
+            ("high", row["hz"] > 200),
+            ("lively", row["swing"] > usual["swing"] * 1.25),
+            ("even", row["swing"] < usual["swing"] * 0.75),
+            ("bright", row["copy_bright"] > usual["copy_bright"] + 4),
+            ("mellow", row["copy_bright"] < usual["copy_bright"] - 4),
+            ("slow", row["pace"] < usual["pace"] * 0.88),
+            ("quick", row["pace"] > usual["pace"] * 1.12),
+        )
+        if fits
+    ]
+
+
 def words(text: str) -> list[str]:
     return re.sub(r"[^a-z0-9' ]+", " ", text.lower().replace("400", "four hundred")).split()
 
@@ -159,17 +222,56 @@ def find(folder: Path) -> list[Path]:
     return list(found.values())
 
 
+# What the listener can tap. Accent, and man or woman, come from a person's ear only.
+TAPS = ("American", "British", "other accent", "man", "woman", "deep", "warm", "raspy", "smooth", "funny", "serious", "young", "older")
+
+
 def page(rows: list[dict]) -> str:
+    taps = "".join(f'<button type="button">{t}</button>' for t in TAPS)
     items = "".join(
-        f'<li><b>{i}.</b> {html.escape(r["name"])} <small>{r["score"]}</small><br><audio controls preload="none" src="{r["file"]}"></audio></li>'
+        f'<li data-n="{i}"><h2><label><input type="checkbox"> {i}. {html.escape(r["name"])}</label> <small>{html.escape(" | ".join(r["sounds"]))}</small></h2>'
+        f'<audio controls preload="none" src="{r["file"]}"></audio><div>{taps}</div>'
+        f'<input type="text" maxlength="80" aria-label="Your own words for {i}" placeholder="Your own words"></li>'
         for i, r in enumerate(rows, 1)
     )
-    return (
-        '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Best voices</title>'
-        "<style>body{font:18px system-ui;max-width:34em;margin:2em auto;padding:0 1em;background:#111;color:#eee}"
-        "li{list-style:none;margin:0 0 1.4em}ol{padding:0}audio{width:100%;margin-top:.4em}small{color:#999}</style>"
-        f"<h1>Best voices</h1><p>Each one reads the same lines. Tell Claude the numbers you like.</p><ol>{items}</ol>"
-    )
+    return PAGE.replace("ITEMS", items)
+
+
+PAGE = r"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Best voices</title>
+<style>
+body{font:17px system-ui;max-width:34em;margin:0 auto;padding:1em 1em 11em;background:#111;color:#eee}
+ol{padding:0}li{list-style:none;border-top:1px solid #444;padding:1em 0}h2{font-size:1.1em;margin:0}small{color:#d9b45b;font-weight:400}
+audio{width:100%;margin:.6em 0}button{font:inherit;font-size:.85em;margin:0 .3em .4em 0;padding:.35em .6em;background:none;color:#ccc;border:1px solid #555}
+button.on{background:#d9b45b;color:#111;border-color:#d9b45b}input[type=text],textarea{font:inherit;box-sizing:border-box;width:100%;padding:.5em;background:#1c1c1c;color:#eee;border:1px solid #555}
+input[type=checkbox]{width:1.2em;height:1.2em;vertical-align:middle}#mine{position:fixed;left:0;right:0;bottom:0;background:#111;border-top:2px solid #d9b45b;padding:.7em 1em}
+#mine div{max-width:34em;margin:auto}textarea{height:4em}
+</style>
+<h1>Best voices</h1><p>Each one reads the same lines. The gold words were measured. Tick the ones you like and tap the words that fit.</p>
+<ol>ITEMS</ol><div id="mine"><div><label for="picks">Your picks. Copy this to Claude:</label><textarea id="picks" readonly></textarea></div></div>
+<script>
+const rows = [...document.querySelectorAll("li")], box = document.getElementById("picks");
+const read = (li) => ({ like: li.querySelector("[type=checkbox]").checked, taps: [...li.querySelectorAll(".on")].map((b) => b.textContent), own: li.querySelector("[type=text]").value.trim() });
+const name = (li) => li.querySelector("label").textContent.trim();
+function show() {
+  const all = rows.map((li) => [name(li), read(li)]);
+  box.value = all.filter(([, r]) => r.like).map(([n, r]) => n + ": " + ([...r.taps, r.own].filter(Boolean).join(", ") || "yes")).join("\n");
+  try { localStorage.setItem("picks", JSON.stringify(Object.fromEntries(all.map(([n, r]) => [n.replace(/^\d+\. /, ""), r])))); } catch {}
+}
+let kept = {};
+try { kept = JSON.parse(localStorage.getItem("picks")) || {}; } catch {}
+for (const li of rows) {
+  const old = kept[name(li).replace(/^\d+\. /, "")];
+  if (old) {
+    li.querySelector("[type=checkbox]").checked = old.like;
+    li.querySelector("[type=text]").value = old.own;
+    for (const b of li.querySelectorAll("button")) b.classList.toggle("on", old.taps.includes(b.textContent));
+  }
+  li.addEventListener("click", (e) => { if (e.target.tagName === "BUTTON") { e.target.classList.toggle("on"); li.querySelector("[type=checkbox]").checked = true; show(); } });
+  li.addEventListener("input", (e) => { if (e.target.type === "text" && e.target.value) li.querySelector("[type=checkbox]").checked = true; show(); });
+}
+box.addEventListener("focus", () => box.select());
+show();
+</script>"""
 
 
 def serve(folder: Path, port: int) -> None:
@@ -246,20 +348,26 @@ def main() -> None:
         copy = args.out / row["file"]
         row["wrong_words"] = round(wrong_words(LINES, ears.hear(load(copy), "en")[0]), 2)
         # The copy counts for more than the recording: it is what listeners hear.
-        row["copy_score"] = round(judge(measure(copy))[0] * slide(row["wrong_words"], 0.4, 0.05))
+        heard = measure(copy)
+        row["copy_bright"] = heard["bright"]
+        row["copy_score"] = round(judge(heard)[0] * slide(row["wrong_words"], 0.4, 0.05))
         row["score"] = round(0.35 * row["score"] + 0.65 * row["copy_score"])
 
     print("3/3 Sorting them", flush=True)
     trying.sort(key=lambda r: -r["score"])
+    for row in trying:
+        row |= numbers(args.out / row["file"])
+    for row in trying:
+        row["sounds"] = describe(row, trying)
     best = trying[: args.keep] + [r for r in trying[args.keep :] if r["name"].lower() in wanted]
     (args.out / "index.html").write_text(page(best))
-    columns = ["name", "score", "problems", "copy_score", "wrong_words", "seconds", "speech", "noise", "clipped", "bright", "pause", "silent", "clear"]
+    columns = ["name", "score", "problems", "sounds", "hz", "swing", "pace", "copy_score", "wrong_words", "seconds", "speech", "noise", "clipped", "bright", "pause", "silent", "clear"]
     with open(args.out / "scores.csv", "w", newline="") as out:
         table = csv.DictWriter(out, columns, extrasaction="ignore")
         table.writeheader()
-        table.writerows(trying + [r for r in rows if r not in trying])
+        table.writerows([{**r, "sounds": " ".join(r["sounds"])} for r in trying] + [r for r in rows if r not in trying])
     for i, row in enumerate(best, 1):
-        print(f"{i:3}. {row['name']} ({row['score']})")
+        print(f"{i:3}. {' | '.join([row['name'], *row['sounds']])}")
     print(f"\n{sum(bool(r['problems']) for r in rows)} of {len(rows)} recordings had a problem. All the scores: {args.out / 'scores.csv'}")
     print(f"This computer reads {spoken / max(took, 0.001):.1f}x faster than talking.")
     if not args.no_page:
