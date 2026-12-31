@@ -16,7 +16,14 @@ export type Word = { word: string; means: string };
 /** A bot that goes wrong can't bury the desk. */
 const MOST_WAITING = 400;
 
-const read = (rows: Record<string, unknown>[]) => rows.map((r) => ({ ...r, body: JSON.parse(String(r.body)), flags: JSON.parse(String(r.flags)) })) as StationItem[];
+const read = (rows: Record<string, unknown>[]) => rows.map((r) => {
+  const item = { ...r, body: JSON.parse(String(r.body)), flags: JSON.parse(String(r.flags)) } as StationItem;
+  if (item.kind !== "order") return item;
+  const { list, skipped } = orderList(item.body, 0);
+  if (skipped.length) item.flags.push(`Passed over for now: ${skipped.join(", ")}.`);
+  if (!list) item.flags.push("Under 30 seconds of sound, so the station keeps playing what it had.");
+  return item;
+});
 
 export type HandedIn = { ok: true; added: number; same: number; words: number; flags: string[] } | { ok: false; status: number; problems: string[] };
 

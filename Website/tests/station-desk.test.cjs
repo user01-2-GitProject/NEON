@@ -97,6 +97,7 @@ test("an approved order plays from its start, goes round, and passes over what h
   const round = list.reels.reduce((n, r) => n + r.seconds, 0) * 1000;
   assert.match(slotAt(list, list.from + round * 5 + 5000).src, /milk-wagon/);
   assert.deepEqual(d.orderList(ORDER, 0).skipped.length, 2);
+  assert.match((await items()).find((i) => i.kind === "order").flags.join(" "), /Passed over for now: Mabel Finch \(no voice recorded yet\), Booked and Cooked/);
   // Too little to be a station: what was on stays on.
   assert.equal(d.orderList({ play: [{ effect: "dial" }] }, 0).list, null);
   await d.judge(sql, order.id, false, "", "");
