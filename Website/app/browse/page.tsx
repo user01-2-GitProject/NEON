@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { auth } from "@/auth";
 import FollowButton from "@/components/FollowButton";
+import ShareButton from "@/components/ShareButton";
 import OfficialBadge from "@/components/OfficialBadge";
 import { EXAMPLE_SHOWS, isExampleShow } from "@/lib/example-shows";
 import { artworkPath } from "@/lib/cover";
@@ -129,6 +130,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
                   <div className="browse-grid-actions">
                     {Number(show.published_count) > 0 && <Link href={`/listen/${show.rss_token}`} className="browse-grid-listen">Listen</Link>}
                     <FollowButton showId={show.id} initialFollowing={followed.includes(show.id)} />
+                    <ShareButton kind="show" id={show.id} title={show.title} className="btn secondary" />
                   </div>
                 </li>
               ))}

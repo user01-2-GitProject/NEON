@@ -34,13 +34,19 @@ export type PlayerState = {
   station: { on: boolean; dj: string | null } | null;
   /** It was playing before a reload, and this browser wants a press before it carries on. */
   waiting: boolean;
+  /** This episode has just ended, and the player asks if they'd like to send it to a friend.
+   * `next` counts down the seconds to the next one; null when nothing follows. */
+  ended: { next: number | null } | null;
 };
+
+/** How long the player waits before the next episode, with its question on screen. */
+export const PAUSE_BEFORE_NEXT = 8;
 
 export const SPEEDS = [1, 1.25, 1.5, 2];
 /** Sent on window when an episode starts, so NEON Live can tune out. */
 export const EPISODE_PLAY_EVENT = "neon-episode-play";
 
-const IDLE: PlayerState = { track: null, playing: false, loading: false, failed: false, time: 0, duration: 0, speed: 1, onPage: false, queue: [], station: null, waiting: false };
+const IDLE: PlayerState = { track: null, playing: false, loading: false, failed: false, time: 0, duration: 0, speed: 1, onPage: false, queue: [], station: null, waiting: false, ended: null };
 /** The station's id in the player, where an episode has its own. */
 export const STATION = "station";
 
@@ -84,8 +90,12 @@ function element(): HTMLAudioElement {
   el.addEventListener("pause", () => { set({ playing: false, loading: false }); keep(); });
   el.addEventListener("ended", () => {
     if (state.station) return void tune();
-    set({ playing: false, loading: false });
-    if (!playNext()) forget();
+    const next = state.queue.length > 0;
+    // A locked phone won't start a new sound after a quiet spell, and nobody is looking.
+    if (next && document.visibilityState === "hidden") return void playNext();
+    set({ playing: false, loading: false, ended: { next: next ? PAUSE_BEFORE_NEXT : null } });
+    if (next) countDown();
+    forget();
   });
   el.addEventListener("error", () => { if (state.track) set({ playing: false, loading: false, failed: true }); });
   // Any other audio that starts on the page (NEON Live, a preview) takes over.
@@ -106,7 +116,8 @@ function nameOnLockScreen(track: Track) {
 function start(el: HTMLAudioElement) {
   document.querySelectorAll("audio").forEach((other) => other.pause());
   window.dispatchEvent(new Event(EPISODE_PLAY_EVENT));
-  set({ loading: true, failed: false });
+  clearTimeout(countTimer);
+  set({ loading: true, failed: false, ended: null });
   el.play().catch((err: unknown) => {
     const name = (err as { name?: string })?.name;
     // Paused, or another episode was picked, before this one got going.
@@ -149,6 +160,24 @@ export function toggleEpisode(track: Track, from = 0) {
   start(el);
 }
 
+let countTimer: ReturnType<typeof setTimeout> | undefined;
+
+function countDown() {
+  countTimer = setTimeout(() => {
+    const left = state.ended?.next;
+    if (!left) return;
+    if (left <= 1) return void playNext();
+    set({ ended: { next: left - 1 } });
+    countDown();
+  }, 1000);
+}
+
+/** They're busy with the question (sharing, say): stay on this episode until they pick something. */
+export function holdNext() {
+  clearTimeout(countTimer);
+  if (state.ended) set({ ended: { next: null } });
+}
+
 /** Ask what comes after this episode. Without an answer the player just stops at the end. */
 async function fillQueue(id: string) {
   try {
@@ -177,7 +206,8 @@ export function toggleStation() {
   if (!state.station) {
     el.pause();
     loaded = null;
-    set({ track, station: { on: false, dj: null }, queue: [], playing: false, failed: false, waiting: false, time: 0, duration: 0 });
+    clearTimeout(countTimer);
+    set({ track, station: { on: false, dj: null }, ended: null, queue: [], playing: false, failed: false, waiting: false, time: 0, duration: 0 });
     // Said now, while the browser still counts the tap: the song's address comes a moment later.
     el.removeAttribute("src");
     el.play()?.catch(() => {});
@@ -225,7 +255,8 @@ export function seekEpisode(to: number) {
   if (!state.duration || state.station) return;
   const time = Math.max(0, Math.min(to, state.duration));
   if (audio && loaded) audio.currentTime = time;
-  set({ time });
+  clearTimeout(countTimer);
+  set({ time, ended: null });
 }
 
 export function cycleSpeed() {
@@ -237,6 +268,7 @@ export function cycleSpeed() {
 /** Stop and put the player away. */
 export function closeEpisode() {
   quiet();
+  clearTimeout(countTimer);
   loaded = null;
   set({ ...IDLE, speed: state.speed });
   forget();

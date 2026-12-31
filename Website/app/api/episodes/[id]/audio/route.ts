@@ -17,17 +17,34 @@ export const runtime = "nodejs";
 
 type Params = { params: Promise<{ id: string }> };
 
+const ENDINGS: Record<string, string> = { "audio/wav": "wav", "audio/mp4": "m4a", "audio/ogg": "ogg", "audio/flac": "flac" };
+
+/** Letters of any language stay. What a computer won't take in a file name goes. */
+const forFileName = (text: string | null | undefined, max: number) =>
+  (text ?? "").replace(/[\u0000-\u001f\u007f<>:"/\\|?*\u200b\u200e\u200f\u2028-\u202e]+/g, " ").replace(/\s+/g, " ").trim()
+    .slice(0, max).replace(/\p{Cs}/gu, "").replace(/^[. ]+|[. ]+$/g, "");
+
+/** Saves as "Show - Episode.mp3". Old browsers read the plain letters, the rest the real name. */
+function saveAs(show: string | null | undefined, title: string, type: string): string {
+  const ending = ENDINGS[type] ?? "mp3";
+  const name = [forFileName(show, 50), forFileName(title, 90)].filter(Boolean).join(" - ") || "NEON episode";
+  const letters = name.replace(/[\u2018\u2019]/g, "'").replace(/[\u2013\u2014]/g, "-").normalize("NFKD").replace(/[^\x20-\x7e]|[%;]/g, "").replace(/\s+/g, " ").trim();
+  const plain = /[a-z0-9]/i.test(letters) ? letters : "NEON episode";
+  const full = encodeURIComponent(name).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+  return `attachment; filename="${plain}.${ending}"; filename*=UTF-8''${full}.${ending}`;
+}
+
 // Streams the stored mp3. ?download=1 forces a file download.
 async function serveAudio(req: Request, { params }: Params, headOnly: boolean) {
   const { id } = await params;
   const feedToken = new URL(req.url).searchParams.get("feed");
   const rows = (await sql`
-    select e.title, e.status, s.user_id
+    select e.title, e.status, s.user_id, s.title as show_title
     from episodes e
     join shows s on s.id = e.show_id
     where e.id = ${id}
       and (${feedToken} is null or (e.status = 'published' and s.is_active and s.rss_token = ${feedToken}))
-  `) as { title: string; status: string; user_id: string | null }[];
+  `) as { title: string; status: string; user_id: string | null; show_title: string | null }[];
 
   const row = rows[0];
   if (!row) return new Response("Not found", { status: 404 });
@@ -62,7 +79,6 @@ async function serveAudio(req: Request, { params }: Params, headOnly: boolean) {
   }
   const { size } = stored;
   const download = new URL(req.url).searchParams.get("download");
-  const safeTitle = row.title.replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase() || "episode";
 
   const headers: Record<string, string> = {
     // The stored type is clamped: older rows can carry a caller-supplied
@@ -73,7 +89,7 @@ async function serveAudio(req: Request, { params }: Params, headOnly: boolean) {
     "Accept-Ranges": "bytes",
   };
   if (download) {
-    headers["Content-Disposition"] = `attachment; filename="${safeTitle}.mp3"`;
+    headers["Content-Disposition"] = saveAs(row.show_title, row.title, headers["Content-Type"]);
   }
 
   const range = req.headers.get("range");

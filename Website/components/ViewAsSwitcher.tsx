@@ -36,7 +36,7 @@ export default function ViewAsSwitcher({ current }: { current: ViewAs }) {
   }
 
   const btn = (active: boolean): React.CSSProperties => ({
-    flex: 1, padding: "8px 12px", borderRadius: 8, cursor: busy ? "wait" : "pointer", fontWeight: 700,
+    flex: 1, padding: "8px 12px", borderRadius: 0, cursor: busy ? "wait" : "pointer", fontWeight: 700,
     border: `1px solid ${active ? "var(--accent)" : "var(--border)"}`,
     background: active ? "var(--accent-soft)" : "transparent", color: "inherit",
   });

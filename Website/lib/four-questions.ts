@@ -129,6 +129,8 @@ export interface DesignedHost {
 type When = "today" | "this week" | "past" | "timeless";
 /** Where an episode's facts come from. */
 type Facts = "look_up" | "owner" | "invented";
+/** Long enough for a list of kinds of things: at 300 the first real one was cut mid-word. */
+export const LOOK_UP_CHARS = 700;
 export interface ShowDesign {
   titles: string[];
   tagline: string;
@@ -179,7 +181,7 @@ export function readDesign(o: Record<string, unknown>): ShowDesign {
     genre: one(o.genre, GENRE_SLUGS, ""),
     when: one<When>(o.when, ["today", "this week", "past"], "timeless"),
     facts: one<Facts>(o.facts, ["look_up", "invented"], "owner"),
-    look_up: line(o.look_up, 300),
+    look_up: line(o.look_up, LOOK_UP_CHARS),
     target: line(o.target, 320),
     listener: line(o.listener, 160),
     sound: line(o.sound, 200),

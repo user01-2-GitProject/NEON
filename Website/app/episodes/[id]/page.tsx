@@ -12,9 +12,11 @@ import { parseCorrections } from "@/lib/corrections";
 import { CorrectionFlag } from "@/components/CorrectionFlag";
 import EpisodePlayer from "@/components/EpisodePlayer";
 import ShareButton from "@/components/ShareButton";
+import { auth } from "@/auth";
+import { offersClip } from "@/lib/clip-access";
 import { episodePlayStats, playsLabel } from "@/lib/plays";
 import { parseMoment, playerLink, shareArtPath } from "@/lib/share-links";
-import { episodeVersion } from "@/lib/sharing";
+import { downloadPath, episodeVersion } from "@/lib/sharing";
 import DonatedCredit from "@/components/donate/DonatedCredit";
 import { creditsFor } from "@/lib/voice-donation";
 import { donationsAre } from "@/lib/voice-donation-door";
@@ -28,6 +30,7 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ t?: stri
 type PublicEpisode = {
   title: string;
   show_id: string;
+  user_id: string | null;
   show_title: string;
   show_is_official: boolean;
   show_notes: string | null;
@@ -49,7 +52,7 @@ const startOf = (t: string | string[] | undefined) => parseMoment(typeof t === "
 const getEpisode = cache(async (id: string) => {
   if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) notFound();
   const [episode] = (await sql`
-    select e.title, e.show_id, e.show_notes, e.script, e.audio_url, e.published_at, e.image_url, e.corrections, e.voices,
+    select e.title, e.show_id, s.user_id, e.show_notes, e.script, e.audio_url, e.published_at, e.image_url, e.corrections, e.voices,
            (select r.tts_provider from runs r where r.episode_id = e.id and r.status = 'done' order by r.started_at desc limit 1) as read_by,
            s.title as show_title, s.is_official as show_is_official, s.rss_token, s.image_url as show_image_url, s.default_episode_art_url
     from episodes e join shows s on s.id = e.show_id
@@ -102,10 +105,11 @@ export default async function EpisodePage({ params, searchParams }: Props) {
   const { t } = await searchParams;
   const episode = await getEpisode((await params).id);
   const audio = publicAudioPath(episode.audio_url, episode.rss_token);
+  const file = downloadPath(episode.audio_url, episode.rss_token);
   const date = episode.published_at ? new Date(episode.published_at) : null;
   const art = episodeArtwork(episode) ?? episode.default_episode_art_url;
   const showArt = artworkPath({ id: episode.show_id, title: episode.show_title, image_url: episode.show_image_url });
-  const [links, plays] = await Promise.all([listenLinks(episode.show_id), episodePlayStats(sql, episode.id)]);
+  const [links, plays, clip] = await Promise.all([listenLinks(episode.show_id), episodePlayStats(sql, episode.id), auth().then((session) => offersClip(session, episode))]);
   // Older episodes only know which service their last run used.
   const credit = audio ? voicesCredit(parseVoicesUsed(episode.voices) ?? { by: episode.read_by ? [episode.read_by] : [] }) : null;
   const donors = parseVoicesUsed(episode.voices)?.donated?.length && (await donationsAre()) ? await creditsFor(sql, episode.voices) : [];
@@ -143,7 +147,10 @@ export default async function EpisodePage({ params, searchParams }: Props) {
           </div>
         </section>
       )}
-      <ShareButton kind="episode" id={episode.id} title={episode.title} />
+      <div className="episode-actions">
+        <ShareButton kind="episode" id={episode.id} title={episode.title} clip={clip && audio ? `/episodes/${episode.id}/clip` : null} />
+        {file ? <a href={file} download className="share-button">Download episode</a> : null}
+      </div>
       {parseCorrections(episode.corrections)?.length || episode.show_notes?.trim() || episode.script?.trim() ? (
       <article className="panel">
         <CorrectionFlag corrections={parseCorrections(episode.corrections)} />
