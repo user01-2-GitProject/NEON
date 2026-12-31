@@ -25,6 +25,7 @@ const research = load("lib/research.ts", {
   "@/lib/free-models": require("../lib/free-models.ts"),
   "@/lib/free-sources": require("../lib/free-sources.ts"),
   "@/lib/model-options": require("../lib/model-options.ts"),
+  "@/lib/openrouter-backup": require("../lib/openrouter-backup.ts"),
   "@/lib/request-timeout": { fetchWithTimeout: (url, init, _label, fetchImpl) => fetchImpl(url, init) },
   "@/lib/show-kind": require("../lib/show-kind.ts"),
 });

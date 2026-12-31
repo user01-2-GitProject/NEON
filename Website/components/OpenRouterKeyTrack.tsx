@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import type { KeyCheck, KeysCheck } from "@/lib/openrouter-check";
 
-// The OpenRouter "key track" switch. The site runs on the main key; the
-// backup key sits locked until the owner swaps tracks here by hand. Nothing
-// swaps automatically (lib/openrouter-key.ts).
+// The OpenRouter "key track" switch. The site runs on the main key and moves to
+// the backup by itself when the main key runs out of credit
+// (lib/openrouter-backup.ts). The button here moves it by hand, either way.
 
 export type KeyTrackView = {
   openrouter_key_set: boolean;
@@ -12,6 +13,8 @@ export type KeyTrackView = {
   openrouter_key_hint: string | null;
   openrouter_key_slot: "primary" | "backup";
   openrouter_key_slot_changed_at: string | null;
+  openrouter_key_slot_changed_by: "auto" | "owner";
+  openrouter_out_of_credit_at: string | null;
   openrouter_backup_key_set: boolean;
   openrouter_backup_key_source: "settings" | "env" | "none";
   openrouter_backup_key_hint: string | null;
@@ -19,6 +22,26 @@ export type KeyTrackView = {
 
 const sourceLabel = (source: "settings" | "env" | "none", hint: string | null) =>
   source === "settings" ? `Saved here (${hint ?? "••••"})` : source === "env" ? "Server secret" : "Not set";
+
+const time = (iso: string) => new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+function checkWords(check: KeyCheck): string {
+  if (check.state === "none") return "not set";
+  if (check.state === "refused") return "OpenRouter doesn't accept it";
+  if (check.state === "no_answer") return "OpenRouter didn't answer, so try again in a minute";
+  return [
+    "works",
+    check.spent_today !== null ? `spent $${check.spent_today.toFixed(2)} today` : "",
+    check.limit_left !== null ? `$${check.limit_left.toFixed(2)} left under its own limit` : "",
+    check.never_paid ? "its account has never bought credit" : "",
+  ].filter(Boolean).join(", ");
+}
+
+function accountWords(check: KeysCheck): string {
+  if (check.same_account === true) return "Both keys are on the same OpenRouter account, so they share one balance. The backup won't help when that runs out.";
+  if (check.same_account === false) return "The keys are on different OpenRouter accounts, so the backup has its own balance.";
+  return "I couldn't tell whether they share an account.";
+}
 
 export default function OpenRouterKeyTrack<T extends KeyTrackView>({
   view,
@@ -31,6 +54,7 @@ export default function OpenRouterKeyTrack<T extends KeyTrackView>({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [check, setCheck] = useState<KeysCheck | null>(null);
 
   const onBackup = view.openrouter_key_slot === "backup";
   const target = onBackup ? "primary" : "backup";
@@ -58,11 +82,28 @@ export default function OpenRouterKeyTrack<T extends KeyTrackView>({
     }
   }
 
+  async function checkBoth() {
+    setBusy(true);
+    setError(null);
+    setNote(null);
+    setCheck(null);
+    try {
+      const res = await fetch("/api/settings/openrouter-check", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) throw new Error((data as { error?: string }).error || "That check didn't work.");
+      setCheck(data as KeysCheck);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function swap() {
     const question =
       target === "backup"
         ? "Swap every OpenRouter call to the BACKUP key? The main key stops being used until you swap back."
-        : "Swap every OpenRouter call back to the MAIN key? The backup goes back to locked.";
+        : "Swap every OpenRouter call back to the MAIN key? Add credit to it first, or the website moves to the backup again.";
     if (!window.confirm(question)) return;
     post(
       { openrouter_key_slot: target, confirm_swap: true },
@@ -77,19 +118,44 @@ export default function OpenRouterKeyTrack<T extends KeyTrackView>({
         Running on: {onBackup ? "Backup key" : "Main key"}
         {view.openrouter_key_slot_changed_at ? (
           <span className="muted" style={{ fontWeight: 400 }}>
-            {" "}· swapped {new Date(view.openrouter_key_slot_changed_at).toLocaleString()}
+            {" "}· {onBackup && view.openrouter_key_slot_changed_by === "auto"
+              ? `the main key ran out on ${time(view.openrouter_key_slot_changed_at)}, so the website moved by itself`
+              : `swapped ${time(view.openrouter_key_slot_changed_at)}`}
           </span>
         ) : null}
       </p>
       <p className="muted" style={{ fontSize: 13 }}>
-        The backup key is locked. The site never switches to it on its own, even when the main key
-        runs out. Only the swap button below moves every show, fact-check and LIVE call over, and
-        the same button moves them back.
+        When the main key runs out of credit, the website moves every show, fact-check and LIVE call
+        to the backup key by itself and emails the owners. It never moves back by itself: add credit
+        to the main key, then use the swap button below. The button also works any time.
       </p>
+      {view.openrouter_out_of_credit_at ? (
+        <p className="error" role="alert">
+          {view.openrouter_backup_key_set
+            ? `Both keys were out of credit on ${time(view.openrouter_out_of_credit_at)}.`
+            : `The main key was out of credit on ${time(view.openrouter_out_of_credit_at)}, and no backup key is saved.`}{" "}
+          {onBackup
+            ? "Add credit to the backup and it carries on by itself, or add it to the main key and swap back."
+            : "Add credit to a key and it carries on by itself."}
+        </p>
+      ) : null}
+      {!view.openrouter_backup_key_set && !view.openrouter_out_of_credit_at ? (
+        <p className="error">No backup key is saved, so there is nothing to move to when the main key runs out.</p>
+      ) : null}
       <ul className="muted" style={{ fontSize: 13, paddingLeft: 18 }}>
         <li>Main key: {sourceLabel(view.openrouter_key_source, view.openrouter_key_hint)}</li>
         <li>Backup key: {sourceLabel(view.openrouter_backup_key_source, view.openrouter_backup_key_hint)}</li>
       </ul>
+      <button type="button" className="btn secondary" onClick={checkBoth} disabled={busy} data-testid="key-track-check">
+        Check both keys
+      </button>
+      {check ? (
+        <div role="status" className="muted" style={{ fontSize: 13, margin: "8px 0" }}>
+          <p style={{ margin: 0 }}>Main key: {checkWords(check.main)}.</p>
+          <p style={{ margin: 0 }}>Backup key: {checkWords(check.backup)}.</p>
+          <p style={{ margin: 0 }}>{accountWords(check)}</p>
+        </div>
+      ) : null}
 
       <label htmlFor="backupKey">Backup OpenRouter key</label>
       <input
@@ -108,7 +174,7 @@ export default function OpenRouterKeyTrack<T extends KeyTrackView>({
           onClick={() =>
             post(
               { openrouter_api_key_backup: backupKey.trim() },
-              onBackup ? "Backup key saved. The site is on the backup track, so it's in use now." : "Backup key saved. It stays locked.",
+              onBackup ? "Backup key saved. The site is on the backup track, so it's in use now." : "Backup key saved. The website moves to it if the main key runs out.",
             )
           }
         >

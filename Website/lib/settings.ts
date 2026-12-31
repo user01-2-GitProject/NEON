@@ -8,7 +8,7 @@ export type LlmProvider = "anthropic" | "openrouter";
 export const SETTING_KEYS = {
   llmProvider: "llm_provider",
   openRouterApiKey: "openrouter_api_key",
-  // Locked backup key and the manual switch between the two (lib/openrouter-key.ts).
+  // The backup key and the switch between the two (lib/openrouter-key.ts).
   openRouterApiKeyBackup: BACKUP_KEY_SETTING,
   openRouterKeySlot: KEY_SLOT_SETTING,
   openRouterModel: "openrouter_model",
@@ -88,7 +88,7 @@ export async function setSettings(entries: Record<string, string | null>): Promi
 
 export interface LlmConfig {
   provider: LlmProvider;
-  /** The key on the active track only (main or locked backup). See lib/openrouter-key.ts. */
+  /** The key on the active track only (main or backup). See lib/openrouter-key.ts. */
   openRouterApiKey: string | null;
   openRouterModel: string | null;
   openRouterKeySlot: KeySlot;

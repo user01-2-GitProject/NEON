@@ -42,7 +42,7 @@ export async function liveVoice(speaker: string) {
 }
 export async function status() {
   const s = await rows();
-  // The network key on whichever track the owner's switch is on.
+  // The network key on whichever track the switch is on.
   const network = await resolveLlmConfig();
   const onBackup = network.openRouterKeySlot === "backup";
   const sources: Rows = {};

@@ -8,6 +8,7 @@
 // writer; the stored free-writer default from Dec 29 maps to the paid one.
 
 import { recordCall, recordFailure } from "@/lib/cost-log";
+import { openRouterSend } from "@/lib/openrouter-backup";
 
 import { forMember, freeOnly, freeOnlySend } from "@/lib/resources";
 
@@ -106,7 +107,7 @@ async function trouble(res: Response, usable: FreeOptions["usable"]): Promise<st
  * one gives a whole answer. Throws when none does. */
 export async function freeFetch(job: string, init: RequestInit, given: FreeOptions = {}): Promise<Response> {
   const opts = freeOnly() ? { ...given, send: freeOnlySend(given.send ?? ((u, i) => fetch(u, i))) } : given;
-  const send: Send = opts.send ?? ((u, i) => fetch(u, i));
+  const send = openRouterSend(opts.send ?? ((u, i) => fetch(u, i)));
   const wait = opts.wait ?? ((ms) => new Promise<void>((done) => setTimeout(done, ms)));
   const now = opts.now ?? Date.now;
   const body = JSON.parse(String(init.body)) as Record<string, unknown>;
