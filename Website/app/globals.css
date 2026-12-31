@@ -843,7 +843,10 @@ button[aria-busy="true"]:disabled { opacity: 0.9; cursor: progress; }
 @media (prefers-reduced-motion: reduce) { .spinner, .working-bar { animation-duration: 6s; } }
 .advanced-options { margin: 18px 0; }
 .advanced-options > summary { display: flex; align-items: center; min-height: 48px; padding: 0 14px; border: 1px solid var(--hairline); font-size: 17px; font-weight: 600; cursor: pointer; list-style-position: inside; }
+.advanced-options > summary::after { content: "+"; margin-left: auto; font-size: 24px; line-height: 1; }
 .advanced-options[open] > summary { margin-bottom: 14px; }
+.advanced-options[open] > summary::after { content: "–"; }
+.advanced-options input[type="checkbox"] { display: inline-block; width: 20px; height: 20px; margin: 0 6px 0 0; vertical-align: middle; }
 .advanced-options .panel { margin-bottom: 14px; }
 .show-settings-links { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
 .episode-tools { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }

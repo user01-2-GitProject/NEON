@@ -215,7 +215,7 @@ export default async function ShowPage({
             episode={only ? { id: only.id, title: only.title, status: only.status, audio_url: only.audio_url } : null}
           />
         ) : null}
-        {offerNew ? <GeneratePanel showId={id} place="top" narrationMode={show.narration_mode === "external" ? "external" : "auto"} /> : null}
+        {offerNew ? <GeneratePanel showId={id} place="top" title={show.title} narrationMode={show.narration_mode === "external" ? "external" : "auto"} /> : null}
         <ShowHero show={show} manager={manager} justSaved={justSaved} plays={plays}>
           {standIn ? <p className="muted" role="note">Newest episode: {standIn}</p> : null}
           <ShareButton kind="show" id={id} title={show.title} />

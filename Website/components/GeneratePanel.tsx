@@ -21,6 +21,7 @@ export default function GeneratePanel({
   showId,
   narrationMode,
   place,
+  title,
 }: {
   showId: string;
   narrationMode: NarrationMode;
@@ -28,6 +29,7 @@ export default function GeneratePanel({
    * script alone, to read yourself. Neither: what a listener of a show with no
    * schedule sees. */
   place?: "top" | "advanced";
+  title?: string;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -114,7 +116,7 @@ export default function GeneratePanel({
   if (place === "advanced" && mine) return null;
   return (
     <div className={`panel${place === "top" ? " make-episode" : ""}`}>
-      <h2>{place === "advanced" ? "Record it yourself" : place === "top" ? "Make a new episode" : "Generate an episode"}</h2>
+      <h2>{place === "advanced" ? "Record it yourself" : place === "top" ? `Make a new episode${title ? ` of ${title}` : ""}` : "Generate an episode"}</h2>
       <p className="muted">
         {place === "advanced"
           ? "NEON writes the script and you read it. Upload your recording from the episode when it's ready."
