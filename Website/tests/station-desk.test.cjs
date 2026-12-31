@@ -30,13 +30,14 @@ const items = async () => (await d.readDesk(sql)).items;
 
 test("the format: every example in it is read, also with a bot's chatter around it", () => {
   for (const one of [DJ, ORDER, { kind: "lines", dj: "Mabel Finch", lines: [BREAK, { text: BREAK, song: "X", effect: "rain" }] }, { kind: "words", words: [{ word: "Stiff", means: "read, not said" }] }]) assert.equal(readHandIn(j(one)).ok, true, one.kind);
+  assert.equal(readHandIn(`Here you go! ${j(DJ)} Hope it helps.`).ok, true, "chatter with no code box");
   const chatty = readHandIn(`Here you go!\n\`\`\`json\n${j(DJ)}\n\`\`\`\nAnd the order:\n\`\`\`json\n${j(ORDER)}\n\`\`\``);
   assert.deepEqual(chatty.handIn.items.map((i) => i.kind), ["dj", "line", "order"]);
 });
 
 test("what's wrong is said in words a bot can fix", () => {
   const wrong = (one) => readHandIn(typeof one === "string" ? one : j(one)).problems.join(" ");
-  assert.match(wrong("{ nope"), /isn't readable JSON/);
+  assert.match(wrong("{ nope"), /can't be read/);
   assert.match(wrong({ kind: "song" }), /"dj", "lines", "order" or "words"/);
   assert.match(wrong({ ...DJ, hours: ["mornings"] }), /06:00-09:00/);
   assert.match(wrong({ ...ORDER, play: [{ song: "Nope" }] }), /no song called "Nope".*Milk Wagon Stomp/);

@@ -38,7 +38,8 @@ export function lineFlags(line: string): string[] {
 /** Takes the JSON out of what a chat bot wrote around it. */
 function readJson(raw: string): unknown {
   const fenced = [...raw.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)].map((m) => m[1]);
-  const tries = fenced.length ? fenced : [raw];
+  // No code box: from the first bracket to the last one, so "Here you go!" does no harm.
+  const tries = fenced.length ? fenced : [raw.match(/[[{][\s\S]*[\]}]/)?.[0] ?? raw];
   const found = tries.map((t) => JSON.parse(t.replace(/^\uFEFF/, "").trim()) as unknown);
   return found.length === 1 ? found[0] : found.flat();
 }
@@ -48,7 +49,7 @@ export function readHandIn(raw: string): { ok: true; handIn: HandIn } | { ok: fa
   try {
     sent = readJson(raw);
   } catch {
-    return { ok: false, problems: ["This isn't readable JSON. Send only the JSON, with straight quotes and no comma after the last item."] };
+    return { ok: false, problems: ["This can't be read. Ask the bot to send it again as JSON only, with straight quotes and no comma after the last item."] };
   }
   const problems: string[] = [];
   const out: HandIn = { items: [], words: [] };
