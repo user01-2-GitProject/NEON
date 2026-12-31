@@ -100,6 +100,12 @@ test("made ahead: read again in time for its slot", async () => {
   await readAgain();
   await readAgain();
   assert.deepEqual(sent.map((j) => [j.kind, j.episodeId, j.redo]), [["narrate", "e1", false]], "once");
+  await sql`update app_settings set value = 'failed: x' where key = 'narrate_job:e1'`;
+  await readAgain();
+  assert.equal(sent.length, 1, "one that just failed gets a rest");
+  await sql`update app_settings set updated_at = '2026-01-01T00:00:00.000Z' where key = 'narrate_job:e1'`;
+  await readAgain();
+  assert.equal(sent.length, 2);
   await narrateEpisode("e1", false);
   const done = await now();
   assert.deepEqual([done.status, done.audio_url], ["scheduled", "/api/episodes/e1/audio"]);

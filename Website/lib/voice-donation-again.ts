@@ -9,6 +9,8 @@ export async function readAgain(): Promise<void> {
     select id from episodes where status = 'draft' and audio_url is null and json_extract(voices, '$.again') = 1 and json_extract(voices, '$.wipe') is null
       -- One with a correction waits for a person anyway.
       and pending_correction is null
+      -- One that just failed gets ten minutes' rest.
+      and not exists (select 1 from app_settings where key = 'narrate_job:' || episodes.id and value like 'failed:%' and updated_at > strftime('%Y-%m-%dT%H:%M:%fZ','now','-10 minutes'))
       and scheduled_for > strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 day') limit 20
   `) as { id: string }[];
   for (const { id } of rows) {

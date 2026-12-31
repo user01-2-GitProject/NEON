@@ -307,7 +307,7 @@ const letGo = (tx: Tx, id: string) => tx`
 export async function takeBack(db: Sql, store: Store, id: string, how: { status: "taken_back" | "turned_down"; why: string }): Promise<boolean> {
   const [ended] = await db.transaction((tx) => [
     tx`
-      update voice_donations set status = ${how.status}, why = ${how.why}, copy_piece = null, paused_by = null, donor_paused = 0, sound = null, lines = '[]',
+      update voice_donations set status = ${how.status}, why = ${how.why}, credit = null, copy_piece = null, paused_by = null, donor_paused = 0, sound = null, lines = '[]',
         ended_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
       where id = ${id} and status not in ('turned_down', 'taken_back') returning id
     `,

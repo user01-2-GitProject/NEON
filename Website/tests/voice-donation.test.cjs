@@ -244,7 +244,7 @@ test("taking it back stops new work at once, even with every piece in, and empti
   assert.deepEqual([paper.ended_why, paper.signed_name], ["the donor took it back", "Margaret Ann Doe"]);
   assert.ok(paper.ended_at);
   const gone = await v.donationById(sql, id);
-  assert.deepEqual([gone.lines, gone.copy_piece, await v.soundOf(store, gone, "recording")], [[], null, null]);
+  assert.deepEqual([gone.lines, gone.copy_piece, gone.credit, await v.soundOf(store, gone, "recording")], [[], null, null, null]);
 
   // Every piece came in before it was taken back: still nothing new is made with it.
   await sql`update machine_jobs set state = 'done'`;
