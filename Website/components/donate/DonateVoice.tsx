@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Oops, Player, Steps, send } from "@/components/donate/bits";
+import TestNote from "@/components/donate/TestNote";
 import { openMicrophone, testSound, type Microphone } from "@/components/donate/recorder";
 import type { DonorState } from "@/lib/voice-donation-state";
 import { ABOUT_ME, AGREEMENT, CLOSED_STATES, I_AGREE, LIMITS, STATES, agreementText, keptOutOf } from "@/lib/voice-donation-words";
@@ -51,7 +52,7 @@ export default function DonateVoice({ first }: { first: DonorState }) {
 
   return (
     <main className="container vd" ref={top} tabIndex={-1}>
-      {test ? <p className="vd-test">Test copy. Record only a voice you&apos;re happy to test with. Taking it back deletes it here too.</p> : null}
+      {test ? <TestNote at="/voices/donate" /> : null}
       <Panel>
         {page === "start" ? <Start voice={voice} onStart={() => setStarted(true)} /> : null}
         {page === "agree" ? <Agree busy={busy} go={go} onBack={() => setStarted(false)} /> : null}

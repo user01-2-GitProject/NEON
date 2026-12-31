@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import CheckVoices from "@/components/donate/CheckVoices";
+import TestNote from "@/components/donate/TestNote";
 import { sql } from "@/lib/db";
 import { getStorage } from "@/lib/storage";
 import { folderOf, givenVoices, openReports, toCheck } from "@/lib/voice-donation";
@@ -26,6 +27,7 @@ export default async function CheckPage() {
   })));
   return (
     <main className="container vd">
+      {who.test ? <TestNote at="/voices/check" /> : null}
       <section className="panel quick-show vd-panel vd-wide">
         <div className="vd-linehead"><h1>Voices to check</h1><span className="vd-ok">{waiting.length ? `${waiting.length} waiting` : "Nothing waiting"}</span></div>
         <p className="vd-lead">Only NEON sees this page. Nobody can use a voice until you say yes.</p>

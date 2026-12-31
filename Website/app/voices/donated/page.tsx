@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import DonatedVoices from "@/components/donate/DonatedVoices";
+import TestNote from "@/components/donate/TestNote";
 import { sql } from "@/lib/db";
 import { library } from "@/lib/voice-donation";
 import { donationsAre, personHere } from "@/lib/voice-donation-door";
@@ -21,6 +22,7 @@ export default async function DonatedPage() {
   ]);
   return (
     <main className="container vd">
+      {who.test ? <TestNote at="/voices/donated" /> : null}
       <section className="panel quick-show vd-panel vd-wide">
         <div className="vd-linehead"><h1>Donated voices</h1><a href="/voices/donate" className="btn secondary">Donate yours</a></div>
         <p className="vd-lead">Given by NEON members. Pick one for your host.</p>
