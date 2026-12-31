@@ -27,6 +27,7 @@ export default function Picture() {
     setReady(true);
   }, []);
   const show = { showId: "5a0c0000-0000-4000-8000-000000000002", title: "Dry Rot", art: "/icon-512.png" };
+  if (ready && location.search === "?making") window.fetch = async () => Response.json({ status: "running", state: "running" });
   const q = ready ? location.search : "";
   if (q === "?making") return <div className="container"><FirstEpisode {...show} run={{ id: "x", status: "running", episode_id: null, error: null }} episode={null} /></div>;
   if (q === "?ready") return <div className="container"><FirstEpisode {...show} run={null} episode={{ id: "y", title: "The Garboard Plank", status: "published", audio_url: "/x.mp3" }} /></div>;

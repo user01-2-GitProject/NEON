@@ -6,10 +6,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
-export default function ShowArtworkForm({ showId, initialImageUrl = null, episode = false, picture, onHold }: {
+export default function ShowArtworkForm({ showId, initialImageUrl = null, episode = false, picture, onHold, brief = false }: {
   episode?: boolean;
   showId?: string;
   initialImageUrl?: string | null;
+  /** Where the page around it says the rest (components/CoverArt.tsx). */
+  brief?: boolean;
   /** Shows the picture in use beside the button. */
   picture?: string;
   /** For a show that isn't made yet: hands the picture over instead of sending it. */
@@ -62,8 +64,8 @@ export default function ShowArtworkForm({ showId, initialImageUrl = null, episod
     <div style={{ marginTop: 12 }}>
       {show && <img src={show} width={96} height={96} style={{ objectFit: "cover" }} alt={episode ? "Episode cover" : "Show cover"} />}
       <p className="muted">
-        {onHold ? (episode ? "Optional. The picture on each episode. Without one, episodes use the show cover." : "Optional. The picture for the whole show. Without one, NEON makes a cover from the show's name.") : episode ? "Episodes without their own picture use this cover, or the show cover if left blank." : uploaded ? "This show uses the cover you uploaded." : "This is a starter cover made from the show's name, to get you going."} Any
-        JPG or PNG works. We crop and size it to fit Apple's rules for you.
+        {brief ? (episode ? "Without one, episodes use the show cover." : "Without one, NEON makes a cover from the show's name.") : episode ? "Episodes without their own picture use this cover, or the show cover if left blank." : uploaded ? "This show uses the cover you uploaded." : "This is a starter cover made from the show's name, to get you going."}
+        {brief ? null : " Any JPG or PNG works. We crop and size it to fit Apple's rules for you."}
       </p>
       <input
         ref={input}

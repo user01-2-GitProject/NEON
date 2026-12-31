@@ -18,14 +18,15 @@ export default function CoverArt({ showId, art, imageUrl, episodeUrl, onHold }: 
   return (
     <section className="panel show-lines show-covers" aria-label="Cover art">
       <h2>Cover art</h2>
+      <p className="muted">Optional. Any JPG or PNG works. We crop and size it for you.</p>
       <div>
         <div>
           <h3>Show cover</h3>
-          <ShowArtworkForm showId={showId} initialImageUrl={imageUrl} picture={art} onHold={onHold && ((file) => onHold("show", file))} />
+          <ShowArtworkForm brief showId={showId} initialImageUrl={imageUrl} picture={art} onHold={onHold && ((file) => onHold("show", file))} />
         </div>
         <div>
           <h3>Episode cover</h3>
-          <ShowArtworkForm episode showId={showId} initialImageUrl={episodeUrl} onHold={onHold && ((file) => onHold("episode", file))} />
+          <ShowArtworkForm brief episode showId={showId} initialImageUrl={episodeUrl} onHold={onHold && ((file) => onHold("episode", file))} />
         </div>
       </div>
     </section>
