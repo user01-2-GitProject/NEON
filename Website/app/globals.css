@@ -835,8 +835,10 @@ p.show-card-problems { padding-left: 0; }
 :is(.quick-show, .show-lines) ::placeholder { color: #53616a; opacity: 1; }
 :is(.quick-show, .show-lines) p a:not(.btn) { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .quick-show button[type="submit"] { margin-top: 8px; }
+.show-lines > p { margin: 0; }
 .show-lines .show-lines-status { color: #10283a; font-weight: 600; }
-.show-line button[aria-pressed="true"] { background: #183341; color: #f9f2e2; }
+.show-lines h2 { margin-top: 20px; }
+.show-lines .show-lines-status + section h2 { margin-top: 0; }
 .first-episode h2 { font-family: var(--font-display); font-size: 24px; }
 .first-episode audio { width: 100%; }
 .first-episode-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; }
