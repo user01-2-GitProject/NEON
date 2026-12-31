@@ -25,7 +25,8 @@ const { auth } = NextAuth(authConfig);
 export default auth(async (req) => {
   const { pathname } = req.nextUrl;
   // The 5W Global Atlas lives at /5w; /5W (as written on the board) lands there too.
-  if (pathname === "/5W") return NextResponse.redirect(new URL("/5w", req.nextUrl));
+  // Permanent, so Google keeps /5w as the one address.
+  if (pathname === "/5W") return NextResponse.redirect(new URL("/5w", req.nextUrl), 308);
   if (pathname === "/google951da3ab6a76f288.html") return new NextResponse("google-site-verification: google951da3ab6a76f288.html", { headers: { "content-type": "text/html; charset=utf-8" } });
   // Frames are open under /embed/, so nothing but a player may answer there:
   // not the website's own "not found" page, whatever the address looks like.
@@ -61,6 +62,12 @@ export default auth(async (req) => {
   // Stripe's notifications; the route checks their signature.
   if (pathname === "/api/billing/stripe/webhook" && req.method === "POST") return NextResponse.next();
   if ((req.method === "GET" || req.method === "HEAD") && /^\/api\/episodes\/[^/]+\/audio$/.test(pathname) && req.nextUrl.searchParams.has("feed")) {
+    return NextResponse.next();
+  }
+
+  // A published episode's transcript is already on its public page. Google has to
+  // be able to open this copy to read its noindex; the route keeps drafts back.
+  if ((req.method === "GET" || req.method === "HEAD") && /^\/api\/episodes\/[0-9a-f-]{36}\/script$/i.test(pathname) && !req.headers.get("authorization")) {
     return NextResponse.next();
   }
 
