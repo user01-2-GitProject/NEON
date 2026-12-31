@@ -24,7 +24,7 @@ export default async function ProfilePage() {
       <h1 style={{ margin: 0, fontSize: 20 }}>{name}</h1>
       <p className="muted" style={{ margin: 0 }}>{plan.name} plan · <Link href="/plans">{plan.free ? "Get more shows" : "Manage"}</Link></p>
       <div style={{ display: "flex", gap: 12 }}>
-        <Link href="/settings" className="secondary" style={{ padding: "8px 14px", border: "1px solid var(--hairline)", borderRadius: 8 }}>⚙ Settings</Link>
+        <Link href="/settings" className="secondary" style={{ padding: "8px 14px", border: "1px solid var(--hairline)", borderRadius: 0 }}>⚙ Settings</Link>
         <SignOutButton />
       </div>
     </main>

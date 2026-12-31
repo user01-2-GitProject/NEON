@@ -48,7 +48,7 @@ export default function EpisodeArtworkForm({
 
   return (
     <div className="panel" style={{ display: "flex", gap: 16, alignItems: "flex-start", flexWrap: "wrap" }}>
-      <Image src={current ?? showCoverUrl} alt="" width={120} height={120} unoptimized style={{ borderRadius: 10 }} />
+      <Image src={current ?? showCoverUrl} alt="" width={120} height={120} unoptimized style={{ borderRadius: 0 }} />
       <div style={{ flex: 1, minWidth: 220 }}>
         <h3 style={{ marginTop: 0 }}>Episode art</h3>
         <p className="muted">
