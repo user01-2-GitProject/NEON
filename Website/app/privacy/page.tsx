@@ -12,7 +12,7 @@ export default function PrivacyPage() {
     <main className="container">
       <p><Link href="/">← NEON Podcasts</Link></p>
       <h1>Privacy Policy</h1>
-      <p>Last updated: December 24, 2026</p>
+      <p>Last updated: December 31, 2026</p>
 
       <section className="panel" aria-label="The short version">
         <h2>The short version</h2>
@@ -94,7 +94,7 @@ export default function PrivacyPage() {
 
       <h2>Purchases</h2>
       <p>
-        If you buy NEON Light or NEON Glow, Stripe handles the payment on its own pages. We never see your full card
+        If you buy a paid plan, Stripe handles the payment on its own pages. We never see your full card
         number. We give Stripe your email address and account id so a payment can be matched to your account, and Stripe
         gives us your plan, its status and its renewal date, which we store with your account.
       </p>

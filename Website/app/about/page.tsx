@@ -62,6 +62,13 @@ export default function AboutPage() {
         point.
       </p>
 
+      <h2>Voice credits</h2>
+      <p>
+        Most of the hosts&apos; voices are made with Microsoft&apos;s speech tools. Some are made with AssemblyAI&apos;s,
+        and a show&apos;s own cloned voices are made with Chatterbox. An episode&apos;s page names the maker when we know
+        it. None of them runs or endorses NEON.
+      </p>
+
       <h2>Contact us</h2>
       <p>
         Business inquiries, press, and listener mail:{" "}
