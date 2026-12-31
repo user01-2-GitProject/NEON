@@ -56,8 +56,8 @@ export default function FirstEpisode({ showId, title, run, episode }: {
       let id = episodeId;
       if (!id) {
         setStage("writing");
-        const result = await pollRun(runId, patientFetch, undefined, (r) => setWaiting(waitingLine(r)));
-        setWaiting(null);
+        const result = await pollRun(runId, patientFetch, undefined, (r) => { if (live.current) setWaiting(waitingLine(r)); });
+        if (live.current) setWaiting(null);
         if (result.status === "failed" || !result.episodeId) throw new Error(result.error || "The script didn't come through.");
         id = result.episodeId;
         latest.current = { id: runId, episodeId: id };
