@@ -70,7 +70,7 @@ A player fits its frame by itself, down to a 60-high bar. At the end of an episo
 - **From page to page** it carries on at the same second. See "What browsers allow" below.
 - At the end of an episode the next one starts after ten seconds, unless the visitor chooses something else.
 - It waits for the page to finish loading, adds one frame, and stays hidden until the player is ready. If the show is gone, switched off, or the website blocks frames, nothing is left behind.
-- **What it stores,** only in the visitor's browser, on that website. Until the tab closes: the episode, the second, the speed, and whether they closed it. Between visits: the corner, and whether it was open. Never what they listened to.
+- **What it stores,** only in the visitor's browser, on that website. Until the tab closes: the episode, the second, the speed, and whether they opened or closed it. Between visits: only the corner, and whether they like the list showing. Never what they listened to. A new visit starts at the size the website chose. Opening the small one always shows the list.
 
 **What browsers allow.** A website that loads a new page stops everything on the old one, so there is always a short gap. Then the browser decides whether sound may start by itself. Chrome and Edge allow it once the visitor has clicked anything on that website, and it plays on (tested). Safari, and sometimes Firefox, want one press on each new page: the player shows its place and says "Press play to carry on". It can't go along from one website to a different one: browsers keep websites apart on purpose.
 
@@ -88,7 +88,7 @@ A player fits its frame by itself, down to a 60-high bar. At the end of an episo
 Built, on every page: `components/MiniPlayer.tsx` in `app/layout.tsx`, over one shared audio source, `lib/player-store.ts`. Please don't add a second audio element. It behaves like the floating player above: small, open, "Up next", dragging to any corner on a computer. On phones it's a bar above the bottom buttons, which opens upwards.
 
 - **The sound never stops** while people move around NEON, as long as links use `next/link`. A plain `<a href="/…">` or a form that loads a new page restarts the site: the player then comes back at the same second, by the same browser rules as above.
-- **Between visits** it remembers its corner and, for a week, the episode and the second. It comes back paused. An episode only its maker can hear is never written down.
+- **Between visits** it remembers its corner and, for a week, the episode and the second. It comes back small and paused, so it doesn't lie over the page. An episode only its maker can hear is never written down.
 - It steps aside while the page shows that episode's own controls (`useReportControls`).
 
 What pages can call, all from `lib/player-store.ts`:
@@ -146,4 +146,4 @@ No script reads a class or a color, so a new look can't break the sound. Two thi
 
 ## 10. The mobile app
 
-It already has a small player above the bottom buttons (`MiniPlayer` in `MobileApp/components.tsx`), with one shared source of sound that plays in the background and on the lock screen. Still to do there, when the website parts are settled: opening it into the bigger one with "Up next", starting the next episode by itself, remembering the place, and NEON Live with its sign. All of it can use the addresses above.
+The same player sits above the bottom buttons: `MobileApp/components/PlayerBar.tsx`, over one source of sound, `MobileApp/lib/player.tsx`. It opens, lists what's up next, starts the next episode by itself, keeps the place for a week, and plays NEON Live with its DJ and sign. It uses the same two addresses as the website: `/api/episodes/{id}/queue` and `/embed/live/now`, so please keep their answers the way they are: people have older apps on their phones. The looks are the styles at the bottom of that one file.

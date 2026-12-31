@@ -1,10 +1,10 @@
-// The app's chrome shared by every signed-in page: the footer (mini-player +
+// The app's chrome shared by every signed-in page: the footer (player bar +
 // five-button nav) and the profile circle that sits top-left.
 import { usePathname, useRouter, useSegments } from "expo-router";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { displayFont } from "../lib/fonts";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { MiniPlayer } from "../components";
+import { PlayerBar } from "./PlayerBar";
 import { useTheme } from "../lib/theme-context";
 import { useAuth } from "../lib/auth";
 import { themes } from "../lib/theme";
@@ -39,7 +39,7 @@ export function Footer() {
 
   return (
     <View style={{ backgroundColor: c.bg }}>
-      <MiniPlayer />
+      <PlayerBar />
       <View style={[styles.nav, { borderTopColor: c.hairline, paddingBottom: Math.max(insets.bottom, 8) }]}>
         {NAV.map((item) => {
           const active = path === item.href;
