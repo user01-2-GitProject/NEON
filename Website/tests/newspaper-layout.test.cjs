@@ -29,21 +29,21 @@ test("only the genre bar sticks after the masthead leaves the viewport", () => {
   assert.match(header, /href="\/shows\/new"/);
 });
 
-test("creation leads, then Community, then Originals", () => {
-  assert.doesNotMatch(home, /communityFirst/);
+test("the pictures lead, then the white boxes, then the covers", () => {
   // The pictures carry the section, so its heading is for screen readers only.
   assert.match(home, /id="community-title" className="studio-unseen"/);
   assert.match(readFileSync("app/studio-home.css", "utf8"), /\.studio-unseen \{[^}]*clip-path: inset\(50%\)/);
   // A real italic face, so the browser never fakes one.
   assert.match(home, /style: "italic"[\s\S]*<em className=\{playfairItalic\.className\}>/);
-  assert.match(home, /const originals = newEpisodes\.length > 0 && \([\s\S]*Latest from NEON Originals/);
+  // Straight from the boxes into the covers, with nothing in between.
+  assert.match(home, /\{boxes\.map\([\s\S]*?<\/section>\s*<\/div>\s*\{featured\.length > 0 \?/);
   assert.doesNotMatch(home, /href="#memberships"/);
   assert.match(home, /id="memberships"[\s\S]*?<\/section>\}\s*<\/main>/);
   assert.match(home, /\{memberships && <section className="studio-plans"/);
   const order = [
     "<IdeaBox ", 'id="discover"',
-    'id="community-title"', "Community forum", "{originals}",
-    "<HomeVideo ", "home-featured-band", "home-gallery-band", 'id="memberships"',
+    'id="community-title"', "Community forum", "{boxes.map(",
+    "home-featured-band", "<HomeVideo ", "home-gallery-band", 'id="memberships"',
   ];
   let previous = -1;
   for (const marker of order) {
@@ -60,7 +60,8 @@ test("creation leads, then Community, then Originals", () => {
 test("the home page retains NEON TV and its YouTube link", () => {
   assert.match(home, /href=\{YOUTUBE_CHANNEL_URL\}/);
   assert.match(home, /src=\{homeVideoSrc\(\)\}/);
-  assert.ok(home.indexOf("<HomeVideo ") < home.indexOf("home-featured-band"));
+  // The covers follow the white boxes directly, so TV sits under them (Jimmy, 2026-12-30).
+  assert.ok(home.indexOf("home-featured-band") < home.indexOf("<HomeVideo "));
 });
 
 test("the gold bar under the carousel is the slider, with a glowing handle", () => {

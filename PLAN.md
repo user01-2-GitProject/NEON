@@ -39,7 +39,7 @@ Phase 1, landing page
 - [x] Organize and label podcast suggestions.
 - [ ] Preserve existing typography and Art Deco identity.
 - [ ] Standardize buttons, borders, spacing and colors.
-- [ ] Place NEON Originals above Community until sufficient community content exists. *(Replaced Dec 30: jimmy wants Community, with its Create, Discover and Discuss pictures, right under the landing section and the latest Originals below it.)*
+- [ ] Place NEON Originals above Community until sufficient community content exists. *(Replaced Dec 30: jimmy wants Community, with its Create, Discover and Discuss pictures, right under the landing section and the latest Originals below it. Later that night: no "Community shows" heading, community and NEON shows together in small white boxes under the pictures, then straight into the show covers.)*
 - [ ] Finalize membership presentation.
 - [ ] Complete mobile and desktop testing.
 

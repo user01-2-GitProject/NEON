@@ -82,11 +82,14 @@ test("the home page renders the four shelves in the intended order", () => {
   assert.match(page, /href="\/live"/);
 });
 
-test("community shows stay off NEON's shelves and get their own section", () => {
+test("community shows sit in the white boxes, marked, and stay off NEON's own shelves", () => {
   assert.match(page, /Boolean\(show\?\.is_official\)/);
   assert.match(page, /officialEpisodes = rails\.fresh_episodes\.filter\(\(ep\) => ep\.is_official\)/);
-  assert.match(page, /communityTiles = .*filter\(\(tile\) => !tile\.is_official && tile\.episode_id\)/);
-  assert.match(page, /<h2 id="community-title" className="studio-unseen">Community shows<\/h2>/);
+  // Every show's newest episode leads, so no show is missing from the boxes.
+  assert.match(page, /boxes = \[\.\.\.newestPerShow, \.\.\.rails\.fresh_episodes\]/);
+  assert.match(page, /\{!ep\.is_official && "Community · "\}\{ep\.show_title\}/);
+  // "More new episodes" never repeats a box.
+  assert.match(page, /moreEpisodes = officialEpisodes\.filter\(\(ep\) => !boxes\.some/);
 });
 
 test("/api/browse can return the whole home payload in one request", () => {
