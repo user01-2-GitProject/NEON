@@ -211,6 +211,19 @@ test("only these shows get the character rules; every other show's prompt is unt
 
 // ---------- The endpoint ----------
 
+test("when the writer fails, people hear their answers are safe and only owners hear about keys and credit", () => {
+  const { friendlyGenerateError } = require("../lib/errors.ts");
+  const said = (raw, isOwner) => four.setupFailure(friendlyGenerateError(new Error(raw)).message, isOwner);
+  for (const raw of ["OpenRouter request failed (402): x", "OpenRouter request failed (401): x", "OpenRouter request failed (429): x", "OpenRouter API key is not set", "AI request timed out", "Unexpected token in JSON"]) {
+    const member = said(raw, false);
+    assert.match(member, /Your answers are still here, so try again/, raw);
+    assert.doesNotMatch(member, /key|credit|Settings|episode/i, raw);
+    assert.match(said(raw, true), /Your answers are still here/, raw);
+  }
+  assert.match(said("OpenRouter request failed (402): x", true), /out of credit/);
+  assert.match(said("OpenRouter request failed (401): x", true), /key/);
+});
+
 const MEMBER = { userId: "u1", role: "member", ownerApproved: false };
 const ID = "11111111-2222-4333-8444-555555555555";
 
