@@ -37,21 +37,21 @@ const parse = (text: string | null): Record<string, unknown> => {
 };
 const rows = (v: unknown) => (Array.isArray(v) ? v : []) as Record<string, unknown>[];
 
-function headline(url: unknown, title: unknown, time: number, summary: unknown): Headline[] {
+function headline(by: string, url: unknown, title: unknown, time: number, summary: unknown): Headline[] {
   const u = pageUrl(url);
   const name = oneLine(title, 200);
   if (!u || !name || Number.isNaN(time)) return [];
-  return [{ title: name, url: u.toString(), from: u.hostname.replace(/^www\./, ""), date: new Date(time).toISOString(), summary: oneLine(summary, 300) }];
+  return [{ title: name, url: u.toString(), from: u.hostname.replace(/^www\./, ""), date: new Date(time).toISOString(), summary: oneLine(summary, 300), by }];
 }
 
 export function readHackerNews(text: string | null): Headline[] {
-  return rows(parse(text).hits).flatMap((h) => headline(h.url, h.title, Date.parse(String(h.created_at)), h.story_text));
+  return rows(parse(text).hits).flatMap((h) => headline("hacker news", h.url, h.title, Date.parse(String(h.created_at)), h.story_text));
 }
 
 export function readGdelt(text: string | null): Headline[] {
   return rows(parse(text).articles).flatMap((a) => {
     const m = /^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z$/.exec(String(a.seendate));
-    return headline(a.url, a.title, m ? Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}Z`) : NaN, "");
+    return headline("gdelt", a.url, a.title, m ? Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}Z`) : NaN, "");
   });
 }
 

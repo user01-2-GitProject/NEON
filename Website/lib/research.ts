@@ -374,7 +374,23 @@ const NOTHING_FITS = "Couldn't find anything new that fits this show, so no epis
  * of them under the same rules as a web search. No paid search plugin. */
 async function sourcedLookUp(a: ResearchArgs, model: string, apiKey: string, fetchImpl: typeof fetch): Promise<Research> {
   const used = { inputTokens: 0, outputTokens: 0 };
-  const ask = async (system: string, user: string, usable?: (text: string) => boolean): Promise<string> => {
+  // DeepSeek thinks before it answers. With room for 3,000 tokens it could spend
+  // them all on that and answer nothing ("the search came back empty", Dec 30),
+  // so it gets room, and an answer that can't be used is asked for again without
+  // the thinking. A short list needs no thinking at all.
+  const ask = async (system: string, user: string, usable?: (text: string) => boolean, quick = false): Promise<string> => {
+    if (isFree(model)) return askOnce(system, user, usable, {});
+    const plain = { max_tokens: 6000, reasoning: { enabled: false } };
+    try {
+      const first = await askOnce(system, user, usable, quick ? plain : { max_tokens: 16_000, reasoning: { effort: "low" } });
+      if (!usable || usable(first)) return first;
+      console.warn("[research] the answer couldn't be used, asking again");
+    } catch (err) {
+      console.warn(`[research] asking again: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    return askOnce(system, user, usable, plain);
+  };
+  const askOnce = async (system: string, user: string, usable: ((text: string) => boolean) | undefined, room: Record<string, unknown>): Promise<string> => {
     const init = {
       method: "POST",
       headers: {
@@ -383,7 +399,7 @@ async function sourcedLookUp(a: ResearchArgs, model: string, apiKey: string, fet
         "HTTP-Referer": process.env.OPENROUTER_SITE_URL || "https://www.needlesslyengineeredonlinenetwork.com",
         "X-Title": "NEON Podcasts",
       },
-      body: JSON.stringify({ model, ...modelOptions(model, 3000), messages: [{ role: "system", content: system }, { role: "user", content: user }] }),
+      body: JSON.stringify({ model, ...modelOptions(model, 3000), ...room, messages: [{ role: "system", content: system }, { role: "user", content: user }] }),
     };
     const res = isFree(model)
       ? await freeFetch("research", init, { send: (u, i) => fetchImpl(u, i), usable })
@@ -409,7 +425,7 @@ async function sourcedLookUp(a: ResearchArgs, model: string, apiKey: string, fet
     const choose = async () => {
       if (!all.length) return;
       const p = choicePrompt(a, all, max);
-      const got = readChoice(await ask(p.system, p.user, holdsJson), all, max);
+      const got = readChoice(await ask(p.system, p.user, holdsJson, true), all, max);
       open = [...new Set([...got.open, ...open])].slice(0, max);
       articles = got.articles;
     };
@@ -418,7 +434,7 @@ async function sourcedLookUp(a: ResearchArgs, model: string, apiKey: string, fet
     const tried: string[] = [];
     for (let round = 0; !a.pool?.length && round < 2 && open.length < ENOUGH; round++) {
       const p = searchPrompt(a, tried);
-      const searches = readSearches(await ask(p.system, p.user, holdsJson));
+      const searches = readSearches(await ask(p.system, p.user, holdsJson, true));
       tried.push(...searches);
       const urls = new Set(open.map((h) => h.url));
       const { searchStories } = await import("@/lib/story-search");

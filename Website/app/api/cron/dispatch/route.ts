@@ -8,6 +8,7 @@ import { resumeRecordings } from "@/lib/clone-render";
 import { purgeExpiredSignInCodes } from "@/lib/app-sign-in";
 import { sweepLapsedPlans } from "@/lib/entitlements";
 import { checkFreeModels } from "@/lib/free-models-check";
+import { checkStorySearch } from "@/lib/story-search-check";
 import { expireStaleEpisodes } from "@/lib/expire-episodes";
 import { skipFinishedSlots } from "@/lib/finished-slots";
 import { captureServerException } from "@/sentry.server.config";
@@ -35,7 +36,10 @@ export async function GET(req: Request) {
   await reapStuckRuns();
   await purgeExpiredSignInCodes(sql).catch(() => {});
   await sweepLapsedPlans(sql).catch(() => {});
-  await checkFreeModels().catch((err) => captureServerException(err, "free models check"));
+  await Promise.all([
+    checkFreeModels().catch((err) => captureServerException(err, "free models check")),
+    checkStorySearch().catch((err) => captureServerException(err, "story search check")),
+  ]);
   await expireStaleEpisodes(sql).catch((err) => captureServerException(err, "expire stale episodes"));
 
   // A worker can die mid-run. Release abandoned claims after a safe buffer.

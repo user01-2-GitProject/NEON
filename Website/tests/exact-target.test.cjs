@@ -253,3 +253,41 @@ test("a member's older show is held too; NEON's own older shows work as before",
   assert.equal(own.written.length, 2);
   assert.ok(!own.errors.some((e) => /^Held/.test(e)));
 });
+
+test("an AI that thinks until it has no room left is asked again without the thinking", async () => {
+  world(() => [1, 2, 3, 4, 5, 6]);
+  const inner = globalThis.fetch;
+  const sent = [];
+  globalThis.fetch = async (input, init) => {
+    if (String(input).includes("openrouter")) {
+      const body = JSON.parse(init.body);
+      sent.push(body);
+      // Every first try comes back empty, as on Dec 30.
+      if (sent.length % 2) return Response.json({ choices: [{ message: { content: "" } }], usage: { cost: 0 } });
+    }
+    return inner(input, init);
+  };
+  const got = await research.lookUp(ARGS);
+  assert.equal(got.sources.length, 1);
+  const notes = sent.filter((b) => /You are the researcher/.test(b.messages[0].content));
+  assert.ok(notes[0].max_tokens >= 16_000);
+  assert.deepEqual(notes.at(-1).reasoning, { enabled: false });
+});
+
+test("the website checks its own search once a day and keeps what came back", async () => {
+  const { useDriver } = require("../lib/db.ts");
+  const { createSqliteClient } = require("../lib/db-sqlite.ts");
+  const { getSettings } = require("../lib/settings.ts");
+  const { checkStorySearch, SEARCH_CHECK_SETTING } = require("../lib/story-search-check.ts");
+  useDriver(createSqliteClient(":memory:"));
+  try {
+    const search = async () => [{ title: "Signs", url: "https://a.test/1", from: "a.test", date: iso, summary: "", by: "hacker news" }];
+    assert.equal(await checkStorySearch(search), true);
+    assert.equal(await checkStorySearch(search), false);
+    const kept = JSON.parse((await getSettings())[SEARCH_CHECK_SETTING]);
+    assert.deepEqual(kept.by, { "hacker news": 1 });
+    assert.deepEqual(kept.first, ["a.test: Signs"]);
+  } finally {
+    useDriver(null);
+  }
+});

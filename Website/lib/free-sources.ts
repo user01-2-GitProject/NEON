@@ -62,7 +62,7 @@ const PAGE_CHARS = 7000;
 const WIKI_CHARS = 14_000;
 const WIKI_MAIN_CHARS = 45_000;
 
-export interface Headline { title: string; url: string; from: string; date: string; summary: string }
+export interface Headline { title: string; url: string; from: string; date: string; summary: string; /** The search service that found it. */ by?: string }
 export interface Doc { title: string; url: string; date?: string; text: string }
 
 /** What a show is about, from its own words. */
