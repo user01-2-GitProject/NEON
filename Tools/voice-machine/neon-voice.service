@@ -22,6 +22,8 @@ MemoryMax=4G
 # No one's files, no other programs, nothing to write to.
 ProtectHome=yes
 InaccessiblePaths=-/mnt -/srv -/media
+# Looks addresses up at a public service instead of the router's.
+BindReadOnlyPaths=/opt/neon-voice/resolv.conf:/etc/resolv.conf
 ProtectSystem=strict
 PrivateTmp=yes
 PrivateDevices=yes
@@ -31,15 +33,14 @@ ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectControlGroups=yes
 ProtectProc=invisible
-RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictAddressFamilies=AF_INET AF_UNIX
 RestrictNamespaces=yes
 RestrictSUIDSGID=yes
 LockPersonality=yes
 SystemCallFilter=@system-service
 SystemCallErrorNumber=EPERM
 UMask=0077
-# This computer, the home network and Tailscale stay out of reach. The one
-# exception is whatever looks up addresses (DNS), often the router: install.sh adds it.
+# This computer, the home network and Tailscale stay out of reach.
 IPAddressDeny=localhost 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 100.64.0.0/10 fc00::/7 fe80::/10
 
 [Install]

@@ -32,7 +32,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (mine.recording.startsWith("sample-")) {
       return (await keepSample(sql, machine, id, mine.recording, piece.audio)) ? new NextResponse(null, { status: 204 }) : gone();
     }
-    await getStorage().putPiece(mine.recording, `${mine.piece}_${piece.ms}_pocket`, piece.audio);
+    await getStorage().putPiece(mine.recording, `${mine.piece}_${piece.ms}_pocket_${machine.id}`, piece.audio);
     const done = await handedIn(sql, machine, id);
     if (!done) return gone();
     const { resume } = done;

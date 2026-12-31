@@ -31,7 +31,7 @@ sudo install -m 755 "$(readlink -f "$(command -v uv)")" "$home/uv"
 sudo install -d -m 755 -o neon-voice -g neon-voice "$home/python" "$home/venv"
 sudo chown -R neon-voice:neon-voice "$home/python" "$home/venv"
 # Nothing is downloaded or unpacked as root, and nothing is built from source.
-as_voice() { (cd / && sudo -u neon-voice env HOME=/tmp UV_NO_CACHE=1 UV_PYTHON_INSTALL_DIR="$home/python" "$home/uv" "$@"); }
+as_voice() { (cd / && sudo -u neon-voice env HOME="$home" UV_NO_CONFIG=1 UV_NO_CACHE=1 UV_PYTHON_INSTALL_DIR="$home/python" "$home/uv" "$@"); }
 as_voice venv -q --allow-existing --managed-python --python 3.12 "$home/venv"
 as_voice pip install -q -p "$home/venv" --only-binary :all: --index https://download.pytorch.org/whl/cpu -r "$home/requirements.txt"
 # From here on the program can't change itself.
@@ -59,11 +59,8 @@ if ! sudo test -s "$home/key" || [[ "${2:-}" == "--new-key" ]]; then
 fi
 
 echo "4/4 Starting it"
+printf 'nameserver 1.1.1.1\nnameserver 9.9.9.9\n' | sudo tee "$home/resolv.conf" >/dev/null
 sudo install -m 644 neon-voice.service /etc/systemd/system/neon-voice.service
-# The service can't reach the home network, except to look up addresses.
-sudo install -d -m 755 /etc/systemd/system/neon-voice.service.d
-{ echo "[Service]"; awk '$1 == "nameserver" && $2 ~ /^[0-9a-f.:]+$/ { print "IPAddressAllow=" $2 }' /etc/resolv.conf; } |
-  sudo tee /etc/systemd/system/neon-voice.service.d/dns.conf >/dev/null
 sudo systemctl daemon-reload
 sudo systemctl enable -q --now neon-voice
 sleep 20

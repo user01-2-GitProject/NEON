@@ -89,19 +89,21 @@ export async function addMachine(db: Db, name: string, helpsAfter: number): Prom
  * stand-in, because it may be off for being in the wrong hands.
  */
 export async function changeMachine(db: Db, id: string, change: { enabled?: boolean; helpsAfter?: number }): Promise<boolean> {
-  const rows = (await db`
-    update machines set enabled = coalesce(${change.enabled ?? null}, enabled), helps_after = coalesce(${change.helpsAfter ?? null}, helps_after)
-    where id = ${id} returning id
-  `) as unknown[];
-  if (rows.length && change.enabled === false) {
-    await db`
+  const off = change.enabled === false ? id : null;
+  // Together: a machine is never off with its work still trusted.
+  const [rows] = await db.transaction((tx) => [
+    tx`
+      update machines set enabled = coalesce(${change.enabled ?? null}, enabled), helps_after = coalesce(${change.helpsAfter ?? null}, helps_after)
+      where id = ${id} returning id
+    `,
+    tx`
       update machine_jobs set tries = case when state = 'taken' then tries else ${MAX_TRIES} end,
         state = 'waiting', machine_id = null, claim = null, taken_until = null
-      where machine_id = ${id}
-    `;
+      where machine_id = ${off}
+    `,
     // Another machine reads its samples again.
-    await db`delete from app_settings where key glob 'voice_sample:*' and value = ${id}`;
-  }
+    tx`delete from app_settings where key glob 'voice_sample:*' and value = ${off}`,
+  ]);
   return rows.length > 0;
 }
 
@@ -246,7 +248,8 @@ export async function keepSample(db: Db, machine: Machine, jobId: string, record
   if (!(await handedIn(db, machine, jobId))) return false;
   await getStorage().put(sampleFile(voice), Buffer.from(audio), "audio/mpeg");
   await db`
-    insert into app_settings (key, value, updated_at) values (${sampleKey(voice)}, ${machine.id}, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+    insert into app_settings (key, value, updated_at)
+    select ${sampleKey(voice)}, m.id, strftime('%Y-%m-%dT%H:%M:%fZ','now') from machines m where m.id = ${machine.id} and m.enabled = 1
     on conflict (key) do update set value = excluded.value, updated_at = excluded.updated_at
   `;
   await leaveLine(db, recording);
