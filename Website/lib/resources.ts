@@ -1,6 +1,6 @@
 // What the work in hand may spend. A member's standard episode runs inside
 // withResources({ kind: "free" }), and everything it asks for goes through
-// freeOnlySend() or freeOnly() below. The lock sits on the request itself, so a
+// memberSend() or freeOnly() below. The lock sits on the request itself, so a
 // paid backup added anywhere above it still can't be reached.
 //
 // Outside withResources() (NEON's own shows, and everything while memberships
@@ -18,7 +18,7 @@ export interface Resources {
   credit: { userId: string; runId: string; capMicros: number } | null;
   /** The plan's longest episode. */
   maxMinutes: number;
-  /** Free AI models this work may ask. */
+  /** Free AI models this work may ask, standard or premium. */
   freeModels: string[];
 }
 
@@ -56,12 +56,12 @@ export class PaidResourceError extends Error {}
 
 type Send = (url: string, init: RequestInit) => Promise<Response>;
 
-/** The same sender, unless this is a standard episode: then it only lets free
- * AI requests out. A free model that isn't allowed answers "no", so the caller
- * moves on to the next one; anything that costs money throws. */
-export function freeOnlySend(send: Send): Send {
+/** The same sender, unless this is for a member. A free model that isn't on the
+ * list answers "no" for every member's episode, premium too, so the caller moves
+ * on to the next one. For a standard episode anything that costs money throws. */
+export function memberSend(send: Send): Send {
   const allowed = store.getStore();
-  if (allowed?.kind !== "free") return send;
+  if (!allowed) return send;
   return async (url, init) => {
     let body: { model?: unknown; models?: unknown; plugins?: unknown; tools?: unknown } = {};
     try {
@@ -71,10 +71,10 @@ export function freeOnlySend(send: Send): Send {
     }
     const model = typeof body.model === "string" ? body.model : "";
     // `models` is a list of stand-ins, and plugins and tools include paid web search.
-    if (!model.endsWith(":free") || body.models || body.plugins || body.tools) {
+    if (allowed.kind === "free" && (!model.endsWith(":free") || body.models || body.plugins || body.tools)) {
       throw new PaidResourceError(`A free episode can't use ${model || "this service"}.`);
     }
-    if (!allowed.freeModels.includes(model)) return new Response("This free model isn't used for members' episodes.", { status: NOT_ALLOWED_STATUS });
+    if (model.endsWith(":free") && !allowed.freeModels.includes(model)) return new Response("This free model isn't used for members' episodes.", { status: NOT_ALLOWED_STATUS });
     return send(url, init);
   };
 }

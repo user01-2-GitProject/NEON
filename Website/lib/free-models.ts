@@ -1,6 +1,7 @@
 // The checkers run on OpenRouter's free models. A free model can be busy, slow
 // or gone, so every checker request walks this list until one answers. It
-// never falls back to a paid one.
+// never falls back to a paid one, except for a premium episode: that one never
+// waits for free AI, so when all of them are busy the paid writer checks it.
 //
 // The writer and look-ups run on a cheap paid model instead (Jimmy, Dec 29,
 // 2026): the free tier rate-limited hard enough to stall whole episodes.
@@ -10,7 +11,7 @@
 import { recordCall, recordFailure } from "@/lib/cost-log";
 import { openRouterSend } from "@/lib/openrouter-backup";
 
-import { forMember, freeOnly, freeOnlySend } from "@/lib/resources";
+import { forMember, freeOnly, memberSend, resources } from "@/lib/resources";
 
 export const OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions";
 
@@ -57,6 +58,8 @@ export const isFree = (model: unknown): model is string => typeof model === "str
 /** Thinking counts against the limit, and tokens cost nothing here. */
 const MIN_TOKENS = 16_000;
 const TRY_MS = 150_000;
+/** For a premium episode, so the paid writer still gets its turn. */
+const PREMIUM_TRY_MS = 60_000;
 /** A run has about 15 minutes in all, so one question can't take them. */
 const TOTAL_MS = 270_000;
 /** All free models share 20 requests a minute. */
@@ -104,21 +107,23 @@ async function trouble(res: Response, usable: FreeOptions["usable"]): Promise<st
 }
 
 /** Send a chat request to the free model it names, then to the others until
- * one gives a whole answer. Throws when none does. */
-export async function freeFetch(job: string, init: RequestInit, given: FreeOptions = {}): Promise<Response> {
-  const opts = freeOnly() ? { ...given, send: freeOnlySend(given.send ?? ((u, i) => fetch(u, i))) } : given;
-  const send = openRouterSend(opts.send ?? ((u, i) => fetch(u, i)));
+ * one gives a whole answer (for a premium episode, at last the paid writer).
+ * Throws when none does. */
+export async function freeFetch(job: string, init: RequestInit, opts: FreeOptions = {}): Promise<Response> {
+  const send = openRouterSend(memberSend(opts.send ?? ((u, i) => fetch(u, i))));
   const wait = opts.wait ?? ((ms) => new Promise<void>((done) => setTimeout(done, ms)));
   const now = opts.now ?? Date.now;
   const body = JSON.parse(String(init.body)) as Record<string, unknown>;
   const asked = String(body.model);
   const until = now() + TOTAL_MS;
   const failed: string[] = [];
-  for (const id of [asked, ...(opts.only ? [] : FREE_MODELS.filter((m) => m !== asked))]) {
+  const premium = resources()?.kind === "premium";
+  const others = premium ? [...FREE_MODELS, WRITER_MODEL] : FREE_MODELS;
+  for (const id of [asked, ...(opts.only ? [] : others.filter((m) => m !== asked))]) {
     for (let busy = 0; ; busy++) {
       const left = until - now();
       if (left < 5_000) throw new Error(`No free AI model answered in time (${failed.join(", ")}).`);
-      const request = requestFor(id, init, body, Math.min(TRY_MS, left));
+      const request = requestFor(id, init, body, Math.min(premium ? PREMIUM_TRY_MS : TRY_MS, left));
       let why: string | null;
       try {
         const res = await send(OPENROUTER_CHAT_URL, request);
@@ -132,7 +137,7 @@ export async function freeFetch(job: string, init: RequestInit, given: FreeOptio
       }
       failed.push(`${id} ${why}`);
       await recordFailure(job, id, why);
-      if (why !== "429" || busy) break;
+      if (why !== "429" || busy || premium) break;
       // Often the shared limit, which the next model would hit as well.
       await wait(BUSY_WAIT_MS);
     }

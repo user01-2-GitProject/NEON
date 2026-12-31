@@ -15,7 +15,7 @@ const sender = (reply = () => answer()) => {
 test("a standard episode can't send a paid request, however it is dressed up", async () => {
   await r.withResources(FREE, async () => {
     const { asked, send } = sender();
-    const locked = r.freeOnlySend(send);
+    const locked = r.memberSend(send);
     for (const over of [
       { model: "deepseek/deepseek-v4.1-flash" }, {}, { model: "z-ai/glm-5.3" },
       { model: "z-ai/glm-5.3:free", models: ["paid/one"] }, { model: "z-ai/glm-5.3:free", plugins: [{ id: "web" }] }, { model: "z-ai/glm-5.3:free", tools: [{}] },
@@ -28,8 +28,42 @@ test("a standard episode can't send a paid request, however it is dressed up", a
   });
   // Outside a member's standard episode nothing changes.
   const { send } = sender();
-  assert.equal(r.freeOnlySend(send), send);
-  await r.withResources(PREMIUM, async () => assert.equal(r.freeOnlySend(send), send));
+  assert.equal(r.memberSend(send), send);
+});
+
+test("a premium episode may use what NEON pays for, but no free model that isn't on the list", async () => {
+  await r.withResources(PREMIUM, async () => {
+    const { asked, send } = sender();
+    const locked = r.memberSend(send);
+    assert.equal((await locked("https://x", body({ model: "nvidia/nemotron-3.5-super-vl:free" }))).status, r.NOT_ALLOWED_STATUS);
+    assert.deepEqual(asked, []);
+    await locked("https://x", body({ model: "deepseek/deepseek-v4.1-flash", plugins: [{ id: "web" }] }));
+    await locked("https://x", body({ model: "z-ai/glm-5.3:free" }));
+    assert.deepEqual(asked, ["deepseek/deepseek-v4.1-flash", "z-ai/glm-5.3:free"]);
+  });
+});
+
+test("the checks of a premium episode don't wait for free AI: the paid writer steps in, a panel seat stays empty", async () => {
+  const { freeFetch, FREE_CHECKERS, WRITER_MODEL } = require("../lib/free-models.ts");
+  const busy = () => sender((model) => (model === WRITER_MODEL ? answer() : new Response("busy", { status: 429 })));
+  const wait = async () => assert.fail("it waited");
+  await r.withResources(PREMIUM, async () => {
+    let { asked, send } = busy();
+    assert.equal((await freeFetch("reputation", body({ model: FREE_CHECKERS.lead }), { send, wait })).status, 200);
+    assert.deepEqual(asked, [...PREMIUM.freeModels, WRITER_MODEL]);
+    ({ asked, send } = busy());
+    await assert.rejects(freeFetch("council", body({ model: FREE_CHECKERS.lead }), { send, wait, only: true }), /No free AI model answered/);
+    assert.deepEqual(asked, []);
+  });
+});
+
+test("the quick check of a member's episode only asks a model on the list", async () => {
+  const { askDecider } = require("../lib/decider.ts");
+  for (const kind of [FREE, PREMIUM]) {
+    const { asked, send } = sender();
+    await r.withResources({ ...kind, freeModels: ["perplexity/pplx-decider-v1.3:free"] }, () => askDecider({ script: "s", briefing: "b", apiKey: "k", fetchImpl: send }));
+    assert.deepEqual(asked, ["perplexity/pplx-decider-v1.3:free"]);
+  }
 });
 
 test("the writer: free for a standard episode, the paid one for premium, whatever Settings says", async () => {
