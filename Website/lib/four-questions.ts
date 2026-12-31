@@ -309,6 +309,15 @@ export async function designShow(
   return best;
 }
 
+/** What the person reads when the show couldn't be set up. Only an owner can do
+ * something about the AI's key or credit, so only an owner hears about those. */
+export function setupFailure(message: string, isOwner: boolean): string {
+  const ours = isOwner && /\b(key|credit)\b/i.test(message);
+  return ours
+    ? `${message} Your answers are still here.`
+    : "We couldn't set up your show just now. Your answers are still here, so try again in a minute.";
+}
+
 // ---------- The show ----------
 
 /** Minutes, only when the person typed them ("20 minutes", "half an hour"). */

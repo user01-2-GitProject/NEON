@@ -10,6 +10,7 @@ import {
   answersProblem,
   designShow,
   readAnswers,
+  setupFailure,
   showFromDesign,
   whatWeChose,
   type ShowDesign,
@@ -82,11 +83,8 @@ export async function POST(req: Request) {
       parseJsonObject((await completeText({ system, user, maxTokens: DESIGN_TOKENS, noThinking: true })).text));
   } catch (err) {
     sanitizeError(err, "four questions");
-    const { message, status } = friendlyGenerateError(err);
-    // Its catch-all talks about an episode, and nothing is an episode yet.
-    return /couldn't write this episode/.test(message)
-      ? refuse("We couldn't set up your show just now. Your answers are still here, so try again in a minute.", 503, { code: "busy" })
-      : refuse(message, status, { code: "busy" });
+    const owner = caller.role === "owner" && caller.ownerApproved;
+    return refuse(setupFailure(friendlyGenerateError(err).message, owner), 503, { code: "busy" });
   }
 
   const spec = showFromDesign(design, answers, { timezone: timezoneFrom(body.timezone), taken: taken.map((t) => t.title) });

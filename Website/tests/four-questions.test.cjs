@@ -283,3 +283,16 @@ test("a busy AI saves nothing, and the save's own refusals reach the page", asyn
   const refused = route({ save: async () => Response.json({ error: "That doesn't fit NEON's content rules." }, { status: 422 }) });
   assert.equal((await refused.send({ answers: ANSWERS })).status, 422);
 });
+
+test("when the writer fails, people hear their answers are safe and only owners hear about keys and credit", () => {
+  const { friendlyGenerateError } = require("../lib/errors.ts");
+  const said = (raw, isOwner) => four.setupFailure(friendlyGenerateError(new Error(raw)).message, isOwner);
+  for (const raw of ["OpenRouter request failed (402): x", "OpenRouter request failed (401): x", "OpenRouter request failed (429): x", "OpenRouter API key is not set", "AI request timed out", "Unexpected token in JSON"]) {
+    const member = said(raw, false);
+    assert.match(member, /Your answers are still here, so try again/, raw);
+    assert.doesNotMatch(member, /key|credit|Settings|episode/i, raw);
+    assert.match(said(raw, true), /Your answers are still here/, raw);
+  }
+  assert.match(said("OpenRouter request failed (402): x", true), /out of credit/);
+  assert.match(said("OpenRouter request failed (401): x", true), /key/);
+});
