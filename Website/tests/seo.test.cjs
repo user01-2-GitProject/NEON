@@ -11,6 +11,8 @@ test("robots allows the site, hides private areas, and points at the sitemap", a
   const rule = r.rules[0];
   assert.ok(rule.allow.includes("/"));
   assert.ok(rule.allow.includes("/api/episodes/*/audio"));
+  // Transcripts say noindex themselves, so Google must be able to open them.
+  assert.ok(rule.allow.includes("/api/episodes/*/script"));
   assert.deepEqual(rule.disallow, ["/api/"]);
   assert.equal(r.sitemap, "https://example.test/sitemap.xml");
 });
@@ -56,6 +58,9 @@ test("addresses from the old website lead to the page that replaced them", async
 
 test("the 5W page names one address for itself", () => {
   assert.match(readFileSync("public/5w.html", "utf8"), /<link rel="canonical" href="https:\/\/needlesslyengineeredonlinenetwork\.com\/5w" \/>/);
+  // Its links, and links to it, use the address Google is told to list.
+  assert.doesNotMatch(readFileSync("public/5w.html", "utf8"), /href="https:\/\/www\.needlesslyengineeredonlinenetwork\.com/);
+  assert.doesNotMatch(readFileSync("app/atlas/page.tsx", "utf8"), /href="\/5W"/);
 });
 
 test("the show page never hands out audio addresses that need a sign-in", () => {

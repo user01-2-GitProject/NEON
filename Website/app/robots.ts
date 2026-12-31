@@ -13,7 +13,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         // Podcast apps fetch episode audio here (?feed=...). Keep it open.
-        allow: ["/", "/api/episodes/*/audio"],
+        allow: ["/", "/api/episodes/*/audio", "/api/episodes/*/script"],
         disallow: ["/api/"],
       },
     ],
