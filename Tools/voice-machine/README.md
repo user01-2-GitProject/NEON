@@ -32,7 +32,7 @@ A show is read by a machine only when it is on the list (`machineShows` in the m
 - It only reaches out. Nothing on the machine listens.
 - Its key can ask for a piece and hand one in, and nothing else.
 - What people write is only ever read aloud. It never becomes a command, a file name or a line in the log.
-- It runs as its own user, can't see anyone's files or reach the home network (except to look up addresses), and gives way to everything else on the machine.
+- It runs as its own user, can't see anyone's files or reach the home network, and gives way to everything else on the machine.
 - The website keeps a piece only from the machine that holds it, and only if it is an mp3 in our format that fits the words.
 
 ## When a machine stops

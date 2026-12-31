@@ -66,7 +66,7 @@ test("it reads what is in line, and what it sends is kept", { skip }, async () =
 
     const out = await run(args, async () => seen.includes("next 204"));
     assert.deepEqual(seen, ["next 200", "piece 204", "next 200", "piece 204", "next 204"], out);
-    assert.deepEqual(saved.map((s) => s.name.replace(/_\d+_/, "_")), ["0-abc_pocket", "1-abc_pocket"]);
+    assert.deepEqual(saved.map((s) => s.name.replace(/_\d+_/, "_").replace(/_[0-9a-f]{32}$/, "")), ["0-abc_pocket", "1-abc_pocket"]);
     saved.forEach((s, i) => assert.ok(Math.abs(mp3Seconds(s.bytes) - texts[i].length / 15) < 0.3));
     assert.equal(existsSync(mark), false);
     assert.ok(!out.includes("Second") && !out.includes("touch") && !out.includes(key), "no words and no key in the log");

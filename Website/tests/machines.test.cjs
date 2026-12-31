@@ -325,7 +325,7 @@ test("only audio that fits the words is kept", async () => {
   assert.equal(pieces.get(e.run)?.size, 1, "only Microsoft's piece is saved");
   assert.equal(await bat.give(w, good), 204);
   assert.equal(await bat.give(w, good), 409, "once");
-  const [saved] = [...pieces.get(e.run)].filter(([name]) => name.endsWith("_pocket"));
+  const [saved] = [...pieces.get(e.run)].filter(([name]) => name.includes("_pocket_"));
   assert.ok(Math.abs(mp3Seconds(saved[1]) - w.text.length / 15) < 0.1);
 });
 
@@ -436,4 +436,26 @@ test("a machine with nothing to do reads the sample of a voice, once", async () 
   assert.equal(await ask(), 204, "made once, and never for a voice that isn't NEON's");
   await m.changeMachine(sql, later.id, { enabled: false });
   assert.equal(await m.voiceSample(sql, VOICE), null, "gone with the machine that read it");
+});
+
+test("a recording that is started again leaves out what a switched-off machine read", async () => {
+  const bat = await machine();
+  const rig = await machine("omarchy");
+  const e = await episode();
+  await e.step();
+  const first = await bat.ask();
+  assert.equal(await bat.give(first), 204);
+  // The recording fails and leaves the line; its saved audio stays.
+  await sql`update runs set status = 'failed' where id = ${e.run}`;
+  await minute();
+  assert.deepEqual(await rows(), []);
+  await m.changeMachine(sql, bat.id, { enabled: false });
+  await sql`update runs set status = 'running' where id = ${e.run}`;
+  await e.step();
+  const again = [];
+  for (let w; (w = await rig.ask()) !== 204;) { again.push(w.text); assert.equal(await rig.give(w, mp3(w.text.length / 15, 9)), 204); }
+  assert.ok(again.includes(first.text), "read again by the other machine");
+  await work();
+  assert.equal((await e.read()).status, "published");
+  assert.ok(!published.get(e.id).some((b, i) => i % 417 === 4 && b === 7), "none of the switched-off machine's audio is in it");
 });

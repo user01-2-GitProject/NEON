@@ -8,6 +8,9 @@
 #   "soundfile==0.14.0",
 #   "faster-whisper==1.2.1",
 # ]
+# [tool.uv]
+# # Nothing newer than this slips in.
+# exclude-newer = "2026-12-31T00:00:00Z"
 # ///
 """Sorts a folder of voice recordings, best first, so nobody has to hear them all.
 
@@ -46,7 +49,7 @@ LINES = (
 
 def load(path: Path, rate: int | None = RATE) -> np.ndarray:
     """Any sound file, as one channel at 16 kHz (or as it is), untouched otherwise."""
-    command = ["ffmpeg", "-nostdin", "-v", "error", "-i", str(path.resolve()), "-ac", "1", *(["-ar", str(rate)] if rate else []), "-f", "f32le", "pipe:1"]
+    command = ["ffmpeg", "-nostdin", "-v", "error", "-i", str(path.resolve()), "-t", "120", "-ac", "1", *(["-ar", str(rate)] if rate else []), "-f", "f32le", "pipe:1"]
     return np.frombuffer(subprocess.run(command, capture_output=True, check=True, timeout=120).stdout, "<f4")
 
 

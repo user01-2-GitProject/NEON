@@ -70,15 +70,30 @@ async function toMp3(parts: Uint8Array[]): Promise<Uint8Array> {
   return stripMp3Metadata(await res.arrayBuffer());
 }
 
-// "<piece id>_<milliseconds>_<voice service>"
+// "<piece id>_<milliseconds>_<voice service>", and "_<machine id>" after it
+// when one of NEON's own machines read it.
 const parseName = (name: string) => {
-  const [id, ms, provider] = name.split("_");
-  return { id, ms: Number(ms), provider };
+  const [id, ms, provider, machine] = name.split("_");
+  return { id, ms: Number(ms), provider, machine };
 };
+
+/** The saved pieces of a recording. What a machine read counts only while that
+ * machine is switched on: it may be off for being in the wrong hands. */
+async function savedPieces(jobId: string): Promise<{ name: string; size: number }[]> {
+  const saved = await getStorage().listPieces(jobId);
+  const machines = [...new Set(saved.flatMap((p) => parseName(p.name).machine ?? []))];
+  if (!machines.length) return saved;
+  const { sql } = await import("@/lib/db");
+  const rows = (await sql`
+    select id from machines where enabled = 1 and id in (select value from json_each(${JSON.stringify(machines)}))
+  `) as { id: string }[];
+  const on = new Set(rows.map((r) => r.id));
+  return saved.filter((p) => { const { machine } = parseName(p.name); return !machine || on.has(machine); });
+}
 
 /** The pieces that still have to be read. */
 export async function missingPieces(jobId: string, pieces: Piece[]): Promise<Piece[]> {
-  const saved = new Set((await getStorage().listPieces(jobId)).map((p) => parseName(p.name).id));
+  const saved = new Set((await savedPieces(jobId)).map((p) => parseName(p.name).id));
   return pieces.filter((p) => !saved.has(p.id));
 }
 
@@ -135,7 +150,7 @@ export interface JoinedEpisode {
 /** plug-1 + every piece in order + plug-2, saved as the episode's one mp3. */
 export async function joinPieces(jobId: string, episodeId: string, pieces: Piece[]): Promise<JoinedEpisode> {
   const storage = getStorage();
-  const saved = new Map((await storage.listPieces(jobId)).map((p) => [parseName(p.name).id, p]));
+  const saved = new Map((await savedPieces(jobId)).map((p) => [parseName(p.name).id, p]));
   const files = pieces.map((piece) => {
     const file = saved.get(piece.id);
     if (!file) throw new Error("A piece of the recording is missing.");
