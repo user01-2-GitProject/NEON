@@ -209,7 +209,7 @@ function fit(breaths: Breath[], weight: number[], pauses: { from: number; to: nu
 export const partSeconds = (lines: ClipLine[], part: ClipPart) => lines[part.to].end - lines[part.from].start;
 
 const HOOKS = /\b(?:stole|stolen|robbed|murder(?:ed)?|kill(?:ed|er)?|secret|never|nobody|no one|worst|best|strange(?:st)?|wrong|mistake|million|billion|suddenly|disappeared|vanished|caught|police|impossible|except|actually|turns out|why|died|dead|lost|won)\b/gi;
-const LEANS_BACK = /^["“]?(?:he|she|they|it|this|that|these|those|his|her|their|its|and|but|so|or|then|also|still|both|which|there)\b/i;
+const LEANS_BACK = /^["“]?(?:he|she|they|it|this|that|these|those|his|her|their|its|and|but|so|or|then|also|still|both|which|there|the (?:same|other|next|second|practical|answer|plan|result|reason|amount|explanation|note|footage))\b/i;
 /** "In 2017, he was sentenced": who? */
 const SOMEONE_UNNAMED = /^(?:\S+\s+){1,5}(?:he|she|they|him|her)\b/i;
 const HOUSEKEEPING = /\b(?:welcome|episode|podcast|subscribe|thanks for|thank you for|listening|join us|next time|see you|I['’]m your host|today we|today['’]s show|let['’]s (?:move|turn|start|begin)|move on|moving on|NEON)\b/i;
@@ -221,8 +221,10 @@ export function bestParts(lines: ClipLine[], count = 3): ClipPart[] {
   const found: { part: ClipPart; score: number }[] = [];
   for (let from = 0; from < lines.length; from++) {
     const hook = lines[from].text;
-    let start = (lines[from].opens ? 1.2 : 0) - (LEANS_BACK.test(hook) ? 1.8 : SOMEONE_UNNAMED.test(hook) ? 1.2 : 0) + (hook.includes("?") ? 0.8 : 0) + (/\d/.test(hook) ? 0.4 : 0) + (/["“]/.test(hook) ? 0.5 : 0) + Math.min(1.2, (hook.match(HOOKS)?.length ?? 0) * 0.5);
-    if (hook.split(" ").length < 5) start -= 0.6;
+    // A stranger hears this line first. It has to say who, where or when, and something odd.
+    const names = hook.slice(1).match(/(?<![.!?“"] )\b\p{Lu}\p{Ll}+/gu)?.length ?? 0;
+    let start = (lines[from].opens ? 0.7 : 0) - (LEANS_BACK.test(hook) ? 1.8 : SOMEONE_UNNAMED.test(hook) ? 1.2 : 0) + (/^[^“"]*\?/.test(hook) ? 0.6 : 0) + (/\b\d{4}\b/.test(hook) ? 0.5 : 0) + Math.min(0.8, names * 0.2) + Math.min(1.4, (hook.match(HOOKS)?.length ?? 0) * 0.7);
+    if (hook.split(" ").length < 6) start -= 0.6;
     if (lines[from].start < last * 0.06) start -= 1.5;
     if (lines[from].start > last * 0.92) start -= 2;
     let housekeeping = 0;
@@ -285,10 +287,12 @@ export function captionsFor(words: ClipWord[], part: ClipPart, startsAt: number,
 export function quoteOf(lines: ClipLine[], part: ClipPart, max = 120): string {
   let text = lines[part.from].text;
   for (let i = part.from + 1; i <= part.to && text.length + lines[i].text.length < max * 0.8; i++) text += ` ${lines[i].text}`;
+  // It's shown in quote marks of its own, so any inside become single ones.
+  text = text.replace(/[“"](?=\S)/g, "‘").replace(/[”"]/g, "’");
   return text.length > max ? `${text.slice(0, max).replace(/[\s,;:—–-]+\S*$/, "")}…` : text;
 }
 
 /** What to say with the clip. It says the show is made with AI, which the big apps ask for. */
 export function wordsToPost(quote: string, title: string, show: string, link: string): string {
-  return `“${quote.replace(/^["“]|["”]$/g, "")}”\n\n${title}, from ${show}. An AI-made show on NEON.\n${link}`;
+  return `“${quote}”\n\n${title}, from ${show}. An AI-made show on NEON.\n${link}`;
 }

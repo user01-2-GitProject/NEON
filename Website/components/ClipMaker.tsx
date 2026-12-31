@@ -130,7 +130,7 @@ export default function ClipMaker({ episode }: { episode: ClipEpisode }) {
         {!heard ? (
           problem ? null : <Progress label="NEON is listening to the episode…" done={listening} />
         ) : step === "making" ? (
-          <><Progress label="It takes about as long as the clip does. Keep this page open." done={making ?? 0} /></>
+          <Progress label="This can take up to a minute. Keep this page open." done={making ?? 0} />
         ) : step === "ready" && made ? (
           <div className="clip-ready">
             <video className="clip-video" src={made.url} controls playsInline aria-label="Your clip" />
@@ -153,7 +153,7 @@ export default function ClipMaker({ episode }: { episode: ClipEpisode }) {
                 return (
                   <button key={p.from} type="button" className="clip-card" aria-pressed={on} onClick={() => { setOwn(false); choose(p); }}>
                     <small>{clock(lines[p.from].start)} · {Math.round(partSeconds(lines, p))} seconds</small>
-                    “{quoteOf(lines, p).replace(/^["“]|["”]$/g, "")}”
+                    “{quoteOf(lines, p)}”
                   </button>
                 );
               })}
