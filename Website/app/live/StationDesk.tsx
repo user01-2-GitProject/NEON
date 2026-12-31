@@ -69,7 +69,7 @@ export default function StationDesk({ first, test }: { first: OnAir; test: boole
         {player.station && player.failed ? <p role="alert">We couldn&apos;t tune in. Press Tune in to try again.</p> : null}
       </div>
       <div className="station-next">
-        <h3>Coming up</h3>
+        <h3>Next on the station</h3>
         <ol>
           {next.map(({ cue: item, at: when }) => (
             <li key={when}>
