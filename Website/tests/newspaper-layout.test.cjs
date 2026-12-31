@@ -29,15 +29,15 @@ test("only the genre bar sticks after the masthead leaves the viewport", () => {
   assert.match(header, /href="\/shows\/new"/);
 });
 
-test("creation leads and Originals move below a full community shelf", () => {
-  assert.match(home, /const communityFirst = communityTiles\.length >= 6;/);
+test("creation leads, then Community, then Originals", () => {
+  assert.doesNotMatch(home, /communityFirst/);
   assert.match(home, /const originals = newEpisodes\.length > 0 && \([\s\S]*Latest from NEON Originals/);
   assert.doesNotMatch(home, /href="#memberships"/);
   assert.match(home, /id="memberships"[\s\S]*?<\/section>\}\s*<\/main>/);
   assert.match(home, /\{memberships && <section className="studio-plans"/);
   const order = [
-    "<IdeaBox ", 'id="discover"', "{!communityFirst && originals}",
-    'id="community-title"', "Community forum", "{communityFirst && originals}",
+    "<IdeaBox ", 'id="discover"',
+    'id="community-title"', "Community forum", "{originals}",
     "<HomeVideo ", "home-featured-band", "home-gallery-band", 'id="memberships"',
   ];
   let previous = -1;
