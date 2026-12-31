@@ -400,7 +400,7 @@ function Mine({ voice, busy, go }: { voice: Voice; busy: boolean; go: Go }) {
             {voice.status === "paused" && voice.paused_by === "donor" ? <button type="button" className="secondary vd-side" disabled={busy} onClick={() => void go({ action: "resume" })}>Start it again</button> : null}
           </div>
         )}
-        <p>No new episode will use it, and we delete your recording and the copy. Shows that used it switch to another voice. Episodes that aren't out yet are read again in another voice. Episodes already out stay up, without your name. If one crosses a line, report it on its page and a person will look.</p>
+        <p>No new episode will use it, and we delete your recording and the copy. Shows that used it switch to another voice. Episodes that aren't out yet are read in another voice first. Episodes already out stay up, without your name. If one crosses a line, report it on its page and a person will look.</p>
       </div>
     </>
   );

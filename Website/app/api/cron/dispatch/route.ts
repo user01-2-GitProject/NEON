@@ -39,7 +39,8 @@ export async function GET(req: Request) {
   await purgeExpiredSignInCodes(sql).catch(() => {});
   await sweepLapsedPlans(sql).catch(() => {});
   await checkFreeModels().catch((err) => captureServerException(err, "free models check"));
-  await tendDonations(sql, getStorage()).then(readAgain).catch((err) => captureServerException(err, "donated voices"));
+  await tendDonations(sql, getStorage()).catch((err) => captureServerException(err, "donated voices"));
+  await readAgain().catch((err) => captureServerException(err, "donated voices, reading again"));
   await expireStaleEpisodes(sql).catch((err) => captureServerException(err, "expire stale episodes"));
 
   // A worker can die mid-run. Release abandoned claims after a safe buffer.

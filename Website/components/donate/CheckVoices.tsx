@@ -8,18 +8,18 @@ import { REPORT_REASONS, TURN_DOWN_REASONS, keptOutOf } from "@/lib/voice-donati
 export interface ToCheck { id: string; credit: string; sound: string | null; limits: string[]; copy: boolean; words: "ok" | "unchecked" | "mismatch"; lines: string[]; signed: boolean }
 
 /** NEON's own page: listen to each voice before anyone can use it, and look at reports. */
-export default function CheckVoices({ waiting, reports, given }: { waiting: ToCheck[]; reports: Report[]; given: { id: string; credit: string; paused: boolean }[] }) {
+export default function CheckVoices({ waiting, reports, given }: { waiting: ToCheck[]; reports: Report[]; given: { id: string; credit: string; signed: string | null; email: string | null; paused: boolean }[] }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [downing, setDowning] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [ending, setEnding] = useState<string | null>(null);
-  async function does(id: string, what: string, why?: string) {
+  async function does(id: string, what: string, why?: string, seen?: string[]) {
     setBusy(true);
     setError(null);
     try {
-      await send({ action: "check", id, does: what, reason: why });
+      await send({ action: "check", id, does: what, reason: why, reports: seen });
       setDowning(null);
       setReason("");
       setEnding(null);
@@ -72,19 +72,20 @@ export default function CheckVoices({ waiting, reports, given }: { waiting: ToCh
               <li key={r.id}><b>{REPORT_REASONS.find((x) => x.id === r.reason)?.label ?? r.reason}</b>{r.note ? <>: &ldquo;{r.note}&rdquo;</> : null}{r.episode_id && r.episode ? <> on <a href={`/episodes/${r.episode_id}`}>{r.episode}</a></> : null}</li>
             ))}
           </ul>
+          {all[0].open > all.length ? <p className="muted">{all[0].open - all.length} more come up when you&apos;ve looked at these.</p> : null}
           <div className="vd-row">
-            <button type="button" className="secondary" disabled={busy} onClick={() => void does(all[0].donation_id, "fine")}>{all[0].credit ? "It's fine" : "I've looked at it"}</button>
-            {all[0].credit ? <button type="button" className="danger" disabled={busy} onClick={() => void does(all[0].donation_id, "stop")}>Stop this voice</button> : null}
+            <button type="button" className="secondary" disabled={busy} onClick={() => void does(all[0].donation_id, "fine", undefined, all.map((r) => r.id))}>{all[0].credit ? "It's fine" : "I've looked at it"}</button>
+            {all[0].credit ? <button type="button" className="danger" disabled={busy} onClick={() => void does(all[0].donation_id, "stop", undefined, all.map((r) => r.id))}>Stop this voice</button> : null}
           </div>
         </article>
       ))}
       {given.length ? (
         <details className="vd-given">
           <summary>Voices in use ({given.length})</summary>
-          <p className="muted">If a donor writes to NEON to take their voice back, do it here.</p>
+          <p className="muted">If a donor writes to NEON to take their voice back, do it here. Check the name and email first.</p>
           <ul>
             {given.map((g) => (
-              <li key={g.id}><b>{g.credit}</b>{g.paused ? " (paused)" : ""}{" "}
+              <li key={g.id}><b>{g.credit}</b>{g.paused ? " (paused)" : ""}, given by {g.signed ?? "someone"}{g.email ? `, ${g.email}` : ""}{" "}
                 {ending === g.id ? <><button type="button" className="danger" disabled={busy} onClick={() => void does(g.id, "end")}>Yes, delete this voice</button> <button type="button" className="vd-link" onClick={() => setEnding(null)}>Cancel</button></>
                   : <button type="button" className="vd-link" disabled={busy} onClick={() => setEnding(g.id)}>Take it back for them</button>}
               </li>

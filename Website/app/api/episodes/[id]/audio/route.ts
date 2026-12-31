@@ -232,6 +232,8 @@ export async function POST(req: Request, { params }: Params) {
       set audio_url = ${audioPath},
           byte_size = ${bytes.length},
           audio_content_type = ${contentType},
+          -- Their own recording: whoever read it before isn't in it any more.
+          voices = null,
           duration_seconds = coalesce(${seconds}, episodes.duration_seconds),
           status = case
             when episodes.status in ('published', 'scheduled') then episodes.status

@@ -48,7 +48,8 @@ async function own(who: Person, body: Body): Promise<void> {
   if (!voice) throw new DonationError("You haven't given a voice.", 404);
   switch (body.action) {
     case "limits":
-      return void (await addLimits(sql, voice.id, body.limits));
+      await addLimits(sql, store, voice.id, body.limits);
+      return moveOn();
     case "resume":
       if (!(await resume(sql, voice.id, "donor"))) throw new DonationError("Someone at NEON has to look at it first.", 409);
       return;
@@ -68,7 +69,7 @@ async function check(who: Person, body: Body): Promise<void> {
   const voice = await donationById(sql, String(body.id ?? ""));
   if (body.does === "fine" && (!voice || !["in_use", "paused"].includes(voice.status))) {
     // Reports on an episode that is out, after its voice was taken back.
-    if (!who.test) await closeReports(sql, String(body.id ?? ""));
+    if (!who.test) await closeReports(sql, String(body.id ?? ""), body.reports);
     return;
   }
   if (!voice || (who.test && voice.user_id !== who.userId)) throw new DonationError("That voice isn't there any more.", 404);
@@ -76,8 +77,8 @@ async function check(who: Person, body: Body): Promise<void> {
     let_in: () => letIn(sql, voice.id),
     turn_down: () => turnDown(sql, getStorage(), voice.id, body.reason),
     // The report was nothing: it goes back to work.
-    fine: async () => (voice.paused_by ? await resume(sql, voice.id, "neon") : true) && Boolean(await closeReports(sql, voice.id)),
-    stop: async () => (await pause(sql, getStorage(), voice.id, "neon")) && Boolean(await closeReports(sql, voice.id)),
+    fine: async () => (voice.paused_by ? await resume(sql, voice.id, "neon") : true) && Boolean(await closeReports(sql, voice.id, body.reports)),
+    stop: async () => (await pause(sql, getStorage(), voice.id, "neon")) && Boolean(await closeReports(sql, voice.id, body.reports)),
     // For a donor who wrote to us instead of pressing the button.
     end: () => takeBack(sql, getStorage(), voice.id, { status: "taken_back", why: "the donor asked NEON to take it back" }),
   } as Record<string, () => Promise<boolean>>)[String(body.does)]?.();
@@ -105,6 +106,8 @@ export async function POST(req: Request) {
     const who = await personHere();
     if ((await donationsAre()) === "test" && !who) return no(401, "Please sign in first.");
     if (!(await limiter.hit(`donation-report:${clientIp(req)}`)).ok) return no(429, "That's a lot of reports at once. Try again in a minute.");
+    // A tester has only their own voice to report.
+    if (who?.test && (await donationOfUser(sql, who.userId))?.id !== body.id) return no(404, "Not found");
     try {
       if (await report(sql, getStorage(), String(body.id ?? ""), body, who?.userId ?? null)) await moveOn();
     } catch (err) {
@@ -121,6 +124,7 @@ export async function POST(req: Request) {
       const [mine] = await sql`select 1 as ok from shows where id = ${show} and (user_id = ${who.userId} or (user_id is null and ${who.owner && !who.test}))`;
       if ((await donationsAre()) === "closing") throw new DonationError("Donated voices are switched off right now.", 403);
       if (!mine) throw new DonationError("Choose one of your own shows.", 404);
+      if (who.test && (await donationOfUser(sql, who.userId))?.id !== body.id) throw new DonationError("That voice can't be picked right now.", 409);
       await useVoice(sql, String(body.id ?? ""), show, Number(body.host) || 0);
       return null;
     }

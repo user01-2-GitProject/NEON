@@ -14,7 +14,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     const voice = await donationById(sql, (await params).id);
     const near = voice && (voice.user_id === who.userId || (who.owner && !who.test));
     const of = new URL(req.url).searchParams.get("of") === "recording" ? "recording" : "copy";
-    if (!voice || !(near || (of === "copy" && voice.status === "in_use"))) return no(404, "Not found");
+    if (!voice || !(near || (of === "copy" && voice.status === "in_use" && !who.test))) return no(404, "Not found");
     const sound = await soundOf(getStorage(), voice, of);
     if (!sound) return no(404, "Not found");
     return new Response(new Uint8Array(sound.bytes), { headers: { ...noStore, "Content-Type": sound.type, "Content-Length": String(sound.bytes.length) } });

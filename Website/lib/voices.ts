@@ -407,6 +407,8 @@ export interface VoicesUsed {
   donated?: string[];
   /** Its voice was taken back before it came out: it is being read again. */
   again?: boolean;
+  /** That recording still has to be deleted. */
+  wipe?: boolean;
 }
 
 export function parseVoicesUsed(raw: unknown): VoicesUsed | null {

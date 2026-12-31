@@ -45,7 +45,7 @@ export const AGREEMENT: { title: string; points: string[] }[] = [
     title: "If you take it back",
     points: [
       "You can do that anytime, with one button on the website, or by writing to NEON. You don't need a reason.",
-      "No new episode uses your voice, and we delete the recording and the copy. One that was already made but isn't out yet is read again in another voice.",
+      "No new episode uses your voice, and we delete the recording and the copy. One that was already made but isn't out yet loses that recording, and is read in another voice before it comes out.",
       "Episodes already out stay up, without your name on them. You can report any of them.",
     ],
   },

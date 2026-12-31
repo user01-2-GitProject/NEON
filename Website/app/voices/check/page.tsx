@@ -29,7 +29,7 @@ export default async function CheckPage() {
       <section className="panel quick-show vd-panel vd-wide">
         <div className="vd-linehead"><h1>Voices to check</h1><span className="vd-ok">{waiting.length ? `${waiting.length} waiting` : "Nothing waiting"}</span></div>
         <p className="vd-lead">Only NEON sees this page. Nobody can use a voice until you say yes.</p>
-        <CheckVoices waiting={waiting} reports={reports} given={given.map((d) => ({ id: d.id, credit: d.credit ?? "", paused: d.status === "paused" }))} />
+        <CheckVoices waiting={waiting} reports={reports} given={given.map((d) => ({ id: d.id, credit: d.credit, signed: d.signed_name, email: d.email, paused: d.status === "paused" }))} />
       </section>
     </main>
   );

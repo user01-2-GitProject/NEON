@@ -205,14 +205,14 @@ test("a script the donor didn't want, or that couldn't be checked, is read by a 
   assert.deepEqual(asked[0].donors, [{ limits: ["politics", "swearing"] }]);
   await who();
   assert.equal(asked.length, 1, "asked once for each script");
-  await v.addLimits(sql, id, ["ads"]);
+  await v.addLimits(sql, store, id, ["ads"]);
   script = false;
   const bad = await who();
   assert.equal(asked.length, 2, "and again when the donor's wishes change");
   assert.equal(bad.out, "pocket");
   assert.equal(bad.donated, undefined);
   assert.match(bad.voiceId, /^edge:en-US-(Ava|Emma|Jenny|Aria|Michelle)Neural$/, "a woman's voice for a woman's voice");
-  await v.addLimits(sql, id, []);
+  await v.addLimits(sql, store, id, []);
   assert.deepEqual((await v.donationById(sql, id)).limits, ["politics", "swearing", "ads"], "never of less");
 });
 
@@ -301,8 +301,9 @@ test("a report waits for a person, and stops the voice when someone says it is t
   assert.deepEqual(open.map((r) => [r.reason, r.episode_id, r.note?.length ?? 0]).sort(), [["harmful", null, 500], ["mine", null, 0], ["mine", null, 0]]);
   for (let i = 0; i < 40; i++) await v.report(sql, store, id, { reason: "other" }, null);
   for (let i = 0; i < 5; i++) await v.report(sql, store, id, { reason: "harmful" }, "bo");
-  assert.equal((await sql`select count(*) as n from donation_reports`)[0].n, 22, "however often it is pressed");
-  await v.closeReports(sql, id);
+  assert.equal((await sql`select count(*) as n from donation_reports`)[0].n, 13, "however often it is pressed");
+  await v.closeReports(sql, id, (await v.openReports(sql)).map((r) => r.id));
+  await v.closeReports(sql, id, (await v.openReports(sql)).map((r) => r.id));
   assert.deepEqual(await v.openReports(sql), []);
   assert.equal(await v.report(sql, store, "0".repeat(32), { reason: "mine" }, "bo"), false, "says nothing about a voice that isn't there");
 });
@@ -378,7 +379,7 @@ test("when storage is down the voice is still over at once, and the folder is em
   await assert.rejects(() => v.takeBack(sql, broken, ann, { status: "taken_back", why: "x" }), /storage is down/);
   assert.equal((await v.donationById(sql, ann)).status, "taken_back");
   await sql`update voice_donations set last_contact_at = '2020-01-01T00:00:00.000Z' where id = ${bo}`;
-  await assert.rejects(() => v.tendDonations(sql, broken), AggregateError);
+  await assert.rejects(() => v.tendDonations(sql, broken), /storage is down/);
   assert.equal((await v.donationById(sql, bo)).status, "taken_back", "one in trouble doesn't hold up the others");
   assert.deepEqual(await store.listPieces(v.folderOf(bo)), []);
   await v.tendDonations(sql, store);
@@ -424,7 +425,7 @@ test("one person can't silence every voice, nor one voice again and again", asyn
   assert.equal(await v.report(sql, store, a, { reason: "mine" }, "boss"), true);
   assert.equal(await v.report(sql, store, b, { reason: "mine" }, "boss"), false, "once a day");
   assert.equal((await v.donationById(sql, b)).status, "in_use");
-  await v.closeReports(sql, a);
+  await v.closeReports(sql, a, (await v.openReports(sql)).map((r) => r.id));
   await v.resume(sql, a, "neon");
   await sql`update donation_reports set created_at = '2020-01-01T00:00:00.000Z'`;
   assert.equal(await v.report(sql, store, a, { reason: "mine" }, "boss"), false, "NEON already looked at that");
@@ -492,4 +493,40 @@ test("switched off, a given voice reads nothing, and a voice without its prefix 
   process.env.VOICE_DONATIONS = "on";
   const bare = await castVoices("r2", { voiceId: `donated-${id}`, hosts: null }, "Hello.", sql, { showId: show });
   assert.equal(bare.donated, undefined);
+});
+
+test("storage down at the worst moment: the episode still doesn't come out, and its sound goes later", async () => {
+  const id = await given();
+  const show = await addShow("bo", { voice: donatedVoice(id) });
+  await sql`insert into episodes (id, show_id, title, script, status, audio_url, voices, scheduled_for) values ('soon', ${show}, 'x', 'x', 'scheduled', '/a', ${JSON.stringify({ by: ["pocket"], donated: [id] })}, '2020-01-01T00:00:00.000Z')`;
+  const down = async () => { throw new Error("down"); };
+  await assert.rejects(() => v.takeBack(sql, { ...store, deletePieces: down, delete: down }, id, { status: "taken_back", why: "x" }));
+  assert.deepEqual(await sql.query(require("../lib/publish-due.ts").PUBLISH_DUE_SQL), []);
+  assert.deepEqual(store.gone, []);
+  await v.tendDonations(sql, store);
+  assert.deepEqual(store.gone, ["soon"]);
+  assert.equal((await sql`select voices from episodes`)[0].voices, '{"by":[],"again":true}');
+});
+
+test("keeping it out of more also counts for what was made ahead", async () => {
+  const id = await given();
+  const show = await addShow("bo", { voice: donatedVoice(id) });
+  await sql`insert into episodes (id, show_id, title, script, status, audio_url, voices) values ('held', ${show}, 'x', 'x', 'draft', '/a', ${JSON.stringify({ by: ["pocket"], donated: [id] })})`;
+  await v.addLimits(sql, store, id, ["politics"]);
+  assert.deepEqual(store.gone, [], "nothing new");
+  await v.addLimits(sql, store, id, ["ads"]);
+  assert.deepEqual(store.gone, ["held"]);
+});
+
+test("looking at some reports doesn't close the ones that weren't shown", async () => {
+  const id = await given();
+  const show = await addShow("bo", { voice: donatedVoice(id) });
+  for (let i = 0; i < 12; i++) await sql`insert into episodes (id, show_id, title, script, status, voices) values (${`e${i}`}, ${show}, 'x', 'x', 'published', ${JSON.stringify({ by: ["pocket"], donated: [id] })})`;
+  for (let i = 0; i < 12; i++) await v.report(sql, store, id, { reason: "mine", episode_id: `e${i}` }, "bo");
+  for (let i = 0; i < 12; i++) await v.report(sql, store, id, { reason: "other" }, null);
+  await v.report(sql, store, id, { reason: "mine" }, null);
+  const shown = await v.openReports(sql);
+  assert.deepEqual([shown.length, shown[0].open, shown.filter((r) => r.reason === "mine").length], [10, 16, 6]);
+  await v.closeReports(sql, id, shown.map((r) => r.id));
+  assert.equal((await v.openReports(sql)).length, 6);
 });

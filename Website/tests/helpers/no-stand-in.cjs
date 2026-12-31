@@ -6,4 +6,5 @@ module.exports = {
   forgetCast: async () => {},
   recast: (cast) => cast,
   recastFor: async (_db, cast) => cast,
+  stillGiven: async () => true,
 };

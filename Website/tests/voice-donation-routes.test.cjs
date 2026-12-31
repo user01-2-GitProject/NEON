@@ -140,6 +140,11 @@ test("one tester never hears or handles another's voice", async () => {
   jar.neon_donation_test = "ef".repeat(24);
   assert.equal((await hear(voice.id, "recording")).status, 404);
   for (const does of ["let_in", "stop", "end"]) assert.equal((await post({ action: "check", id: voice.id, does })).status, 404);
+  await sql`update voice_donations set status = 'in_use'`;
+  assert.equal((await hear(voice.id, "copy")).status, 404);
+  assert.equal((await post({ action: "use", id: voice.id, show: await addShow("donation-test-2"), host: 0 })).status, 409);
+  assert.equal((await post({ action: "report", id: voice.id, reason: "mine" })).status, 404);
+  await sql`update voice_donations set status = 'waiting'`;
   jar.neon_donation_test = KEY;
   assert.equal((await hear(voice.id, "recording")).status, 200);
   assert.equal((await post({ action: "check", id: voice.id, does: "let_in" })).status, 200);
@@ -152,6 +157,7 @@ test("on its way out: nothing new, and everyone can still take theirs back", asy
   await post(yes);
   process.env.VOICE_DONATIONS = "closing";
   assert.equal((await post({ action: "copy" })).status, 403);
+  assert.equal((await say(0)).status, 403);
   assert.equal((await post({ action: "take_back" })).status, 200);
   assert.equal((await post(yes)).status, 403);
 });

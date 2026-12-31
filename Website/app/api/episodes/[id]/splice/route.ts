@@ -185,10 +185,15 @@ export async function POST(req: Request, { params }: Params) {
         byte_size = ${audio.length},
         audio_content_type = 'audio/mpeg',
         duration_seconds = ${durationSeconds}
-      where id = ${id}
+      -- Its voice may have been taken back while this was made (lib/voice-donation.ts).
+      where id = ${id} and audio_url is not null and voices is ${episode.voices ?? null}
       returning *
     `) as unknown[];
-    episodeRow = rows[0] ?? null;
+    if (!rows[0]) {
+      await storage.delete(id);
+      return fail(409, "This episode's recording changed while you were working on it. Open it again.");
+    }
+    episodeRow = rows[0];
   } catch (err) {
     console.error(`[splice] ${id} save: ${err instanceof Error ? err.message : String(err)}`);
     return fail(500, sanitizeError(err, "episode splice save"));

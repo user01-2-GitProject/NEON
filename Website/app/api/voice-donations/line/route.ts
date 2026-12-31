@@ -3,7 +3,7 @@ import { createLimiter } from "@/lib/rate-limit";
 import { readBody } from "@/lib/read-body";
 import { getStorage } from "@/lib/storage";
 import { DonationError, saveLine } from "@/lib/voice-donation";
-import { forPerson } from "@/lib/voice-donation-door";
+import { donationsAre, forPerson } from "@/lib/voice-donation-door";
 import { wordsIn } from "@/lib/voice-donation-listen";
 import { LINE_MAX_BYTES } from "@/lib/voice-donation-wav";
 
@@ -14,6 +14,7 @@ const limiter = createLimiter("AUTH_RATE_LIMIT");
 // POST the wav of one line (?n=0 to 3), recorded live on /voices/donate.
 export async function POST(req: Request) {
   return forPerson(req, "audio/wav", async (who) => {
+    if ((await donationsAre()) === "closing") throw new DonationError("We aren't taking new voices right now.", 403);
     if (!(await limiter.hit(`donation-line:${who.userId}`)).ok) throw new DonationError("That was a lot of tries. Take a breath, and try again in a minute.", 429);
     const n = Number(new URL(req.url).searchParams.get("n"));
     if (!Number.isInteger(n) || n < 0) throw new DonationError("Which line was that?");

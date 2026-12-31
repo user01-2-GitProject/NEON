@@ -16,7 +16,7 @@ export default async function DonatedPage() {
   if (!mode || mode === "closing" || (mode === "test" && !who)) notFound();
   if (!who) redirect("/login?next=/voices/donated");
   const [voices, shows] = await Promise.all([
-    library(sql),
+    library(sql, who.test ? who.userId : null),
     sql`select id, title, hosts from shows where user_id = ${who.userId} or (user_id is null and ${who.owner && !who.test}) order by created_at desc limit 100`,
   ]);
   return (

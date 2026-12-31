@@ -360,7 +360,7 @@ export async function tendLine(db: Db): Promise<Job[]> {
     `,
   ]);
   const rows = (await db`
-    select j.recording, j.resume, json_group_array(distinct j.voice) as voices, e.show_id, r.scheduled_for as slot,
+    select j.recording, j.resume, json_group_array(distinct j.voice) as voices, e.show_id, coalesce(r.scheduled_for, e.scheduled_for) as slot,
       sum(j.state <> 'done') as missing, max(j.done_at) < strftime('%Y-%m-%dT%H:%M:%fZ','now', ${ago(FORGOTTEN_MINUTES)}) as forgotten
     from machine_jobs j join episodes e on e.id = j.episode_id left join runs r on r.id = j.recording
     where j.parked = 1 group by j.recording

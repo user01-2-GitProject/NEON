@@ -39,12 +39,13 @@ export interface NarrateEpisodeRow {
   approved_correction?: string | null;
   correction_grade_a?: boolean | number;
   narration_mode?: string | null;
+  scheduled_for?: string | null;
 }
 
 export async function loadNarrateEpisode(id: string): Promise<NarrateEpisodeRow | null> {
   const rows = (await sql`
     select e.id, e.show_id, e.script, e.audio_url, s.voice_id, s.hosts, s.user_id,
-      e.pending_correction, e.approved_correction, s.narration_mode,
+      e.pending_correction, e.approved_correction, s.narration_mode, e.scheduled_for,
       coalesce((select r.fact_check->'council'->>'verdict' = 'pass'
         and r.fact_check->'grade'->>'score' = 'A'
         and coalesce(r.error, '') not like 'Held %'
@@ -177,7 +178,7 @@ export async function narrateEpisode(id: string, redo: boolean, { lane, tries = 
     const jobId = correction ? `narrate-${id}-${correction}` : `narrate-${id}`;
     const script = applyPronunciations(ep.script, pronunciations);
     const chosen = { voiceId: ep.voice_id, hosts: ep.hosts };
-    const cast = await castVoices(jobId, chosen, script, undefined, { showId: ep.show_id });
+    const cast = await castVoices(jobId, chosen, script, undefined, { showId: ep.show_id, slot: ep.scheduled_for });
     const pieces = await planPieces(script, cast.voiceId, cast.hosts);
 
     let recorded: boolean | "waiting";

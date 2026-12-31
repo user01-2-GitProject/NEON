@@ -91,9 +91,15 @@ async function recordEpisode(episodeId: string, runId: string, lane?: Lane): Pro
           from runs r join shows s on s.id = r.show_id where r.id = ${runId}
         ) as review
         where id = ${episodeId}
+          and not exists (select 1 from json_each(${given}) g where not exists (select 1 from voice_donations d where d.id = g.value and d.status = 'in_use'))
         returning id
       `) as { id: string }[])
     : [];
+  if (completed[0] && !saved[0] && !(await stillGiven(sql, cast.donated))) {
+    // Between those two steps: the same.
+    await sql`update runs set status = 'running', finished_at = null where id = ${runId} and status = 'done'`;
+    return { complete: false };
+  }
   if (!saved[0]) throw new Error("The generation run ended before its audio could be saved.");
   await getStorage().deletePieces(runId);
   await forgetCast(runId);
