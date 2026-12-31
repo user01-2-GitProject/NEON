@@ -16,7 +16,7 @@ import { auth } from "@/auth";
 import { offersClip } from "@/lib/clip-access";
 import { episodePlayStats, playsLabel } from "@/lib/plays";
 import { parseMoment, playerLink, shareArtPath } from "@/lib/share-links";
-import { episodeVersion } from "@/lib/sharing";
+import { downloadPath, episodeVersion } from "@/lib/sharing";
 import { parseVoicesUsed, voicesCredit } from "@/lib/voices";
 import "./episode-player.css";
 
@@ -101,6 +101,7 @@ export default async function EpisodePage({ params, searchParams }: Props) {
   const { t } = await searchParams;
   const episode = await getEpisode((await params).id);
   const audio = publicAudioPath(episode.audio_url, episode.rss_token);
+  const file = downloadPath(episode.audio_url, episode.rss_token);
   const date = episode.published_at ? new Date(episode.published_at) : null;
   const art = episodeArtwork(episode) ?? episode.default_episode_art_url;
   const showArt = artworkPath({ id: episode.show_id, title: episode.show_title, image_url: episode.show_image_url });
@@ -141,7 +142,10 @@ export default async function EpisodePage({ params, searchParams }: Props) {
           </div>
         </section>
       )}
-      <ShareButton kind="episode" id={episode.id} title={episode.title} clip={clip && audio ? `/episodes/${episode.id}/clip` : null} />
+      <div className="episode-actions">
+        <ShareButton kind="episode" id={episode.id} title={episode.title} clip={clip && audio ? `/episodes/${episode.id}/clip` : null} />
+        {file ? <a href={file} download className="share-button">Download episode</a> : null}
+      </div>
       {parseCorrections(episode.corrections)?.length || episode.show_notes?.trim() || episode.script?.trim() ? (
       <article className="panel">
         <CorrectionFlag corrections={parseCorrections(episode.corrections)} />

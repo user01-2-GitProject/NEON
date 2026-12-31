@@ -24,6 +24,8 @@ export type ShareTarget = {
   /** What podcast apps subscribe to. NEON Live has none. */
   feed: { url: string; apple: string | null; spotify: string | null } | null;
   embeds: boolean;
+  /** Saves an episode as a file. Shows and NEON Live have none. */
+  download?: string | null;
 };
 
 /** The <link> tag WordPress and others look for when a NEON address is pasted. */
@@ -214,6 +216,7 @@ export function shareMenu(target: ShareTarget, origin: string = SITE_ORIGIN, at 
     moment,
     can_start_at: kind === "episode",
     seconds: target.seconds,
+    download: target.download ?? null,
     picture,
     apps: appLinks(text, link, picture.square),
     qr: { svg: withMoment(qr, moment), png: `${qr}?format=png${moment ? `&t=${moment}` : ""}` },

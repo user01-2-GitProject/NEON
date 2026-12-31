@@ -4,6 +4,9 @@
 /* minmax(0, ...) and the wrap below: a long web address in the show notes made
    the whole page wider than a phone and pushed the cover off the screen. */
 .episode-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+/* Share and Download, side by side. */
+.episode-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 8px 0 12px; }
+.episode-actions .share-button { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; margin: 0; text-decoration: none; }
 .episode-page .description-text { overflow-wrap: anywhere; }
 .episode-player {
   display: grid;

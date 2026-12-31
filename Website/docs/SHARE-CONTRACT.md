@@ -18,6 +18,7 @@ On the server, call `shareMenu(await shareTarget(sql, kind, id, SITE_ORIGIN), SI
   "native": { "title": "…", "text": "…, from Booked and Cooked on NEON", "url": "https://…/episodes/…?t=83" },
   "url": "https://…/episodes/…", "link": "https://…/episodes/…?t=83",
   "moment": 83, "can_start_at": true, "seconds": 552,
+  "download": "https://…/api/episodes/…/audio?feed=…&download=1",
   "picture": { "card": "https://…/share-art/episode/…/card.jpg?v=…", "square": "https://…/square.jpg?v=…" },
   "apps": [{ "id": "x", "label": "X", "href": "https://x.com/intent/post?…" }],
   "qr": { "svg": "https://…/qr/episode/…?t=83", "png": "https://…/qr/episode/…?format=png&t=83" },
@@ -31,7 +32,7 @@ On the server, call `shareMenu(await shareTarget(sql, kind, id, SITE_ORIGIN), SI
 What the menu needs, top to bottom:
 
 1. **Make a video clip,** only for the person who may (section 11). Then a big **Copy link** and six app tiles. Everything else is folded away, so it's easy for anybody.
-2. **Copy link.** `link`. For an episode, a tick box "Start at 1:23" with the player's place, when `can_start_at`. Tick it and call `shareMenu` again with the seconds.
+2. **Copy link.** `link`. For an episode, a tick box "Start at 1:23" with the player's place, when `can_start_at`. Tick it and call `shareMenu` again with the seconds. Under it, **Download episode** (`download`), also beside Share on the episode's page: anybody may, for a published episode of a show that's up. The file is named "Show - Episode.mp3". `null` for a show, for NEON Live, and for audio kept somewhere else.
 3. **Apps.** `apps`, in the order given: Text, Facebook, WhatsApp, X, Email, Reddit, LinkedIn, Messenger, Threads, Bluesky, Telegram, Pinterest, Tumblr, Mastodon. Show the first six, and the rest under "More places", with the phone's own share sheet last (`navigator.share(native)`, straight from the tap). Text and Messenger only work on phones: leave them out on a computer. `lib/brand-icons.ts` has the marks. Open `https` ones with `target="_blank" rel="noopener"`.
 4. **Follow in a podcast app.** `subscribe.apps`, then `feed_url` with a Copy button. `null` for NEON Live. Show Overcast and Pocket Casts on phones only: they do nothing on a computer without the app.
 5. **Player for your website.** `embed.shapes`: pick a shape, show `preview_url` in a frame that size, Copy `html`. `null` means this show's players are switched off: leave the part out.

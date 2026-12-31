@@ -117,6 +117,13 @@ export function showVersion(row: CoverRow): string {
   return hashString([row.show_title, showArt(row)].join("|")).toString(36);
 }
 
+/** Where an episode's file is saved from: published ones on NEON's own storage, the same people the feed lets in. */
+export function downloadPath(audioUrl: string | null, rssToken: string): string | null {
+  // An older row can hold the whole address of its own file.
+  const audio = publicAudioPath(audioUrl?.replace(/^https:\/\/(www\.)?needlesslyengineeredonlinenetwork\.com(?=\/api\/)/, "") ?? null, rssToken);
+  return audio?.startsWith("/api/episodes/") ? `${audio}&download=1` : null;
+}
+
 /** One episode, ready for a player. Null when it has no audio yet. */
 export function embedEpisode(row: SharedEpisode, origin: string): EmbedEpisode | null {
   const audio = publicAudioPath(row.audio_url, row.rss_token);
@@ -143,10 +150,12 @@ export async function shareTarget(db: SqlFn, kind: ShareKind, id: string, origin
   if (kind === "episode") {
     const row = await findEpisode(db, id);
     if (!row) return null;
+    const file = downloadPath(row.audio_url, row.rss_token);
     return {
       kind, id: row.id, title: row.title, show: { id: row.show_id, title: row.show_title },
       description: shortNote(row.show_notes), version: episodeVersion(row), seconds: row.duration_seconds,
       feed: feedOf(row, origin), embeds: Boolean(row.audio_url) && !(await embedsOff(db, row.show_id)),
+      download: file && `${origin}${file}`,
     };
   }
   const row = await findShow(db, id);

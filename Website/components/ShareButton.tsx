@@ -111,6 +111,7 @@ function ShareDialog({ kind, id, title, clip, onClose }: { kind: ShareKind; id: 
         {!menu ? <p role="status">{error ?? "One moment…"}</p> : (
           <>
             <CopyButton text={menu.link} label="Copy link" done="Link copied" className={`share-menu-big${clip ? " secondary" : ""}`} />
+            {menu.download ? <a href={menu.download} download className="btn secondary share-menu-big">Download episode</a> : null}
             {menu.can_start_at && (second > 0 || atMoment) ? (
               <label className="share-menu-moment">
                 <input type="checkbox" checked={atMoment} onChange={(e) => { setAtMoment(e.target.checked); void load(e.target.checked ? second : 0); }} />

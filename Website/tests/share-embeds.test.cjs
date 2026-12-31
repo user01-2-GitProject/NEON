@@ -185,6 +185,20 @@ test("the share menu has the links, codes and feed for an episode", async () => 
   assert.equal((await (await GET(req(`/api/share?kind=episode&id=${NEW}&t=99999`))).json()).moment, 599);
 });
 
+test("an episode can be saved by anybody, and only what the feed lets out", async () => {
+  const { GET: share } = await import("../app/api/share/route.ts");
+  const { downloadPath } = await import("../lib/sharing.ts");
+  const file = async (kind, id) => (await (await share(req(`/api/share?kind=${kind}&id=${id}`))).json()).download;
+  assert.equal(await file("episode", NEW), `${SITE}/api/episodes/${NEW}/audio?feed=feedtoken1&download=1`);
+  assert.equal(await file("show", SHOW), null);
+  assert.equal(await file("live", "live"), null);
+  for (const id of [DRAFT, SCHEDULED, SECRET]) assert.equal(await file("episode", id), undefined);
+  // An older row holds the whole address. A file kept somewhere else can't be named by us.
+  assert.equal(downloadPath(`https://www.needlesslyengineeredonlinenetwork.com/api/episodes/${OLD}/audio`, "k"), `/api/episodes/${OLD}/audio?feed=k&download=1`);
+  assert.equal(downloadPath("https://cdn.example.com/a.mp3", "k"), null);
+  assert.equal(downloadPath(null, "k"), null);
+});
+
 test("NEON Live has a menu and a player, and says so politely when nothing is on", async () => {
   const { GET: share } = await import("../app/api/share/route.ts");
   const menu = await (await share(req("/api/share?kind=live"))).json();

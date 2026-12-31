@@ -419,6 +419,7 @@ test("the player keeps going from page to page, and Share opens the menu", async
   // A visitor isn't offered the maker's clip. The rest is folded away.
   await expect(menu.getByRole("link", { name: "Make a video clip" })).toHaveCount(0);
   await expect(menu.getByRole("link", { name: "Facebook" })).toBeVisible();
+  await expect(menu.getByRole("link", { name: "Download episode" })).toHaveAttribute("href", new RegExp(`/api/episodes/${EPISODES[0]}/audio\\?feed=[^&]+&download=1$`));
   await expect(menu.getByRole("link", { name: "Tumblr" })).toBeHidden();
   await shot(page, "share-menu");
   await menu.getByText("More places").click();
@@ -431,6 +432,8 @@ test("the player keeps going from page to page, and Share opens the menu", async
   await shot(page, "share-embed");
   await menu.getByRole("button", { name: "Close" }).click();
 
+  // The page has it too, beside Share.
+  await expect(page.locator(".episode-actions").getByRole("link", { name: "Download episode" })).toBeVisible();
   await page.getByRole("region", { name: /^Player/ }).getByRole("button", { name: "Play", exact: true }).click();
   await expect(page.getByRole("button", { name: "Pause" }).first()).toBeVisible();
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Home" }).click();
