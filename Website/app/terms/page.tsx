@@ -76,8 +76,11 @@ export default function TermsPage() {
         If you buy a paid plan, it is a monthly subscription at the price shown before you pay, plus
         any tax. Stripe processes the payment. A plan renews automatically each month until you cancel, and you can
         cancel anytime from the <Link href="/plans">Plans</Link> page; it stays on until the end of the month you paid
-        for. Paid plans raise how many shows you can have and how many episodes you can make in 30 days, and add
-        voices. We may change what a plan includes or its price, and we&apos;ll tell subscribers before a price change
+        for. Paid plans raise how many shows you can have and how long an episode can be, and add premium episodes
+        each month; the Plans page says what each one includes. A standard episode is researched and written by free AI and
+        may wait in line. A premium episode is researched and written by AI that NEON pays for and doesn&apos;t wait in
+        that line. Both use the same free voices unless your plan says otherwise. Premium episodes start over each month on the day your
+        plan started, and ones you don&apos;t use don&apos;t carry over. We may change what a plan includes or its price, and we&apos;ll tell subscribers before a price change
         takes effect.
       </p>
 

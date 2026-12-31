@@ -21,6 +21,22 @@ export function planLines(view: PlansView, plan: PlanView): string[] {
   ];
 }
 
+/** What each kind of episode is (jimmy, Dec 31: "so people understand what
+ * they're getting"). Every page that offers premium episodes says it from here,
+ * and lib/free-models.ts, lib/free-queue.ts and lib/membership.ts make it true. */
+export const EPISODE_KINDS = {
+  standard: "Researched and written by free AI. That's often busy, so your episode may wait in line, sometimes for hours.",
+  premium: "Researched and written by the AI writer NEON pays for. It never waits in line for free AI.",
+} as const;
+
+/** How the two kinds are counted, and what they share. */
+export function kindsShare(view: PlansView): string {
+  const voices = view.voices_open
+    ? "Both use the same free voices, and a premium one can use cloned voices where the plan includes them."
+    : "Both use the same free voices for now.";
+  return `Premium episodes are counted by the month and come on top of your standard episode each day. ${voices}`;
+}
+
 /** "Free accounts get 3 shows and 1 episode a day." */
 export function freeOffer(view: PlansView): string {
   const free = view.plans[0];
@@ -28,4 +44,4 @@ export function freeOffer(view: PlansView): string {
 }
 
 /** What sign-up shows about the plans. `soon`: the four plans haven't started. */
-export interface SignupOffer { soon: boolean; free: string; plans: { name: string; lines: string }[] }
+export interface SignupOffer { soon: boolean; free: string; premium: string; plans: { name: string; lines: string }[] }

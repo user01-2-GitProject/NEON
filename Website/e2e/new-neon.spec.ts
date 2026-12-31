@@ -406,6 +406,26 @@ test("both pages show the four plans, and nothing can be bought until they are s
   await page.goto(`/shows/${SHOW}`);
   await expect(page.getByText("You have 1 free episode left today.")).toBeVisible();
   await shot(page, "show-page", true);
+
+  // On sale: a Creator picks the kind of episode, and is told what each one is.
+  local(`
+    update app_settings set value = '{"live":true,"premiumOpen":true,"onSale":true}' where key = 'membership_config';
+    update users set membership = 'creator' where id = '${MEMBER.id}';`);
+  await page.goto(`/shows/${SHOW}`);
+  await expect(page.getByText(/may wait in line/)).toBeVisible();
+  await shot(page, "kind-standard");
+  await page.getByLabel("Kind of episode").selectOption("premium");
+  await expect(page.getByText(/never waits in line for free AI/)).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await shot(page, "kind-premium");
+  await page.goto("/plans");
+  await expect(page.getByLabel("Creator").getByText("Your plan")).toBeVisible();
+  await expect(page.getByLabel("Network").getByText("Coming soon")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What's a premium episode?" })).toBeVisible();
+  expect(await fits(page)).toBe(true);
+  await shot(page, "plans-on", true);
+  expect((await page.request.post("/api/billing/stripe/checkout", { data: { plan: "network" } })).status()).toBe(503);
+  local(`update users set membership = null where id = '${MEMBER.id}';`);
   memberships(false);
 });
 

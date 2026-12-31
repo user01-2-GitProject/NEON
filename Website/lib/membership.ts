@@ -52,6 +52,7 @@ export function publicPlan(config: MembershipConfig, tier: Tier) {
     name: p.name,
     price_cents: p.cents,
     price_label: priceLabel(p.cents),
+    on_sale: p.cents > 0 && config.live && config.onSale && p.sold,
     shows: p.shows,
     standard_per_day: p.standardPerDay,
     max_minutes: p.maxMinutes,
@@ -407,8 +408,10 @@ export async function resourcesForRun(db: SqlFn, showId: string, runId: string |
     const row = rows[0];
     // Asked for by a member who has deleted their account since.
     if (row && !row.user_id && Boolean(Number(row.members))) return { ...FREE_RESOURCES, freeModels: config.freeModels };
-    // A show with no owner on record is one of NEON's from before accounts.
-    if (!row || !row.user_id || (row.role === "owner" && Boolean(row.owner_approved))) return undefined;
+    // A show with no owner on record is one of NEON's from before accounts. An
+    // owner's episode is NEON's too, unless it was counted like a member's:
+    // that is how a plan is tried out before anyone can buy it.
+    if (!row || !row.user_id || (row.role === "owner" && Boolean(row.owner_approved) && !row.kind)) return undefined;
     const { tier } = await membershipOf(db, row.user_id);
     const premium = row.kind === "premium" && config.premiumOpen;
     return {

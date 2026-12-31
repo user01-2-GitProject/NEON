@@ -390,7 +390,10 @@ export default async function HomePage() {
           <div className="studio-shelf">
             <h2 id="membership-title">NEON memberships</h2>
             <p>Every plan includes {memberships.plans[0].standard_per_day === 1 ? "one standard episode" : `${memberships.plans[0].standard_per_day} standard episodes`} a day, custom hosts and publishing. <Link href="/plans">See the plans</Link></p>
-            <PlanTiers memberships={memberships} />
+            <PlanTiers
+              memberships={memberships}
+              action={(plan) => (memberships.on_sale && plan.price_cents && !plan.on_sale ? <p className="plan-action">Coming soon</p> : null)}
+            />
           </div>
         </section>}
       </main>

@@ -56,11 +56,11 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
         <p>Every plan includes custom hosts and publishing.</p>
         <PlanTiers
           memberships={memberships}
-          action={({ id, name }) =>
+          action={({ id, name, on_sale }) =>
             id === tier ? <p className="plan-action"><b>Your plan</b></p>
             : !config.live && id === "listener" ? <p className="plan-action">Coming soon</p>
             : !isPaidTier(id) || sub ? null
-            : !onSale ? <p className="plan-action">Coming soon</p>
+            : !onSale || !on_sale ? <p className="plan-action">Coming soon</p>
             : !caller ? <p className="plan-action"><Link href="/signup?next=/plans" className="btn">Sign up to get {name}</Link></p>
             : <div className="plan-action"><PlanButton plan={id}>Get {name}</PlanButton></div>}
         />
