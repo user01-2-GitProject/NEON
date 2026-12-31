@@ -1,9 +1,20 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { NarrationMode } from "@/lib/types";
-import { makeEpisodeAudio, pollRun, readJson } from "@/components/generation-client";
+import { ApiError, makeEpisodeAudio, offersPlans, pollRun, readJson, waitingLine } from "@/components/generation-client";
+
+type Kind = "standard" | "premium";
+/** GET /api/me/membership (docs/MEMBERSHIP-CONTRACT.md, section 2). */
+type Mine = {
+  live: boolean;
+  unlimited: boolean;
+  standard: { allowed: number | null; left: number | null; resets_at: string | null };
+  premium: { open: boolean; unit: "episodes" | "minutes"; allowed: number | null; left: number | null };
+};
+const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
 export default function GeneratePanel({
   showId,
@@ -26,6 +37,21 @@ export default function GeneratePanel({
   const [progress, setProgress] = useState<string | null>(null);
   const [runId, setRunId] = useState<string | null>(searchParams.get("runId"));
   const [runMode, setRunMode] = useState<NarrationMode>(narrationMode);
+  const [kind, setKind] = useState<Kind>("standard");
+  const [plans, setPlans] = useState(false);
+  // The voice's price, when it's paid from voice credit: nothing starts until they say yes.
+  const [quote, setQuote] = useState<{ about_cents: number; most_cents: number } | null>(null);
+  const [mine, setMine] = useState<Mine | null>(null);
+
+  // What's left today. Read again after each episode: one that never got
+  // written gives the allowance back.
+  useEffect(() => {
+    if (busy) return;
+    fetch("/api/me/membership", { cache: "no-store" })
+      .then((res) => (res.ok ? (res.json() as Promise<Mine>) : null))
+      .then((m) => setMine(m?.live && !m.unlimited ? m : null))
+      .catch(() => {});
+  }, [busy]);
 
   useEffect(() => {
     if (!runId) return;
@@ -34,7 +60,7 @@ export default function GeneratePanel({
     (async () => {
       try {
         setProgress("Writing script…");
-        const run = await pollRun(runId);
+        const run = await pollRun(runId, fetch, undefined, (r) => { if (active) setProgress(waitingLine(r) ?? "Writing script…"); });
         if (!active) return;
         if (run.status === "failed") throw new Error(run.error || "Generation didn't finish — try again");
         let held = false;
@@ -55,20 +81,24 @@ export default function GeneratePanel({
     return () => { active = false; };
   }, [runId, router, runMode]);
 
-  async function generate() {
+  async function generate(agreed?: number) {
     setBusy(true);
+    setPlans(false);
+    setQuote(null);
     setError(null);
     setDone(null);
     try {
       const res = await fetch(`/api/shows/${showId}/generate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode }),
+        body: JSON.stringify({ mode, kind, ...(agreed ? { voice_credit_cents: agreed } : {}) }),
       });
       const data = await readJson<{ runId: string }>(res, "start-generation");
       setRunMode(mode);
       setRunId(data.runId);
     } catch (err) {
+      if (err instanceof ApiError && err.body.code === "voice_credit" && err.body.quote) setQuote(err.body.quote);
+      setPlans(offersPlans(err));
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
@@ -95,6 +125,27 @@ export default function GeneratePanel({
         </select>
       </div>
 
+      {mine ? (
+        <div style={{ marginTop: 10 }}>
+          {mine.premium.open && mine.premium.allowed ? (
+            <>
+              <label htmlFor="kind">Kind of episode</label>
+              <select id="kind" value={kind} disabled={busy} onChange={(e) => setKind(e.target.value as Kind)}>
+                <option value="standard">Standard, free</option>
+                <option value="premium">{`Premium, ${mine.premium.left} ${mine.premium.unit} left this month`}</option>
+              </select>
+            </>
+          ) : null}
+          {mine.standard.left ? (
+            <p className="muted">{mine.standard.left === 1 ? "You have 1 free episode left today." : `You have ${mine.standard.left} free episodes left today.`}</p>
+          ) : mine.standard.resets_at ? (
+            <p className="muted">
+              You&apos;ve used today&apos;s free episode. The next one comes {new Date(mine.standard.resets_at).toLocaleString([], { weekday: "long", hour: "numeric", minute: "2-digit" })}.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
       {!canAddSource ? null : activeBriefings === 0 ? (
         <p className="muted">
           No source material in use, so this episode will be general. Add notes, a link or a document above
@@ -106,7 +157,7 @@ export default function GeneratePanel({
         </p>
       )}
       <div style={{ marginTop: 12 }}>
-        <button onClick={generate} disabled={busy}>
+        <button onClick={() => void generate()} disabled={busy}>
           {busy
             ? progress || "Making it… (~a few minutes)"
             : mode === "external"
@@ -116,7 +167,13 @@ export default function GeneratePanel({
       </div>
       {busy && runId ? <p className="muted">You can leave this page. NEON will keep working on the episode.</p> : null}
       {done ? <p className="muted" style={{ marginTop: 10 }}>✅ {done}</p> : null}
-      {error ? <p className="error">{error}</p> : null}
+      {error ? <p className="error" role="alert">{error} {plans ? <Link href="/plans">See the plans</Link> : null}</p> : null}
+      {quote ? (
+        <p>
+          This one costs about {money(quote.about_cents)} of your voice credit, and at most {money(quote.most_cents)}.{" "}
+          <button type="button" className="secondary" onClick={() => void generate(quote.most_cents)}>Yes, make it</button>
+        </p>
+      ) : null}
     </div>
   );
 }

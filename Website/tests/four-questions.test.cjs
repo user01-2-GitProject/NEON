@@ -214,7 +214,7 @@ test("only these shows get the character rules; every other show's prompt is unt
 const MEMBER = { userId: "u1", role: "member", ownerApproved: false };
 const ID = "11111111-2222-4333-8444-555555555555";
 
-function route({ caller = MEMBER, allowed = { allowed: true }, existing = [], reply = JSON.stringify(design()), save, ok = true } = {}) {
+function route({ caller = MEMBER, allowed = { allowed: true }, existing = [], reply = JSON.stringify(design()), save, ok = true, longest } = {}) {
   const seen = { asked: 0, saved: [] };
   const sql = async (strings) => (/where id =/.test(strings.join("?")) ? existing : [{ title: "Dry Rot" }]);
   const modules = {
@@ -227,6 +227,7 @@ function route({ caller = MEMBER, allowed = { allowed: true }, existing = [], re
     "@/lib/errors": { sanitizeError: () => "", friendlyGenerateError: () => ({ message: "We couldn't write this episode just now.", status: 500 }) },
     "@/lib/four-questions": four,
     "@/lib/limits": { checkShowCreation: async () => allowed },
+    "@/lib/membership": { longestEpisode: async () => longest },
     "@/lib/rate-limit": { createLimiter: () => ({ hit: async () => ({ ok, retryAfterSeconds: 60 }) }), tooManyResponseInit: () => ({ status: 429 }) },
     "@/lib/voices": require("../lib/voices.ts"),
   };
@@ -282,4 +283,13 @@ test("a busy AI saves nothing, and the save's own refusals reach the page", asyn
   assert.equal(busy.seen.saved.length, 0);
   const refused = route({ save: async () => Response.json({ error: "That doesn't fit NEON's content rules." }, { status: 422 }) });
   assert.equal((await refused.send({ answers: ANSWERS })).status, 422);
+});
+
+test("a show is never set up longer than the plan can make", async () => {
+  const long = { ...ANSWERS, anything: "Make it 30 minutes." };
+  for (const [longest, minutes] of [[15, 15], [45, 30], [undefined, 30]]) {
+    const { seen, send } = route({ longest });
+    assert.equal((await send({ answers: long })).status, 201);
+    assert.equal(seen.saved[0].spec.target_minutes, minutes, String(longest));
+  }
 });

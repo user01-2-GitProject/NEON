@@ -1,7 +1,9 @@
 // "Type an idea, get a show": the idea box on the home page saves what they
 // typed in this browser, so it's still there after they sign up with Google.
-// /shows/new?start=idea picks it up (components/QuickShow.tsx).
+// /shows/new?start=idea picks it up as the first of the four questions
+// (components/QuickShow.tsx).
 
+import { EMPTY_ANSWERS, FOUR_QUESTIONS, type FourAnswers } from "@/lib/four-questions";
 import { EMPTY_SHOW_CARD, type ShowCardDraft } from "@/lib/show-card";
 
 export const IDEA_KEY = "neon.idea.v1";
@@ -50,4 +52,30 @@ export function saveIdea(idea: string): void {
     if (idea.trim()) localStorage.setItem(IDEA_KEY, idea.slice(0, IDEA_MAX));
     else localStorage.removeItem(IDEA_KEY);
   } catch {}
+}
+
+// The other three answers, and the id that goes with every try to make this
+// show. The first answer is the idea above, so there is only one copy of it.
+const FOUR_KEY = "neon.four.v1";
+
+/** What was typed so far, so signing up or a failed try loses nothing. */
+export function savedFourDraft(): { answers: FourAnswers; requestId: string } {
+  let kept: Record<string, unknown> = {};
+  try { kept = (JSON.parse(localStorage.getItem(FOUR_KEY) ?? "null") as Record<string, unknown> | null) ?? {}; } catch {}
+  const answers = { ...EMPTY_ANSWERS };
+  for (const { id, max } of FOUR_QUESTIONS) if (typeof kept[id] === "string") answers[id] = kept[id].slice(0, max);
+  answers.about = savedIdea();
+  return { answers, requestId: typeof kept.request_id === "string" ? kept.request_id : crypto.randomUUID() };
+}
+
+export function saveFourDraft(answers: FourAnswers, requestId: string): void {
+  saveIdea(answers.about);
+  const { hosts, dynamic, anything } = answers;
+  try { localStorage.setItem(FOUR_KEY, JSON.stringify({ hosts, dynamic, anything, request_id: requestId })); } catch {}
+}
+
+/** The show is made: the next one starts empty, with an id of its own. */
+export function clearFourDraft(): void {
+  saveIdea("");
+  try { localStorage.removeItem(FOUR_KEY); } catch {}
 }

@@ -33,7 +33,8 @@ test("creation leads, then Community, then Originals", () => {
   assert.doesNotMatch(home, /communityFirst/);
   assert.match(home, /const originals = newEpisodes\.length > 0 && \([\s\S]*Latest from NEON Originals/);
   assert.doesNotMatch(home, /href="#memberships"/);
-  assert.match(home, /id="memberships"[\s\S]*?<\/section>\s*<\/main>/);
+  assert.match(home, /id="memberships"[\s\S]*?<\/section>\}\s*<\/main>/);
+  assert.match(home, /\{memberships && <section className="studio-plans"/);
   const order = [
     "<IdeaBox ", 'id="discover"',
     'id="community-title"', "Community forum", "{originals}",

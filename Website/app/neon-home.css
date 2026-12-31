@@ -738,6 +738,26 @@
   cursor: pointer;
 }
 
+/* What the Share button opens (components/ShareButton.tsx). */
+.share-menu { width: min(520px, 94vw); max-height: 86dvh; padding: 0; overflow-y: auto; border: 4px double #a8895e; border-radius: 0; background: #f9f2e2; color: #10283a; text-align: left; }
+.share-menu::backdrop { background: rgba(4, 14, 20, 0.7); }
+.share-menu-body { padding: clamp(14px, 3vw, 24px); }
+.share-menu-head, .share-menu-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.share-menu-head { justify-content: space-between; }
+.share-menu h2 { margin: 0; color: inherit; font: bold 28px/1.2 var(--font-display); }
+.share-menu button { min-height: 40px; padding: 6px 14px; }
+.share-menu-moment { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; color: inherit; font-size: 16px; }
+.share-menu-moment input { width: 20px; height: 20px; margin: 0; }
+.share-menu-apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0 14px; margin: 14px 0; padding: 0; list-style: none; }
+.share-menu a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.share-menu-apps a { display: flex; align-items: center; min-height: 40px; border-top: 1px solid #a8895e80; }
+.share-menu details { border-top: 1px solid #a8895e; }
+.share-menu summary { padding: 12px 0; font-weight: bold; cursor: pointer; }
+.share-menu details > * + * { margin-bottom: 12px; }
+.share-menu textarea { width: 100%; box-sizing: border-box; border: 1px solid #a8895e; border-radius: 0; background: #fffaf0; color: #10283a; font: 14px/1.4 monospace; }
+.share-menu img { display: block; background: #fff; }
+.share-menu :focus-visible { outline: 3px solid #214859; outline-offset: 2px; }
+
 /* --- LIVE box (always the top spot) --- */
 .live-box {
   display: flex;
@@ -1989,3 +2009,19 @@
 @media (min-width: 960px) {
   .home-video { grid-template-columns: 3fr 2fr; align-items: center; max-width: 1240px; padding-top: 16px; }
 }
+
+/* Making and changing a show sit on the same square paper as the home page and Plans. */
+.quick-show, .show-lines {
+  --panel: #f9f2e2; --panel-2: #fffaf0; --text: #10283a; --muted: #46555f; --border: #a8895e; --hairline: #a8895e; --danger: #9b1c1f;
+  padding: clamp(18px, 4vw, 30px); border: 3px double #ba9d6d; border-radius: 0; background: #f9f2e2; color: #10283a;
+}
+.quick-show label { margin-top: 0; color: #10283a; font-size: 17px; font-weight: 600; }
+.show-line label { color: #10283a; font-weight: 600; }
+:is(.quick-show, .show-lines) :is(input, textarea, select) { border-radius: 0; }
+:is(.quick-show, .show-lines) ::placeholder { color: #53616a; opacity: 1; }
+:is(.quick-show, .show-lines) p a:not(.btn) { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.quick-show button[type="submit"] { margin-top: 8px; }
+.show-lines > p { margin: 0; }
+.show-lines .show-lines-status { color: #10283a; font-weight: 600; }
+.show-lines h2 { margin-top: 20px; }
+.show-lines .show-lines-status + section h2 { margin-top: 0; }

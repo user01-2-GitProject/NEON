@@ -132,7 +132,7 @@ export default async function EpisodePage({ params, searchParams }: Props) {
           </div>
         </section>
       )}
-      <ShareButton shareUrl={`/episodes/${episode.id}`} title={episode.title} />
+      <ShareButton kind="episode" id={episode.id} title={episode.title} />
       {parseCorrections(episode.corrections)?.length || episode.show_notes?.trim() || episode.script?.trim() ? (
       <article className="panel">
         <CorrectionFlag corrections={parseCorrections(episode.corrections)} />

@@ -79,7 +79,7 @@ test("making a podcast needs an account, and the home page says so", async ({ pa
   await expect(page.getByText("You need a free account to make a podcast.")).toBeVisible();
   // Not just the button: the server refuses to make or write anything for a visitor.
   const show = "00000000-0000-4000-8000-000000000000";
-  for (const path of ["/api/shows/spec", `/api/shows/${show}/generate`]) {
+  for (const path of ["/api/shows/spec", "/api/shows/four-questions", `/api/shows/${show}/generate`]) {
     expect((await request.post(path, { data: {} })).status(), path).toBe(401);
   }
 });
@@ -120,4 +120,12 @@ test("Ask NEON opens from the bottom bar and offers visitors a way in", async ({
   await expect(page.getByRole("heading", { name: "Ask NEON", level: 1 })).toBeVisible();
   await page.getByRole("link", { name: "Sign in to ask" }).click();
   await expect(page).toHaveURL(/\/login\?next=\/ask$/);
+});
+
+test("the home page and the plans page offer the same plans", async ({ page, request }) => {
+  const { plans } = (await (await request.get("/api/memberships")).json()) as { plans: { name: string; price_label: string }[] };
+  for (const path of ["/", "/plans"]) {
+    await page.goto(path);
+    for (const plan of plans) await expect(page.locator(`article[aria-label="${plan.name}"] strong`)).toContainText(plan.price_label);
+  }
 });

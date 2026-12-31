@@ -5,6 +5,7 @@ import { cadenceLabel } from "@/lib/cadence";
 import HomeVideo from "@/components/HomeVideo";
 import OfficialBadge from "@/components/OfficialBadge";
 import IdeaBox from "@/components/IdeaBox";
+import PlanTiers, { freeLine } from "@/components/PlanTiers";
 import HomeSquareCarousel, { type HomeSquareTile } from "@/components/HomeSquareCarousel";
 import { auth } from "@/auth";
 import { sql } from "@/lib/db";
@@ -12,6 +13,7 @@ import { shortDate } from "@/lib/format-date";
 import { getHomeRails } from "@/lib/home-rails";
 import { showHref } from "@/lib/genres";
 import { activeViewers } from "@/lib/live-channel";
+import { getMembershipConfig, publicPlans } from "@/lib/membership";
 import { subscriberEmail } from "@/lib/subscriptions";
 import { BLOG_POSTS, GALLERY, YOUTUBE_CHANNEL_URL, homeVideoSrc } from "@/lib/home-media";
 
@@ -27,14 +29,6 @@ export const metadata: Metadata = {
   description: "Turn your idea into an AI-assisted podcast, publish your show and discover podcasts from the NEON community.",
   alternates: { canonical: "/" },
 };
-
-// Landing page preview only. Checkout and enforcement still use lib/plans.ts.
-const memberships = [
-  { name: "Listener", price: "Free", shows: 3, minutes: 15, premium: 0 },
-  { name: "Creator", price: "$4.99", shows: 5, minutes: 30, premium: 10 },
-  { name: "Producer", price: "$9.99", shows: 15, minutes: 45, premium: 25 },
-  { name: "Network", price: "$19.99", shows: 50, minutes: 45, premium: 30, cloneMinutes: 600 },
-];
 
 export default async function HomePage() {
   const session = await auth();
@@ -56,7 +50,7 @@ export default async function HomePage() {
   let dbError = false;
   // NEON Live runs only while someone is listening; flag it when it is.
   let listening = 0;
-  const [railsResult, viewersResult, playedResult] = await Promise.allSettled([
+  const [railsResult, viewersResult, playedResult, membershipResult] = await Promise.allSettled([
     getHomeRails(sql, email, { tiles: true, episodes: 36 }),
     activeViewers(sql),
     // The featured box leads with this week's most played shows.
@@ -66,6 +60,7 @@ export default async function HomePage() {
       where p.day >= date('now', '-7 days')
       group by e.show_id order by plays desc limit 7
     ` as Promise<{ show_id: string }[]>,
+    getMembershipConfig(),
   ]);
   if (railsResult.status === "fulfilled") {
     rails = railsResult.value;
@@ -75,6 +70,10 @@ export default async function HomePage() {
   if (viewersResult.status === "fulfilled") {
     listening = viewersResult.value;
   }
+
+  // The same settings as /plans, so the two pages never disagree.
+  const config = membershipResult.status === "fulfilled" ? membershipResult.value : null;
+  const memberships = config && publicPlans(config);
 
   // Featured: this week's most played official shows, topped up with the rest.
   const byId = new Map([...rails.everything, ...rails.official].map((show) => [show.id, show]));
@@ -157,7 +156,7 @@ export default async function HomePage() {
               </div>
             </div>
             <div className="home-video-info">
-              <p className="studio-label">1 free episode a day · Up to 15 min</p>
+              <p className="studio-label">{memberships ? freeLine(memberships) : "Free to start"}</p>
               <IdeaBox signedIn={Boolean(email)} />
             </div>
           </div>
@@ -373,32 +372,13 @@ export default async function HomePage() {
           </section>
         ) : null}
 
-        <section className="studio-plans" id="memberships" aria-labelledby="membership-title">
+        {memberships && <section className="studio-plans" id="memberships" aria-labelledby="membership-title">
           <div className="studio-shelf">
             <h2 id="membership-title">NEON memberships</h2>
-            <p>Every plan includes one standard episode a day, custom hosts and publishing.</p>
-            <div className="studio-tiers">
-              {memberships.map((tier) => (
-                <article key={tier.name}>
-                  <h3>{tier.name}</h3>
-                  <strong>{tier.price}{tier.premium > 0 && <small> / month</small>}</strong>
-                  <ul>
-                    <li>{tier.shows} shows</li>
-                    <li>Up to {tier.minutes} min per episode</li>
-                    <li>{tier.premium ? `${tier.premium} premium episodes per month` : "No premium episodes"}</li>
-                    <li>{tier.premium ? "Premium resources included" : "Standard resources only"}</li>
-                    {tier.cloneMinutes && (
-                      <>
-                        <li>{tier.cloneMinutes} cloned voice minutes per month</li>
-                        <li>Extra voice minutes use 2× credits</li>
-                      </>
-                    )}
-                  </ul>
-                </article>
-              ))}
-            </div>
+            <p>Every plan includes {memberships.plans[0].standard_per_day === 1 ? "one standard episode" : `${memberships.plans[0].standard_per_day} standard episodes`} a day, custom hosts and publishing. <Link href="/plans">See the plans</Link></p>
+            <PlanTiers memberships={memberships} />
           </div>
-        </section>
+        </section>}
       </main>
     </div>
   );
