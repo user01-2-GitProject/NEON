@@ -21,6 +21,7 @@ import ShowSpecPanel from "@/components/ShowSpecPanel";
 import VoiceClonesPanel from "@/components/VoiceClonesPanel";
 import { auth } from "@/auth";
 import { showPlayStats } from "@/lib/plays";
+import { parseVoicesUsed, voicesCredit } from "@/lib/voices";
 
 import "./show-detail.css";
 import { showMetadata } from "./show-metadata";
@@ -155,6 +156,10 @@ export default async function ShowPage({
     ? Date.now() - Date.parse(only!.created_at) < 86_400_000
     : episodes.length === 0 || only !== null);
 
+  // The newest recording was read by the other free service: say so.
+  const newest = parseVoicesUsed(episodes.find((e) => e.audio_url)?.voices);
+  const standIn = newest?.instead_of ? voicesCredit(newest) : null;
+
   const activeBriefings = briefings.filter((b) => b.is_active).length;
 
   return (
@@ -181,6 +186,7 @@ export default async function ShowPage({
           />
         ) : null}
         <ShowHero show={show} owner={owner} manager={manager} justSaved={justSaved} plays={plays}>
+          {standIn ? <p className="muted" role="note">Newest episode: {standIn}</p> : null}
           <ShareButton kind="show" id={id} title={show.title} />
           {owner ? <BriefingsPanel showId={id} initialBriefings={briefings} owner={owner} /> : null}
 

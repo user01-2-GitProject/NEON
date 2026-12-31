@@ -10,7 +10,7 @@
 
 import { CASTING_VOICES, HEADINGS, HEADING_ORDER, MAX_MINUTES, MIN_MINUTES, NAME, isShrug, line } from "@/lib/four-questions";
 import type { ShowSpec } from "@/lib/show-spec";
-import { VOICE_CATALOG, sameVoice, voiceLabel } from "@/lib/voices";
+import { KOKORO_VOICES, VOICE_CATALOG, creditedLabel, sameVoice, voiceLabel } from "@/lib/voices";
 
 export type Feeling = "like" | "dislike";
 
@@ -87,7 +87,7 @@ const print = (doc: Section[]): string =>
 const word = (name: string) => new RegExp(`(?<![\\p{L}\\p{N}])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "gu");
 
 /** One show being read or changed. */
-function open(spec: ShowSpec) {
+function open(spec: ShowSpec, kokoro = false) {
   const next: ShowSpec = { ...spec, hosts: spec.hosts.map((h) => ({ ...h })), genres: [...spec.genres] };
   const doc = parse(spec.body);
   const find = (heading: string) => doc.find((s) => s.heading === heading);
@@ -203,12 +203,12 @@ function open(spec: ShowSpec) {
         rename(i, host.name, v);
       },
     });
-    const free = CASTING_VOICES.map((v) => ({ value: v.id, label: voiceLabel(v.id) }));
+    const free = [...CASTING_VOICES, ...(kokoro ? KOKORO_VOICES : [])].map((v) => ({ value: v.id, label: creditedLabel({ id: v.id, label: voiceLabel(v.id) }) }));
     const known = !host.voice || free.some((v) => sameVoice(v.value, host.voice));
     entries.push({
       group, key: `${group}.voice`, label: "Voice", kind: "choice", value: host.voice, required: true, can_rate: false,
       // A voice picked in Edit show (paid, or their own) stays on the list.
-      choices: known ? free : [{ value: host.voice, label: VOICE_CATALOG.some((v) => sameVoice(v.id, host.voice)) ? voiceLabel(host.voice) : "The voice it has now" }, ...free],
+      choices: known ? free : [{ value: host.voice, label: VOICE_CATALOG.some((v) => sameVoice(v.id, host.voice)) ? creditedLabel({ id: host.voice, label: voiceLabel(host.voice) }) : "The voice it has now" }, ...free],
       set: (v) => {
         const other = next.hosts.find((h, n) => n !== i && sameVoice(h.voice, v));
         if (other) throw new Error(`${other.name} already has that voice. Pick another one.`);
@@ -305,9 +305,10 @@ function setFeeling(o: Open, e: Entry, value: string, feeling: Feeling | null): 
   if (s.rows.length) s.rows.unshift({ text: FEELINGS_RULE });
 }
 
-/** The page: every line in its group, in the order to show them. */
-export function readLines(spec: ShowSpec): LineGroup[] {
-  const o = open(spec);
+/** The page: every line in its group, in the order to show them. `kokoro`: its
+ * voices can be picked too (lib/kokoro.ts). */
+export function readLines(spec: ShowSpec, kokoro = false): LineGroup[] {
+  const o = open(spec, kokoro);
   return o.groups.map((g) => ({
     ...g,
     lines: o.entries
@@ -333,8 +334,8 @@ function checked(e: Entry, raw: string): string {
 
 /** The setup with these lines changed. All of them or none: a bad one throws a
  * LineError that says which line and why, in words for the page. */
-export function changeLines(spec: ShowSpec, changes: LineChange[]): ShowSpec {
-  const o = open(spec);
+export function changeLines(spec: ShowSpec, changes: LineChange[], kokoro = false): ShowSpec {
+  const o = open(spec, kokoro);
   let edited = false;
   for (const c of changes) {
     const e = o.entries.find((x) => x.key === c.key);

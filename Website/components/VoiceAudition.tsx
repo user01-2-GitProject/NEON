@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { pauseEpisode } from "@/lib/player-store";
 import { voiceSampleLine } from "@/lib/preview";
-import { FISH_GET_KEY_URL, type CatalogVoice } from "@/lib/voices";
+import { FISH_GET_KEY_URL, creditedLabel, type CatalogVoice } from "@/lib/voices";
 
 // Settings → Voice: a "Hear it" button beside every voice, so an owner can
 // audition them all without making an episode. Each tap reads one fixed
@@ -27,8 +27,7 @@ export default function VoiceAudition() {
 
   useEffect(() => () => { for (const url of clips.current.values()) URL.revokeObjectURL(url); }, []);
 
-  // /api/voices lists only voices that can speak right now (Kokoro only when a
-  // local voice server is set), so every row here has a working "Hear it".
+  // /api/voices lists only voices that can speak right now, so every row here has a working "Hear it".
   async function load() {
     if (list) return;
     try {
@@ -91,7 +90,7 @@ export default function VoiceAudition() {
             >
               {busy === v.id ? "Loading…" : playing === v.id ? "▶ Playing" : "Hear it"}
             </button>
-            <span>{v.label}</span>
+            <span>{creditedLabel(v)}</span>
             {error?.id === v.id ? <span className="error" style={{ flexBasis: "100%", fontSize: 13 }}>{error.message}</span> : null}
           </li>
         ))}

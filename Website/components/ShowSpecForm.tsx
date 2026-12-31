@@ -7,7 +7,7 @@ import { useHearVoice } from "@/components/useHearVoice";
 import { useEffect, useRef, useState } from "react";
 import { CADENCES, CADENCE_LABELS, DAY_SHORT } from "@/lib/cadence";
 import { GENRES } from "@/lib/genres";
-import { TIMEZONE_OPTIONS, HOST_PRESETS, VOICE_CATALOG, VOICE_GENDERS, ELEVENLABS_SIGNUP_URL, needsOwnKey, reservedFor, type CatalogVoice } from "@/lib/voices";
+import { TIMEZONE_OPTIONS, HOST_PRESETS, VOICE_CATALOG, VOICE_GENDERS, ELEVENLABS_SIGNUP_URL, creditedLabel, needsOwnKey, reservedFor, type CatalogVoice } from "@/lib/voices";
 import {
   BODY_TEMPLATE,
   MAX_SHOW_GENRES,
@@ -77,6 +77,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
   const [personal, setPersonal] = useState<Record<string, boolean>>({});
   const [mine, setMine] = useState<{ id: string; label: string }[]>([]);
   const [siteKeys, setSiteKeys] = useState(false);
+  const [kokoro, setKokoro] = useState(false);
   useEffect(() => {
     let live = true;
     fetch("/api/voices")
@@ -87,6 +88,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
         if (Array.isArray(data.mine)) setMine(data.mine);
         setFishVoices((data.voices as CatalogVoice[]).filter((v) => v.source === "fish"));
         setSiteKeys(data.site_keys === true);
+        setKokoro(data.available?.kokoro === true);
       })
       .catch(() => {});
     return () => {
@@ -610,8 +612,8 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                       {/* Free voices, then premium ones, men then women within each. */}
                       {VOICE_GENDERS.map((g) => (
                         <optgroup key={`free-${g.id}`} label={`Free voices · ${g.label}`}>
-                          {VOICE_CATALOG.filter((o) => o.source === "edge" && o.gender === g.id).map((o) => (
-                            <option key={o.id} value={o.id}>{o.label}</option>
+                          {VOICE_CATALOG.filter((o) => (o.source === "edge" || (o.source === "kokoro" && (kokoro || o.id === v))) && o.gender === g.id).map((o) => (
+                            <option key={o.id} value={o.id}>{creditedLabel(o)}</option>
                           ))}
                         </optgroup>
                       ))}
@@ -622,20 +624,15 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                           ).map((o) => {
                             const locked = !siteKeys && needsOwnKey(o.id, personal);
                             return (
-                              <option key={o.id} value={o.id} disabled={locked}>{locked ? `🔒 ${o.label}` : o.label}</option>
+                              <option key={o.id} value={o.id} disabled={locked}>{locked ? `🔒 ${creditedLabel(o)}` : creditedLabel(o)}</option>
                             );
                           })}
                         </optgroup>
                       ))}
-                      <optgroup label="Free, on your own computer (Kokoro)">
-                        {VOICE_CATALOG.filter((o) => o.source === "kokoro").map((o) => (
-                          <option key={o.id} value={o.id}>{o.label}</option>
-                        ))}
-                      </optgroup>
                       {fishVoices.length ? (
                         <optgroup label="Fish Audio voices (paid)">
                           {fishVoices.map((o) => (
-                            <option key={o.id} value={o.id}>{o.label}</option>
+                            <option key={o.id} value={o.id}>{creditedLabel(o)}</option>
                           ))}
                         </optgroup>
                       ) : null}

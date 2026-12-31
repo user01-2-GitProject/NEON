@@ -3,7 +3,7 @@
 // mp3 buffers concatenated.
 //
 // The show's voice id picks the engine first ("edge:..." is always Edge,
-// "kokoro:..." is always the local server), so a free voice stays free even
+// "kokoro:..." is always Kokoro), so a free voice stays free even
 // when the app-wide setting is OpenAI. Anything else uses the app-wide
 // provider from Settings → Voice.
 
@@ -13,7 +13,7 @@ import { audioTools } from "@/lib/audio-tools";
 import { fishSpeech, isPublicFishVoice } from "@/lib/fish";
 import { joinMp3 } from "@/lib/mp3";
 import { pickOpenAiVoice, resolveTtsConfig, type TtsConfig, type TtsProvider } from "@/lib/settings";
-import { DEFAULT_EDGE_VOICE, sameVoice, voiceAllowedForShow, VOICE_CATALOG, voiceName, voiceSource } from "@/lib/voices";
+import { DEFAULT_EDGE_VOICE, sameVoice, standInVoices, voiceAllowedForShow, VOICE_CATALOG, voiceName, voiceSource } from "@/lib/voices";
 import { fetchWithTimeout, withRequestTimeout } from "@/lib/request-timeout";
 import { cloneIdOf, isCloneVoice } from "@/lib/voice-clones";
 import { estimateSecondsFromWords } from "@/lib/script-length";
@@ -21,6 +21,7 @@ import { inBatches } from "@/lib/in-batches";
 import { recordVoice } from "@/lib/cost-log";
 import { forMember, mayUseClonedVoices, mayUseOwnKey, voiceCredit } from "@/lib/resources";
 import { paidWithCredit, VoiceCreditError } from "@/lib/voice-credit";
+import { KOKORO_MAX_CHARS, KokoroClosedError, kokoroSpeech } from "@/lib/kokoro";
 import { isVoiceService, type VoiceService } from "@/lib/voice-services";
 
 const MAX_CHARS_PER_CHUNK = 3500;
@@ -43,6 +44,11 @@ export interface TtsOptions {
   userId?: string | null; showId?: string | null; liveOpenAiKey?: string;
   /** Which piece of a recording this is, so credit pays for it once (lib/voice-credit.ts). */
   pieceId?: string;
+  /** The episode's letters are already in Kokoro's count for today (lib/voice-stand-in.ts). */
+  counted?: boolean;
+  /** Read it in a similar voice when a free one can't. Episodes made in pieces
+   * do that for the whole episode instead. */
+  standIn?: boolean;
 }
 
 
@@ -161,6 +167,17 @@ async function soldVoice(voiceId: string, fishKey: string | null): Promise<boole
 }
 
 async function synthesizeText(script: string, voiceOverride?: string | null, opts: TtsOptions = {}): Promise<TtsResult> {
+  try {
+    return await readText(script, voiceOverride, opts);
+  } catch (err) {
+    const out = voiceSource(voiceOverride);
+    if (!opts.standIn || (out !== "kokoro" && out !== "edge")) throw err;
+    console.warn(`[voice] ${err instanceof Error ? err.message : String(err)} Using a similar voice.`);
+    return readText(script, standInVoices([voiceOverride], out).get(voiceOverride!), opts).catch(() => { throw err; });
+  }
+}
+
+async function readText(script: string, voiceOverride?: string | null, opts: TtsOptions = {}): Promise<TtsResult> {
   if (isCloneVoice(voiceOverride)) return clonedTts(script, voiceOverride!, opts);
   // A voice kept for one show (RESERVED_VOICES) never reads anything else.
   if (!voiceAllowedForShow(voiceOverride, opts.showId)) {
@@ -168,6 +185,8 @@ async function synthesizeText(script: string, voiceOverride?: string | null, opt
   }
   const config = await resolveTtsConfig();
   const source = voiceSource(voiceOverride);
+  // On a server of our own it is the local engine, as before.
+  const rented = source === "kokoro" && !process.env.LOCAL_TTS_URL;
   let provider = opts.liveOpenAiKey ? "openai" : providerFor(voiceOverride, config.provider);
   const paid = provider !== "edge" && provider !== "local";
   const own = paid && opts.userId && source && mayUseOwnKey(source) ? await personalVoiceKey(opts.userId, source) : null;
@@ -186,7 +205,7 @@ async function synthesizeText(script: string, voiceOverride?: string | null, opt
   if (own && provider === "elevenlabs") config.elevenLabsApiKey = own;
   if(opts.liveOpenAiKey) config.openAiApiKey = opts.liveOpenAiKey;
   const voice = voiceOverride ? voiceName(voiceOverride) : voiceOverride;
-  const chunks = chunkText(script, provider === "edge" ? EDGE_MAX_CHARS : MAX_CHARS_PER_CHUNK);
+  const chunks = chunkText(script, provider === "edge" ? EDGE_MAX_CHARS : rented ? KOKORO_MAX_CHARS : MAX_CHARS_PER_CHUNK);
   const buffers: Buffer[] = [];
   const fishKey = own ?? (config.fishByokRequired && !onCredit ? null : config.fishApiKey);
 
@@ -198,6 +217,7 @@ async function synthesizeText(script: string, voiceOverride?: string | null, opt
     if (provider === "fish") return fishTts(chunk, voiceSource(voiceOverride) === "fish" ? voice : null, config, fishKey);
     if (provider === "assemblyai") return assemblyTts(chunk, voiceSource(voiceOverride) === "assemblyai" ? voice : null, config);
     if (provider === "elevenlabs") return elevenLabs(chunk, voiceSource(voiceOverride) === "elevenlabs" ? voice : null, config);
+    if (rented) return withRetries(() => kokoroSpeech(chunk, voice!, opts.counted), KOKORO_TRIES);
     if (provider === "local") return localOpenAICompatible(chunk, voice);
     return openai(chunk, voice, config);
   };
@@ -209,11 +229,11 @@ async function synthesizeText(script: string, voiceOverride?: string | null, opt
     throw forMember() || own ? plainVoiceError(err, own) : err;
   }
 
-  if (!own && provider !== "edge" && provider !== "local") await recordVoice(provider, script.length);
+  if (rented || (!own && provider !== "edge" && provider !== "local")) await recordVoice(rented ? "kokoro" : provider, script.length);
 
   // Joined without each piece's length header, so players don't stop or skip
   // where the first piece ends.
-  return { audio: joinMp3(buffers), contentType: "audio/mpeg", provider };
+  return { audio: joinMp3(buffers), contentType: "audio/mpeg", provider: source === "kokoro" ? "kokoro" : provider };
 }
 
 /** Which engine reads this show: the voice id's own source wins over the app setting. */
@@ -270,6 +290,7 @@ const EDGE_MAX_CHARS = 2500;
 // received") or stalls. One piece is tried this many times before the
 // episode fails; each try waits a little longer first.
 const EDGE_TRIES = 3;
+const KOKORO_TRIES = 2;
 const EDGE_RETRY_WAIT_MS = 3_000;
 // The container gives up on Microsoft after 90 seconds; this covers a
 // container that never answers at all, so a piece can't hang the run.
@@ -285,7 +306,7 @@ export async function withRetries<T>(fn: () => Promise<T>, tries: number, waitMs
       return await fn();
     } catch (err) {
       lastErr = err;
-      if (err instanceof PermanentVoiceError || attempt === tries) break;
+      if (err instanceof PermanentVoiceError || err instanceof KokoroClosedError || attempt === tries) break;
       console.warn(`[voice] piece failed (try ${attempt}/${tries}), trying again: ${err instanceof Error ? err.message : String(err)}`);
       if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs * attempt));
     }

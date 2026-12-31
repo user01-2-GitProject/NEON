@@ -54,6 +54,7 @@ Answer `201`:
 ```
 
 - `chosen` is what we decided for them, in sentences to show as they are. `field` is `title`, `hosts`, `dynamic`, `voices`, `length`, `schedule`, `facts` or `replaced`.
+- Next to a host's `voice_label`, `voiceBy(voice)` from `lib/voices.ts` names its maker.
 - `replaced` means they asked for a famous person or character and got an original host. Always show that one.
 - `200` with `already: true` has `show` but no `made`: this `request_id` made it earlier.
 

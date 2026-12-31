@@ -491,7 +491,7 @@ async function writeEpisode(
     // handed to TTS; the episode row below still stores the original script.
     let tts: Awaited<ReturnType<typeof synthesize>>;
     try {
-      tts = await synthesize(applyPronunciations(result.script, pronunciations), show.voice_id, show.hosts, { userId: show.user_id, showId: show.id });
+      tts = await synthesize(applyPronunciations(result.script, pronunciations), show.voice_id, show.hosts, { userId: show.user_id, showId: show.id, standIn: true });
     } catch (voiceErr) {
       // Scheduled runs retry the whole run. A run someone pressed keeps the
       // script as a draft, so a voice problem never throws away the writing.

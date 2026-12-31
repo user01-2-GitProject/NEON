@@ -15,6 +15,7 @@ import {
   previewPrompt,
   takePreview,
 } from "@/lib/preview";
+import { KokoroClosedError } from "@/lib/kokoro";
 import { synthesize } from "@/lib/tts";
 import { isCloneVoice } from "@/lib/voice-clones";
 import { BRIEF_EDIT_KEY, EMPTY_WIZARD, brandedTitle, wizardBrief, type WizardDraft } from "@/lib/wizard-steps";
@@ -117,7 +118,7 @@ export async function POST(req: Request) {
     if (raw.startsWith("That voice comes with NEON Glow.")) return NextResponse.json({ error: raw, script }, { status: 403 });
     const error = /^No OpenAI voice key/.test(raw)
       ? "There's no voice key yet. An owner can add one under Settings → Voice, or pick a free voice."
-      : /^No Fish Audio key/.test(raw)
+      : /^No Fish Audio key/.test(raw) || err instanceof KokoroClosedError
         ? raw
         : "That voice didn't work just now. Try another voice, or try again in a minute.";
     // The script is sent back so trying another voice doesn't pay for it again.
