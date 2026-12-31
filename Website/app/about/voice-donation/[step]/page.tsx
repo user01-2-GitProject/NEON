@@ -76,7 +76,7 @@ const PAGES: Record<string, () => ReactNode> = {
         <li><b>Hear your copy first.</b> We make a computer copy of your voice. You listen, then decide.</li>
         <li><b>Get the credit.</b> The name you choose goes on every show that uses it.</li>
       </ol>
-      <p className="vd-box"><b>Change your mind anytime.</b> One button takes your voice back.</p>
+      <p className="vd-box"><b>Change your mind anytime.</b> One button takes your voice back, and no new episode will use it.</p>
       <div className="vd-row"><button type="button" className="vd-main">Start</button><button type="button" className="secondary vd-side">Hear an example</button></div>
       <p className="muted">It&apos;s a gift, so there&apos;s no pay. For adults 18 and over. It&apos;s separate from using your own voice on your own show: doing one never signs you up for the other.</p>
     </Panel>
@@ -163,7 +163,7 @@ const PAGES: Record<string, () => ReactNode> = {
       <p className="vd-lead"><b>Marge from Toledo</b> is on 3 shows.</p>
       <ul className="vd-uses">
         {USES.map(([show, about, count]) => (
-          <li key={show}><div><b>{show}</b><span>{about}</span></div><span className="vd-count">{count}</span><button type="button" className="secondary">Listen</button><a href="#">Report</a></li>
+          <li key={show}><div><b>{show}</b><span>{about}</span><span className="vd-count">{count}</span></div><button type="button" className="secondary">Listen</button><a href="#">Report</a></li>
         ))}
       </ul>
       <p className="muted">Kept out of politics and swearing. <a href="#">Change</a></p>
@@ -171,6 +171,19 @@ const PAGES: Record<string, () => ReactNode> = {
         <h2>Changed your mind?</h2>
         <div className="vd-row"><button type="button" className="danger vd-main">Take my voice back</button><button type="button" className="secondary vd-side">Pause it for now</button></div>
         <p>No new episode will use it, and we delete your recording and the copy. Shows that used it switch to another voice. Episodes already out stay up. If one crosses a line, report it and a person will look.</p>
+      </div>
+    </Panel>
+  ),
+  credit: () => (
+    <Panel>
+      <p className="vd-kicker">Episode 6</p>
+      <h1>The Slow Lane</h1>
+      <p className="vd-lead">Forty rest stops, one clean bathroom. Hosted by Dottie.</p>
+      <Player title="Play episode 6" sub="The Slow Lane" time="14:20" seed={2.4} />
+      <div className="vd-credit">
+        <h2>Whose voice is this?</h2>
+        <p>Dottie is a made-up host. Her voice was donated by <b>Marge from Toledo</b> and is read by AI. Marge didn&apos;t write or say these words.</p>
+        <div className="vd-row"><button type="button" className="secondary">Report this voice</button><button type="button" className="secondary">Donate yours</button></div>
       </div>
     </Panel>
   ),

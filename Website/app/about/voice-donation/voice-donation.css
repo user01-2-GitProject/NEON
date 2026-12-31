@@ -47,7 +47,7 @@
 .vd-uses{list-style:none;padding:0!important}
 .vd-uses li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px 0;margin:0!important;border-top:1px solid #d9c79a}
 .vd-uses li>div{flex:1 1 220px}.vd-uses b,.vd-uses div span{display:block}.vd-uses b{font:700 20px var(--font-display);color:#7a5c2e}
-.vd-uses div span{color:#3d5a7e;font-size:17px}.vd-count{font-size:16px}
+.vd-uses div span{color:#3d5a7e;font-size:17px}.vd-uses div .vd-count{color:#46555f;font-size:16px}
 .vd-uses button{min-height:44px;font-size:16px}
 .vd-back{border-top:3px double #ba9d6d;margin-top:16px}
 .vd-back p{margin:0}
@@ -59,3 +59,5 @@
 .vd-review{display:grid;gap:8px 32px}
 .vd-checks{list-style:none;padding:0!important}.vd-checks li{color:#1f5a3a;font-weight:600}
 @media(min-width:760px){.vd-two{grid-template-columns:1fr 1fr}.vd-ticks4{grid-template-columns:repeat(4,auto)}.vd-cards{grid-template-columns:1fr 1fr}.vd-review{grid-template-columns:1.2fr 1fr}.vd-main{flex:0 1 auto;min-width:260px}.vd-ask .vd-main{min-width:150px}}
+.vd-kicker{margin:0;color:#7a5c2e;font-weight:700}
+.vd-credit{border-top:3px double #ba9d6d;margin-top:18px}.vd-credit p{margin:0}
