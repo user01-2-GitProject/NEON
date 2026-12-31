@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { SHOWS_STAY } from "@/lib/contact";
+import CoverArt, { sendCovers, type HeldCovers } from "@/components/CoverArt";
 import ShowLines from "@/components/ShowLines";
 import { reportClientError } from "@/components/report-client";
 import { EMPTY_ANSWERS, FOUR_QUESTIONS, answersProblem, type FourAnswers } from "@/lib/four-questions";
@@ -35,6 +36,8 @@ export default function QuickShow() {
   const done = useRef(false);
   const busy = useRef(false);
   const title = useRef<HTMLHeadingElement>(null);
+  const settled = useRef<(() => Promise<boolean>) | null>(null);
+  const covers = useRef<HeldCovers>({ show: null, episode: null });
 
   useEffect(() => {
     const draft = savedFourDraft();
@@ -95,17 +98,10 @@ export default function QuickShow() {
     if (busy.current) return;
     busy.current = true;
     pressed.current = false;
-    // Something typed in an "Add" box counts, even without pressing Add.
-    for (const form of document.querySelectorAll<HTMLFormElement>(".show-lines form")) {
-      if ((form.elements.namedItem("new") as HTMLInputElement).value.trim()) form.requestSubmit();
-    }
-    await new Promise((r) => setTimeout(r, 0));
-    const wrong = document.querySelector<HTMLElement>('.show-lines [aria-invalid="true"]');
-    if (wrong) {
+    if (settled.current && !(await settled.current())) {
       busy.current = false;
       setMaking(null);
-      setProblem({ text: "One line needs fixing first." });
-      return wrong.focus();
+      return setProblem({ text: "One line needs fixing first." });
     }
     setProblem(null);
     setMaking("Making your episode…");
@@ -119,13 +115,17 @@ export default function QuickShow() {
   /** The show exists now. If the episode doesn't start, its page says so and
    * offers the button again. */
   async function start(id: string) {
+    const { show, episode } = covers.current;
+    if (show || episode) setMaking("Adding your cover art…");
+    const failed = await sendCovers(id, covers.current);
     setMaking("Starting your first episode…");
     const run = await fetch(`/api/shows/${id}/generate`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "standard" }) })
       .then(async (r) => (r.ok ? ((await r.json()) as { runId: string }) : null))
       .catch(() => null);
     done.current = true;
     clearFourDraft();
-    router.push(`/shows/${id}${run ? `?runId=${encodeURIComponent(run.runId)}` : ""}`);
+    const query = new URLSearchParams([...(run ? [["runId", run.runId]] : []), ...failed.map((f) => [f, "1"])]);
+    router.push(`/shows/${id}${query.size ? `?${query}` : ""}`);
   }
 
   const said = problem && problem.code !== "about" ? (
@@ -143,11 +143,14 @@ export default function QuickShow() {
           <p role="status">{ready ? "This makes your show and its first episode, just as it reads below." : "NEON is working out the rest. Press now to make it as is, or wait and look first."}</p>
           {said}
         </div>
+        <fieldset disabled={making !== null}>
+          <CoverArt onHold={(which, file) => { covers.current[which] = file; }} />
+        </fieldset>
         {ready ? (
           <>
             {plan.current!.chosen.filter((c) => c.field === "replaced").map((c) => <p key={c.text} className="show-make-note">{c.text}</p>)}
             <fieldset disabled={making !== null}>
-              <ShowLines plan={plan.current!} keep={(p) => { plan.current = p; savePlan(answers, p); setProblem(null); }} />
+              <ShowLines settled={settled} plan={plan.current!} keep={(p) => { plan.current = p; savePlan(answers, p); setProblem(null); }} />
             </fieldset>
           </>
         ) : (

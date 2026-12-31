@@ -2039,6 +2039,11 @@
 .show-make-note { margin: 0 0 12px; }
 .show-make fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .show-make > .linklike { min-height: 44px; margin-top: 10px; text-decoration: underline; }
+.show-covers { margin-bottom: 14px !important; }
+.show-covers h2 { margin-top: 0; }
+.show-covers h3 { margin: 0; font-size: 17px; }
+.show-covers > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px 28px; }
+.show-covers img { display: block; border: 1px solid #a8895e; }
 .show-voices summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .show-voices ul { max-height: 340px; margin: 0; padding: 0; overflow-y: auto; list-style: none; border: 1px solid #a8895e; background: #fffaf0; }
 .show-voices li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 10px; border-bottom: 1px solid #d9c79a; }
