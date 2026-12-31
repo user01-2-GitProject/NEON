@@ -30,7 +30,7 @@ function checkWords(check: KeyCheck): string {
   if (check.state === "refused") return "OpenRouter doesn't accept it";
   if (check.state === "no_answer") return "OpenRouter didn't answer, so try again in a minute";
   return [
-    "works",
+    "OpenRouter accepts it",
     check.spent_today !== null ? `spent $${check.spent_today.toFixed(2)} today` : "",
     check.limit_left !== null ? `$${check.limit_left.toFixed(2)} left under its own limit` : "",
     check.never_paid ? "its account has never bought credit" : "",
@@ -157,6 +157,10 @@ export default function OpenRouterKeyTrack<T extends KeyTrackView>({
           <p style={{ margin: 0 }}>Main key: {checkWords(check.main)}.</p>
           <p style={{ margin: 0 }}>Backup key: {checkWords(check.backup)}.</p>
           <p style={{ margin: 0 }}>{accountWords(check)}</p>
+          <p style={{ margin: 0 }}>
+            This check can&apos;t see how much credit is left. That&apos;s at{" "}
+            <a href="https://openrouter.ai/settings/credits" target="_blank" rel="noreferrer">openrouter.ai/settings/credits</a>, signed in to each key&apos;s account.
+          </p>
         </div>
       ) : null}
 
