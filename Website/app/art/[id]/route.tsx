@@ -3,10 +3,12 @@ import { artworkVersion } from "@/lib/episode-art";
 import { getStorage } from "@/lib/storage";
 import { sql } from "@/lib/db";
 import { coverFontSize, coverPalette } from "@/lib/cover";
+import { readPublicFile } from "@/lib/dated-cover-draw";
 import { uploadedCover } from "@/lib/uploaded-cover";
 
 export const runtime = "nodejs";
 
+const FONT = "/dated-covers/playfair-display-700.woff"; // NEON's heading font, from the site's own files.
 const SIZE = 1400; // Apple Podcasts wants a square between 1400 and 3000 px.
 
 type Params = { params: Promise<{ id: string }> };
@@ -51,6 +53,7 @@ export async function GET(req: Request, { params }: Params) {
   const p = coverPalette(show.id);
   const title = show.title.trim() || "Untitled show";
   const fontSize = coverFontSize(title);
+  const font = await readPublicFile(FONT);
 
   return new ImageResponse(
     (
@@ -64,6 +67,7 @@ export async function GET(req: Request, { params }: Params) {
           padding: 110,
           background: `linear-gradient(${p.angle}deg, ${p.from}, ${p.to})`,
           color: "#ffffff",
+          fontFamily: "Playfair Display",
           position: "relative",
         }}
       >
@@ -93,7 +97,7 @@ export async function GET(req: Request, { params }: Params) {
             display: "flex",
           }}
         />
-        <div style={{ display: "flex", fontSize: 56, letterSpacing: 18, color: p.glow }}>{show.is_official ? "NEON" : ""}</div>
+        <div style={{ display: "flex", fontSize: 56, letterSpacing: 18, fontWeight: 700, color: p.glow }}>{show.is_official ? "NEON" : ""}</div>
         <div
           style={{
             display: "flex",
@@ -111,6 +115,7 @@ export async function GET(req: Request, { params }: Params) {
     {
       width: SIZE,
       height: SIZE,
+      fonts: [{ name: "Playfair Display", data: Buffer.from(font), weight: 700, style: "normal" }],
       headers: { "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800" },
     },
   );
