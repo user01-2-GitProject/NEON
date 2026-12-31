@@ -27,6 +27,7 @@ import functools
 import html
 import http.server
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -200,6 +201,8 @@ def main() -> None:
     parser.add_argument("--no-page", action="store_true", help="don't open the listening page at the end")
     args = parser.parse_args()
 
+    if not shutil.which("ffmpeg"):
+        raise SystemExit("This needs ffmpeg first.")
     files = find(args.folder.expanduser())
     if not files:
         raise SystemExit(f"There are no recordings in {args.folder}.")
