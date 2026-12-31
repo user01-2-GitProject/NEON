@@ -319,6 +319,8 @@ const ENOUGH = 5;
 /** Pages opened to plan an episode's stories, and how much of each is read. */
 const MAX_OPEN_PLAN = 14;
 const PLAN_PAGE_CHARS = 3500;
+/** A slow first search isn't followed by a second: the run has 15 minutes. */
+const SEARCH_AGAIN_WITHIN_MS = 150_000;
 const MAX_PHRASES = 8;
 
 export function searchPrompt(a: ResearchArgs, tried: string[] = []): { system: string; user: string } {
@@ -382,17 +384,18 @@ async function sourcedLookUp(a: ResearchArgs, model: string, apiKey: string, fet
     if (isFree(model)) return askOnce(system, user, usable, {});
     const plain = { max_tokens: 6000, reasoning: { enabled: false } };
     try {
-      const first = await askOnce(system, user, usable, quick ? plain : { max_tokens: 16_000, reasoning: { effort: "low" } });
+      const first = await askOnce(system, user, usable, quick ? plain : { max_tokens: 16_000, reasoning: { effort: "low" } }, quick ? 30_000 : 100_000);
       if (!usable || usable(first)) return first;
       console.warn("[research] the answer couldn't be used, asking again");
     } catch (err) {
       console.warn(`[research] asking again: ${err instanceof Error ? err.message : String(err)}`);
     }
-    return askOnce(system, user, usable, plain);
+    return askOnce(system, user, usable, plain, quick ? 30_000 : 60_000);
   };
-  const askOnce = async (system: string, user: string, usable: ((text: string) => boolean) | undefined, room: Record<string, unknown>): Promise<string> => {
+  const askOnce = async (system: string, user: string, usable: ((text: string) => boolean) | undefined, room: Record<string, unknown>, timeoutMs?: number): Promise<string> => {
     const init = {
       method: "POST",
+      ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
@@ -432,7 +435,8 @@ async function sourcedLookUp(a: ResearchArgs, model: string, apiKey: string, fet
     if (all.length) await choose();
     // Searched twice at most, the second time in other words.
     const tried: string[] = [];
-    for (let round = 0; !a.pool?.length && round < 2 && open.length < ENOUGH; round++) {
+    const startedAt = Date.now();
+    for (let round = 0; !a.pool?.length && round < 2 && open.length < ENOUGH && Date.now() - startedAt < SEARCH_AGAIN_WITHIN_MS; round++) {
       const p = searchPrompt(a, tried);
       const searches = readSearches(await ask(p.system, p.user, holdsJson, true));
       tried.push(...searches);

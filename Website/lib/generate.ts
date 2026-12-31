@@ -196,7 +196,8 @@ async function writeEpisode(
     const brief = ownBrief ?? storyBrief ?? defaultResearchBrief(show.style_guide, show.description, !selection.docs.length && needsSources(show));
     if (brief) {
       // Shows made from the four questions are searched for by their exact target.
-      const target = showTarget(show.style_guide);
+      // One that nothing fits stops, so NEON's own shows are looked up as before.
+      const target = show.is_official ? "" : showTarget(show.style_guide);
       const args = {
         showTitle: show.title,
         showDescription: show.description,
@@ -327,7 +328,9 @@ async function writeEpisode(
     // its own language choice, gets a second rewrite, and stays a draft while
     // something that can't go out is still in it. Before Dec 30, 2026 an episode
     // went out after one rewrite, whatever the second review said.
-    const houseRules = memberShow || hasExactTarget(show.style_guide) ? { language: showLanguage(show.style_guide) } : undefined;
+    // NEON's own shows keep to their slot: a problem is noted, never a new reason
+    // to stop or hold them (5:01 comes out at 5:01).
+    const houseRules = !show.is_official && (memberShow || hasExactTarget(show.style_guide)) ? { language: showLanguage(show.style_guide) } : undefined;
     let reputationCheck: ReputationResult | null = null;
     try {
       const requiredGrade = needsFreshEpisodes(show) ? "A" as const : "B" as const;

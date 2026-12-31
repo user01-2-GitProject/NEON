@@ -188,8 +188,9 @@ test("nobody says quote", () => {
 });
 
 /** lib/generate.ts with stand-ins, up to the saved run. */
-async function make(styleGuide, reviews, { member = false } = {}) {
-  const show = { id: "s", title: "Loose Threads", description: "", style_guide: styleGuide, target_minutes: 1, narration_mode: "external", timezone: "UTC", genres: [] };
+async function make(styleGuide, reviews, { member = false, official = false } = {}) {
+  const show = { id: "s", title: "Loose Threads", description: "", style_guide: styleGuide, target_minutes: 1, narration_mode: "external", timezone: "UTC", genres: [], is_official: official };
+  const lookedUp = [];
   const written = [];
   const errors = [];
   const sql = async (strings, ...values) => {
@@ -215,14 +216,14 @@ async function make(styleGuide, reviews, { member = false } = {}) {
     "@/lib/writer-examples": { examplesFor: async () => "" },
     "@/lib/reputation-check": { ...review, runReputationCheck: async () => reviews.shift() },
     "@/lib/limits": { showSubject: async () => ({ isOwner: !member }) },
-    "@/lib/research": { ...research, researchBrief: () => "x", lookUp: async () => found, lookUpTopics: async () => found },
+    "@/lib/research": { ...research, researchBrief: () => "x", lookUp: async (a) => { lookedUp.push(a); return found; }, lookUpTopics: async (a) => { lookedUp.push(a); return found; } },
     "@/sentry.server.config": { captureServerException: () => {} },
   };
   const mod = { exports: {} };
   const js = ts.transpileModule(readFileSync("lib/generate.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   new Function("require", "module", "exports", js)((name) => stubs[name] ?? (name.startsWith("@/") ? require(`../${name.slice(2)}.ts`) : require(name)), mod, mod.exports);
   await mod.exports.generateEpisode("s");
-  return { written, errors, left: reviews.length };
+  return { written, errors, lookedUp };
 }
 const revise = (over = {}) => ({ verdict: "revise", grade: "C", notes: [], rewrite_guidance: "Fix item two.", model: "r", checked_at: "", ...over });
 const pass = { verdict: "pass", grade: "A", notes: [], model: "r", checked_at: "" };
@@ -290,4 +291,18 @@ test("the website checks its own search once a day and keeps what came back", as
   } finally {
     useDriver(null);
   }
+});
+
+test("NEON's own shows are never stopped or held by any of this, whatever their setup says", async () => {
+  const bad = () => revise({ must_fix: ["Change item two."] });
+  // member: the owner couldn't be read, which counts as a member's show.
+  for (const [setup, member] of [["## About the show\nMarkets", false], ["## About the show\nMarkets", true], [CLEAN, true]]) {
+    const r = await make(setup, [bad(), bad(), bad()], { member, official: true });
+    assert.equal(r.written.length, 2, "one rewrite, as before");
+    assert.ok(!r.errors.some((e) => /^Held/.test(e)));
+    assert.ok(r.errors.some((e) => /Reputation: grade C/.test(e)), "the problem is still noted");
+    assert.ok(r.lookedUp.every((a) => a.target === undefined));
+  }
+  const ours = await make(CLEAN, [pass]);
+  assert.ok(ours.lookedUp.every((a) => /sewing machines/.test(a.target)));
 });
