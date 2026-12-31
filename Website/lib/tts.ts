@@ -171,7 +171,7 @@ async function synthesizeText(script: string, voiceOverride?: string | null, opt
     return await readText(script, voiceOverride, opts);
   } catch (err) {
     const out = voiceSource(voiceOverride);
-    if (!opts.standIn || (out !== "kokoro" && out !== "edge")) throw err;
+    if (!opts.standIn || (out !== "kokoro" && out !== "edge" && out !== "pocket")) throw err;
     console.warn(`[voice] ${err instanceof Error ? err.message : String(err)} Using a similar voice.`);
     return readText(script, standInVoices([voiceOverride], out).get(voiceOverride!), opts).catch(() => { throw err; });
   }
@@ -183,8 +183,11 @@ async function readText(script: string, voiceOverride?: string | null, opts: Tts
   if (!voiceAllowedForShow(voiceOverride, opts.showId)) {
     throw new Error("That voice belongs to another NEON show. Pick a different voice for this show.");
   }
-  const config = await resolveTtsConfig();
   const source = voiceSource(voiceOverride);
+  // NEON's machines take work from a line (lib/machine-jobs.ts): nothing can be
+  // read by them while somebody waits for the answer.
+  if (source === "pocket") throw new MachineVoiceError("There's no sample of this voice yet. Try again in a few minutes.");
+  const config = await resolveTtsConfig();
   // On a server of our own it is the local engine, as before.
   const rented = source === "kokoro" && !process.env.LOCAL_TTS_URL;
   let provider = opts.liveOpenAiKey ? "openai" : providerFor(voiceOverride, config.provider);
@@ -297,6 +300,8 @@ const EDGE_RETRY_WAIT_MS = 3_000;
 const EDGE_CONTAINER_TIMEOUT_MS = 150_000;
 
 class PermanentVoiceError extends Error {}
+/** A voice that NEON's own machines read. */
+export class MachineVoiceError extends Error {}
 
 /** Tries fn up to `tries` times, waiting longer before each new try. */
 export async function withRetries<T>(fn: () => Promise<T>, tries: number, waitMs = EDGE_RETRY_WAIT_MS): Promise<T> {

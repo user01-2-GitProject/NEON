@@ -5,6 +5,8 @@
 //     Ids look like "edge:en-GB-RyanNeural".
 //   - "kokoro": free Kokoro voices (lib/kokoro.ts), within a daily limit for
 //     the whole site. Ids look like "kokoro:bm_george".
+//   - "pocket": voices NEON's own machines read (lib/machine-jobs.ts), a whole
+//     episode at a time. Ids look like "pocket:bookworm".
 //   - "fish":   Fish Audio voices (paid, needs a Fish Audio key). The catalog
 //     is Fish's whole public voice library, fetched live by lib/fish.ts —
 //     too big and too changeable to hardcode here. Ids look like
@@ -86,7 +88,7 @@ export const TIMEZONE_OPTIONS: string[] = [
 
 // --- Free voices ------------------------------------------------------------
 
-export type VoiceSource = "openai" | "edge" | "kokoro" | "fish" | "assemblyai" | "elevenlabs";
+export type VoiceSource = "openai" | "edge" | "kokoro" | "pocket" | "fish" | "assemblyai" | "elevenlabs";
 
 export interface CatalogVoice {
   id: string;
@@ -95,6 +97,8 @@ export interface CatalogVoice {
   free: boolean;
   gender: "man" | "woman";
   accent: string;
+  /** How it sounds, a word or two at a time: ["deep", "serious"]. */
+  sounds?: string[];
 }
 
 const edge = (name: string, label: string, gender: "man" | "woman", accent: string): CatalogVoice => ({
@@ -220,6 +224,25 @@ export const KOKORO_VOICES: CatalogVoice[] = [
   kokoro("af_sarah", "Sarah - American woman, clear", "woman", "American"),
 ];
 
+/** A voice NEON's own machines read with Kyutai's Pocket TTS. The part after
+ * "pocket:" is the voice file's name on the machine. */
+export interface MachineVoice extends CatalogVoice {
+  /** The Microsoft voice that reads when no machine can. */
+  standIn: string;
+}
+// Each one is made from a recording its speaker gave away for any use (CC0), in
+// the voice-donations folder of huggingface.co/kyutai/tts-voices. The names are
+// NEON's own, for the sound and not the person: the speakers don't work with
+// NEON. Nobody says there where they are from, so there is no accent.
+// A new voice needs a line here and its file on the machines
+// (Tools/voice-machine/README.md); a machine only gets work in voices it has.
+export const POCKET_VOICES: MachineVoice[] = [
+  { id: "pocket:bookworm", label: "Bookworm", source: "pocket", free: true, gender: "man", accent: "", standIn: "edge:en-US-BrianNeural" },
+];
+
+/** What a machine reads as the sample of a voice, once, when it has nothing else to do. */
+export const POCKET_SAMPLE = "Good evening, humans. I read four hundred pages about the moon last night, and I have some notes. First, it is farther away than people think. So tonight we ask a simple question. What would it take to go again?";
+
 const OPENAI_GENDER: Record<string, "man" | "woman"> = { coral: "woman", nova: "woman", shimmer: "woman", sage: "woman" };
 export const OPENAI_CATALOG: CatalogVoice[] = OPENAI_VOICE_OPTIONS.map((v) => ({
   id: v.id,
@@ -232,19 +255,28 @@ export const OPENAI_CATALOG: CatalogVoice[] = OPENAI_VOICE_OPTIONS.map((v) => ({
 
 // Free voices first: they cost nothing to try. Labels intentionally avoid
 // engine and character names; ids remain stable for storage and TTS routing.
+/** "Wyatt - older American man, deep and calm" → ["older", "deep", "calm"]. */
+function soundsIn(description: string): string[] {
+  const [who, ...rest] = description.replace(/^.*? - /, "").replace(/\s*\(.*\)$/, "").split(/,\s*/);
+  const person = /^(older|young|middle-aged)?\s*(?:[A-Z][\w ]+ )?(?:man|woman)$/.exec(who);
+  const words = [...(person ? [person[1] ?? ""] : [who]), ...rest.flatMap((part) => part.split(/ and /))];
+  return words.map((w) => w.trim()).filter((w) => w && w !== "the default voice" && w !== "British");
+}
+
 const RAW_VOICE_CATALOG: CatalogVoice[] = [...EDGE_VOICES, ...KOKORO_VOICES, ...OPENAI_CATALOG, ...ASSEMBLYAI_VOICES, ...ELEVENLABS_VOICES];
 const voiceGroupCounts = new Map<string, number>();
-export const VOICE_CATALOG: CatalogVoice[] = RAW_VOICE_CATALOG.map((voice) => {
+export const VOICE_CATALOG: CatalogVoice[] = [...RAW_VOICE_CATALOG.map((voice) => {
   const group = `${voice.accent} ${voice.gender === "man" ? "male" : "female"}`;
   const number = (voiceGroupCounts.get(group) ?? 0) + 1;
   voiceGroupCounts.set(group, number);
-  return { ...voice, label: `${group} ${number}` };
-});
+  return { ...voice, label: `${group} ${number}`, sounds: soundsIn(voice.label) };
+}), ...POCKET_VOICES];
 
 // --- Standing in ------------------------------------------------------------
 
-/** The two free services, which stand in for each other (lib/voice-stand-in.ts). */
-export type FreeSource = "edge" | "kokoro";
+/** The free voices. Microsoft and Kokoro stand in for each other, and Microsoft
+ * for NEON's machines (lib/voice-stand-in.ts). */
+export type FreeSource = "edge" | "kokoro" | "pocket";
 
 // Sterling's voice reads Diamond Hands and what jimmy names, so it never fills in.
 const NEVER_STANDS_IN = "edge:en-GB-RyanNeural";
@@ -259,11 +291,17 @@ export function standInVoices(voices: (string | null | undefined)[], out: FreeSo
   const swap = new Map<string, string>();
   for (const voice of voices) {
     if (!voice || swap.has(voice) || voiceSource(voice) !== out) continue;
-    const from = [...EDGE_VOICES, ...KOKORO_VOICES].find((v) => sameVoice(v.id, voice));
+    const machine = POCKET_VOICES.find((v) => sameVoice(v.id, voice));
+    if (machine && !taken.has(voiceKey(machine.standIn))) {
+      taken.add(voiceKey(machine.standIn));
+      swap.set(voice, machine.standIn);
+      continue;
+    }
+    const from = machine ?? [...EDGE_VOICES, ...KOKORO_VOICES].find((v) => sameVoice(v.id, voice));
     const score = (v: CatalogVoice) =>
       (taken.has(voiceKey(v.id)) ? 0 : 4)
       + (v.gender === (from?.gender ?? "man") ? 8 : 0)
-      + (v.accent === from?.accent ? 2 : soundsAmerican(v.accent) === soundsAmerican(from?.accent ?? "American") ? 1 : 0);
+      + (v.accent === from?.accent ? 2 : soundsAmerican(v.accent) === soundsAmerican(from?.accent || "American") ? 1 : 0);
     const pick = pool.reduce((best, v) => (score(v) > score(best) ? v : best));
     taken.add(voiceKey(pick.id));
     swap.set(voice, pick.id);
@@ -282,6 +320,7 @@ export function voiceSource(voiceId: string | null | undefined): VoiceSource | n
   if (!v) return null;
   if (/^edge:/i.test(v) || /^[a-z]{2,3}-[A-Z]{2}-\w+Neural$/.test(v)) return "edge";
   if (/^kokoro:/i.test(v)) return "kokoro";
+  if (/^pocket:/i.test(v)) return "pocket";
   if (/^fish:/i.test(v)) return "fish";
   if (/^assemblyai:/i.test(v)) return "assemblyai";
   if (/^elevenlabs:/i.test(v)) return "elevenlabs";
@@ -342,13 +381,13 @@ export const VOICE_GENDERS: { id: "man" | "woman"; label: string }[] = [
 
 /** The engine's own voice name: "edge:en-GB-RyanNeural" → "en-GB-RyanNeural". */
 export function voiceName(voiceId: string): string {
-  return voiceId.trim().replace(/^(edge|kokoro|fish|assemblyai|elevenlabs|openai):/i, "");
+  return voiceId.trim().replace(/^(edge|kokoro|pocket|fish|assemblyai|elevenlabs|openai):/i, "");
 }
 
 // Who made each voice. Names only: no logos, and nothing that sounds like a
 // partnership (jimmy, Dec 30: "give them the credit").
 const MAKERS: Record<string, string> = {
-  edge: "Microsoft", kokoro: "Kokoro", openai: "OpenAI", fish: "Fish Audio", assemblyai: "AssemblyAI", elevenlabs: "ElevenLabs", clone: "Chatterbox",
+  edge: "Microsoft", kokoro: "Kokoro", pocket: "Kyutai's Pocket TTS", openai: "OpenAI", fish: "Fish Audio", assemblyai: "AssemblyAI", elevenlabs: "ElevenLabs", clone: "Chatterbox",
 };
 
 /** "Voice by Kokoro", or "" for a voice we don't know. */
@@ -357,8 +396,35 @@ export function voiceBy(voiceId: string | null | undefined): string {
   return maker ? `Voice by ${maker}` : "";
 }
 
-/** A voice's name in a list, with its maker: "British male 5 · Voice by Kokoro". */
-export const creditedLabel = (v: { id: string; label: string }): string => [v.label, voiceBy(v.id)].filter(Boolean).join(" · ");
+export type DescribedVoice = { id: string; label: string; accent?: string; gender?: "man" | "woman"; sounds?: string[] };
+
+/** Everything that says how a voice sounds, for a list or a search. */
+export function voiceWordList(v: DescribedVoice): string[] {
+  const known = VOICE_CATALOG.find((c) => sameVoice(c.id, v.id));
+  return [v.accent ?? known?.accent ?? "", ...(v.sounds ?? known?.sounds ?? [])].filter(Boolean);
+}
+
+/** A voice in a list: "American male 7 | deep | serious". */
+export function describedLabel(v: DescribedVoice): string {
+  return [v.label, ...voiceWordList(v).filter((w) => !v.label.includes(w))].join(" | ");
+}
+
+/** The same with its maker: "British male 5 | deep · Voice by Kokoro". */
+export const creditedLabel = (v: DescribedVoice): string => [describedLabel(v), voiceBy(v.id)].filter(Boolean).join(" · ");
+
+/** The words worth narrowing a list by: what two or more voices share, most used first. */
+export function voiceWordsIn(voices: DescribedVoice[], keep: string[] = [], most = 14): string[] {
+  const count = new Map<string, number>();
+  for (const voice of voices) for (const word of voiceWordList(voice)) count.set(word, (count.get(word) ?? 0) + 1);
+  const shared = [...count].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).slice(0, most).map(([w]) => w);
+  return [...shared, ...keep.filter((w) => !shared.includes(w))];
+}
+
+/** Does it have every one of these words? */
+export const voiceFits = (v: DescribedVoice, words: string[]): boolean => {
+  const has = voiceWordList(v);
+  return words.every((w) => has.includes(w));
+};
 
 /** What an episode remembers about its voices (episodes.voices). */
 export interface VoicesUsed {

@@ -67,6 +67,8 @@ export interface MembershipConfig {
   kokoroOpen: boolean;
   /** Letters Kokoro may read a day (UTC), for the whole site. */
   kokoroLettersPerDay: number;
+  /** Shows NEON's own machines may read (lib/machine-jobs.ts): their ids, or "all". */
+  machineShows: string[];
   plans: Record<Tier, TierRules>;
 }
 
@@ -87,6 +89,7 @@ export const DEFAULT_MEMBERSHIPS: MembershipConfig = {
   freeAtOnce: 2,
   kokoroOpen: false,
   kokoroLettersPerDay: 1_000_000,
+  machineShows: [],
   plans: {
     listener: { name: "Listener", cents: 0, shows: 3, standardPerDay: 1, maxMinutes: 15, premiumEpisodes: 0, premiumMinutes: 0, voiceMinutes: 0 },
     creator: { name: "Creator", cents: 499, shows: 5, standardPerDay: 1, maxMinutes: 30, premiumEpisodes: 10, premiumMinutes: 150, voiceMinutes: 0 },
@@ -131,6 +134,7 @@ const FIELDS: Record<Exclude<keyof MembershipConfig, "plans" | "voiceServices">,
   onSale: flag,
   kokoroOpen: flag,
   kokoroLettersPerDay: whole(0, 20_000_000),
+  machineShows: (v) => (Array.isArray(v) && v.length <= 200 && v.every((id) => typeof id === "string" && /^[\w-]{1,60}$/.test(id)) ? null : 'needs to list show ids, or "all"'),
   premiumOpen: flag,
   voicesOpen: flag,
   creditOpen: flag,

@@ -17,9 +17,11 @@ import { captureServerException } from "@/sentry.server.config";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 
-/** Does any host of this show read in a cloned voice? */
+/** Does any host of this show read in a voice that takes longer than a request
+ * may: a cloned one, or one of NEON's machines'? */
 export function showUsesClone(show: { voice_id?: string | null; hosts?: { voice: string }[] | string | null }): boolean {
-  if (isCloneVoice(show.voice_id)) return true;
+  const slow = (voice?: string | null) => isCloneVoice(voice) || /^\s*pocket:/i.test(voice ?? "");
+  if (slow(show.voice_id)) return true;
   let hosts = show.hosts;
   if (typeof hosts === "string") {
     try {
@@ -28,7 +30,7 @@ export function showUsesClone(show: { voice_id?: string | null; hosts?: { voice:
       hosts = [];
     }
   }
-  return Array.isArray(hosts) && hosts.some((h) => isCloneVoice(h?.voice));
+  return Array.isArray(hosts) && hosts.some((h) => slow(h?.voice));
 }
 
 /**
@@ -100,9 +102,10 @@ export async function cloneRenderStep(
   const letGo = () => db`update runs set recorder = null, recorder_until = null where id = ${runId} and recorder = ${me}`;
   const { generateEpisodeAudio } = await import("@/lib/generate-episode-audio");
   try {
-    const result = await generateEpisodeAudio(episodeId, runId);
+    const result = await generateEpisodeAudio(episodeId, runId, lane);
     await letGo();
-    if (!result.complete) await queueStep(episodeId, runId, { lane });
+    // Waiting for a machine: its last piece queues the next step.
+    if (!result.complete && !result.waiting) await queueStep(episodeId, runId, { lane });
     return result;
   } catch (err) {
     await letGo();

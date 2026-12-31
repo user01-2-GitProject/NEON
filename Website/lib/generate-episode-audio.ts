@@ -1,4 +1,5 @@
 import { sql } from "@/lib/db";
+import type { Lane } from "@/lib/jobs";
 import { joinPieces, planPieces, recordNextPiece } from "@/lib/episode-pieces";
 import { applyPronunciations } from "@/lib/pronounce";
 import type { Pronunciation } from "@/lib/types";
@@ -14,22 +15,23 @@ import { castVoices, forgetCast, standInAfter } from "@/lib/voice-stand-in";
  * Records the next piece of a run's episode. After the last one it joins them
  * and publishes the episode, unless a check holds it or its slot is still to
  * come. Throws on failure; lib/clone-render.ts decides whether to try again.
+ * `waiting`: the rest is up to NEON's machines, which send for the next step.
  */
-export async function generateEpisodeAudio(episodeId: string, runId: string): Promise<{ complete: boolean }> {
+export async function generateEpisodeAudio(episodeId: string, runId: string, lane?: Lane): Promise<{ complete: boolean; waiting?: boolean }> {
   const [run] = (await sql`select show_id from runs where id = ${runId}`) as { show_id: string }[];
   return withResources(run ? await resourcesForRun(sql, run.show_id, runId) : undefined, () =>
-    trackCosts(sql, runId, () => recordEpisode(episodeId, runId)));
+    trackCosts(sql, runId, () => recordEpisode(episodeId, runId, lane)));
 }
 
-async function recordEpisode(episodeId: string, runId: string): Promise<{ complete: boolean }> {
+async function recordEpisode(episodeId: string, runId: string, lane?: Lane): Promise<{ complete: boolean; waiting?: boolean }> {
   const rows = (await sql`
-    select e.script, e.show_id, s.voice_id, s.hosts, s.user_id
+    select e.script, e.show_id, s.voice_id, s.hosts, s.user_id, r.scheduled_for
     from episodes e join shows s on s.id = e.show_id
     join runs r on r.show_id = e.show_id and r.episode_id = e.id
     where e.id = ${episodeId} and r.id = ${runId} and r.status = 'running'
       -- A rewrite started since: this run's checks don't cover the new script.
       and not exists (select 1 from runs n where n.episode_id = r.episode_id and (n.started_at, n.id) > (r.started_at, r.id))
-  `) as { script: string; show_id: string; voice_id: string | null; hosts: TtsHost[] | null; user_id: string | null }[];
+  `) as { script: string; show_id: string; voice_id: string | null; hosts: TtsHost[] | null; user_id: string | null; scheduled_for: string | null }[];
   const episode = rows[0];
   if (!episode) throw new Error("The draft or generation run could not be found.");
 
@@ -39,19 +41,21 @@ async function recordEpisode(episodeId: string, runId: string): Promise<{ comple
   `) as Pronunciation[];
   const script = applyPronunciations(episode.script, pronunciations);
   const chosen = { voiceId: episode.voice_id, hosts: episode.hosts };
-  const cast = await castVoices(runId, chosen, script);
+  const cast = await castVoices(runId, chosen, script, undefined, { showId: episode.show_id, slot: episode.scheduled_for });
   const pieces = await planPieces(script, cast.voiceId, cast.hosts);
   const payer = voiceCredit();
   if (payer) await checkCreditFor(sql, payer, await creditFor(pieces, payer.userId, mayUseClonedVoices(), await getMembershipConfig()));
-  let recorded: boolean;
+  let recorded: boolean | "waiting";
   try {
-    recorded = await recordNextPiece(runId, pieces, { userId: episode.user_id, showId: episode.show_id, counted: true });
+    recorded = await recordNextPiece(runId, pieces, { userId: episode.user_id, showId: episode.show_id, counted: true },
+      { episodeId, resume: { kind: "audio", episodeId, runId, lane } });
   } catch (err) {
     // The other free service reads the whole episode instead, starting now.
     if (!(await standInAfter(runId, err, chosen, script))) throw err;
     recorded = false;
   }
   await sql`update runs set heartbeat_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') where id = ${runId} and status = 'running'`;
+  if (recorded === "waiting") return { complete: false, waiting: true };
   if (!recorded) return { complete: false };
 
   const audio = await joinPieces(runId, episodeId, pieces);
