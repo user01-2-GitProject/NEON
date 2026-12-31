@@ -264,6 +264,18 @@ LIVE_CHANNEL_DEMO_HOSTS=1 npm run dev -- --port 3001
 key. It only works outside production; to hear the real hosts locally,
 set `OPENROUTER_API_KEY` instead.
 
+## When the main OpenRouter key runs out
+
+Every OpenRouter request goes through `openRouterSend()`
+(`lib/openrouter-backup.ts`). When OpenRouter says the main key is out of
+credit, the same request is sent again on the backup key, the switch in
+Settings moves to the backup once, and everyone on `OWNER_EMAILS` gets one
+email. If both keys are out, nothing moves and the email says so. The site
+never moves back by itself: an owner tops up the main key and presses the swap
+button. Busy models, rate limits and outages never cause a swap. "Check both
+keys" in Settings says whether the two keys share an account (and so one
+balance).
+
 ## Deploy (Cloudflare Workers)
 
 Production is the `neon-website` Worker (`wrangler.jsonc`): it owns both
