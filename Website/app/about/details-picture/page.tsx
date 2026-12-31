@@ -16,7 +16,7 @@ export default async function Picture({ searchParams }: { searchParams: Promise<
   const id = "5a0c0000-0000-4000-8000-000000000002";
   const show = {
     id, user_id: "x", title: "Dry Rot", description: "An aunt, a nephew and the boat that is winning.", style_guide: "", voice_id: null, narration_mode: "auto", cadence: "manual",
-    schedule_time: "18:00", timezone: "America/New_York", target_minutes: 10, rss_token: "sample", is_public: true, image_url: "/icon-512.png", video_url: null, fact_check_council: false,
+    schedule_time: "18:00", timezone: "America/New_York", target_minutes: 10, rss_token: "sample", is_public: true, image_url: "https://needlesslyengineeredonlinenetwork.com/podcast-cover.png", video_url: null, fact_check_council: false,
     next_run_at: null, is_active: true, created_at: "2026-12-30T00:00:00.000Z",
   } as unknown as Show;
   const plays = { total: 0, bySource: [] } as never;
