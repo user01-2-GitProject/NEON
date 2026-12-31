@@ -30,8 +30,12 @@ const STUCK_MINUTES = 15;
 const LONGEST_WAIT_MINUTES = 120;
 /** A show with a set time is read by the stand-in this long before it. */
 const SLOT_MINUTES = 15;
-/** The last piece came in but nobody carried on. */
-const FORGOTTEN_MINUTES = 2;
+/** The last piece came in but nobody carried on. Its message may be behind
+ * another recording for a while. */
+const FORGOTTEN_MINUTES = 10;
+/** A machine that dropped a piece gets nothing for this long, so one in trouble
+ * (or in the wrong hands) can't use up everyone's tries. */
+const REST_MINUTES = 1;
 
 /** About a minute of speech is 1 MB. */
 export const PIECE_MAX_BYTES = 4 * 1024 * 1024;
@@ -56,7 +60,7 @@ export async function machineFor(db: Db, authorization: string | null): Promise<
 export async function listMachines(db: Db): Promise<MachineRow[]> {
   const rows = (await db`
     select m.id, m.name, m.helps_after, m.enabled, m.voices, m.last_seen_at, m.last_done_at,
-      exists (select 1 from machine_jobs j where j.machine_id = m.id and j.state = 'taken' and j.taken_until > strftime('%Y-%m-%dT%H:%M:%fZ','now')) as working
+      exists (select 1 from machine_jobs j where j.machine_id = m.id and j.state in ('taken', 'saving') and j.taken_until > strftime('%Y-%m-%dT%H:%M:%fZ','now')) as working
     from machines m order by m.helps_after, m.created_at
   `) as (Omit<MachineRow, "voices" | "enabled" | "working"> & { voices: string; enabled: unknown; working: unknown })[];
   return rows.map((r) => ({ ...r, enabled: Boolean(r.enabled), working: Boolean(r.working), voices: JSON.parse(r.voices) as string[] }));
@@ -74,18 +78,25 @@ export async function addMachine(db: Db, name: string, helpsAfter: number): Prom
   return { id: row.id, key };
 }
 
-/** Switches a machine on or off, or changes when it helps. Off: the piece it has goes back in line. */
+/**
+ * Switches a machine on or off, or changes when it helps. Off: the piece it has
+ * goes back in line, and episodes it already read a part of are read by the
+ * stand-in, because it may be off for being in the wrong hands.
+ */
 export async function changeMachine(db: Db, id: string, change: { enabled?: boolean; helpsAfter?: number }): Promise<boolean> {
   const rows = (await db`
     update machines set enabled = coalesce(${change.enabled ?? null}, enabled), helps_after = coalesce(${change.helpsAfter ?? null}, helps_after)
     where id = ${id} returning id
   `) as unknown[];
-  if (rows.length && change.enabled === false) await letGo(db, id);
+  if (rows.length && change.enabled === false) {
+    await db`
+      update machine_jobs set tries = case when state = 'taken' then tries else ${MAX_TRIES} end,
+        state = 'waiting', machine_id = null, claim = null, taken_until = null
+      where machine_id = ${id}
+    `;
+  }
   return rows.length > 0;
 }
-
-const letGo = (db: Db, machineId: string) =>
-  db`update machine_jobs set state = 'waiting', machine_id = null, claim = null, taken_until = null where machine_id = ${machineId} and state = 'taken'`;
 
 // ---------- What a machine does ----------
 
@@ -102,8 +113,12 @@ export const voicesIn = (body: unknown): string[] => {
 export async function takeNext(db: Db, machine: Machine, voices: string[]): Promise<Work | null> {
   const claim = bytesToHex(crypto.getRandomValues(new Uint8Array(16)));
   const list = JSON.stringify(voices);
-  const [, , rows] = await db.transaction((tx) => [
+  const [, , , rows] = await db.transaction((tx) => [
     tx`update machines set last_seen_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), voices = ${list} where id = ${machine.id}`,
+    tx`
+      update machines set resting_until = strftime('%Y-%m-%dT%H:%M:%fZ','now', ${`+${REST_MINUTES} minutes`})
+      where id = ${machine.id} and exists (select 1 from machine_jobs where machine_id = ${machine.id} and state = 'taken')
+    `,
     tx`update machine_jobs set state = 'waiting', machine_id = null, claim = null, taken_until = null where machine_id = ${machine.id} and state = 'taken'`,
     // One statement: two machines asking at once never get the same piece.
     // Work for a recording that was cancelled or failed isn't handed out.
@@ -112,7 +127,7 @@ export async function takeNext(db: Db, machine: Machine, voices: string[]): Prom
         taken_until = strftime('%Y-%m-%dT%H:%M:%fZ','now', ${`+${TAKEN_MINUTES} minutes`})
       where id = (
         select j.id from machine_jobs j
-        where (j.state = 'waiting' or (j.state = 'taken' and j.taken_until < strftime('%Y-%m-%dT%H:%M:%fZ','now')))
+        where (j.state = 'waiting' or (j.state in ('taken', 'saving') and j.taken_until < strftime('%Y-%m-%dT%H:%M:%fZ','now')))
           and j.tries < ${MAX_TRIES}
           and j.created_at <= strftime('%Y-%m-%dT%H:%M:%fZ','now', ${`-${machine.helps_after} seconds`})
           and j.voice in (select value from json_each(${list}))
@@ -121,18 +136,32 @@ export async function takeNext(db: Db, machine: Machine, voices: string[]): Prom
             else exists (select 1 from runs r where r.id = j.recording and r.status = 'running') end
         order by j.created_at, j.recording, j.position limit 1
       )
+      -- Asked again here: it may have been switched off since the request began.
+      and exists (select 1 from machines m where m.id = ${machine.id} and m.enabled = 1 and coalesce(m.resting_until, '') <= strftime('%Y-%m-%dT%H:%M:%fZ','now'))
       returning id, claim, voice, text
     `,
   ]);
   return (rows[0] as Work | undefined) ?? null;
 }
 
-/** The piece this machine is holding, if the claim is right. */
-export async function heldBy(db: Db, machine: Machine, jobId: string, claim: string): Promise<{ recording: string; piece: string; text: string } | null> {
+/** The words of the piece this machine is holding, if the claim is right. */
+export async function heldBy(db: Db, machine: Machine, jobId: string, claim: string): Promise<{ text: string } | null> {
   const [row] = (await db`
-    select recording, piece, text from machine_jobs
+    select text from machine_jobs where id = ${jobId} and machine_id = ${machine.id} and claim = ${claim} and state = 'taken'
+  `) as { text: string }[];
+  return row ?? null;
+}
+
+/** Right before the audio is saved: the claim is used up, so only one request
+ * ever saves a piece, and none does for a machine that lost it or was switched
+ * off while it was sending. If saving fails, the piece goes back in line. */
+export async function startSaving(db: Db, machine: Machine, jobId: string, claim: string): Promise<{ recording: string; piece: string } | null> {
+  const [row] = (await db`
+    update machine_jobs set state = 'saving', claim = null, taken_until = strftime('%Y-%m-%dT%H:%M:%fZ','now', ${`+${TAKEN_MINUTES} minutes`})
     where id = ${jobId} and machine_id = ${machine.id} and claim = ${claim} and state = 'taken'
-  `) as { recording: string; piece: string; text: string }[];
+      and exists (select 1 from machines m where m.id = ${machine.id} and m.enabled = 1)
+    returning recording, piece
+  `) as { recording: string; piece: string }[];
   return row ?? null;
 }
 
@@ -146,6 +175,8 @@ const isOurFrame = (b: Uint8Array, i: number) => (b[i + 1] & 0xfe) === 0xfa && (
  */
 export function pieceAudio(sent: Uint8Array, text: string): { audio: Uint8Array; ms: number } | null {
   const audio = stripMp3Metadata(sent);
+  // A second length header would tell players the wrong length.
+  if (/Xing|Info|VBRI/.test(Buffer.from(audio.subarray(0, 64)).toString("latin1"))) return null;
   let frames = 0;
   let i = 0;
   while (i < audio.length) {
@@ -162,12 +193,12 @@ export function pieceAudio(sent: Uint8Array, text: string): { audio: Uint8Array;
 
 /** A piece is saved. The job that carries on with the recording, when this was
  * the last thing it waited for. */
-export async function handedIn(db: Db, machine: Machine, jobId: string, claim: string): Promise<{ resume: Job | null } | null> {
+export async function handedIn(db: Db, machine: Machine, jobId: string): Promise<{ resume: Job | null } | null> {
   const [done, , last] = await db.transaction((tx) => [
     // The words aren't needed any more.
     tx`
       update machine_jobs set state = 'done', text = '', done_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
-      where id = ${jobId} and machine_id = ${machine.id} and claim = ${claim} and state = 'taken' returning id
+      where id = ${jobId} and machine_id = ${machine.id} and state = 'saving' returning id
     `,
     tx`update machines set last_done_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), last_seen_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') where id = ${machine.id}`,
     tx`
@@ -225,7 +256,7 @@ export async function machinesOut(db: Db, recording: string, voices: string[], a
         select 1 from machines m where m.enabled = 1
           and exists (select 1 from json_each(m.voices) h where h.value = v.value)
           and (m.last_seen_at > strftime('%Y-%m-%dT%H:%M:%fZ','now', ${ago(SEEN_MINUTES)})
-            or exists (select 1 from machine_jobs j where j.machine_id = m.id and j.state = 'taken' and j.taken_until > strftime('%Y-%m-%dT%H:%M:%fZ','now')))
+            or exists (select 1 from machine_jobs j where j.machine_id = m.id and j.state in ('taken', 'saving') and j.taken_until > strftime('%Y-%m-%dT%H:%M:%fZ','now')))
       )) as nobody_has,
       (select count(*) from machine_jobs where recording = ${recording} and state <> 'done' and tries >= ${MAX_TRIES}
         and (state = 'waiting' or taken_until < strftime('%Y-%m-%dT%H:%M:%fZ','now'))) as given_up,

@@ -92,6 +92,7 @@ async function machine(name = "The bat", { voices = ["oldNerd2"], after = 0 } = 
 }
 const rows = () => sql`select * from machine_jobs order by position`;
 const later = (minutes) => sql`update machine_jobs set created_at = strftime('%Y-%m-%dT%H:%M:%fZ', created_at, ${`-${minutes} minutes`}), taken_until = strftime('%Y-%m-%dT%H:%M:%fZ', taken_until, ${`-${minutes} minutes`}), done_at = strftime('%Y-%m-%dT%H:%M:%fZ', done_at, ${`-${minutes} minutes`})`;
+const rested = () => sql`update machines set resting_until = null`;
 const quiet = (id, minutes) => sql`update machines set last_seen_at = strftime('%Y-%m-%dT%H:%M:%fZ','now',${`-${minutes} minutes`}) where id = ${id}`;
 const minute = async () => (await cron.POST(new Request("https://neon.test", { method: "POST", headers: { authorization: "Bearer cron" } }))).json();
 /** Runs what was queued, as the queue would. */
@@ -163,6 +164,8 @@ test("a machine that goes quiet loses its piece to the next one, and can't hand 
   const lost = await bat.ask();
   assert.notEqual((await rig.ask()).text, lost.text);
   await later(6);
+  await rig.ask();
+  await rested();
   const again = await rig.ask();
   assert.equal(again.text, lost.text, "the oldest first");
   assert.notEqual(again.claim, lost.claim);
@@ -195,8 +198,12 @@ test("a piece that keeps failing, a stuck line, a long wait and a slot that is c
   const out = (e, slot = null) => m.machinesOut(sql, e.run, [VOICE], { showId: e.show, slot });
   const failing = await episode();
   await failing.step();
-  for (let i = 0; i < 3; i++) await bat.ask();
+  await bat.ask();
+  assert.equal(await bat.ask(), 204, "it dropped one: a minute's rest");
+  // A turn that drops it, then a turn that gets it.
+  for (let i = 0; i < 3; i++) { await rested(); await bat.ask(); }
   assert.equal(await out(failing), null, "it may still finish the third try");
+  await rested();
   await bat.ask();
   assert.equal(await out(failing), "a piece kept failing");
   await sql`delete from machine_jobs`;
@@ -239,7 +246,7 @@ test("a last piece nobody acted on is noticed; one that comes before the wait be
   assert.equal(await bat.give(await bat.ask()), 204);
   sent.length = 0; // the message was lost
   assert.deepEqual(await minute(), { sent: 0 });
-  await later(3);
+  await later(11);
   assert.deepEqual(await minute(), { sent: 1 });
   await work();
   assert.equal((await e.read()).run, "done");
@@ -359,4 +366,50 @@ test("machines are added and switched off by owners only, on the website only", 
   const { bearerForbiddenPath } = require("../lib/api-tokens.ts");
   assert.ok(bearerForbiddenPath("/api/machines", "GET") && bearerForbiddenPath(`/api/machines/${made.id}`, "PATCH"));
   assert.equal((await cron.POST(new Request("https://neon.test", { method: "POST" }))).status, 401);
+});
+
+test("switching a machine off stops what it had under way and what it already read", async () => {
+  const bat = await machine();
+  const rig = await machine("omarchy");
+  const e = await episode();
+  await e.step();
+  assert.equal(await bat.give(await bat.ask()), 204);
+  // Sends the rest of its audio, or of its question, only after it is switched off.
+  const slowly = (bytes) => {
+    let finish;
+    const gate = new Promise((r) => (finish = r));
+    const body = new ReadableStream({ async pull(c) { await gate; c.enqueue(bytes); c.close(); } });
+    return { body, finish };
+  };
+  const req = (stream, headers = {}) => new Request("https://neon.test/x", { method: "POST", duplex: "half", headers: { authorization: `Bearer ${bat.key}`, ...headers }, body: stream });
+  const held = await bat.ask();
+  const audio = slowly(mp3(held.text.length / 15, 7));
+  const question = slowly(new TextEncoder().encode(JSON.stringify({ voices: ["oldNerd2"] })));
+  const giving = handIn.POST(req(audio.body, { "x-claim": held.claim }), { params: Promise.resolve({ id: held.id }) });
+  const asking = next.POST(req(question.body));
+  await new Promise((r) => setTimeout(r, 20));
+  const before = [...pieces.values()].flat().length;
+  await m.changeMachine(sql, bat.id, { enabled: false });
+  audio.finish();
+  question.finish();
+  assert.equal((await giving).status, 409);
+  assert.equal((await asking).status, 204);
+  assert.equal([...pieces.values()].flat().length, before, "nothing more was saved");
+  assert.equal(await m.machinesOut(sql, e.run, [VOICE], { showId: e.show, slot: null }), "a piece kept failing", "what it read isn't used");
+  await rig.ask();
+});
+
+test("one claim saves one file, however many times it is sent", async () => {
+  const bat = await machine();
+  const e = await episode();
+  await e.step();
+  const w = await bat.ask();
+  const got = await Promise.all([14, 15, 16].map((pace) => bat.give(w, mp3(w.text.length / pace, 7))));
+  assert.deepEqual(got.sort(), [204, 409, 409]);
+});
+
+test("one endless word is cut into pieces a machine can read in time", async () => {
+  const { planPieces } = require("../lib/episode-pieces.ts");
+  const list = await planPieces("x".repeat(5000), VOICE, null);
+  assert.ok(list.length >= 6 && list.every((p) => p.line.text.length <= 800));
 });

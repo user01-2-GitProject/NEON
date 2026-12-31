@@ -44,7 +44,10 @@ export async function planPieces(script: string, voiceId: string | null, hosts: 
   const clone = lines.some((line) => isClone(line.voice));
   if (!clone) lines = mergeSameVoiceRuns(lines, voiceId, PIECE_CHARS);
   lines = lines.flatMap(({ text, voice }) =>
-    chunkText(text, isClone(voice) ? CLONE_PIECE_CHARS : isMachine(voice) ? MACHINE_PIECE_CHARS : PIECE_CHARS).map((part) => ({ text: part, voice })),
+    chunkText(text, isClone(voice) ? CLONE_PIECE_CHARS : isMachine(voice) ? MACHINE_PIECE_CHARS : PIECE_CHARS)
+      // One endless word would keep a machine busy for half an hour.
+      .flatMap((part) => (isMachine(voice) ? part.match(new RegExp(`[^]{1,${MACHINE_PIECE_CHARS}}`, "g")) ?? [] : [part]))
+      .map((part) => ({ text: part, voice })),
   );
 
   // The site-wide voice settings pick the voice when the show has none.

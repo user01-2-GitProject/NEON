@@ -15,6 +15,8 @@ create table machines (
   last_seen_at text,
   -- When it last sent back a finished piece.
   last_done_at text,
+  -- It dropped a piece: nothing for it until then.
+  resting_until text,
   created_at text not null default (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 
@@ -29,7 +31,7 @@ create table machine_jobs (
   episode_id text not null,
   voice text not null,
   text text not null,
-  state text not null default 'waiting' check (state in ('waiting', 'taken', 'done')),
+  state text not null default 'waiting' check (state in ('waiting', 'taken', 'saving', 'done')),
   -- Which machine has it, the one-time word that lets it hand the piece in, and until when.
   machine_id text,
   claim text,

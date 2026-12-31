@@ -160,6 +160,11 @@ export async function narrateEpisode(id: string, redo: boolean, { lane, tries = 
     // ordinary Redo message cannot bypass a pending correction's review.
     if (correction && correction !== ep.pending_correction) return { ok: true, complete: true };
     if (ep.pending_correction && !correction) return { ok: true, complete: true };
+    // A second copy of a message whose recording is already done.
+    if (!correction) {
+      const claimed = await sql`select key from app_settings where key = ${markerKey(id)} and value = 'running'`;
+      if (!claimed.length) return { ok: true, complete: true };
+    }
     if (ep.pending_correction && !correctionApproved(ep)) {
       const error = "Keep the original audio until the corrected script passes with an A.";
       await finish(id, error);

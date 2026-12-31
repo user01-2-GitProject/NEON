@@ -17,6 +17,7 @@ import re
 import stat
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -95,6 +96,7 @@ class PocketVoice:
 
     def __init__(self, folder: Path, temperature: float, threads: int, config: str | None):
         import torch
+        self.join = torch.cat
         from pocket_tts import TTSModel
 
         # Pocket TTS puts the words it reads in its warnings.
@@ -107,8 +109,16 @@ class PocketVoice:
         self.voices = list(self.states)
 
     def read(self, voice: str, text: str) -> bytes:
-        audio = self.model.generate_audio(self.states[voice], text)
-        return audio.detach().cpu().float().clamp(-1, 1).numpy().astype("<f4").tobytes()
+        # The website takes no more sound than this, so stop there: some text
+        # (one endless word) would otherwise keep the model going for half an hour.
+        most = int((len(text) / 6 + 10) * self.rate)
+        stop, parts, length = threading.Event(), [], 0
+        for part in self.model.generate_audio_stream(self.states[voice], text, stop=stop):
+            parts.append(part)
+            length += part.shape[-1]
+            if length >= most:
+                stop.set()
+        return self.join(parts, dim=-1).detach().cpu().float().clamp(-1, 1).numpy().astype("<f4").tobytes()
 
 
 class TestTone:
@@ -191,7 +201,7 @@ def main() -> None:
             # Never the text: only what kind of trouble it was.
             log(f"Something went wrong: {type(err).__name__}. Trying again in a minute.")
             wait = 60
-        except (RuntimeError, ValueError) as err:
+        except Exception as err:
             log(f"Couldn't read this piece: {type(err).__name__}. Another machine gets it, or Microsoft's voice.")
             wait = 60
         time.sleep(wait)

@@ -24,8 +24,16 @@ echo "1/4 Getting Pocket TTS into $home, under a user of its own (a few minutes 
 id neon-voice >/dev/null 2>&1 || sudo useradd --system --home-dir "$home" --shell /usr/sbin/nologin neon-voice
 sudo systemctl stop neon-voice 2>/dev/null || true
 sudo install -d -m 755 "$home" "$home/voices" "$home/models"
-sudo UV_PYTHON_INSTALL_DIR="$home/python" "$(command -v uv)" venv -q --allow-existing --managed-python --python 3.12 "$home/venv"
-sudo UV_PYTHON_INSTALL_DIR="$home/python" "$(command -v uv)" pip install -q -p "$home/venv" --index https://download.pytorch.org/whl/cpu -r requirements.txt
+sudo install -m 644 requirements.txt "$home/requirements.txt"
+sudo install -m 755 "$(readlink -f "$(command -v uv)")" "$home/uv"
+sudo install -d -m 755 -o neon-voice -g neon-voice "$home/python" "$home/venv"
+sudo chown -R neon-voice:neon-voice "$home/python" "$home/venv"
+# Nothing is downloaded or unpacked as root, and nothing is built from source.
+as_voice() { (cd / && sudo -u neon-voice env HOME=/tmp UV_NO_CACHE=1 UV_PYTHON_INSTALL_DIR="$home/python" "$home/uv" "$@"); }
+as_voice venv -q --allow-existing --managed-python --python 3.12 "$home/venv"
+as_voice pip install -q -p "$home/venv" --only-binary :all: --index https://download.pytorch.org/whl/cpu -r "$home/requirements.txt"
+# From here on the program can't change itself.
+sudo chown -R root:root "$home/python" "$home/venv"
 
 echo "2/4 Making the voice files, with your own Hugging Face login"
 mkdir -p "$work/voices"

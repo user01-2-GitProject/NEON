@@ -19,8 +19,9 @@ CPUWeight=20
 CPUQuota=400%
 MemoryMax=4G
 
-# It can read its own folder and reach the internet. Nothing else.
+# No one's files, no other programs, nothing to write to.
 ProtectHome=yes
+InaccessiblePaths=-/mnt -/srv -/media
 ProtectSystem=strict
 PrivateTmp=yes
 PrivateDevices=yes
@@ -37,9 +38,9 @@ LockPersonality=yes
 SystemCallFilter=@system-service
 SystemCallErrorNumber=EPERM
 UMask=0077
-# The home network and Tailscale stay out of reach: only the internet. install.sh
-# lets this computer's address lookups (DNS) through.
-IPAddressDeny=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 100.64.0.0/10 fc00::/7 fe80::/10
+# This computer, the home network and Tailscale stay out of reach. The one
+# exception is whatever looks up addresses (DNS), often the router: install.sh adds it.
+IPAddressDeny=localhost 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 100.64.0.0/10 fc00::/7 fe80::/10
 
 [Install]
 WantedBy=multi-user.target

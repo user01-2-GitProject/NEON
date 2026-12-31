@@ -21,9 +21,9 @@ A show is read by a machine only when it is on the list (`machineShows` in the m
 | To | Do |
 |---|---|
 | See what it's doing | `journalctl -u neon-voice -f`. Each piece shows how much faster than talking it was |
-| Stop it from anywhere | **Switch off** in Settings. Its key stops working at once |
+| Stop it from anywhere | **Switch off** in Settings. Its key stops working at once, and a Microsoft voice reads the episodes it had begun |
 | Stop it on the machine | `sudo systemctl disable --now neon-voice` |
-| Give it a new key | `./install.sh https://address --new-key` |
+| Replace a lost key | Switch the machine off for good, add it again under a new name, then `./install.sh https://address --new-key` |
 | Add a voice | Add its file name to `voices` in `install.sh` and a line to `POCKET_VOICES` in `Website/lib/voices.ts`, then run `install.sh` again |
 
 ## What keeps it safe
@@ -31,7 +31,7 @@ A show is read by a machine only when it is on the list (`machineShows` in the m
 - It only reaches out. Nothing on the machine listens.
 - Its key can ask for a piece and hand one in, and nothing else.
 - What people write is only ever read aloud. It never becomes a command, a file name or a line in the log.
-- It runs as its own user, can't see anyone's files or the home network, and gives way to everything else on the machine.
+- It runs as its own user, can't see anyone's files or reach the home network (except to look up addresses), and gives way to everything else on the machine.
 - The website keeps a piece only from the machine that holds it, and only if it is an mp3 in our format that fits the words.
 
 ## When a machine stops

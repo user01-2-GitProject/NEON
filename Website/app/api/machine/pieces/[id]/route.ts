@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { sanitizeError } from "@/lib/errors";
 import { enqueueJob } from "@/lib/jobs";
-import { PIECE_MAX_BYTES, handedIn, heldBy, machineFor, pieceAudio } from "@/lib/machine-jobs";
+import { PIECE_MAX_BYTES, handedIn, heldBy, machineFor, pieceAudio, startSaving } from "@/lib/machine-jobs";
 import { readBody } from "@/lib/read-body";
 import { carryOn } from "@/lib/run-job";
 import { getStorage } from "@/lib/storage";
@@ -26,9 +26,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!sent) return no(413, "That audio is too big for one piece.");
   const piece = pieceAudio(sent, held.text);
   if (!piece) return no(422, "That isn't a 44.1 kHz mono 128 kbit/s mp3 of this piece.");
+  const mine = await startSaving(sql, machine, id, claim);
+  if (!mine) return gone();
   try {
-    await getStorage().putPiece(held.recording, `${held.piece}_${piece.ms}_pocket`, piece.audio);
-    const done = await handedIn(sql, machine, id, claim);
+    await getStorage().putPiece(mine.recording, `${mine.piece}_${piece.ms}_pocket`, piece.audio);
+    const done = await handedIn(sql, machine, id);
     if (!done) return gone();
     const { resume } = done;
     if (resume) await enqueueJob(resume, () => carryOn(resume));
