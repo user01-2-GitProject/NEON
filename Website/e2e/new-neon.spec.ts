@@ -116,7 +116,7 @@ test("an idea becomes a show with four answers, and a failed try loses nothing",
 
   await page.getByRole("link", { name: "Go to my show" }).click();
   await expect(page).toHaveURL(new RegExp(`/shows/${NEW_SHOW}`));
-  await expect(page.getByText("You're number 4 in line."), await page.locator("body").innerText()).toBeVisible();
+  await expect.poll(() => page.locator(".container").innerText()).toContain("You're number 4 in line.");
   await shot(page, "in-line");
 });
 
