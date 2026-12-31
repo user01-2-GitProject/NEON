@@ -6,15 +6,17 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { makeEpisodeAudio, offersPlans, pollRun, readJson, waitingLine } from "@/components/generation-client";
+import { makeEpisodeAudio, offersPlans, plainFailure, pollRun, readJson, waitingLine } from "@/components/generation-client";
 import ShareButton from "@/components/ShareButton";
 import { toggleEpisode, useEpisode } from "@/lib/player-store";
 import type { Episode, Run } from "@/lib/types";
 
 type Stage = "idle" | "writing" | "recording" | "failed" | "held";
+/** It has ended without an episode, so it must never look like one still going. */
+const over = (run: Pick<Run, "status">) => !["running", "queued", "done"].includes(run.status);
 const STEPS: { stage: Stage; label: string }[] = [
-  { stage: "writing", label: "Writing the script" },
-  { stage: "recording", label: "Recording it" },
+  { stage: "writing", label: "Looking things up, writing the script and checking it" },
+  { stage: "recording", label: "Reading it aloud" },
 ];
 
 // A phone that locks drops its requests while NEON keeps working, so a lost
@@ -30,20 +32,40 @@ const patientFetch: typeof fetch = async (input, init) => {
   }
 };
 
-export default function FirstEpisode({ showId, title, art, run, episode }: {
+/** A clock that ticks, so there is always something moving, even on a phone set
+ * to show no animations. */
+function TimeSoFar({ since }: { since: string }) {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, []);
+  // A recording picked up again hours later would count from the first try.
+  if (now === null || now - Date.parse(since) > 3_600_000) return null;
+  const seconds = Math.max(0, Math.floor((now - Date.parse(since)) / 1000));
+  const minutes = Math.floor(seconds / 60);
+  return <p className="first-episode-clock">Working for {minutes ? `${minutes} min ` : ""}{seconds % 60} sec so far</p>;
+}
+
+export default function FirstEpisode({ showId, title, art, run, episode, asked = false }: {
   showId: string;
   title: string;
   art: string;
   /** The run to follow, if any. */
-  run: Pick<Run, "id" | "status" | "episode_id" | "error"> | null;
+  run: (Pick<Run, "id" | "status" | "episode_id" | "error"> & { started_at?: string }) | null;
   /** The episode that run made, or a new show's only one. */
   episode: Pick<Episode, "id" | "title" | "status" | "audio_url"> | null;
+  /** They just pressed the button, so bring this into view. */
+  asked?: boolean;
 }) {
   const router = useRouter();
   const { playing, loading } = useEpisode(episode?.id ?? "");
   const ready = Boolean(episode?.audio_url);
-  const [stage, setStage] = useState<Stage>(!run ? "idle" : run.status === "failed" ? "failed" : run.episode_id ? "recording" : "writing");
-  const [error, setError] = useState<string | null>(run?.status === "failed" ? run.error : null);
+  const [stage, setStage] = useState<Stage>(!run ? "idle" : over(run) ? "failed" : run.episode_id ? "recording" : "writing");
+  const [error, setError] = useState<string | null>(run && over(run) ? run.error : null);
+  const [since, setSince] = useState(run?.started_at ?? null);
   const [plans, setPlans] = useState(Boolean(run?.error?.includes("/plans")));
   /** Its place in line, while it waits its turn. */
   const [waiting, setWaiting] = useState<string | null>(null);
@@ -84,13 +106,15 @@ export default function FirstEpisode({ showId, title, art, run, episode }: {
 
   useEffect(() => {
     live.current = true;
-    if (!ready && run && run.status !== "failed") void watch(run.id, run.episode_id);
+    if (asked) window.scrollTo(0, 0);
+    if (!ready && run && !over(run)) void watch(run.id, run.episode_id);
     return () => { live.current = false; };
     // Only what the page loaded with; later runs start from the button.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function start() {
+    setSince(new Date().toISOString());
     // A script that's already written only needs its audio, which is free to retry.
     if (latest.current?.episodeId) return watch(latest.current.id, latest.current.episodeId);
     setStage("writing");
@@ -135,7 +159,7 @@ export default function FirstEpisode({ showId, title, art, run, episode }: {
   return (
     <section className="panel first-episode" aria-labelledby="first-episode-title">
       <h2 id="first-episode-title">
-        {stage === "idle" ? "Generate your first episode" : stage === "failed" ? "Your episode didn't finish" : stage === "held" ? "Your script is waiting for a check" : "Your episode is being made"}
+        {stage === "idle" ? "Generate your first episode" : stage === "failed" ? "Your episode didn't get made" : stage === "held" ? "Your script is waiting for a check" : "Your episode is being made"}
       </h2>
       {at >= 0 ? (
         <>
@@ -146,17 +170,19 @@ export default function FirstEpisode({ showId, title, art, run, episode }: {
               </li>
             ))}
           </ol>
-          {waiting ? <p role="status"><strong>{waiting}</strong></p> : null}
-          <p className="muted">{waiting ? null : "It can take ten minutes or so. "}You can close this page. NEON keeps working, and the episode will be here when you come back.</p>
+          <div className="working-bar" aria-hidden="true" />
+          {waiting ? <p role="status"><strong>{waiting}</strong></p> : since ? <TimeSoFar since={since} /> : null}
+          <p className="muted">{waiting ? null : "It usually takes about ten minutes. "}You can close this page. NEON keeps working, and the episode will be here when you come back.</p>
         </>
       ) : stage === "held" ? (
         <p>NEON wrote it but hasn&apos;t read it aloud, because it didn&apos;t pass its checks yet. The script is further down this page.</p>
       ) : (
         <>
           <p className={stage === "failed" ? "error" : "muted"} role={stage === "failed" ? "alert" : undefined}>
-            {stage === "failed" ? error ?? "Something went wrong on our side. Your show is saved." : "Your show is saved. NEON writes the episode and reads it aloud."}
+            {stage === "failed" ? plainFailure(error) : "Your show is saved. NEON writes the episode and reads it aloud."}
             {error && plans ? <> <Link href="/plans">See the plans</Link></> : null}
           </p>
+          {stage === "failed" && !plans ? <p>{latest.current?.episodeId ? "The script is saved, so NEON only has to read it aloud." : "Your show and your changes are saved."} Press Try again.</p> : null}
           <button type="button" onClick={() => void start()}>{stage === "failed" ? "Try again" : "Generate episode"}</button>
         </>
       )}

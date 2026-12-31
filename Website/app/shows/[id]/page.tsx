@@ -100,7 +100,7 @@ export default async function ShowPage({
     // the source snapshot and check notes are owner-only.
     (async () =>
       (await sql`
-        select id, show_id, episode_id, status, cost_cents, error, attempt_count, started_at
+        select id, show_id, episode_id, status, cost_cents, error, attempt_count, started_at, scheduled_for
         from runs where show_id = ${id} and ${manager} order by started_at desc limit 10
       `) as Run[])(),
     // QA and fact-check notes belong to the episode card, which outlives the
@@ -158,15 +158,22 @@ export default async function ShowPage({
 
   // The episode they just asked for, on any show they run: it moves at the top
   // of the page, then plays there.
-  const asked = manager && show.narration_mode !== "external"
-    ? runs.find((r) => r.id === query.runId) ?? runs.find((r) => !r.episode_id && (r.status === "running" || r.status === "queued"))
+  // With no run in the address (a reload, or back tomorrow) the newest one
+  // counts while it is going, and for a day after it failed.
+  const newest = runs[0];
+  const going = (r: Run) => r.status === "running" || r.status === "queued";
+  const named = runs.find((r) => r.id === query.runId);
+  const follow = named && (named === newest || named.status !== "failed") ? named
+    : newest && ((going(newest) && !newest.scheduled_for) || (newest.status === "failed" && Date.now() - Date.parse(newest.started_at) < 86_400_000)) ? newest
     : undefined;
+  const asked = manager && show.narration_mode !== "external" ? follow : undefined;
   const askedEpisode = asked?.episode_id ? episodes.find((e) => e.id === asked.episode_id) ?? null : null;
-  const beingMade = Boolean(asked && !askedEpisode?.audio_url && asked.status !== "failed" && (asked.status === "running" || asked.status === "queued"));
+  const beingMade = Boolean(asked && !askedEpisode?.audio_url && going(asked));
+  const failed = Boolean(asked && asked.status === "failed" && !askedEpisode?.audio_url);
 
   // The newest recording was read by the other free service: say so.
-  const newest = parseVoicesUsed(episodes.find((e) => e.audio_url)?.voices);
-  const standIn = newest?.instead_of ? voicesCredit(newest) : null;
+  const newestVoices = parseVoicesUsed(episodes.find((e) => e.audio_url)?.voices);
+  const standIn = newestVoices?.instead_of ? voicesCredit(newestVoices) : null;
 
   const activeBriefings = briefings.filter((b) => b.is_active).length;
 
@@ -190,7 +197,8 @@ export default async function ShowPage({
             showId={id}
             title={show.title}
             art={show.default_episode_art_url ?? artworkPath(show)}
-            run={{ id: asked.id, status: asked.status, episode_id: asked.episode_id, error: asked.error }}
+            run={{ id: asked.id, status: asked.status, episode_id: asked.episode_id, error: asked.error, started_at: asked.started_at }}
+            asked={asked.id === query.runId}
             episode={askedEpisode ? { id: askedEpisode.id, title: askedEpisode.title, status: askedEpisode.status, audio_url: askedEpisode.audio_url } : null}
           />
         ) : showFirst ? (
@@ -199,7 +207,7 @@ export default async function ShowPage({
             showId={id}
             title={show.title}
             art={show.default_episode_art_url ?? artworkPath(show)}
-            run={runs[0] ? { id: runs[0].id, status: runs[0].status, episode_id: runs[0].episode_id, error: runs[0].error } : null}
+            run={runs[0] ? { id: runs[0].id, status: runs[0].status, episode_id: runs[0].episode_id, error: runs[0].error, started_at: runs[0].started_at } : null}
             episode={only ? { id: only.id, title: only.title, status: only.status, audio_url: only.audio_url } : null}
           />
         ) : null}
@@ -212,7 +220,7 @@ export default async function ShowPage({
               show's cadence is manual, so a non-owner reading a manual show
               sees the "generate now" option (jimmy, 2026-11-26). The API only
               lets owners and the show's maker POST. */}
-          {(manager && !beingMade && (!showFirst || firstReady)) || (!manager && !guest && show.cadence === "manual") ? <GeneratePanel
+          {(manager && !beingMade && !failed && (!showFirst || firstReady)) || (!manager && !guest && show.cadence === "manual") ? <GeneratePanel
             showId={id}
             activeBriefings={activeBriefings}
             canAddSource={owner}
