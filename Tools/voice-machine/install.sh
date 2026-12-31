@@ -16,7 +16,9 @@ done
 
 home=/opt/neon-voice
 library=hf://kyutai/tts-voices/voice-donations
-voices=(oldNerd2)
+# NEON's name for each voice, then the recording it is made from. The machine and
+# the website only ever know NEON's name.
+voices=(bookworm=oldNerd2)
 # The system clears this away by itself.
 work="$(mktemp -d)"
 
@@ -40,7 +42,7 @@ mkdir -p "$work/voices"
 for voice in "${voices[@]}"; do
   # Your login stays with you: only the model and the voice are copied over.
   HF_HOME="$work/models" HF_TOKEN_PATH="${HF_TOKEN_PATH:-$HOME/.cache/huggingface/token}" \
-    "$home/venv/bin/pocket-tts" export-voice -q "$library/${voice}_enhanced.wav" "$work/voices/$voice.safetensors" ||
+    "$home/venv/bin/pocket-tts" export-voice -q "$library/${voice#*=}_enhanced.wav" "$work/voices/${voice%%=*}.safetensors" ||
     { echo "That needs a Hugging Face login that accepted Pocket TTS's conditions. Run: uvx --from huggingface_hub hf auth login" >&2; exit 1; }
 done
 

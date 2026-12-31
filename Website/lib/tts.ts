@@ -186,7 +186,7 @@ async function readText(script: string, voiceOverride?: string | null, opts: Tts
   const source = voiceSource(voiceOverride);
   // NEON's machines take work from a line (lib/machine-jobs.ts): nothing can be
   // read by them while somebody waits for the answer.
-  if (source === "pocket") throw new MachineVoiceError("This voice reads whole episodes only, so there's no sample of it yet.");
+  if (source === "pocket") throw new MachineVoiceError("There's no sample of this voice yet. Try again in a few minutes.");
   const config = await resolveTtsConfig();
   // On a server of our own it is the local engine, as before.
   const rented = source === "kokoro" && !process.env.LOCAL_TTS_URL;

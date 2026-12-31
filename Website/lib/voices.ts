@@ -6,7 +6,7 @@
 //   - "kokoro": free Kokoro voices (lib/kokoro.ts), within a daily limit for
 //     the whole site. Ids look like "kokoro:bm_george".
 //   - "pocket": voices NEON's own machines read (lib/machine-jobs.ts), a whole
-//     episode at a time. Ids look like "pocket:oldNerd2".
+//     episode at a time. Ids look like "pocket:bookworm".
 //   - "fish":   Fish Audio voices (paid, needs a Fish Audio key). The catalog
 //     is Fish's whole public voice library, fetched live by lib/fish.ts —
 //     too big and too changeable to hardcode here. Ids look like
@@ -228,13 +228,18 @@ export interface MachineVoice extends CatalogVoice {
   /** The Microsoft voice that reads when no machine can. */
   standIn: string;
 }
-// Each one is a recording its speaker gave away for any use (CC0), from the
-// voice-donations folder of huggingface.co/kyutai/tts-voices. Nobody says there
-// where they are from, so there is no accent. A new voice needs a line here and
-// its file on the machines; a machine only gets work in voices it has.
+// Each one is made from a recording its speaker gave away for any use (CC0), in
+// the voice-donations folder of huggingface.co/kyutai/tts-voices. The names are
+// NEON's own, for the sound and not the person: the speakers don't work with
+// NEON. Nobody says there where they are from, so there is no accent.
+// A new voice needs a line here and its file on the machines
+// (Tools/voice-machine/README.md); a machine only gets work in voices it has.
 export const POCKET_VOICES: MachineVoice[] = [
-  { id: "pocket:oldNerd2", label: "Old Nerd 2", source: "pocket", free: true, gender: "man", accent: "", standIn: "edge:en-US-BrianNeural" },
+  { id: "pocket:bookworm", label: "Bookworm", source: "pocket", free: true, gender: "man", accent: "", standIn: "edge:en-US-BrianNeural" },
 ];
+
+/** What a machine reads as the sample of a voice, once, when it has nothing else to do. */
+export const POCKET_SAMPLE = "Good evening, humans. I read four hundred pages about the moon last night, and I have some notes. First, it is farther away than people think. So tonight we ask a simple question. What would it take to go again?";
 
 /** A voice a member gave NEON: "pocket:donated-<id>" (lib/voice-donation.ts).
  * A machine copies it from a clip that the website sends with the words. */

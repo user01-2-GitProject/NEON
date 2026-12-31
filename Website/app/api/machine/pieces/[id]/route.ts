@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { sanitizeError } from "@/lib/errors";
 import { enqueueJob } from "@/lib/jobs";
-import { PIECE_MAX_BYTES, handedIn, heldBy, machineFor, pieceAudio, startSaving } from "@/lib/machine-jobs";
+import { PIECE_MAX_BYTES, handedIn, heldBy, keepSample, machineFor, pieceAudio, startSaving } from "@/lib/machine-jobs";
 import { readBody } from "@/lib/read-body";
 import { carryOn } from "@/lib/run-job";
 import { getStorage } from "@/lib/storage";
@@ -29,6 +29,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const mine = await startSaving(sql, machine, id, claim);
   if (!mine) return gone();
   try {
+    if (mine.recording.startsWith("sample-")) {
+      return (await keepSample(sql, machine, id, mine.recording, piece.audio)) ? new NextResponse(null, { status: 204 }) : gone();
+    }
     await getStorage().putPiece(mine.recording, `${mine.piece}_${piece.ms}_pocket`, piece.audio);
     const done = await handedIn(sql, machine, id);
     if (!done) return gone();

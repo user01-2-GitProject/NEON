@@ -148,9 +148,9 @@ test("a machine gets the clip only with the piece it holds, and only if it can c
   await v.makeCopy(sql, store, "ann");
   assert.equal(await v.copyState(sql, await v.donationById(sql, id)), "off");
   const [bat, vps] = [await machine("bat"), await machine("vps")];
-  assert.equal(await m.takeNext(sql, vps, ["oldNerd2"]), null, "one that can't copy");
+  assert.equal(await m.takeNext(sql, vps, ["x"]), null, "one that can't copy");
   assert.equal(await m.takeNext(sql, vps, m.voicesIn({ voices: [`donated-${id}`] })), null, "saying it has the voice doesn't help");
-  const work = await m.takeNext(sql, bat, ["oldNerd2"], true);
+  const work = await m.takeNext(sql, bat, ["x"], true);
   assert.equal(work.voice, `donated-${id}`);
   assert.equal(await v.copyState(sql, await v.donationById(sql, id)), "waiting");
   assert.equal(await v.clipForMachine(sql, store, vps.id, work.id, work.claim), null);
