@@ -14,7 +14,8 @@ import type { sql as SiteSql } from "@/lib/db";
 import type { Job } from "@/lib/jobs";
 import { getMembershipConfig } from "@/lib/membership";
 import { frameLength, stripMp3Metadata } from "@/lib/mp3";
-import { voiceName } from "@/lib/voices";
+import { getStorage } from "@/lib/storage";
+import { POCKET_SAMPLE, POCKET_VOICES, voiceName } from "@/lib/voices";
 
 type Db = typeof SiteSql;
 
@@ -94,6 +95,8 @@ export async function changeMachine(db: Db, id: string, change: { enabled?: bool
         state = 'waiting', machine_id = null, claim = null, taken_until = null
       where machine_id = ${id}
     `;
+    // Another machine reads its samples again.
+    await db`delete from app_settings where key glob 'voice_sample:*' and value = ${id}`;
   }
   return rows.length > 0;
 }
@@ -131,7 +134,7 @@ export async function takeNext(db: Db, machine: Machine, voices: string[]): Prom
           and j.tries < ${MAX_TRIES}
           and j.created_at <= strftime('%Y-%m-%dT%H:%M:%fZ','now', ${`-${machine.helps_after} seconds`})
           and j.voice in (select value from json_each(${list}))
-          and case when j.recording glob 'narrate-*'
+          and case when j.recording glob 'sample-*' then 1 when j.recording glob 'narrate-*'
             then exists (select 1 from app_settings a where a.key = 'narrate_job:' || j.episode_id and a.value = 'running')
             else exists (select 1 from runs r where r.id = j.recording and r.status = 'running') end
         order by j.created_at, j.recording, j.position limit 1
@@ -211,6 +214,44 @@ export async function handedIn(db: Db, machine: Machine, jobId: string): Promise
   return { resume: last[0] ? (JSON.parse(String(last[0].resume)) as Job) : null };
 }
 
+// ---------- The sample of each voice ----------
+
+const sampleKey = (voice: string) => `voice_sample:${voice}`;
+const sampleFile = (voice: string) => `voice-samples/${voice}.mp3`;
+
+/** Nothing in line: puts one of NEON's voices that has no sample yet in it. */
+export async function lineUpSample(db: Db, voices: string[]): Promise<boolean> {
+  const ours = POCKET_VOICES.map((v) => voiceName(v.id)).filter((v) => voices.includes(v));
+  const rows = (await db`
+    insert into machine_jobs (recording, piece, position, episode_id, voice, text, resume)
+    select 'sample-' || v.value, 'sample', 0, '', v.value, ${POCKET_SAMPLE}, '{}' from json_each(${JSON.stringify(ours)}) v
+    where not exists (select 1 from app_settings a where a.key = 'voice_sample:' || v.value)
+      and not exists (select 1 from machine_jobs j where j.recording = 'sample-' || v.value)
+    limit 1
+    returning id
+  `) as unknown[];
+  return rows.length > 0;
+}
+
+export async function keepSample(db: Db, machine: Machine, jobId: string, recording: string, audio: Uint8Array): Promise<boolean> {
+  const voice = recording.slice("sample-".length);
+  if (!(await handedIn(db, machine, jobId))) return false;
+  await getStorage().put(sampleFile(voice), Buffer.from(audio), "audio/mpeg");
+  await db`
+    insert into app_settings (key, value, updated_at) values (${sampleKey(voice)}, ${machine.id}, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+    on conflict (key) do update set value = excluded.value, updated_at = excluded.updated_at
+  `;
+  await leaveLine(db, recording);
+  return true;
+}
+
+/** The sample of one of NEON's voices, or null when there is none yet. */
+export async function voiceSample(db: Db, voiceId: string): Promise<{ bytes: Buffer; contentType: string } | null> {
+  const voice = voiceName(voiceId);
+  const made = (await db`select key from app_settings where key = ${sampleKey(voice)}`) as unknown[];
+  return made.length ? getStorage().get(sampleFile(voice)) : null;
+}
+
 // ---------- What a recording does ----------
 
 /** Puts pieces in line, all at once. Ones already there keep their place. */
@@ -287,7 +328,7 @@ export async function tendLine(db: Db): Promise<Job[]> {
     // again lines its missing pieces up anew.
     tx`
       delete from machine_jobs where created_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-2 days')
-        or case when recording glob 'narrate-*'
+        or case when recording glob 'sample-*' then created_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 hours') when recording glob 'narrate-*'
           then not exists (select 1 from app_settings a where a.key = 'narrate_job:' || episode_id and a.value = 'running')
           else not exists (select 1 from runs r where r.id = recording and r.status = 'running') end
     `,

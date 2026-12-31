@@ -57,11 +57,12 @@ test("it reads what is in line, and what it sends is kept", { skip }, async () =
     // Words that would leave a file behind if a shell ever saw them.
     const mark = join(dir, "a-shell-ran");
     const texts = [`$(touch ${mark}) \`touch ${mark}\` ; touch ${mark} | 'quotes" --help %s {rate}`, "Second. ".repeat(20)];
-    await m.lineUp(sql, "r1", "e1", { kind: "audio", runId: "r1", episodeId: "e1" }, texts.map((text, i) => ({ id: `${i}-abc`, position: i, line: { text, voice: "pocket:oldNerd2" } })));
+    await m.lineUp(sql, "r1", "e1", { kind: "audio", runId: "r1", episodeId: "e1" }, texts.map((text, i) => ({ id: `${i}-abc`, position: i, line: { text, voice: "pocket:bookworm" } })));
+    await sql`insert into app_settings (key, value) values ('voice_sample:bookworm', 'x')`;
     const { key } = await m.addMachine(sql, "The bat", 0);
     const file = join(dir, "key");
     writeFileSync(file, key + "\n", { mode: 0o600 });
-    const args = ["--website", `http://127.0.0.1:${server.address().port}`, "--key-file", file, "--test-tone", "oldNerd2"];
+    const args = ["--website", `http://127.0.0.1:${server.address().port}`, "--key-file", file, "--test-tone", "bookworm"];
 
     const out = await run(args, async () => seen.includes("next 204"));
     assert.deepEqual(seen, ["next 200", "piece 204", "next 200", "piece 204", "next 204"], out);

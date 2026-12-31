@@ -22,6 +22,8 @@ mock.module("../lib/storage.ts", { namedExports: { getStorage: () => ({
   getPiece: async (job, name) => pieces.get(job)?.get(name) ?? null,
   putChunks: async (id, chunks) => { const all = []; for await (const c of chunks) all.push(c); published.set(id, Buffer.concat(all)); },
   deletePieces: async (job) => void pieces.delete(job),
+  put: async (key, bytes, contentType) => void published.set(key, { bytes, contentType }),
+  get: async (key) => published.get(key) ?? null,
 }) } });
 let owner = null;
 mock.module("../lib/token-owner.ts", { namedExports: { ownerId: async () => owner } });
@@ -47,7 +49,7 @@ function mp3(seconds, mark = 0, header = [0xff, 0xfb, 0x90, 0xc0]) {
   return out;
 }
 
-const VOICE = "pocket:oldNerd2";
+const VOICE = "pocket:bookworm";
 const LINE = "People are using computers to write songs, and I have counted every one of them. ";
 const lines = (n) => Array.from({ length: n }, (_, i) => `Number ${i + 1}. ${LINE}`).join("");
 const SCRIPT = `Al: ${lines(22)}\nRosa: Really?\nAl: ${lines(3)}`;
@@ -56,6 +58,7 @@ const HOSTS = [{ name: "Al", voice: VOICE }, { name: "Rosa", voice: "edge:en-US-
 let sql;
 beforeEach(async () => {
   sql = await fresh({ live: false, machineShows: ["all"] });
+  await sql`insert into app_settings (key, value) values ('voice_sample:bookworm', 'x')`;
   sent.length = 0;
   edge.voices = [];
   pieces.clear();
@@ -79,7 +82,7 @@ async function episode({ hosts = HOSTS, script = SCRIPT, slot = null, voice = nu
 }
 
 const post = (key, body, headers = {}) => new Request("https://neon.test/x", { method: "POST", headers: { authorization: `Bearer ${key}`, ...headers }, body });
-async function machine(name = "The bat", { voices = ["oldNerd2"], after = 0 } = {}) {
+async function machine(name = "The bat", { voices = ["bookworm"], after = 0 } = {}) {
   const { id, key } = await m.addMachine(sql, name, after);
   const ask = async (v = voices) => {
     const res = await next.POST(post(key, JSON.stringify({ voices: v })));
@@ -112,7 +115,7 @@ test("an episode is read by a machine and a Microsoft voice, joined in order and
   assert.deepEqual(edge.voices, ["en-US-AvaNeural"]);
   const line = await rows();
   assert.equal(line.length, 4);
-  assert.ok(line.every((r) => r.voice === "oldNerd2" && r.text.length <= 800 && r.parked === 1));
+  assert.ok(line.every((r) => r.voice === "bookworm" && r.text.length <= 800 && r.parked === 1));
 
   for (let i = 0; i < 4; i++) {
     assert.equal(sent.length, 0);
@@ -149,7 +152,7 @@ test("no machine on, or none with this voice: Microsoft reads it, and nothing wa
   const one = await episode();
   assert.equal((await one.step()).complete, true);
   assert.equal((await one.read()).voices.instead_of, "pocket");
-  await bat.ask(["oldNerd2"]);
+  await bat.ask(["bookworm"]);
   await quiet(bat.id, 4);
   const two = await episode();
   assert.equal((await two.step()).complete, true);
@@ -283,7 +286,7 @@ test("keys: wrong, switched off, someone else's piece or claim, and the key itse
   await e.step();
   const w = await bat.ask();
   for (const bad of ["", "nope", `neonm_${"0".repeat(64)}`, bat.key.slice(0, -1), `${bat.key}0`]) {
-    assert.equal((await next.POST(post(bad, JSON.stringify({ voices: ["oldNerd2"] })))).status, 401);
+    assert.equal((await next.POST(post(bad, JSON.stringify({ voices: ["bookworm"] })))).status, 401);
     assert.equal(await bat.give(w, undefined, { key: bad }), 401);
   }
   assert.equal(await rig.give(w), 409, "another machine's piece");
@@ -384,7 +387,7 @@ test("switching a machine off stops what it had under way and what it already re
   const req = (stream, headers = {}) => new Request("https://neon.test/x", { method: "POST", duplex: "half", headers: { authorization: `Bearer ${bat.key}`, ...headers }, body: stream });
   const held = await bat.ask();
   const audio = slowly(mp3(held.text.length / 15, 7));
-  const question = slowly(new TextEncoder().encode(JSON.stringify({ voices: ["oldNerd2"] })));
+  const question = slowly(new TextEncoder().encode(JSON.stringify({ voices: ["bookworm"] })));
   const giving = handIn.POST(req(audio.body, { "x-claim": held.claim }), { params: Promise.resolve({ id: held.id }) });
   const asking = next.POST(req(question.body));
   await new Promise((r) => setTimeout(r, 20));
@@ -412,4 +415,25 @@ test("one endless word is cut into pieces a machine can read in time", async () 
   const { planPieces } = require("../lib/episode-pieces.ts");
   const list = await planPieces("x".repeat(5000), VOICE, null);
   assert.ok(list.length >= 6 && list.every((p) => p.line.text.length <= 800));
+});
+
+test("a machine with nothing to do reads the sample of a voice, once", async () => {
+  const { POCKET_SAMPLE } = require("../lib/voices.ts");
+  const bat = await machine();
+  const e = await episode({ hosts: [], voice: VOICE, script: LINE });
+  await e.step();
+  await sql`delete from app_settings where key = 'voice_sample:bookworm'`;
+  assert.equal((await bat.ask()).text, LINE.trim(), "an episode goes first");
+  await rested();
+  const later = await m.addMachine(sql, "omarchy", 0);
+  const ask = async () => { const r = await next.POST(post(later.key, JSON.stringify({ voices: ["bookworm", "stranger"] }))); return r.status === 200 ? r.json() : r.status; };
+  const work = await ask();
+  assert.deepEqual([work.voice, work.text], ["bookworm", POCKET_SAMPLE]);
+  assert.equal(await m.voiceSample(sql, VOICE), null);
+  await minute();
+  assert.equal(await bat.give(work, undefined, { key: later.key }), 204);
+  assert.equal((await m.voiceSample(sql, VOICE)).contentType, "audio/mpeg");
+  assert.equal(await ask(), 204, "made once, and never for a voice that isn't NEON's");
+  await m.changeMachine(sql, later.id, { enabled: false });
+  assert.equal(await m.voiceSample(sql, VOICE), null, "gone with the machine that read it");
 });

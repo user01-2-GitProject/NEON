@@ -24,7 +24,8 @@ A show is read by a machine only when it is on the list (`machineShows` in the m
 | Stop it from anywhere | **Switch off** in Settings. Its key stops working at once, and a Microsoft voice reads the episodes it had begun |
 | Stop it on the machine | `sudo systemctl disable --now neon-voice` |
 | Replace a lost key | Switch the machine off for good, add it again under a new name, then `./install.sh https://address --new-key` |
-| Add a voice | Add its file name to `voices` in `install.sh` and a line to `POCKET_VOICES` in `Website/lib/voices.ts`, then run `install.sh` again |
+| Find good voices | `uv run check_voices.py` scores a folder of recordings and makes a page to listen to the best |
+| Add a voice | Give it a NEON name. Add `name=recording` to `voices` in `install.sh` and a line to `POCKET_VOICES` in `Website/lib/voices.ts`, then run `install.sh` again. The machine reads its sample by itself, the next time it has nothing to do |
 
 ## What keeps it safe
 
@@ -41,7 +42,7 @@ Its piece goes to the next machine after 5 minutes. When no machine has asked fo
 ## Test the line without a voice
 
 ```
-python3 neon_machine.py --website http://localhost:3000 --key-file key --test-tone oldNerd2
+python3 neon_machine.py --website http://localhost:3000 --key-file key --test-tone bookworm
 ```
 
 It hums for as long as the words would take.

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
-import { machineFor, takeNext, voicesIn } from "@/lib/machine-jobs";
+import { lineUpSample, machineFor, takeNext, voicesIn } from "@/lib/machine-jobs";
 import { readBody } from "@/lib/read-body";
 
 export const runtime = "nodejs";
@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 const noStore = { "Cache-Control": "no-store" };
 
-// POST { voices: ["oldNerd2", ...] }, with the machine's own key.
+// POST { voices: ["bookworm", ...] }, with the machine's own key.
 // The next piece to read aloud: { id, claim, voice, text }, or 204 when there is
 // nothing. Asking again gives back a piece it hadn't finished.
 export async function POST(req: Request) {
@@ -23,6 +23,7 @@ export async function POST(req: Request) {
   }
   const voices = voicesIn(body);
   if (!voices.length) return NextResponse.json({ error: "Say which voices this machine has." }, { status: 400, headers: noStore });
-  const work = await takeNext(sql, machine, voices);
+  let work = await takeNext(sql, machine, voices);
+  if (!work && (await lineUpSample(sql, voices))) work = await takeNext(sql, machine, voices);
   return work ? NextResponse.json(work, { headers: noStore }) : new NextResponse(null, { status: 204, headers: noStore });
 }
