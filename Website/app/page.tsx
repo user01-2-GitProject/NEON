@@ -25,6 +25,19 @@ import "./studio-home.css";
 // The real italic. Without it the browser slants the upright letters instead.
 const playfairItalic = Playfair_Display({ subsets: ["latin"], style: "italic", weight: "700" });
 
+// Create, Discover and Discuss in the header's tall capitals. Each word is pinned
+// to 0.58 of its natural width, so all three are squeezed alike at every size.
+const ROOM_WIDTHS = { CREATE: 102, DISCOVER: 135, DISCUSS: 111 };
+
+function RoomWord({ word }: { word: keyof typeof ROOM_WIDTHS }) {
+  const width = ROOM_WIDTHS[word];
+  return (
+    <svg className="community-word" viewBox={`0 0 ${width} 32`} aria-hidden="true" focusable="false">
+      <text x="0" y="31.6" fontSize="44.7" textLength={width} lengthAdjust="spacingAndGlyphs">{word}</text>
+    </svg>
+  );
+}
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -162,10 +175,10 @@ export default async function HomePage() {
             {/* For screen readers only: the three pictures say it on the page (Jimmy, 2026-12-30). */}
             <h2 id="community-title" className="studio-unseen">Create, discover and discuss</h2>
             <nav className="community-rooms" aria-label="Community">
-              <a href="#idea" aria-label="Create a podcast"><span>Create</span></a>
-              <Link href="/browse" aria-label="Discover shows"><span>Discover</span></Link>
+              <a href="#idea" aria-label="Create a podcast"><RoomWord word="CREATE" /></a>
+              <Link href="/browse" aria-label="Discover shows"><RoomWord word="DISCOVER" /></Link>
               <a href="https://needlesslyengineeredonlinenetwork.com/forum" aria-label="Discuss in the Community forum">
-                <span>Discuss</span>
+                <RoomWord word="DISCUSS" />
               </a>
             </nav>
             {boxes.length > 0 && (
