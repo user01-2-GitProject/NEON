@@ -129,3 +129,49 @@ test("the home page and the plans page offer the same plans", async ({ page, req
     for (const plan of plans) await expect(page.locator(`article[aria-label="${plan.name}"] strong`)).toContainText(plan.price_label);
   }
 });
+
+test("Create a show on a genre page opens a bigger box in the middle of the screen", async ({ page }) => {
+  await page.goto("/history");
+  const opener = page.getByRole("button", { name: "Create a show" });
+  const box = page.getByRole("dialog", { name: "Create a show" });
+  const idea = box.getByRole("textbox", { name: "Start with this idea or write your own" });
+  const middle = async () => {
+    const at = (await box.boundingBox())!;
+    const { width, height } = await page.evaluate(() => ({ width: document.documentElement.clientWidth, height: window.innerHeight }));
+    expect(Math.abs(at.x + at.width / 2 - width / 2)).toBeLessThan(2);
+    expect(Math.abs(at.y + at.height / 2 - height / 2)).toBeLessThan(2);
+    expect(at.x).toBeGreaterThanOrEqual(0);
+    expect(at.y).toBeGreaterThanOrEqual(0);
+    return at;
+  };
+
+  await expect(box).toBeHidden();
+  await opener.click();
+  await expect(idea).toHaveValue("The forgotten people behind a familiar street name");
+  expect((await middle()).width).toBeGreaterThan(340);
+  await page.screenshot({ path: `test-results/shots/create-box-${test.info().project.name}.png` });
+
+  // It closes three ways, and what was typed is still there.
+  await idea.fill("Lighthouses nobody visits");
+  await page.keyboard.press("Escape");
+  await expect(box).toBeHidden();
+  await expect(opener).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(idea).toHaveValue("Lighthouses nobody visits");
+  await box.getByRole("button", { name: "Close" }).click();
+  await expect(box).toBeHidden();
+  await opener.click();
+  await page.mouse.click(4, 4);
+  await expect(box).toBeHidden();
+
+  // On a very short screen, as when a phone is on its side with the keyboard
+  // up, the box scrolls and Continue can still be reached.
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: size.width, height: 220 });
+  await opener.click();
+  await expect.poll(async () => (await box.boundingBox())!.height).toBeLessThanOrEqual(220);
+  await middle();
+  await box.getByRole("button", { name: /Continue/ }).click();
+  await page.waitForURL(/start(=|%3D)idea/);
+  expect(await page.evaluate(() => localStorage.getItem("neon.idea.v1"))).toBe("Lighthouses nobody visits");
+});

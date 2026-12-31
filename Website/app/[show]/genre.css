@@ -135,17 +135,41 @@
 .genre-page[data-desk] .genre-hero h1 { font-size: clamp(38px, 7vw, 88px); }
 .genre-page[data-desk] .genre-lead-card { margin-top: 18px; }
 .desk-prompt { margin-top: 20px; max-width: 100%; text-shadow: none; }
-.desk-prompt summary {
-  width: fit-content;
+.desk-prompt-open {
   cursor: pointer;
   background: #ead09b;
   color: #132d3b;
   padding: 12px 18px;
-  font-weight: bold;
+  font: bold 16px/1.5 var(--font-body);
   border: 2px outset #e6c389;
 }
-.desk-prompt form { width: min(100%, 24rem); background: #10283a; padding: 16px; }
-.desk-prompt textarea { display: block; margin: 10px 0; width: 100%; font-size: 16px; }
+/* The box itself, in the middle of the part of the screen that can be seen
+   (components/DeskPrompt.tsx sets --seen-* when a phone's keyboard is up). */
+.desk-prompt-box {
+  position: fixed;
+  inset: calc(var(--seen-top, 0px) + var(--seen-height, 100dvh) / 2) 0 auto;
+  transform: translateY(-50%);
+  box-sizing: border-box;
+  width: min(40rem, 100% - 24px);
+  max-width: none;
+  max-height: calc(var(--seen-height, 100dvh) - 24px);
+  margin: 0 auto;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 3px double #c9ac79;
+  border-radius: 0;
+  background: #10283a;
+  color: #F9F2E2;
+}
+.desk-prompt-box::backdrop { background: rgba(4, 14, 20, 0.72); }
+.desk-prompt-box form { padding: clamp(18px, 4vw, 32px); }
+.desk-prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.desk-prompt-head h2 { margin: 0; font-size: clamp(26px, 5vw, 36px); line-height: 1.15; }
+.desk-prompt-box .desk-prompt-close { min-height: 44px; margin-right: -12px; padding: 6px 12px; border: 0; background: none; color: inherit; font: bold 17px/1.2 var(--font-body); cursor: pointer; }
+.desk-prompt-box label { margin: 14px 0 0; color: inherit; font-size: 17px; }
+.desk-prompt-box textarea { display: block; box-sizing: border-box; margin: 10px 0 16px; width: 100%; min-height: 130px; font-size: 18px; line-height: 1.4; }
+.desk-prompt-box form .btn { min-height: 50px; padding: 8px 24px; font-size: 18px; }
 .desk-prompt :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 @media (max-width: 680px) {
   .genre-page[data-desk] .genre-hero-copy {
