@@ -54,7 +54,7 @@ export default async function ShowPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ saved?: string; showCoverFailed?: string; episodeCoverFailed?: string }>;
+  searchParams: Promise<{ saved?: string; showCoverFailed?: string; episodeCoverFailed?: string; runId?: string }>;
 }) {
   const session = await auth();
   const owner = await viewingAsOwner(session);
@@ -156,6 +156,14 @@ export default async function ShowPage({
     ? Date.now() - Date.parse(only!.created_at) < 86_400_000
     : episodes.length === 0 || only !== null);
 
+  // The episode they just asked for, on any show they run: it moves at the top
+  // of the page, then plays there.
+  const asked = manager && show.narration_mode !== "external"
+    ? runs.find((r) => r.id === query.runId) ?? runs.find((r) => !r.episode_id && (r.status === "running" || r.status === "queued"))
+    : undefined;
+  const askedEpisode = asked?.episode_id ? episodes.find((e) => e.id === asked.episode_id) ?? null : null;
+  const beingMade = Boolean(asked && !askedEpisode?.audio_url && asked.status !== "failed" && (asked.status === "running" || asked.status === "queued"));
+
   // The newest recording was read by the other free service: say so.
   const newest = parseVoicesUsed(episodes.find((e) => e.audio_url)?.voices);
   const standIn = newest?.instead_of ? voicesCredit(newest) : null;
@@ -176,11 +184,21 @@ export default async function ShowPage({
       <div className="container">
         {manager && query.showCoverFailed === "1" && !show.image_url && <p role="alert" className="error">Your show was created, but its cover failed to upload. Retry below.</p>}
         {manager && query.episodeCoverFailed === "1" && !show.default_episode_art_url && <p role="alert" className="error">The episode cover failed to upload. Retry below with Upload episode cover.</p>}
-        {showFirst ? (
+        {asked ? (
+          <FirstEpisode
+            key={`${asked.id}-${askedEpisode?.audio_url ? "ready" : "making"}`}
+            showId={id}
+            title={show.title}
+            art={show.default_episode_art_url ?? artworkPath(show)}
+            run={{ id: asked.id, status: asked.status, episode_id: asked.episode_id, error: asked.error }}
+            episode={askedEpisode ? { id: askedEpisode.id, title: askedEpisode.title, status: askedEpisode.status, audio_url: askedEpisode.audio_url } : null}
+          />
+        ) : showFirst ? (
           <FirstEpisode
             key={firstReady ? "ready" : "making"}
             showId={id}
             title={show.title}
+            art={show.default_episode_art_url ?? artworkPath(show)}
             run={runs[0] ? { id: runs[0].id, status: runs[0].status, episode_id: runs[0].episode_id, error: runs[0].error } : null}
             episode={only ? { id: only.id, title: only.title, status: only.status, audio_url: only.audio_url } : null}
           />
@@ -194,7 +212,7 @@ export default async function ShowPage({
               show's cadence is manual, so a non-owner reading a manual show
               sees the "generate now" option (jimmy, 2026-11-26). The API only
               lets owners and the show's maker POST. */}
-          {(manager && (!showFirst || firstReady)) || (!manager && !guest && show.cadence === "manual") ? <GeneratePanel
+          {(manager && !beingMade && (!showFirst || firstReady)) || (!manager && !guest && show.cadence === "manual") ? <GeneratePanel
             showId={id}
             activeBriefings={activeBriefings}
             canAddSource={owner}

@@ -3,7 +3,9 @@ import { viewingAsOwner } from "@/lib/view-as-server";
 import { canManageOwnShow } from "@/lib/show-access";
 import { sql } from "@/lib/db";
 import { auth } from "@/auth";
-import ShowLines from "@/components/ShowLines";
+import ChangeShow from "@/components/ChangeShow";
+import { artworkPath } from "@/lib/cover";
+import type { Show } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,7 +24,7 @@ export default async function ShowLinesPage({ params }: { params: Promise<{ id: 
   const owner = await viewingAsOwner(session);
   const { id } = await params;
   if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) notFound();
-  const rows = (await sql`select id, title, user_id from shows where id = ${id}`) as { id: string; title: string; user_id: string | null }[];
+  const rows = (await sql`select * from shows where id = ${id}`) as Show[];
   if (!rows[0]) notFound();
   if (!owner && !canManageOwnShow(session, rows[0])) redirect(`/shows/${id}`);
 
@@ -37,8 +39,14 @@ export default async function ShowLinesPage({ params }: { params: Promise<{ id: 
         </a>
       </header>
       <div className="container">
-        <h1 className="show-lines-title">Change anything about {rows[0].title}</h1>
-        <ShowLines showId={id} />
+        <ChangeShow
+          showId={id}
+          title={rows[0].title}
+          art={artworkPath(rows[0])}
+          imageUrl={rows[0].image_url ?? null}
+          episodeUrl={rows[0].default_episode_art_url ?? null}
+          reads={rows[0].narration_mode !== "external"}
+        />
       </div>
     </>
   );

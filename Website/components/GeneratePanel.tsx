@@ -35,7 +35,7 @@ export default function GeneratePanel({
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
-  const [runId, setRunId] = useState<string | null>(searchParams.get("runId"));
+  const [runId, setRunId] = useState<string | null>(narrationMode === "external" ? searchParams.get("runId") : null);
   const [runMode, setRunMode] = useState<NarrationMode>(narrationMode);
   const [kind, setKind] = useState<Kind>("standard");
   const [plans, setPlans] = useState(false);
@@ -94,7 +94,9 @@ export default function GeneratePanel({
         body: JSON.stringify({ mode, kind, ...(agreed ? { voice_credit_cents: agreed } : {}) }),
       });
       const data = await readJson<{ runId: string }>(res, "start-generation");
-      setRunMode(mine ? "auto" : mode);
+      // One that's read aloud is followed at the top of the page, then played there.
+      if (mine || mode === "auto") return router.push(`/shows/${showId}?runId=${encodeURIComponent(data.runId)}`);
+      setRunMode(mode);
       setRunId(data.runId);
     } catch (err) {
       if (err instanceof ApiError && err.body.code === "voice_credit" && err.body.quote) setQuote(err.body.quote);
@@ -107,7 +109,7 @@ export default function GeneratePanel({
 
   return (
     <div className="panel">
-      <h2>Make an episode</h2>
+      <h2>Generate an episode</h2>
       <p className="muted">
         Writes a script from your show{canAddSource ? " and its source material" : ""}, then reads it aloud for you (or gives you the
         script to record yourself).

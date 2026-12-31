@@ -2012,7 +2012,7 @@
 }
 
 /* Making and changing a show sit on the same square paper as the home page and Plans. */
-.quick-show, .show-lines {
+.quick-show, .show-lines, .panel.first-episode {
   --panel: #f9f2e2; --panel-2: #fffaf0; --text: #10283a; --muted: #46555f; --border: #a8895e; --hairline: #a8895e; --danger: #9b1c1f;
   padding: clamp(18px, 4vw, 30px); border: 3px double #ba9d6d; border-radius: 0; background: #f9f2e2; color: #10283a;
 }
@@ -2020,9 +2020,11 @@
 .show-line label { color: #10283a; font-weight: 600; }
 :is(.quick-show, .show-lines) :is(input, textarea, select) { border-radius: 0; }
 :is(.quick-show, .show-lines) ::placeholder { color: #53616a; opacity: 1; }
-:is(.quick-show, .show-lines) p a:not(.btn) { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+:is(.quick-show, .show-lines, .first-episode) p a:not(.btn) { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .quick-show button[type="submit"] { margin-top: 8px; }
 .show-lines > p { margin: 0; }
+/* It opens the show's page, so it keeps the page's own spacing. */
+.panel.first-episode { margin-bottom: 20px; --accent: #a8895e; --hairline: #a8895e; }
 /* The details after the four questions: the button stays in view all the way down. */
 .show-make { max-width: 760px; margin: 0 auto 96px; }
 .show-make h1 { margin: 18px 0 12px; font-family: var(--font-display); font-size: clamp(24px, 6vw, 30px); line-height: 1.2; }
@@ -2039,6 +2041,13 @@
 .show-make-note { margin: 0 0 12px; }
 .show-make fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .show-make > .linklike { min-height: 44px; margin-top: 10px; text-decoration: underline; }
+.show-covers { margin-bottom: 14px !important; }
+.show-covers.show-lines { padding-block: 16px; }
+.show-covers.show-lines h2 { margin: 0 0 8px; }
+.show-covers h3 { margin: 0; font-size: 17px; }
+.show-covers > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px 28px; margin-top: 10px; }
+.show-covers div > .muted { margin: 2px 0 8px; }
+.show-covers img { display: block; border: 1px solid #a8895e; }
 .show-voices summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .show-voices ul { max-height: 340px; margin: 0; padding: 0; overflow-y: auto; list-style: none; border: 1px solid #a8895e; background: #fffaf0; }
 .show-voices li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 10px; border-bottom: 1px solid #d9c79a; }
