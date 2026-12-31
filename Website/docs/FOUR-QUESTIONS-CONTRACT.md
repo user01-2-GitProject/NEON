@@ -121,6 +121,7 @@ It's the step right after the four questions, where the button that makes the sh
 
 - Show the groups and lines in the order they come, with `label` and `value`. For a `choice`, show the matching choice's `label`. Never show `key`.
 - Groups: The show, How it sounds, one for each host, Their dynamic, Every episode, Coming up, Stays the same, Facts and anything else.
+- Samples: `GET /api/voices/sample?voice=edge:…` plays a few seconds of any free voice, the same words for each. A clip is made once, then kept, so a press costs nothing. `components/useHearVoice.ts` plays them one at a time and pauses the little player, which keeps its place. Sterling's, paid and cloned voices answer `404`.
 - An empty `value` is a choice nobody made yet. Show it as an empty line they can fill in.
 - `can_rate` lines get like and dislike buttons. `feeling` is `"like"`, `"dislike"` or `null`.
 - Older shows have only their name, description, length, genre, host names and voices here. The rest of theirs stays in Edit show.

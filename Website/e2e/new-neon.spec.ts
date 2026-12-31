@@ -151,6 +151,24 @@ test("four answers go straight to the details, and one button makes the show", a
   expect(asked[1].request_id).toBe(asked[0].request_id);
   expect(asked[1].answers).toEqual({ about: "Fixing one old sailboat", hosts: "Rosa and her nephew Theo", dynamic: "", anything: "" });
 
+  // Any voice can be heard before it's picked, one at a time.
+  const heard: string[] = [];
+  await page.route("**/api/voices/sample?*", (route) => { heard.push(new URL(route.request().url()).searchParams.get("voice")!); return route.fulfill({ contentType: "audio/wav", body: silence() }); });
+  const rosa = page.getByRole("region", { name: "Rosa" });
+  await rosa.getByText("Hear every voice").click();
+  const plays = rosa.getByRole("button", { name: /^Play / });
+  await plays.nth(1).click();
+  await expect(plays.nth(1)).toHaveText("■ Stop");
+  await plays.nth(2).click();
+  await expect(plays.nth(2)).toHaveText("■ Stop");
+  await expect(plays.nth(1)).toHaveText("▶ Hear");
+  await shot(page, "details-voices");
+  await plays.nth(2).click();
+  await expect(plays.nth(2)).toHaveText("▶ Hear");
+  expect(new Set(heard).size).toBe(2);
+  await rosa.getByRole("button", { name: /^Pick Australian female/ }).click();
+  await expect(rosa.getByLabel("Voice", { exact: true })).toHaveValue("edge:en-AU-NatashaNeural");
+
   // Still in reach at the bottom, and nothing covers it.
   const idea = page.getByLabel("Add: episode idea");
   await idea.fill("The horn that answered back");
@@ -165,6 +183,7 @@ test("four answers go straight to the details, and one button makes the show", a
   expect(asked).toHaveLength(3);
   expect(asked[2].request_id).toBe(asked[0].request_id);
   expect(asked[2].spec!.title).toBe("Dry Rot Forever");
+  expect(asked[2].spec!.hosts[0]).toEqual({ name: "Rosa", voice: "edge:en-AU-NatashaNeural" });
   expect(asked[2].spec!.body).toContain("- The horn that answered back");
 });
 

@@ -43,6 +43,8 @@ export default auth(async (req) => {
   if (pathname === "/api/live/status" && req.method === "GET") return NextResponse.next();
   // The four plans are public. The route itself keeps the settings to owners.
   if (pathname === "/api/memberships" && req.method === "GET") return NextResponse.next();
+  // One saved clip for each free voice. The route plays nothing else.
+  if (pathname === "/api/voices/sample" && req.method === "GET") return NextResponse.next();
   if (pathname === "/api/voice-services" && req.method === "GET" && !req.headers.get("authorization")) return NextResponse.next();
   if (pathname === "/api/viewer" && req.method === "GET" && !req.headers.get("authorization")) return NextResponse.next();
   if (pathname === "/api/live/channel" || pathname === "/api/live/channel/heartbeat" || /^\/api\/live\/turns\/[^/]+\/audio$/.test(pathname)) {

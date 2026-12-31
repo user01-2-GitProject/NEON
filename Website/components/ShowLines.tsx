@@ -77,6 +77,21 @@ function Line({ line, error, save, voices }: { line: ShowLine; error: string | n
         )) : null}
       </div>
       {error ? <p className="error" role="alert" id={`${id}-error`}>{error}</p> : null}
+      {key.endsWith(".voice") && line.choices ? (
+        <details className="show-voices">
+          <summary>Hear every voice</summary>
+          <ul>
+            {line.choices.map((c) => (
+              <li key={c.value}>
+                <button type="button" className="secondary" aria-label={`Play ${c.label}`} onClick={() => void voices.hear(c.value, c.label.split(" · ")[0])}>{voices.buttonText(c.value)}</button>
+                <span>{c.label}</span>
+                {c.value === value ? <strong>Picked</strong> : <button type="button" aria-label={`Pick ${c.label}`} onClick={() => change(c.value)}>Pick</button>}
+                {voices.sample?.voice === c.value && c.value !== value && voices.sample.state === "error" ? <p className="error" role="alert">{voices.sample.message}</p> : null}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
       {key.endsWith(".voice") && voices.sample?.voice === value && voices.sample.state === "error" ? <p className="error" role="alert">{voices.sample.message}</p> : null}
     </div>
   );
