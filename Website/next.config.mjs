@@ -83,7 +83,7 @@ const nextConfig = {
   // and same-origin audio, so those directives need a nonce design first
   // (see .jules/sentinel.md, 2026-12-02). Every directive below is safe
   // by construction — none of them can break a fetch, script, or style.
-  // The app frames nothing, captures no mic/camera, and posts forms
+  // The app frames nothing, captures no mic/camera (but on /voices/donate, below), and posts forms
   // same-origin only (verified 2026-12-02).
   //
   // Deliberately no upgrade-insecure-requests (removed 2026-12-05): in the
@@ -108,6 +108,11 @@ const nextConfig = {
             value: "camera=(), microphone=(), geolocation=()",
           },
         ],
+      },
+      // The one page that records: people read four lines to donate their voice.
+      {
+        source: "/voices/donate",
+        headers: [{ key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" }],
       },
       // No other site may show a NEON page in a frame, except the players under
       // /embed/ (Jimmy, 2026-12-30). Those carry their own, stricter policy

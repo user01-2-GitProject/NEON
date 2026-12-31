@@ -43,6 +43,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Someone's own voice pages: never kept on a computer that others use too.
+  if (url.pathname.startsWith('/voices/') || url.pathname.startsWith('/api/voice-donations')) {
+    return;
+  }
+
   if (url.pathname.startsWith('/art/') || url.pathname.startsWith('/episode-art/')) {
     return;
   }

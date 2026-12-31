@@ -14,6 +14,7 @@ export interface StorageProvider {
   putPiece(jobId: string, name: string, bytes: Uint8Array): Promise<void>;
   getPiece(jobId: string, name: string): Promise<Uint8Array | null>;
   listPieces(jobId: string): Promise<{ name: string; size: number }[]>;
+  deletePiece(jobId: string, name: string): Promise<void>;
   deletePieces(jobId: string): Promise<void>;
   delete(key: string): Promise<void>;
   url(key: string): string;
@@ -56,6 +57,9 @@ abstract class WholeFileStorage {
   }
   async listPieces(jobId: string) {
     return [...(WholeFileStorage.pieces.get(jobId) ?? [])].map(([name, bytes]) => ({ name, size: bytes.length }));
+  }
+  async deletePiece(jobId: string, name: string) {
+    WholeFileStorage.pieces.get(jobId)?.delete(name);
   }
   async deletePieces(jobId: string) {
     WholeFileStorage.pieces.delete(jobId);
@@ -219,7 +223,9 @@ export type R2BucketLike = {
 // Workers global: a stream that knows its length, which R2 needs up front.
 declare const FixedLengthStream: new (size: number) => { readable: ReadableStream; writable: WritableStream<Uint8Array> };
 
-const piecePrefix = (jobId: string) => `episode-pieces/${jobId}/`;
+// A donated voice has a folder of its own (lib/voice-donation.ts): what is under
+// episode-pieces/ is thrown away after a week.
+const piecePrefix = (jobId: string) => (/^donation-[0-9a-f]{32}$/.test(jobId) ? `voice-donations/${jobId.slice(9)}/` : `episode-pieces/${jobId}/`);
 
 // Cloudflare R2 through the Worker's AUDIO binding (no keys needed).
 // Episodes live at episodes/<id>, live-turn clips at live/<id>.
@@ -289,6 +295,9 @@ export class R2Storage implements StorageProvider {
       cursor = page.truncated ? page.cursor : undefined;
     } while (cursor);
     return out;
+  }
+  async deletePiece(jobId: string, name: string) {
+    await (await this.b()).delete(piecePrefix(jobId) + name);
   }
   async deletePieces(jobId: string) {
     const names = (await this.listPieces(jobId)).map((p) => piecePrefix(jobId) + p.name);

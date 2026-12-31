@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 
 const noStore = { "Cache-Control": "no-store" };
 
-// POST { voices: ["bookworm", ...] }, with the machine's own key.
+// POST { voices: ["bookworm", ...] }, with the machine's own key. `copies: true`
+// from a machine that can also copy a voice from a clip (../clips/[id]).
 // The next piece to read aloud: { id, claim, voice, text }, or 204 when there is
 // nothing. Asking again gives back a piece it hadn't finished.
 export async function POST(req: Request) {
@@ -23,7 +24,8 @@ export async function POST(req: Request) {
   }
   const voices = voicesIn(body);
   if (!voices.length) return NextResponse.json({ error: "Say which voices this machine has." }, { status: 400, headers: noStore });
-  let work = await takeNext(sql, machine, voices);
-  if (!work && (await lineUpSample(sql, voices))) work = await takeNext(sql, machine, voices);
+  const copies = (body as { copies?: unknown }).copies === true;
+  let work = await takeNext(sql, machine, voices, copies);
+  if (!work && (await lineUpSample(sql, voices))) work = await takeNext(sql, machine, voices, copies);
   return work ? NextResponse.json(work, { headers: noStore }) : new NextResponse(null, { status: 204, headers: noStore });
 }

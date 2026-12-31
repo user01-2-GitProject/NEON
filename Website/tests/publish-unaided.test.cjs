@@ -30,7 +30,7 @@ function database() {
     create table episodes (
       id text primary key, show_id text, title text, status text not null default 'draft',
       audio_url text, byte_size integer, audio_content_type text, duration_seconds integer,
-      scheduled_for text, published_at text
+      scheduled_for text, published_at text, voices text
     );
     create table runs (
       id text primary key, show_id text, episode_id text, status text, scheduled_for text,
