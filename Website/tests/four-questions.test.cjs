@@ -211,6 +211,19 @@ test("only these shows get the character rules; every other show's prompt is unt
 
 // ---------- The endpoint ----------
 
+test("when the writer fails, people hear their answers are safe and only owners hear about keys and credit", () => {
+  const { friendlyGenerateError } = require("../lib/errors.ts");
+  const said = (raw, isOwner) => four.setupFailure(friendlyGenerateError(new Error(raw)).message, isOwner);
+  for (const raw of ["OpenRouter request failed (402): x", "OpenRouter request failed (401): x", "OpenRouter request failed (429): x", "OpenRouter API key is not set", "AI request timed out", "Unexpected token in JSON"]) {
+    const member = said(raw, false);
+    assert.match(member, /Your answers are still here, so try again/, raw);
+    assert.doesNotMatch(member, /key|credit|Settings|episode/i, raw);
+    assert.match(said(raw, true), /Your answers are still here/, raw);
+  }
+  assert.match(said("OpenRouter request failed (402): x", true), /out of credit/);
+  assert.match(said("OpenRouter request failed (401): x", true), /key/);
+});
+
 const MEMBER = { userId: "u1", role: "member", ownerApproved: false };
 const ID = "11111111-2222-4333-8444-555555555555";
 
@@ -226,6 +239,7 @@ function route({ caller = MEMBER, allowed = { allowed: true }, existing = [], re
     "@/lib/db": { sql },
     "@/lib/errors": { sanitizeError: () => "", friendlyGenerateError: () => ({ message: "We couldn't write this episode just now.", status: 500 }) },
     "@/lib/four-questions": four,
+    "@/lib/kokoro": { kokoroOpen: async () => false },
     "@/lib/limits": { checkShowCreation: async () => allowed },
     "@/lib/membership": { longestEpisode: async () => longest },
     "@/lib/rate-limit": { createLimiter: () => ({ hit: async () => ({ ok, retryAfterSeconds: 60 }) }), tooManyResponseInit: () => ({ status: 429 }) },
@@ -292,4 +306,34 @@ test("a show is never set up longer than the plan can make", async () => {
     assert.equal((await send({ answers: long })).status, 201);
     assert.equal(seen.saved[0].spec.target_minutes, minutes, String(longest));
   }
+});
+
+test("the plan step saves nothing, and its plan makes the very same show without the AI", async () => {
+  const plan = route();
+  const res = await plan.send({ step: "plan", answers: ANSWERS, timezone: "America/Chicago", request_id: ID });
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.show, undefined);
+  assert.equal(plan.seen.saved.length, 0);
+  assert.equal(body.plan.kokoro, false);
+  assert.ok(body.plan.chosen.length);
+
+  const atOnce = route();
+  await atOnce.send({ answers: ANSWERS, timezone: "America/Chicago", request_id: ID });
+  const make = route();
+  assert.equal((await make.send({ spec: body.plan.spec, request_id: ID })).status, 201);
+  assert.equal(make.seen.asked, 0);
+  assert.deepEqual(make.seen.saved, atOnce.seen.saved);
+});
+
+test("making a planned show keeps the plan limits, the save's refusals and one show per request_id", async () => {
+  const full = route({ allowed: { allowed: false, reason: "Free accounts can have 1 show." } });
+  const no = await full.send({ step: "plan", answers: ANSWERS });
+  assert.equal(no.status, 403);
+  assert.equal(full.seen.asked, 0);
+  const again = route({ existing: [{ id: ID, title: "Dry Rot" }] });
+  assert.deepEqual(await (await again.send({ spec: { title: "Dry Rot" }, request_id: ID })).json(), { show: { id: ID, title: "Dry Rot" }, already: true });
+  assert.equal(again.seen.saved.length, 0);
+  const refused = route({ save: async () => Response.json({ error: "You already have a show with that name." }, { status: 409 }) });
+  assert.equal((await refused.send({ spec: { title: "Dry Rot" } })).status, 409);
 });

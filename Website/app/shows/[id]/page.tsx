@@ -9,13 +9,15 @@ import { artworkPath } from "@/lib/cover";
 import { isCurrentShow } from "@/lib/show-kind";
 import { sql } from "@/lib/db";
 import type { Show, Briefing, Episode, Run, Pronunciation } from "@/lib/types";
+import AdvancedOptions from "@/components/AdvancedOptions";
 import BriefingsPanel from "@/components/BriefingsPanel";
 import FirstEpisode from "@/components/FirstEpisode";
 import GeneratePanel from "@/components/GeneratePanel";
 import SteeringPanel from "@/components/SteeringPanel";
-import EpisodesPanel, { type FactCheckRunView } from "@/components/EpisodesPanel";
+import EpisodesPanel, { ShowRecords, type FactCheckRunView } from "@/components/EpisodesPanel";
 import { buildCouncilPrompt } from "@/lib/fact-check";
 import ShowHero from "@/components/ShowHero";
+import ShowSettings from "@/components/ShowSettings";
 import ShareButton from "@/components/ShareButton";
 import ShowSpecPanel from "@/components/ShowSpecPanel";
 import VoiceClonesPanel from "@/components/VoiceClonesPanel";
@@ -54,11 +56,12 @@ export default async function ShowPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ saved?: string; showCoverFailed?: string; episodeCoverFailed?: string }>;
+  searchParams: Promise<{ saved?: string; showCoverFailed?: string; episodeCoverFailed?: string; runId?: string }>;
 }) {
   const session = await auth();
   const owner = await viewingAsOwner(session);
   const guest = !session?.user;
+  const staff = (session?.user as { role?: string } | undefined)?.role === "staff";
   const { id } = await params;
   const query = await searchParams;
   const justSaved = query.saved === "1";
@@ -100,7 +103,7 @@ export default async function ShowPage({
     // the source snapshot and check notes are owner-only.
     (async () =>
       (await sql`
-        select id, show_id, episode_id, status, cost_cents, error, attempt_count, started_at
+        select id, show_id, episode_id, status, cost_cents, error, attempt_count, started_at, scheduled_for
         from runs where show_id = ${id} and ${manager} order by started_at desc limit 10
       `) as Run[])(),
     // QA and fact-check notes belong to the episode card, which outlives the
@@ -149,17 +152,34 @@ export default async function ShowPage({
   const councilStrict = !!show.fact_check_strict;
 
   // A maker's brand-new show leads with its first episode: being made, then
-  // ready to play for its first day. NEON's own admins keep the workbench.
+  // ready to play for its first day.
   const only = episodes.length === 1 ? episodes[0] : null;
   const firstReady = Boolean(only?.audio_url);
-  const showFirst = manager && !owner && show.narration_mode !== "external" && (firstReady
-    ? Date.now() - Date.parse(only!.created_at) < 86_400_000
-    : episodes.length === 0 || only !== null);
+  const showFirst = canManageOwnShow(session, show) && show.narration_mode !== "external"
+    && (episodes.length === 0 || (only !== null && Date.now() - Date.parse(only.created_at) < 86_400_000));
+
+  // The episode they just asked for, on any show they run: it moves at the top
+  // of the page, then plays there.
+  // With no run in the address (a reload, or back tomorrow) the newest one
+  // counts while it is going, and for a day after it failed.
+  const newest = runs[0];
+  const going = (r: Run) => r.status === "running" || r.status === "queued";
+  const named = runs.find((r) => r.id === query.runId);
+  const follow = named && (named === newest || named.status !== "failed") ? named
+    : newest && ((going(newest) && !newest.scheduled_for) || (newest.status === "failed" && Date.now() - Date.parse(newest.started_at) < 86_400_000)) ? newest
+    : undefined;
+  const asked = manager && show.narration_mode !== "external" ? follow : undefined;
+  const askedEpisode = asked?.episode_id ? episodes.find((e) => e.id === asked.episode_id) ?? null : null;
+  const beingMade = Boolean(asked && !askedEpisode?.audio_url && going(asked));
+  const failed = Boolean(asked && asked.status === "failed" && !askedEpisode?.audio_url);
 
   // The newest recording was read by the other free service: say so.
-  const newest = parseVoicesUsed(episodes.find((e) => e.audio_url)?.voices);
-  const standIn = newest?.instead_of ? voicesCredit(newest) : null;
+  const newestVoices = parseVoicesUsed(episodes.find((e) => e.audio_url)?.voices);
+  const standIn = newestVoices?.instead_of ? voicesCredit(newestVoices) : null;
 
+  // One thing to do at the top: the button, unless an episode is being made or
+  // the card up there has a button of its own.
+  const offerNew = manager && !beingMade && !failed && (!showFirst || firstReady);
   const activeBriefings = briefings.filter((b) => b.is_active).length;
 
   return (
@@ -176,36 +196,47 @@ export default async function ShowPage({
       <div className="container">
         {manager && query.showCoverFailed === "1" && !show.image_url && <p role="alert" className="error">Your show was created, but its cover failed to upload. Retry below.</p>}
         {manager && query.episodeCoverFailed === "1" && !show.default_episode_art_url && <p role="alert" className="error">The episode cover failed to upload. Retry below with Upload episode cover.</p>}
-        {showFirst ? (
+        {asked ? (
+          <FirstEpisode
+            key={`${asked.id}-${askedEpisode?.audio_url ? "ready" : "making"}`}
+            showId={id}
+            title={show.title}
+            art={show.default_episode_art_url ?? artworkPath(show)}
+            run={{ id: asked.id, status: asked.status, episode_id: asked.episode_id, error: asked.error, started_at: asked.started_at }}
+            asked={asked.id === query.runId}
+            episode={askedEpisode ? { id: askedEpisode.id, title: askedEpisode.title, status: askedEpisode.status, audio_url: askedEpisode.audio_url } : null}
+          />
+        ) : showFirst ? (
           <FirstEpisode
             key={firstReady ? "ready" : "making"}
             showId={id}
             title={show.title}
-            run={runs[0] ? { id: runs[0].id, status: runs[0].status, episode_id: runs[0].episode_id, error: runs[0].error } : null}
+            art={show.default_episode_art_url ?? artworkPath(show)}
+            run={runs[0] ? { id: runs[0].id, status: runs[0].status, episode_id: runs[0].episode_id, error: runs[0].error, started_at: runs[0].started_at } : null}
             episode={only ? { id: only.id, title: only.title, status: only.status, audio_url: only.audio_url } : null}
           />
         ) : null}
-        <ShowHero show={show} owner={owner} manager={manager} justSaved={justSaved} plays={plays}>
+        {offerNew ? <GeneratePanel showId={id} place="top" title={show.title} narrationMode={show.narration_mode === "external" ? "external" : "auto"} /> : null}
+        <ShowHero show={show} manager={manager} justSaved={justSaved} plays={plays}>
           {standIn ? <p className="muted" role="note">Newest episode: {standIn}</p> : null}
           <ShareButton kind="show" id={id} title={show.title} />
-          {owner ? <BriefingsPanel showId={id} initialBriefings={briefings} owner={owner} /> : null}
+          {/* "Generate now" for people who don't own a show with no schedule (jimmy,
+              2026-11-26). It only ever worked for NEON's staff: for any other member
+              the API answers 404, so they don't see it. */}
+          {!manager && staff && show.cadence === "manual" ? <GeneratePanel showId={id} narrationMode={show.narration_mode === "external" ? "external" : "auto"} /> : null}
 
-          {/* Make an episode now: always visible to owners and the show's maker; also shown when the
-              show's cadence is manual, so a non-owner reading a manual show
-              sees the "generate now" option (jimmy, 2026-11-26). The API only
-              lets owners and the show's maker POST. */}
-          {(manager && (!showFirst || firstReady)) || (!manager && !guest && show.cadence === "manual") ? <GeneratePanel
-            showId={id}
-            activeBriefings={activeBriefings}
-            canAddSource={owner}
-            narrationMode={show.narration_mode === "external" ? "external" : "auto"}
-          /> : null}
-
-          {owner ? <ShowSpecPanel showId={id} /> : null}
-
-          {owner ? <SteeringPanel showId={id} initialStyleGuide={show.style_guide} initialRules={pronunciations} /> : null}
-
-          {owner && show.narration_mode !== "external" ? <VoiceClonesPanel showId={id} showTitle={show.title} /> : null}
+          {manager ? (
+            <AdvancedOptions>
+              <ShowSettings show={show} owner={owner} plays={plays} />
+              {owner ? <BriefingsPanel showId={id} initialBriefings={briefings} owner={owner} /> : null}
+              {owner ? <p className="muted">{activeBriefings ? `Episodes use ${activeBriefings} piece${activeBriefings === 1 ? "" : "s"} of source material.` : "No source material in use. Add notes, a link or a document above to build episodes on them."}</p> : null}
+              {show.narration_mode !== "external" ? <GeneratePanel showId={id} place="advanced" narrationMode="external" /> : null}
+              {owner ? <ShowSpecPanel showId={id} /> : null}
+              {owner ? <SteeringPanel showId={id} initialStyleGuide={show.style_guide} initialRules={pronunciations} /> : null}
+              {owner && show.narration_mode !== "external" ? <VoiceClonesPanel showId={id} showTitle={show.title} /> : null}
+              <ShowRecords showId={id} owner={owner} rssToken={show.rss_token} councilEnabled={councilEnabled} councilStrict={councilStrict} runs={runs} episodes={episodes.map(({ id: episodeId, duration_seconds }) => ({ id: episodeId, duration_seconds }))} />
+            </AdvancedOptions>
+          ) : null}
 
           <EpisodesPanel
             // Published audio goes out with its public address. The bare one needs a
@@ -218,8 +249,6 @@ export default async function ShowPage({
             qaRuns={qaRuns}
             councilPrompts={councilPrompts}
             councilEnabled={councilEnabled}
-            councilStrict={councilStrict}
-            showId={id}
             owner={owner}
             manager={manager}
             guest={guest}

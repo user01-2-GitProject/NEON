@@ -9,7 +9,7 @@
   padding: clamp(18px, 3vw, 32px);
   margin-bottom: 18px;
   border: 1px solid var(--border, #283040);
-  border-radius: 14px;
+  border-radius: 0;
   background: var(--panel, #151a23);
 }
 
@@ -25,7 +25,7 @@
   height: auto;
   aspect-ratio: 1;
   object-fit: cover;
-  border-radius: 12px;
+  border-radius: 0;
   border-bottom: 3px solid var(--hairline, #a8895e);
 }
 
@@ -51,6 +51,7 @@
 }
 
 .show-detail-main { min-width: 0; }
+.show-detail .panel { border-radius: 0; }
 
 .show-detail .eyebrow {
   margin: 0 0 6px;
@@ -91,6 +92,8 @@
   .show-detail { grid-template-columns: minmax(0, 1fr); }
   .show-detail-aside { position: static; }
   .show-detail-art { max-width: 420px; margin: 0 auto; }
+  /* On their own show, the buttons matter more than the picture. */
+  .show-detail-aside:has(.show-detail-actions) .show-detail-art { max-width: 200px; margin: 0; }
 }
 
 .episode-row-art {

@@ -42,15 +42,16 @@ export async function liveVoice(speaker: string) {
 }
 export async function status() {
   const s = await rows();
-  // The network key on whichever track the owner's switch is on.
+  // The network key on whichever track the switch is on.
   const network = await resolveLlmConfig();
   const onBackup = network.openRouterKeySlot === "backup";
+  const ownerSwapped = onBackup && !network.openRouterMovedItself;
   const sources: Rows = {};
   const missing: Service[] = [];
   for (const id of services) {
-    // Swapped to the backup track: LIVE's own key steps aside too, so one
+    // An owner swapped to the backup track: LIVE's own key steps aside too, so one
     // switch moves every OpenRouter call (lib/live-channel-runtime.ts).
-    if (id === "agent" && onBackup) {
+    if (id === "agent" && ownerSwapped) {
       if (network.openRouterApiKey) sources[id] = "Backup OpenRouter key";
       else {
         missing.push(id);
@@ -68,7 +69,7 @@ export async function status() {
       }
     } else if (fallback(id)) sources[id] = "LIVE environment";
     else if (id === "agent" && network.openRouterApiKey)
-      sources[id] = "Network OpenRouter key";
+      sources[id] = onBackup ? "Backup OpenRouter key" : "Network OpenRouter key";
     else {
       missing.push(id);
       sources[id] = "No key";

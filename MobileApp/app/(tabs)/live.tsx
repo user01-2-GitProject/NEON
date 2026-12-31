@@ -2,6 +2,7 @@ import { Link } from "expo-router";
 import { useCallback } from "react";
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import { ErrorBanner, ListMessage } from "../../components";
+import { StationCard } from "../../components/StationCard";
 import { api, type LiveChannel, type LiveSession } from "../../lib/api";
 import { colors } from "../../lib/theme";
 import { useApi } from "../../lib/useApi";
@@ -63,6 +64,7 @@ export default function LiveSessions() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
       ListHeaderComponent={
         <View style={styles.header}>
+          <StationCard />
           {data?.channel ? (
             <View style={[styles.card, styles.channelCard]}>
               <Link href={{ pathname: "/live/[id]", params: { id: data.channel.session_id, title: "NEON Live" } }} asChild>

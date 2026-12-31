@@ -13,8 +13,8 @@
  * out of the way of the page's own fixed bars and buttons.
  *
  * What it remembers stays in the visitor's browser, on this website only:
- * while the tab is open, the episode, the second and whether they closed it;
- * between visits, the corner they put it in and whether it was open.
+ * while the tab is open, the episode, the second, and whether they opened or
+ * closed it; between visits, only the corner they put it in.
  * Nothing is sent anywhere.
  */
 (function () {
@@ -56,7 +56,7 @@
         var view = document.documentElement;
         var sizes = { bar: [60, 84], corner: [64, 196, 196] };
         var corner = CORNERS.indexOf(place.it.corner) >= 0 ? place.it.corner : CORNERS.indexOf(data("position")) >= 0 ? data("position") : CORNERS[0];
-        var open = !bar && (typeof place.it.open === "boolean" ? place.it.open : expanded && (preview || (innerWidth >= 640 && innerHeight >= 600)));
+        var open = !bar && (typeof visit.it.open === "boolean" ? visit.it.open : expanded && (preview || (innerWidth >= 640 && innerHeight >= 600)));
         var queue = place.it.queue !== false;
         var ready = false;
 
@@ -221,9 +221,10 @@
           } else if (m.neon === "state") {
             visit.save({ ep: String(m.ep), t: Number(m.t) || 0, on: m.on === true, r: Number(m.r) || 1, at: Date.now() });
           } else if ((m.neon === "size" || m.neon === "queue") && !bar) {
-            if (m.neon === "size") open = !open;
+            if (m.neon === "size") { open = !open; queue = true; }
             else queue = !queue;
-            place.save({ open: open, queue: queue });
+            visit.save({ open: open });
+            place.save({ queue: queue });
             lay();
             say();
           } else if (m.neon === "close") {

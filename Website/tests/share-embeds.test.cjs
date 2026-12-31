@@ -124,8 +124,8 @@ test("the player's script and the widget are valid JavaScript", async () => {
   const widget = readFileSync("public/widget.js", "utf8");
   assert.doesNotThrow(() => new Function(widget));
   assert.doesNotMatch(widget, /document\.cookie|document\.write|fetch\(|sendBeacon/);
-  // Between visits it keeps the corner and whether it was open, never what was played.
-  assert.deepEqual([...widget.matchAll(/place\.save\(\{([^}]*)\}/g)].map((m) => m[1].trim()), ["corner: to", "open: open, queue: queue"]);
+  // Between visits it keeps the corner and the list, never what was played.
+  assert.deepEqual([...widget.matchAll(/place\.save\(\{([^}]*)\}/g)].map((m) => m[1].trim()), ["corner: to", "queue: queue"]);
 });
 
 test("the show's maker can switch players off and on; nobody else can", async () => {

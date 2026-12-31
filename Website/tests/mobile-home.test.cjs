@@ -89,7 +89,7 @@ test("the app shell matches the mockup", () => {
   const tabs = read("../MobileApp/components/AppChrome.tsx");
   const labels = [...tabs.matchAll(/\{ href: "[a-z/]+", label: "([A-Za-z]+)"/g)].map((m) => m[1]);
   assert.deepEqual(labels, ["Home", "Search", "LIVE", "Library", "Create"]);
-  assert.match(tabs, /<MiniPlayer \/>[\s\S]*styles\.nav/);
+  assert.match(tabs, /<PlayerBar \/>[\s\S]*styles\.nav/);
   // Footer + profile circle on every page; Settings only reachable via Profile.
   assert.match(read("../MobileApp/app/(tabs)/_layout.tsx"), /tabBar=\{\(\) => <Footer \/>\}/);
   const root = read("../MobileApp/app/_layout.tsx");
@@ -103,8 +103,7 @@ test("the app shell matches the mockup", () => {
   const home = read("../MobileApp/app/(tabs)/index.tsx");
   assert.match(home, /NEONspelledout\.png/);
   assert.doesNotMatch(home, /setPreference/);
-  const bar = read("../MobileApp/components.tsx");
-  assert.match(bar, /accessibilityLabel="Pause"/);
-  assert.match(bar, /accessibilityLabel="Play"/);
+  const bar = read("../MobileApp/components/PlayerBar.tsx");
+  assert.match(bar, /accessibilityLabel=\{[^}]*"Pause" : "Play"\}/);
   assert.equal(JSON.parse(read("../MobileApp/app.json")).expo.userInterfaceStyle, "automatic");
 });

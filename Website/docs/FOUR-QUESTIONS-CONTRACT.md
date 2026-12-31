@@ -69,13 +69,23 @@ A refusal has `error`, in plain words ready to show, and sometimes `code`:
 | 429 | | Too many tries. Wait for `Retry-After`. |
 | 502, 503 | `busy` | Nothing was made. Keep the answers and offer the button again. |
 
+### Work it out first, make it later, as the page does
+
+jimmy, Dec 30: after the four questions, "go straight into the 'change anything else about the show' menu/page", with a button that makes the show as is.
+
+1. Send the body above with `"step": "plan"`. It asks the AI and saves nothing. `200` answers `{ "plan": { "spec": { … }, "kokoro": false, "chosen": [ … ] } }`.
+2. Show the lines with `readLines(spec, kokoro)` and change them with `changeLines(spec, changes, kokoro)`, both from `lib/show-lines.ts`. No request is needed. Keep the plan in the browser with the answers it came from (`savePlan`, `savedPlan`), so the AI is asked once for each set of answers.
+3. Send `{ "spec": { … }, "request_id": "…" }`. That makes the show without the AI and answers `201` with `show`. The refusals are the ones above, and `409` when another show of theirs has that name.
+
+Covers are optional and need the show to exist, so the page holds both pictures and sends them right after step 3, before the episode: `POST /api/shows/{id}/artwork` and `…/artwork?episode=1`, form field `file`.
+
 ## 3. Then the first episode
 
 `POST /api/shows/{show.id}/generate`, as in `MEMBERSHIP-CONTRACT.md` section 3 on PR 550, then open `/shows/{show.id}?runId=…`. The show exists by now, so if the episode doesn't start, go to the show's page anyway: its button tries again.
 
 ## 4. What we pick, and where it's changed later
 
-Everything can be changed on the page in section 5, and under Edit show.
+Everything can be changed on the page in section 5, and in Edit show, which is under Advanced options on the show's page.
 
 | Picked for them | How |
 |---|---|
@@ -93,7 +103,7 @@ Everything can be changed on the page in section 5, and under Edit show.
 
 jimmy, Dec 30: an edit page "for them to identify what they like and dont like a bit easier but we want as little friction as possible getting shows up and running".
 
-So it's a link on the show's page and next to the finished first episode, like "Change anything about this show". It never comes between the four questions and the first episode. It lists what we chose as plain `name: value` lines. The next episode follows every change.
+It's the step right after the four questions, where the button that makes the show is always in view and changing anything is optional. It's also a link on the show's page and next to the finished first episode. It lists what we chose as plain `name: value` lines. The next episode follows every change.
 
 ### Read: `GET /api/shows/{id}/lines`
 
@@ -113,6 +123,7 @@ So it's a link on the show's page and next to the finished first episode, like "
 
 - Show the groups and lines in the order they come, with `label` and `value`. For a `choice`, show the matching choice's `label`. Never show `key`.
 - Groups: The show, How it sounds, one for each host, Their dynamic, Every episode, Coming up, Stays the same, Facts and anything else.
+- Samples: `GET /api/voices/sample?voice=edge:…` plays a few seconds of any free voice, the same words for each. A clip is made once, then kept, so a press costs nothing. `components/useHearVoice.ts` plays them one at a time and pauses the little player, which keeps its place. Sterling's, paid and cloned voices answer `404`.
 - An empty `value` is a choice nobody made yet. Show it as an empty line they can fill in.
 - `can_rate` lines get like and dislike buttons. `feeling` is `"like"`, `"dislike"` or `null`.
 - Older shows have only their name, description, length, genre, host names and voices here. The rest of theirs stays in Edit show.
@@ -140,5 +151,5 @@ So it's a link on the show's page and next to the finished first episode, like "
 
 ## What Codex owns, and what to know
 
-- The pages are built: the questions are `components/QuickShow.tsx`, the lines are `components/ShowLines.tsx`. Restyle both freely in `app/globals.css` (`.quick-show`, `.show-lines`). Every way into a new show opens the questions. The old card (`/shows/new?form=card`) and wizard (`?guided=1`) still work, but nothing links to them.
+- The pages are built: the questions are `components/QuickShow.tsx`, the lines are `components/ShowLines.tsx`. Restyle both freely in `app/globals.css` (`.quick-show`, `.show-lines`). Every way into a new show opens the questions. The old card (`/shows/new?form=card`) and wizard (`?guided=1`) still work, but only the old card links to the wizard.
 - `POST /api/shows/spec` and Edit show are unchanged. Shows that exist already are untouched.

@@ -64,9 +64,9 @@ export default function AboutPage() {
 
       <h2>Voice credits</h2>
       <p>
-        The hosts&apos; voices are made with speech tools from Microsoft, Kokoro, Chatterbox, OpenAI, Fish Audio,
-        AssemblyAI and ElevenLabs. Each episode&apos;s page names the ones that read it. Kokoro is an open model by
-        hexgrad, used under the Apache License 2.0. None of them runs, sponsors or endorses NEON.
+        Most of the hosts&apos; voices are made with Microsoft&apos;s speech tools. Some are made with AssemblyAI&apos;s,
+        and a show&apos;s own cloned voices are made with Chatterbox. An episode&apos;s page names the maker when we know
+        it. None of them runs or endorses NEON.
       </p>
 
       <h2>Contact us</h2>

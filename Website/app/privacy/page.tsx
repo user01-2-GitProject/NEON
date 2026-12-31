@@ -12,7 +12,7 @@ export default function PrivacyPage() {
     <main className="container">
       <p><Link href="/">← NEON Podcasts</Link></p>
       <h1>Privacy Policy</h1>
-      <p>Last updated: December 24, 2026</p>
+      <p>Last updated: December 31, 2026</p>
 
       <section className="panel" aria-label="The short version">
         <h2>The short version</h2>

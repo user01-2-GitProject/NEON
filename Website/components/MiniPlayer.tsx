@@ -52,6 +52,18 @@ export default function MiniPlayer() {
   const listed = open && place.queue && queue.length > 0;
 
   useEffect(() => { setPlace(readPlace()); restorePlayer(); }, []);
+  // The keyboard landed on something under the player: bring it into the open.
+  useEffect(() => {
+    if (!shown) return;
+    const uncover = (event: FocusEvent) => {
+      const on = event.target as Element, player = box.current;
+      if (!player || player.contains(on)) return;
+      const a = on.getBoundingClientRect(), b = player.getBoundingClientRect();
+      if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) on.scrollIntoView({ block: "center" });
+    };
+    document.addEventListener("focusin", uncover);
+    return () => document.removeEventListener("focusin", uncover);
+  }, [shown]);
   useClearOfBars(box, place.corner, `${shown} ${open} ${listed}`);
   // Glide from where it was dropped to its corner.
   useLayoutEffect(() => {
@@ -133,7 +145,7 @@ export default function MiniPlayer() {
         ) : null}
       </div>
       <div className="mini-player-tools">
-        <button type="button" className="mini-player-size" onClick={() => change({ open: !open })} aria-expanded={open} aria-label={open ? "Make the player small" : "Open the player"}><Line d={UP} /></button>
+        <button type="button" className="mini-player-size" onClick={() => change({ open: !open, queue: true })} aria-expanded={open} aria-label={open ? "Make the player small" : "Open the player"}><Line d={UP} /></button>
         <button type="button" onClick={closeEpisode} aria-label="Stop and close the player"><Line d="M6 6l12 12M18 6L6 18" /></button>
       </div>
       {open && queue.length > 0 ? (

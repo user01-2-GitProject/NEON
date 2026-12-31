@@ -12,7 +12,7 @@ export const metadata = { title: "New show | NEON", alternates: { canonical: "/s
 
 // New show: the four questions, whichever way they came in (jimmy, Dec 30:
 // "gone are the 60 questions"). The one-page card (Dec 17) and the wizard still
-// work at ?form=card and ?guided=1, but nothing links to them.
+// work at ?form=card and ?guided=1.
 // Any signed-in user may make a show (custom shows are the product); the API
 // holds non-owners to the free-tier show and generation caps.
 export default async function NewShowPage({ searchParams }: { searchParams: Promise<{ guided?: string; form?: string; start?: string }> }) {

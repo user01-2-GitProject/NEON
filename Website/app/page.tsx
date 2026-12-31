@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Playfair_Display } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
 import { cadenceLabel } from "@/lib/cadence";
@@ -20,6 +21,9 @@ import { BLOG_POSTS, GALLERY, YOUTUBE_CHANNEL_URL, homeVideoSrc } from "@/lib/ho
 import "./neon-home.css";
 import "./live/live.css";
 import "./studio-home.css";
+
+// The real italic. Without it the browser slants the upright letters instead.
+const playfairItalic = Playfair_Display({ subsets: ["latin"], style: "italic", weight: "700" });
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -92,34 +96,24 @@ export default async function HomePage() {
     published_at: tile.published_at,
     image_url: tile.image_url,
   }));
-  const communityTiles = (rails.show_tiles ?? []).filter((tile) => !tile.is_official && tile.episode_id).slice(0, 6);
+  // The small white boxes: every show's newest episode, then the next newest
+  // ones until four rows are full. Community shows sit in with NEON's own and
+  // say so (Jimmy, 2026-12-30).
+  const newestPerShow = (rails.show_tiles ?? []).flatMap((tile) => tile.episode_id ? [{
+    id: tile.episode_id,
+    title: tile.episode_title ?? tile.show_title,
+    show_title: tile.show_title,
+    published_at: tile.published_at,
+    image_url: tile.image_url,
+    is_official: tile.is_official,
+  }] : []);
+  const boxes = [...newestPerShow, ...rails.fresh_episodes]
+    .filter((ep, i, all) => all.findIndex((x) => x.id === ep.id) === i)
+    .slice(0, 16);
   const officialEpisodes = rails.fresh_episodes.filter((ep) => ep.is_official);
   const carouselEpisodes = officialEpisodes.slice(0, 5);
-  const newEpisodes = officialEpisodes.slice(0, 6);
-  const moreEpisodes = officialEpisodes.slice(6, 12);
+  const moreEpisodes = officialEpisodes.filter((ep) => !boxes.some((box) => box.id === ep.id)).slice(0, 6);
   const wordShow = rails.your_shows[0] ?? rails.official[0] ?? null;
-
-  // One tile per show. Give members the lead once they can fill a shelf.
-  const communityFirst = communityTiles.length >= 6;
-  const originals = newEpisodes.length > 0 && (
-    <section className="studio-shelf" aria-label="New episodes">
-      <div className="studio-head">
-        <h2>Latest from NEON Originals</h2>
-        <Link href="/live" className="studio-link">NEON Live →</Link>
-      </div>
-      <div className="studio-list">
-        {newEpisodes.map((ep) => (
-          <Link href={`/episodes/${ep.id}`} key={ep.id} className="studio-card">
-            <Image src={ep.image_url} alt="" width={240} height={240} unoptimized />
-            <span>
-              <small>{ep.show_title}{ep.published_at && ` · ${shortDate(ep.published_at)}`}</small>
-              <strong>{ep.title}</strong>
-            </span>
-          </Link>
-        ))}
-      </div>
-    </section>
-  );
 
   return (
     <div className="app-shell">
@@ -147,7 +141,7 @@ export default async function HomePage() {
           <div className="studio-inner">
             <div>
               <span className="studio-label">NEON Podcast Studio</span>
-              <h1 id="studio-title">Everyone gets a <em>microphone.</em></h1>
+              <h1 id="studio-title">Everyone gets a <em className={playfairItalic.className}>microphone.</em></h1>
               <p className="studio-copy">
                 Pick a topic and choose your hosts. NEON writes and voices your episode with AI.
                 Share it with the community when you’re ready.
@@ -164,9 +158,9 @@ export default async function HomePage() {
         </section>
 
         <div id="discover">
-          {!communityFirst && originals}
           <section className="studio-shelf" aria-labelledby="community-title">
-            <h2 id="community-title">Community shows</h2>
+            {/* For screen readers only: the three pictures say it on the page (Jimmy, 2026-12-30). */}
+            <h2 id="community-title" className="studio-unseen">Create, discover and discuss</h2>
             <nav className="community-rooms" aria-label="Community">
               <a href="#idea" aria-label="Create a podcast"><span>Create</span></a>
               <Link href="/browse" aria-label="Discover shows"><span>Discover</span></Link>
@@ -174,30 +168,27 @@ export default async function HomePage() {
                 <span>Discuss</span>
               </a>
             </nav>
-            {communityTiles.length > 0 && (
-              <div className="studio-list">
-                {communityTiles.map((tile) => (
-                  <Link href={showHref(tile.show_id)} key={tile.show_id} className="studio-card">
-                    <Image src={tile.image_url} alt="" width={240} height={240} unoptimized />
-                    <span>
-                      <small>{tile.show_title}{tile.published_at && ` · ${shortDate(tile.published_at)}`}</small>
-                      <strong>{tile.episode_title ?? "Open show"}</strong>
-                    </span>
-                  </Link>
-                ))}
-              </div>
+            {boxes.length > 0 && (
+              <>
+                <div className="studio-head">
+                  <h2>Latest episodes</h2>
+                  <Link href="/live" className="studio-link">NEON Live →</Link>
+                </div>
+                <div className="studio-list">
+                  {boxes.map((ep) => (
+                    <Link href={`/episodes/${ep.id}`} key={ep.id} className="studio-card">
+                      <Image src={ep.image_url} alt="" width={120} height={120} unoptimized />
+                      <span>
+                        <small>{!ep.is_official && "Community · "}{ep.show_title}{ep.published_at && ` · ${shortDate(ep.published_at)}`}</small>
+                        <strong>{ep.title}</strong>
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </>
             )}
           </section>
-          {communityFirst && originals}
         </div>
-
-        <section className="studio-shelf" aria-label="NEON TV">
-          <div className="studio-head">
-            <h2>NEON TV</h2>
-            <a href={YOUTUBE_CHANNEL_URL} className="studio-link" target="_blank" rel="noopener noreferrer">Watch on YouTube ↗</a>
-          </div>
-          <HomeVideo src={homeVideoSrc()} />
-        </section>
 
         {featured.length > 0 ? (
           <section className="home-featured-band" aria-label="Featured shows: most played this week">
@@ -220,6 +211,14 @@ export default async function HomePage() {
             </div>
           </section>
         ) : null}
+
+        <section className="studio-shelf" aria-label="NEON TV">
+          <div className="studio-head">
+            <h2>NEON TV</h2>
+            <a href={YOUTUBE_CHANNEL_URL} className="studio-link" target="_blank" rel="noopener noreferrer">Watch on YouTube ↗</a>
+          </div>
+          <HomeVideo src={homeVideoSrc()} />
+        </section>
 
         {/* The newest episodes lead with their square cover art at its natural
             1:1 ratio. The focused cover in the carousel is slightly larger. */}

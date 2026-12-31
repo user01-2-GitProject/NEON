@@ -4,6 +4,7 @@
 // settings can shut them all out at once: this shows it, with OpenRouter's own
 // reason, before an episode needs them.
 import { feedCounts } from "@/lib/free-sources";
+import { openRouterSend } from "@/lib/openrouter-backup";
 import { FREE_MODELS, OPENROUTER_CHAT_URL } from "@/lib/free-models";
 import { getSettings, resolveLlmConfig, setSettings } from "@/lib/settings";
 
@@ -21,7 +22,7 @@ export async function checkFreeModels(send: typeof fetch = fetch, now = Date.now
   const answers = await Promise.all(FREE_MODELS.map(async (model): Promise<[string, string]> => {
     const started = Date.now();
     try {
-      const res = await send(OPENROUTER_CHAT_URL, {
+      const res = await openRouterSend((u, i) => send(u, i))(OPENROUTER_CHAT_URL, {
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
         signal: AbortSignal.timeout(40_000),

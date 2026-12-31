@@ -68,6 +68,12 @@ test("the player opens, moves, shrinks and is still there after a reload", async
   await player.getByRole("button", { name: "Open the player" }).click();
   await expect(player.getByRole("slider", { name: "Seek" })).toBeVisible();
   await expect(player.getByRole("list", { name: "Up next" })).toContainText("The second one");
+  // Small always opens into the list, even after the list was closed.
+  await player.getByRole("button", { name: /^Up next/ }).click();
+  await expect(player.getByRole("list", { name: "Up next" })).toHaveCount(0);
+  await player.getByRole("button", { name: "Make the player small" }).click();
+  await player.getByRole("button", { name: "Open the player" }).click();
+  await expect(player.getByRole("list", { name: "Up next" })).toContainText("The second one");
   await player.getByRole("button", { name: "Make the player small" }).click();
   await expect(player.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
   const nav = (await page.locator(".bottom-nav").boundingBox())!;
