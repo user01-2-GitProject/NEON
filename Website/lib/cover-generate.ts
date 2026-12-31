@@ -2,6 +2,7 @@ import { decode as decodePng, convertIndexedToRgb } from "fast-png";
 import { decode as decodeJpeg, encode as encodeJpeg } from "jpeg-js";
 import { askModel } from "@/lib/claude";
 import { resolveLlmConfig } from "@/lib/settings";
+import { openRouterSend } from "@/lib/openrouter-backup";
 import { fetchWithTimeout } from "@/lib/request-timeout";
 
 export const COVER_OUTPUT_PX = 1600;
@@ -48,7 +49,7 @@ async function drawImage(prompt: string): Promise<Uint8Array> {
   const cfg = await resolveLlmConfig();
   const apiKey = cfg.openRouterApiKey;
   if (!apiKey) throw new Error("Cover art isn't switched on yet. Ask NEON to add its OpenRouter key.");
-  const res = await fetchWithTimeout("https://openrouter.ai/api/v1/chat/completions", {
+  const res = await openRouterSend((u, i) => fetchWithTimeout(u, i, "Cover art request"))("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -62,7 +63,7 @@ async function drawImage(prompt: string): Promise<Uint8Array> {
       image_config: { aspect_ratio: "1:1" },
       messages: [{ role: "user", content: prompt }],
     }),
-  }, "Cover art request");
+  });
   if (!res.ok) throw new Error(`The artist didn't answer (error ${res.status}). Try again in a minute.`);
   const data = (await res.json()) as { choices?: { message?: { images?: { image_url?: { url?: string } }[] } }[] };
   const bytes = decodeImageDataUrl(data.choices?.[0]?.message?.images?.[0]?.image_url?.url);
