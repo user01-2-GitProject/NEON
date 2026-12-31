@@ -70,7 +70,7 @@ A player fits its frame by itself, down to a 60-high bar. At the end of an episo
 - **From page to page** it carries on at the same second. See "What browsers allow" below.
 - At the end of an episode the next one starts after ten seconds, unless the visitor chooses something else.
 - It waits for the page to finish loading, adds one frame, and stays hidden until the player is ready. If the show is gone, switched off, or the website blocks frames, nothing is left behind.
-- **What it stores,** only in the visitor's browser, on that website. Until the tab closes: the episode, the second, the speed, and whether they opened or closed it. Between visits: only the corner, and whether they like the list showing. Never what they listened to. A new visit starts at the size the website chose.
+- **What it stores,** only in the visitor's browser, on that website. Until the tab closes: the episode, the second, the speed, and whether they opened or closed it. Between visits: only the corner, and whether they like the list showing. Never what they listened to. A new visit starts at the size the website chose. Opening the small one always shows the list.
 
 **What browsers allow.** A website that loads a new page stops everything on the old one, so there is always a short gap. Then the browser decides whether sound may start by itself. Chrome and Edge allow it once the visitor has clicked anything on that website, and it plays on (tested). Safari, and sometimes Firefox, want one press on each new page: the player shows its place and says "Press play to carry on". It can't go along from one website to a different one: browsers keep websites apart on purpose.
 

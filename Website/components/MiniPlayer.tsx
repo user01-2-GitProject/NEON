@@ -145,7 +145,7 @@ export default function MiniPlayer() {
         ) : null}
       </div>
       <div className="mini-player-tools">
-        <button type="button" className="mini-player-size" onClick={() => change({ open: !open })} aria-expanded={open} aria-label={open ? "Make the player small" : "Open the player"}><Line d={UP} /></button>
+        <button type="button" className="mini-player-size" onClick={() => change({ open: !open, queue: true })} aria-expanded={open} aria-label={open ? "Make the player small" : "Open the player"}><Line d={UP} /></button>
         <button type="button" onClick={closeEpisode} aria-label="Stop and close the player"><Line d="M6 6l12 12M18 6L6 18" /></button>
       </div>
       {open && queue.length > 0 ? (

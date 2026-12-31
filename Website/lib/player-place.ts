@@ -1,7 +1,8 @@
 // Where the player sits on a computer screen, kept in the visitor's browser
 // between visits. Whether it's open lasts only as long as the tab: a new visit
-// starts small, so it never lies over the page before anyone has asked for it. public/widget.js does the same on other
-// websites, on its own, because it can't share code with NEON's pages.
+// starts small, so it never lies over the page before anyone has asked for it.
+// public/widget.js does the same on other websites, on its own, because it can't
+// share code with NEON's pages.
 
 export const CORNERS = ["bottom-right", "bottom-left", "top-right", "top-left"] as const;
 export type Corner = (typeof CORNERS)[number];

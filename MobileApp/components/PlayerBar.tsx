@@ -67,7 +67,7 @@ export function PlayerBar() {
       <View style={[styles.head, open && styles.headOpen]}>
         {open ? null : playButton}
         <Pressable
-          onPress={() => (!open ? setPanel({ open: true }) : station ? router.navigate("/live") : router.push("/player"))}
+          onPress={() => (!open ? setPanel({ open: true, list: true }) : station ? router.navigate("/live") : router.push("/player"))}
           style={styles.words}
           accessibilityRole="button"
           accessibilityLabel={open ? (station ? "Open Live" : "Open now playing") : `${title}. Open the player`}
@@ -83,7 +83,7 @@ export function PlayerBar() {
           </View>
         </Pressable>
         <View style={open ? styles.toolsOpen : styles.tools}>
-          <Pressable onPress={() => setPanel({ open: !open })} style={styles.tool} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={open ? "Make the player small" : "Open the player"}>
+          <Pressable onPress={() => setPanel({ open: !open, list: true })} style={styles.tool} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={open ? "Make the player small" : "Open the player"}>
             <Chevron up={!open} />
           </Pressable>
           <Pressable onPress={stop} style={styles.tool} accessibilityRole="button" accessibilityLabel="Stop and close the player">

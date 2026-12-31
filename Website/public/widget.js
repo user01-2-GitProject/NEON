@@ -221,7 +221,7 @@
           } else if (m.neon === "state") {
             visit.save({ ep: String(m.ep), t: Number(m.t) || 0, on: m.on === true, r: Number(m.r) || 1, at: Date.now() });
           } else if ((m.neon === "size" || m.neon === "queue") && !bar) {
-            if (m.neon === "size") open = !open;
+            if (m.neon === "size") { open = !open; queue = true; }
             else queue = !queue;
             visit.save({ open: open });
             place.save({ queue: queue });

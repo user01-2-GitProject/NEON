@@ -76,6 +76,9 @@ test("it opens, lists what's next, and shrinks without touching the sound", asyn
   expect(screen.queryByLabelText("Play The third one")).toBeNull();
   await fireEvent.press(screen.getByLabelText("Make the player small"));
   expect(screen.queryByLabelText("Playback position")).toBeNull();
+  // Small always opens into the list, even after the list was closed.
+  await fireEvent.press(screen.getByLabelText("Open the player"));
+  expect(screen.getByLabelText("Play The third one")).toBeTruthy();
   expect(mockPlayer.replace).toHaveBeenCalledTimes(1);
   expect(mockPlayer.pause).not.toHaveBeenCalled();
 });
