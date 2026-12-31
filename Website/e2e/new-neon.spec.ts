@@ -149,7 +149,10 @@ test("Create opens the four questions, and any line of a show can be changed", a
 
   // A refused idea stays in its box.
   await page.unroute(`**/api/shows/${SHOW}/lines`);
-  await page.route(`**/api/shows/${SHOW}/lines`, (route) => route.fulfill({ status: 400, json: { error: "That one's too long.", code: "value" } }));
+  await page.route(`**/api/shows/${SHOW}/lines`, (route) => route.fulfill(route.request().method() === "GET"
+    ? { json: { groups: [{ id: "ideas", label: "Coming up", lines: [], add: { key: "ideas.new", label: "Add: episode idea", max: 140 } }] } }
+    : { status: 400, json: { error: "That one's too long.", code: "value" } }));
+  await page.reload();
   const add = page.locator('.show-lines form input[name="new"]').first();
   await add.fill("The horn that answered back");
   await add.press("Enter");
