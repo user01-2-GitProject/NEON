@@ -5,6 +5,7 @@
 
 import { EMPTY_ANSWERS, FOUR_QUESTIONS, type FourAnswers } from "@/lib/four-questions";
 import { EMPTY_SHOW_CARD, type ShowCardDraft } from "@/lib/show-card";
+import type { ShowSpec } from "@/lib/show-spec";
 
 export const IDEA_KEY = "neon.idea.v1";
 export const IDEA_START = "/shows/new?start=idea";
@@ -74,8 +75,29 @@ export function saveFourDraft(answers: FourAnswers, requestId: string): void {
   try { localStorage.setItem(FOUR_KEY, JSON.stringify({ hosts, dynamic, anything, request_id: requestId })); } catch {}
 }
 
+/** The show NEON worked out from the answers, before it's made. */
+export interface ShowPlan {
+  spec: ShowSpec;
+  /** Kokoro's voices can be picked (lib/kokoro.ts). */
+  kokoro: boolean;
+  chosen: { field: string; text: string }[];
+}
+const PLAN_KEY = "neon.plan.v1";
+
+/** The plan for exactly these answers, so a reload never asks the AI again. */
+export function savedPlan(answers: FourAnswers): ShowPlan | null {
+  try {
+    const kept = JSON.parse(localStorage.getItem(PLAN_KEY) ?? "null") as { answers?: string; plan?: ShowPlan } | null;
+    return kept?.answers === JSON.stringify(answers) && Array.isArray(kept.plan?.spec?.hosts) ? kept.plan! : null;
+  } catch { return null; }
+}
+
+export function savePlan(answers: FourAnswers, plan: ShowPlan): void {
+  try { localStorage.setItem(PLAN_KEY, JSON.stringify({ answers: JSON.stringify(answers), plan })); } catch {}
+}
+
 /** The show is made: the next one starts empty, with an id of its own. */
 export function clearFourDraft(): void {
   saveIdea("");
-  try { localStorage.removeItem(FOUR_KEY); } catch {}
+  try { localStorage.removeItem(FOUR_KEY); localStorage.removeItem(PLAN_KEY); } catch {}
 }

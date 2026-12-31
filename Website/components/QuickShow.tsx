@@ -1,113 +1,171 @@
 "use client";
 
 // The four questions (jimmy, Dec 30 2026): what it's about, who hosts, how they
-// get on, anything else. One button, then the first episode is on its way.
-// NEON picks everything else, says what it picked, and all of it can be changed
-// later. What this page sends and gets back is docs/FOUR-QUESTIONS-CONTRACT.md.
+// get on, anything else. Then straight to everything NEON worked out, to change
+// or leave alone, with one button that makes the show and its first episode.
+// Nothing is made before that press, and the AI is asked once for each set of
+// answers. What this page sends and gets back is docs/FOUR-QUESTIONS-CONTRACT.md.
 // Every way into a new show opens this. The older card and wizard still work at
-// /shows/new?form=card and ?guided=1, but nothing links to them.
+// /shows/new?form=card and ?guided=1.
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { SHOWS_STAY } from "@/lib/contact";
+import ShowLines from "@/components/ShowLines";
 import { reportClientError } from "@/components/report-client";
 import { EMPTY_ANSWERS, FOUR_QUESTIONS, answersProblem, type FourAnswers } from "@/lib/four-questions";
-import { clearFourDraft, saveFourDraft, savedFourDraft } from "@/lib/show-idea";
+import { clearFourDraft, saveFourDraft, savePlan, savedFourDraft, savedPlan, type ShowPlan } from "@/lib/show-idea";
 
-type Made = {
-  title: string;
-  tagline: string;
-  minutes: number;
-  hosts: { name: string; who: string; voice_label: string }[];
-  chosen: { field: string; text: string }[];
-};
-type Result = { href: string; title: string; started: boolean; made: Made | null };
 type Problem = { text: string; code?: string };
+type Reply = { show?: { id: string; title: string }; plan?: ShowPlan; error?: string; code?: string };
 
 export default function QuickShow() {
+  const router = useRouter();
   const [answers, setAnswers] = useState<FourAnswers>(EMPTY_ANSWERS);
   // The same id goes with every try, so a second tap or a lost answer finds
   // the first show instead of making another one.
   const [requestId, setRequestId] = useState("");
-  const [progress, setProgress] = useState<string | null>(null);
+  const [step, setStep] = useState<"questions" | "details">("questions");
+  const [ready, setReady] = useState(false);
+  const [making, setMaking] = useState<string | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
-  const [result, setResult] = useState<Result | null>(null);
+  // The latest plan, and whether they pressed the button before it was ready.
+  const plan = useRef<ShowPlan | null>(null);
+  const pressed = useRef(false);
+  const done = useRef(false);
+  const busy = useRef(false);
+  const title = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     const draft = savedFourDraft();
     setAnswers(draft.answers);
     setRequestId(draft.requestId);
+    plan.current = savedPlan(draft.answers);
+    if (plan.current) { setReady(true); setStep("details"); }
   }, []);
   const loaded = requestId !== "";
-  useEffect(() => { if (loaded && !result) saveFourDraft(answers, requestId); }, [answers, requestId, loaded, result]);
+  useEffect(() => { if (step === "details") title.current?.focus({ preventScroll: true }); }, [step]);
+  useEffect(() => { if (loaded && !done.current) saveFourDraft(answers, requestId); }, [answers, requestId, loaded]);
 
-  async function create() {
+  async function send(body: Record<string, unknown>): Promise<Reply> {
+    const res = await fetch("/api/shows/four-questions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...body, request_id: requestId }),
+    });
+    const data = (await res.json().catch(() => null)) as Reply | null;
+    if (res.ok && (data?.show || data?.plan)) return data;
+    if (!data?.error) reportClientError(new Error("Unexpected API response"), { context: "four-questions", status: res.status });
+    return { error: data?.error ?? "We couldn't set up your show just now. Your answers are still here, so try again in a minute.", code: data?.code };
+  }
+  const lost = (): Reply => ({ error: "We lost the connection. Your answers are still here, so try again." });
+
+  /** The four answers are in: on to the details, worked out on the way. */
+  async function next() {
     const missing = answersProblem(answers);
     if (missing) {
       setProblem({ text: missing, code: "about" });
       return document.getElementById("fq-about")?.focus();
     }
     setProblem(null);
-    setProgress("Setting up your show…");
-    try {
-      const res = await fetch("/api/shows/four-questions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ answers, request_id: requestId, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
-      });
-      const data = (await res.json().catch(() => null)) as { show?: { id: string; title: string }; made?: Made; error?: string; code?: string } | null;
-      if (!res.ok || !data?.show) {
-        if (!data?.error) reportClientError(new Error("Unexpected API response"), { context: "four-questions", status: res.status });
-        setProblem({ text: data?.error ?? "We couldn't set up your show just now. Your answers are still here, so try again in a minute.", code: data?.code });
-        return setProgress(null);
-      }
-      setProgress("Starting your first episode…");
-      // The show exists now. If the episode doesn't start, its page says so
-      // and offers the button again.
-      const run = await fetch(`/api/shows/${data.show.id}/generate`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "standard" }) })
-        .then(async (r) => (r.ok ? ((await r.json()) as { runId: string }) : null))
-        .catch(() => null);
-      clearFourDraft();
-      setResult({
-        href: `/shows/${data.show.id}${run ? `?runId=${encodeURIComponent(run.runId)}` : ""}`,
-        title: data.show.title,
-        started: Boolean(run),
-        made: data.made ?? null,
-      });
-    } catch {
-      setProblem({ text: "We lost the connection. Your answers are still here, so try again." });
+    setStep("details");
+    window.scrollTo(0, 0);
+    plan.current = savedPlan(answers);
+    setReady(Boolean(plan.current));
+    if (plan.current) return;
+    const got = await send({ step: "plan", answers, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }).catch(lost);
+    if (got.show) return start(got.show.id);
+    if (!got.plan) {
+      pressed.current = false;
+      setMaking(null);
+      setProblem({ text: got.error!, code: got.code });
+      return setStep("questions");
     }
-    setProgress(null);
+    plan.current = got.plan;
+    savePlan(answers, got.plan);
+    setReady(true);
+    if (pressed.current) void make();
   }
 
-  if (result) {
-    const { made } = result;
+  async function make() {
+    if (!plan.current) {
+      pressed.current = true;
+      return setMaking("Finishing the details first…");
+    }
+    if (busy.current) return;
+    busy.current = true;
+    pressed.current = false;
+    // Something typed in an "Add" box counts, even without pressing Add.
+    for (const form of document.querySelectorAll<HTMLFormElement>(".show-lines form")) {
+      if ((form.elements.namedItem("new") as HTMLInputElement).value.trim()) form.requestSubmit();
+    }
+    await new Promise((r) => setTimeout(r, 0));
+    const wrong = document.querySelector<HTMLElement>('.show-lines [aria-invalid="true"]');
+    if (wrong) {
+      busy.current = false;
+      setMaking(null);
+      setProblem({ text: "One line needs fixing first." });
+      return wrong.focus();
+    }
+    setProblem(null);
+    setMaking("Making your episode…");
+    const got = await send({ spec: plan.current.spec }).catch(lost);
+    if (got.show) return start(got.show.id);
+    busy.current = false;
+    setMaking(null);
+    setProblem({ text: got.error!, code: got.code });
+  }
+
+  /** The show exists now. If the episode doesn't start, its page says so and
+   * offers the button again. */
+  async function start(id: string) {
+    setMaking("Starting your first episode…");
+    const run = await fetch(`/api/shows/${id}/generate`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "standard" }) })
+      .then(async (r) => (r.ok ? ((await r.json()) as { runId: string }) : null))
+      .catch(() => null);
+    done.current = true;
+    clearFourDraft();
+    router.push(`/shows/${id}${run ? `?runId=${encodeURIComponent(run.runId)}` : ""}`);
+  }
+
+  const said = problem && problem.code !== "about" ? (
+    <p className="error" role="alert">
+      {problem.text} {problem.code === "shows" ? <Link href="/plans">See the plans</Link> : null}
+    </p>
+  ) : null;
+
+  if (step === "details") {
     return (
-      <section className="panel quick-show" aria-labelledby="fq-made">
-        <h1 id="fq-made" tabIndex={-1} ref={(el) => el?.focus()}>{result.title}</h1>
-        {made?.tagline ? <p>{made.tagline}</p> : null}
-        <p role="status">{result.started ? "Your show is ready, and your first episode is being made now." : "Your show is ready. You can start the first episode on its page."}</p>
-        {made?.hosts.length ? (
-          <ul className="quick-show-hosts">
-            {made.hosts.map((h) => <li key={h.name}><strong>{h.name}</strong>: {h.who} <span className="muted">Voice: {h.voice_label}</span></li>)}
-          </ul>
-        ) : null}
-        {made?.chosen.length ? (
+      <div className="show-make">
+        <h1 tabIndex={-1} ref={title}>Add more details, or make the show as is?</h1>
+        <div className="show-make-bar">
+          <button type="button" disabled={making !== null} onClick={() => void make()}>{making ?? "Generate episode"}</button>
+          <p role="status">{ready ? "This makes your show and its first episode, just as it reads below." : "NEON is working out the rest. Press now to make it as is, or wait and look first."}</p>
+          {said}
+        </div>
+        {ready ? (
           <>
-            <h2>What we picked for you</h2>
-            <ul>{made.chosen.map((c) => <li key={c.field + c.text}>{c.text}</li>)}</ul>
-            <p className="muted">You can change any of it whenever you like. <Link href={result.href.replace(/\?.*/, "/lines")}>Change something now</Link></p>
+            {plan.current!.chosen.filter((c) => c.field === "replaced").map((c) => <p key={c.text} className="show-make-note">{c.text}</p>)}
+            <fieldset disabled={making !== null}>
+              <ShowLines plan={plan.current!} keep={(p) => { plan.current = p; savePlan(answers, p); setProblem(null); }} />
+            </fieldset>
           </>
-        ) : null}
-        <Link href={result.href} className="btn">Go to my show</Link>
-      </section>
+        ) : (
+          <div className="panel show-lines">
+            <h2>Working on it…</h2>
+            <p>The name, the hosts, how they talk, their voices and the first episode ideas will show up here. You can change any of them, or none.</p>
+          </div>
+        )}
+        {making || !ready ? null : <button type="button" className="linklike" onClick={() => { setProblem(null); setStep("questions"); }}>← Back to the four questions</button>}
+      </div>
     );
   }
 
   return (
-    <form className="panel quick-show" noValidate onSubmit={(e) => { e.preventDefault(); void create(); }}>
+    <form className="panel quick-show" noValidate onSubmit={(e) => { e.preventDefault(); void next(); }}>
       <h1>Your podcast</h1>
       <p className="muted">Four questions. Only the first one needs an answer.</p>
-      <fieldset disabled={!loaded || progress !== null}>
+      <fieldset disabled={!loaded}>
         {FOUR_QUESTIONS.map((q) => (
           <div key={q.id}>
             <label htmlFor={`fq-${q.id}`}>{q.question}</label>
@@ -125,12 +183,8 @@ export default function QuickShow() {
             {problem?.code === q.id ? <p className="error" role="alert" id="fq-problem">{problem.text}</p> : null}
           </div>
         ))}
-        {problem && problem.code !== "about" ? (
-          <p className="error" role="alert">
-            {problem.text} {problem.code === "shows" ? <Link href="/plans">See the plans</Link> : null}
-          </p>
-        ) : null}
-        <button type="submit">{progress ?? "Make my first episode"}</button>
+        {said}
+        <button type="submit">Next</button>
         <p className="muted">{SHOWS_STAY} See the <Link href="/terms#your-shows">Terms</Link>.</p>
       </fieldset>
     </form>

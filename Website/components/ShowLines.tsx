@@ -5,7 +5,8 @@
 // episode follows it. docs/FOUR-QUESTIONS-CONTRACT.md, section 5.
 import { useEffect, useRef, useState } from "react";
 import { useHearVoice } from "@/components/useHearVoice";
-import type { Feeling, LineGroup, ShowLine } from "@/lib/show-lines";
+import { LineError, changeLines, readLines, type Feeling, type LineGroup, type ShowLine } from "@/lib/show-lines";
+import type { ShowPlan } from "@/lib/show-idea";
 
 type Change = { key: string; was?: string; value?: string; feeling?: Feeling | null };
 
@@ -22,6 +23,10 @@ type Hear = ReturnType<typeof useHearVoice>;
 function Line({ line, error, save, voices }: { line: ShowLine; error: string | null; save: (change: Change) => void; voices: Hear }) {
   const id = `line-${line.key}`;
   const { key, value } = line;
+  // Drawn again only when the saved words change, so a refused edit stays put
+  // and a thumb pressed straight from the box still lands.
+  const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { if (box.current && box.current.value !== value) box.current.value = value; }, [value]);
   const change = (next: string) => { if (next.trim() !== value) save({ key, was: value, value: next.trim() }); };
   return (
     <div className="show-line">
@@ -34,6 +39,7 @@ function Line({ line, error, save, voices }: { line: ShowLine; error: string | n
           </select>
         ) : (
           <textarea
+            ref={box}
             id={id}
             rows={value.length > 70 ? 3 : 1}
             defaultValue={value}
@@ -71,12 +77,29 @@ function Line({ line, error, save, voices }: { line: ShowLine; error: string | n
         )) : null}
       </div>
       {error ? <p className="error" role="alert" id={`${id}-error`}>{error}</p> : null}
+      {key.endsWith(".voice") && line.choices ? (
+        <details className="show-voices">
+          <summary>Hear every voice</summary>
+          <ul>
+            {line.choices.map((c) => (
+              <li key={c.value}>
+                <button type="button" className="secondary" aria-label={`Play ${c.label}`} onClick={() => void voices.hear(c.value, c.label.split(" · ")[0])}>{voices.buttonText(c.value)}</button>
+                <span>{c.label}</span>
+                {c.value === value ? <strong>Picked</strong> : <button type="button" aria-label={`Pick ${c.label}`} onClick={() => change(c.value)}>Pick</button>}
+                {voices.sample?.voice === c.value && c.value !== value && voices.sample.state === "error" ? <p className="error" role="alert">{voices.sample.message}</p> : null}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
       {key.endsWith(".voice") && voices.sample?.voice === value && voices.sample.state === "error" ? <p className="error" role="alert">{voices.sample.message}</p> : null}
     </div>
   );
 }
 
-export default function ShowLines({ showId }: { showId: string }) {
+/** `showId`: a show that exists, saved line by line. `plan`: one that isn't
+ * made yet (components/QuickShow.tsx), changed right here and handed to `keep`. */
+export default function ShowLines({ showId, plan, keep }: { showId?: string; plan?: ShowPlan; keep?: (plan: ShowPlan) => void }) {
   const [groups, setGroups] = useState<LineGroup[] | null>(null);
   const [problem, setProblem] = useState<{ key?: string; text: string } | null>(null);
   const [saved, setSaved] = useState("");
@@ -84,6 +107,7 @@ export default function ShowLines({ showId }: { showId: string }) {
   // One save at a time, so each one knows what the last one left behind.
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const last = useRef<Change | null>(null);
+  const draft = useRef(plan);
 
   /** True once it worked. */
   async function ask(init?: RequestInit): Promise<boolean> {
@@ -105,10 +129,32 @@ export default function ShowLines({ showId }: { showId: string }) {
       return false;
     }
   }
+  /** The same, for a show that isn't made yet. */
+  function changePlan(change?: Change): boolean {
+    const now = draft.current!;
+    try {
+      const spec = change ? changeLines(now.spec, [change], now.kokoro) : now.spec;
+      setGroups(readLines(spec, now.kokoro));
+      setProblem(null);
+      if (change) {
+        draft.current = { ...now, spec };
+        keep?.(draft.current);
+        setSaved("Got it. Your show will follow it.");
+      }
+      return true;
+    } catch (err) {
+      if (!(err instanceof LineError)) throw err;
+      if (err.code !== "value") setGroups(readLines(now.spec, now.kokoro));
+      setSaved("");
+      setProblem({ key: err.key, text: err.message });
+      return false;
+    }
+  }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { queue.current = ask(); }, [showId]);
+  useEffect(() => { if (draft.current) changePlan(); else queue.current = ask(); }, [showId]);
 
   const save = (change: Change): Promise<boolean> => {
+    if (draft.current) return Promise.resolve(changePlan(change));
     setSaved("Saving…");
     // A thumb pressed straight after an edit rates the words just typed.
     const before = last.current;
@@ -126,14 +172,13 @@ export default function ShowLines({ showId }: { showId: string }) {
   const keys = new Set(groups?.flatMap((g) => g.lines.map((l) => l.key)));
   return (
     <div className="panel show-lines">
-      <p className="muted">Change any line, or tell NEON what you like and don&apos;t. Each one saves by itself.</p>
+      <p className="muted">{plan ? "Change any line you like, or none. Thumbs tell NEON what to do more of, and less of." : "Change any line, or tell NEON what you like and don't. Each one saves by itself."}</p>
       <p role="status" className="show-lines-status">{groups ? saved : problem ? "" : "One moment…"}</p>
       {problem && !(problem.key && keys.has(problem.key)) ? <p className="error" role="alert">{problem.text}</p> : null}
       {groups?.map((group) => (
         <section key={group.id} aria-label={group.label}>
           <h2>{group.label}</h2>
-          {/* The value is part of the key, so a saved line is drawn fresh. */}
-          {group.lines.map((line) => <Line key={`${line.key}:${line.value}`} line={line} error={problem?.key === line.key ? problem.text : null} save={save} voices={voices} />)}
+          {group.lines.map((line) => <Line key={line.key} line={line} error={problem?.key === line.key ? problem.text : null} save={save} voices={voices} />)}
           {group.add ? (
             <form
               className="show-line"

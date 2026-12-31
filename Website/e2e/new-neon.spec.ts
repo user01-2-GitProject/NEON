@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { encode } from "next-auth/jwt";
+import { readAnswers, readDesign, showFromDesign } from "@/lib/four-questions";
 
 // The new NEON from end to end, as a signed-in member: an idea, the four
 // questions, a place in line, the plans, a show, the player and the share menu.
@@ -68,25 +69,37 @@ test.beforeAll(() => {
 });
 test.afterAll(() => memberships(false));
 
-test("an idea becomes a show with four answers, and a failed try loses nothing", async ({ page, baseURL }) => {
+/** What NEON would work out for "Fixing one old sailboat". Made up here: no AI. */
+const PLAN = {
+  kokoro: false,
+  chosen: [{ field: "replaced", text: "We can't use Popeye, so we made an original host instead." }, { field: "title", text: "We named it Dry Rot." }],
+  spec: showFromDesign(readDesign({
+    titles: ["Dry Rot"], tagline: "An aunt, a nephew and the boat that is winning.", facts: "owner", when: "timeless",
+    target: "One 1974 sloop in one driveway, one repair an episode.", listener: "People with an unfinished project", sound: "Dry, warm and a bit cross.",
+    hosts: [
+      { name: "Rosa", gender: "woman", who: "71, welded ore boats for thirty years.", talks: "Short. Asks one question and waits.", habit: "Taps the hull before she answers.", touchy: "Shortcuts.", lines: ["Did the video get wet?", "Sand it again."] },
+      { name: "Theo", gender: "man", who: "26, drives a delivery van.", talks: "Fast, corrects himself halfway.", habit: "Counts the money left.", touchy: "Being called the help.", lines: ["Okay, so, no.", "I had a plan."] },
+    ],
+    moves: ["Theo quotes a video, Rosa asks if the video ever got wet."], exchange: [],
+    shape: ["What broke since last time", "One repair, start to finish"], ideas: ["The garboard plank", "The bilge pump that isn't", "Paint day", "The wrong screws"], keep: ["The boat has no name yet"],
+  }), readAnswers({ about: "Fixing one old sailboat", hosts: "Rosa and her nephew Theo" })),
+};
+
+test("four answers go straight to the details, and one button makes the show", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
-  const asked: { answers: Record<string, string>; request_id: string }[] = [];
+  type Asked = { step?: string; answers?: Record<string, string>; spec?: typeof PLAN.spec; request_id: string };
+  const asked: Asked[] = [];
+  let letPlanThrough = () => {};
+  const slowPlan = new Promise<void>((resolve) => { letPlanThrough = resolve; });
   await page.route("**/api/shows/four-questions", async (route) => {
-    asked.push(route.request().postDataJSON());
+    const body = route.request().postDataJSON() as Asked;
+    asked.push(body);
     if (asked.length === 1) return route.fulfill({ status: 503, json: { error: "We couldn't set up your show just now. Your answers are still here, so try again in a minute.", code: "busy" } });
-    return route.fulfill({
-      status: 201,
-      json: {
-        show: { id: NEW_SHOW, title: "Dry Rot" },
-        made: {
-          title: "Dry Rot", tagline: "An aunt, a nephew and the boat that is winning.", about: "One boat.", minutes: 10, genre: null,
-          hosts: [{ name: "Rosa", who: "71, welded ore boats for thirty years.", voice: "x", voice_label: "American female 5" }, { name: "Theo", who: "26, drives a delivery van.", voice: "y", voice_label: "American male 3" }],
-          ideas: [], chosen: [{ field: "title", text: "We named it Dry Rot." }, { field: "length", text: "Episodes are about 10 minutes." }],
-        },
-      },
-    });
+    if (body.step === "plan") { await slowPlan; return route.fulfill({ json: { plan: PLAN } }); }
+    return route.fulfill({ status: 201, json: { show: { id: NEW_SHOW, title: "Dry Rot" } } });
   });
-  await page.route(`**/api/shows/${NEW_SHOW}/generate`, (route) => route.fulfill({ status: 202, json: { runId: RUN, kind: "standard", state: "waiting", position: 4 } }));
+  let started = 0;
+  await page.route(`**/api/shows/${NEW_SHOW}/generate`, (route) => { started++; return route.fulfill({ status: 202, json: { runId: RUN, kind: "standard", state: "waiting", position: 4 } }); });
   await page.route(`**/api/runs/${RUN}`, (route) => route.fulfill({ json: { status: "running", state: "waiting", kind: "standard", position: 4, waiting_for: "turn", next_try_at: null } }));
 
   await page.goto("/");
@@ -99,27 +112,102 @@ test("an idea becomes a show with four answers, and a failed try loses nothing",
   await expect(page.locator(".quick-show textarea")).toHaveCount(4);
   await shot(page, "four-questions", true);
 
+  const next = page.getByRole("button", { name: "Next", exact: true });
   await page.getByLabel("What is the show about?").fill("");
-  await page.getByRole("button", { name: "Make my first episode" }).click();
+  await next.click();
   await expect(page.locator("#fq-problem")).toHaveText(/what the show is about/);
   await page.getByLabel("What is the show about?").fill("Fixing one old sailboat");
   await page.getByLabel("Who are the host(s)?").fill("Rosa and her nephew Theo");
-  await page.getByRole("button", { name: "Make my first episode" }).click();
+  await next.click();
   await expect(page.getByText("Your answers are still here")).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("Who are the host(s)?")).toHaveValue("Rosa and her nephew Theo");
-  await page.getByRole("button", { name: "Make my first episode" }).click();
-  await expect(page.getByRole("heading", { name: "Dry Rot", level: 1 })).toBeVisible();
-  await expect(page.getByText("We named it Dry Rot.")).toBeVisible();
+
+  // Straight to the details, with the button there before they are worked out.
+  await next.click();
+  await expect(page.getByRole("heading", { name: "Add more details, or make the show as is?", level: 1 })).toBeVisible();
+  const make = page.getByRole("button", { name: "Generate episode" });
+  await expect(make).toBeEnabled();
+  await expect(make).toBeInViewport({ ratio: 1 });
+  await shot(page, "details-working");
+  letPlanThrough();
+  const name = page.getByLabel("Name", { exact: true }).first();
+  await expect(name).toHaveValue("Dry Rot");
+  await expect(page.getByText("We can't use Popeye")).toBeVisible();
+  await expect(make).toBeInViewport({ ratio: 1 });
+  expect(await fits(page)).toBe(true);
+  await shot(page, "details");
+  await shot(page, "details-whole", true);
+
+  // A change is kept in this browser, and coming back never asks the AI again.
+  await name.fill("Dry Rot Forever");
+  await name.blur();
+  await page.reload();
+  await expect(name).toHaveValue("Dry Rot Forever");
+  await page.getByRole("button", { name: "Back to the four questions" }).click();
+  await next.click();
+  await expect(name).toHaveValue("Dry Rot Forever");
+  expect(asked).toHaveLength(2);
   expect(asked[1].request_id).toBe(asked[0].request_id);
   expect(asked[1].answers).toEqual({ about: "Fixing one old sailboat", hosts: "Rosa and her nephew Theo", dynamic: "", anything: "" });
-  expect(await fits(page)).toBe(true);
-  await shot(page, "show-made", true);
 
-  await page.getByRole("link", { name: "Go to my show" }).click();
-  await expect(page).toHaveURL(new RegExp(`/shows/${NEW_SHOW}`));
+  // Any voice can be heard before it's picked, one at a time.
+  const heard: string[] = [];
+  await page.route("**/api/voices/sample?*", (route) => { heard.push(new URL(route.request().url()).searchParams.get("voice")!); return route.fulfill({ contentType: "audio/wav", body: silence() }); });
+  const rosa = page.getByRole("region", { name: "Rosa" });
+  await rosa.getByText("Hear every voice").click();
+  const plays = rosa.getByRole("button", { name: /^Play / });
+  await plays.nth(1).click();
+  await expect(plays.nth(1)).toHaveText("■ Stop");
+  await plays.nth(2).click();
+  await expect(plays.nth(2)).toHaveText("■ Stop");
+  await expect(plays.nth(1)).toHaveText("▶ Hear");
+  await shot(page, "details-voices");
+  await plays.nth(2).click();
+  await expect(plays.nth(2)).toHaveText("▶ Hear");
+  expect(new Set(heard).size).toBe(2);
+  await rosa.getByRole("button", { name: /^Pick Australian female/ }).click();
+  await expect(rosa.getByLabel("Voice", { exact: true })).toHaveValue("edge:en-AU-NatashaNeural");
+
+  // Still in reach at the bottom, and nothing covers it.
+  const idea = page.getByLabel("Add: episode idea");
+  await idea.fill("The horn that answered back");
+  await page.getByLabel("Facts to look up before each episode").scrollIntoViewIfNeeded();
+  await expect(make).toBeInViewport({ ratio: 1 });
+  await shot(page, "details-scrolled");
+  await make.click();
+  await expect(page).toHaveURL(new RegExp(`/shows/${NEW_SHOW}\\?runId=`));
   await expect(page.getByText("You're number 4 in line.")).toBeVisible();
   await shot(page, "in-line");
+  expect(started).toBe(1);
+  expect(asked).toHaveLength(3);
+  expect(asked[2].request_id).toBe(asked[0].request_id);
+  expect(asked[2].spec!.title).toBe("Dry Rot Forever");
+  expect(asked[2].spec!.hosts[0]).toEqual({ name: "Rosa", voice: "edge:en-AU-NatashaNeural" });
+  expect(asked[2].spec!.body).toContain("- The horn that answered back");
+});
+
+test("pressing the button early makes exactly what NEON worked out", async ({ page, baseURL }) => {
+  await signIn(page, baseURL!);
+  const made: unknown[] = [];
+  let letPlanThrough = () => {};
+  const slowPlan = new Promise<void>((resolve) => { letPlanThrough = resolve; });
+  await page.route("**/api/shows/four-questions", async (route) => {
+    const body = route.request().postDataJSON();
+    if (body.step === "plan") { await slowPlan; return route.fulfill({ json: { plan: PLAN } }); }
+    made.push(body.spec);
+    return route.fulfill({ status: 201, json: { show: { id: NEW_SHOW, title: "Dry Rot" } } });
+  });
+  await page.route(`**/api/shows/${NEW_SHOW}/generate`, (route) => route.fulfill({ status: 202, json: { runId: RUN } }));
+  await page.goto("/shows/new");
+  await page.getByLabel("What is the show about?").fill("Fixing one old sailboat");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Generate episode" }).click();
+  await expect(page.getByRole("button", { name: "Finishing the details first…" })).toBeVisible();
+  expect(made).toHaveLength(0);
+  letPlanThrough();
+  await expect(page).toHaveURL(new RegExp(`/shows/${NEW_SHOW}\\?runId=`));
+  expect(made).toEqual([JSON.parse(JSON.stringify(PLAN.spec))]);
 });
 
 test("Create opens the four questions, and any line of a show can be changed", async ({ page, baseURL }) => {
