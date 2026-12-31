@@ -68,7 +68,7 @@ test.beforeAll(() => {
 });
 test.afterAll(() => memberships(false));
 
-for (let n = 1; n <= 6; n++) test(`an idea becomes a show with four answers, and a failed try loses nothing ${n}`, async ({ page, baseURL }) => {
+test("an idea becomes a show with four answers, and a failed try loses nothing", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   const asked: { answers: Record<string, string>; request_id: string }[] = [];
   await page.route("**/api/shows/four-questions", async (route) => {
@@ -87,9 +87,7 @@ for (let n = 1; n <= 6; n++) test(`an idea becomes a show with four answers, and
     });
   });
   await page.route(`**/api/shows/${NEW_SHOW}/generate`, (route) => route.fulfill({ status: 202, json: { runId: RUN, kind: "standard", state: "waiting", position: 4 } }));
-  const polls: number[] = [];
-  page.on("console", (m) => { if (m.type() === "error") console.log("PAGE", m.text()); });
-  await page.route(`**/api/runs/${RUN}`, (route) => (polls.push(Date.now()), route.fulfill({ json: { status: "running", state: "waiting", kind: "standard", position: 4, waiting_for: "turn", next_try_at: null } })));
+  await page.route(`**/api/runs/${RUN}`, (route) => route.fulfill({ json: { status: "running", state: "waiting", kind: "standard", position: 4, waiting_for: "turn", next_try_at: null } }));
 
   await page.goto("/");
   await expect(async () => {
@@ -120,7 +118,7 @@ for (let n = 1; n <= 6; n++) test(`an idea becomes a show with four answers, and
 
   await page.getByRole("link", { name: "Go to my show" }).click();
   await expect(page).toHaveURL(new RegExp(`/shows/${NEW_SHOW}`));
-  await expect.poll(async () => `${polls.length} polls, last ${Date.now() - (polls.at(-1) ?? 0)} ms ago: ${await page.locator(".container").innerText()}`).toContain("You're number 4 in line.");
+  await expect(page.getByText("You're number 4 in line.")).toBeVisible();
   await shot(page, "in-line");
 });
 
