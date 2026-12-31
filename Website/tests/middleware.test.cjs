@@ -58,6 +58,17 @@ test("anonymous, public, and bearer routes keep their policy", async () => {
   assert.equal((await request("/api/tokens", { email: "owner@example.com", role: "owner", authorization: "Bearer invalid" })).status, 403);
 });
 
+test("Google can open a transcript to read its noindex; everything else under /api/episodes stays shut", async () => {
+  const script = "/api/episodes/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/script";
+  for (const method of ["GET", "HEAD"]) assert.equal((await request(script, { method })).headers.get("x-middleware-next"), "1", method);
+  assert.equal((await request(script, { method: "POST" })).status, 401);
+  assert.equal((await request(script, { authorization: "Bearer invalid" })).status, 401);
+  assert.equal((await request(script.replace("/script", "/audio"))).status, 401);
+  const atlas = await request("/5W");
+  assert.equal(atlas.status, 308);
+  assert.equal(new URL(atlas.headers.get("location")).pathname, "/5w");
+});
+
 const LIVE = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
 test("live sessions: members participate, only owners create and moderate", async () => {

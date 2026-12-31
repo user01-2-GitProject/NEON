@@ -38,7 +38,7 @@ export default function OneShotAtlasPost() {
         every morning. No account, nothing to install — a link anyone can open.
       </p>
       <p>
-        <Link href="/5W">Read today&apos;s edition →</Link>
+        <Link href="/5w">Read today&apos;s edition →</Link>
       </p>
       <p>
         That&apos;s the NEON way: needlessly engineered, shipped anyway. The Atlas sits beside our

@@ -12,16 +12,17 @@ type Params = { params: Promise<{ id: string }> };
 export async function GET(req: Request, { params }: Params) {
   const { id } = await params;
   const rows = (await sql`
-    select e.title, e.script, e.show_notes, e.status, s.user_id
+    select e.title, e.script, e.show_notes, e.status, s.user_id, s.is_active
     from episodes e join shows s on s.id = e.show_id where e.id = ${id}
-  `) as { title: string; script: string; show_notes: string; status: string; user_id: string | null }[];
+  `) as { title: string; script: string; show_notes: string; status: string; user_id: string | null; is_active: number | boolean }[];
 
   const row = rows[0];
   if (!row) return new Response("Not found", { status: 404 });
 
-  // A draft script is the owner's working copy: only a published episode's
-  // script is public. Anyone else needs the owner's sign-in (or token).
-  if (row.status !== "published") {
+  // A draft script is the owner's working copy: only a published episode of a
+  // show that is up has a public script, the same one its episode page prints.
+  // Anything else needs the owner's sign-in (or token).
+  if (row.status !== "published" || !row.is_active) {
     const caller = await currentCaller({
       session: await auth(),
       authHeader: req.headers.get("authorization"),
@@ -47,6 +48,8 @@ export async function GET(req: Request, { params }: Params) {
   const headers: Record<string, string> = {
     "Content-Type": "text/markdown; charset=utf-8",
     "Cache-Control": "private, max-age=60",
+    // Google should list the episode page, not this copy of its transcript.
+    "X-Robots-Tag": "noindex",
   };
   if (!inline) {
     headers["Content-Disposition"] = `attachment; filename="${safeTitle}.md"`;

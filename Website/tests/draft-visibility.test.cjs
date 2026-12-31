@@ -35,7 +35,7 @@ test("the public show page lists published episodes only, except to the owner an
 
 test("the script download serves drafts to the owner and the show's maker only", () => {
   assert.match(scriptRoute, /select e\.title, e\.script, e\.show_notes, e\.status, s\.user_id/);
-  assert.match(scriptRoute, /if \(row\.status !== "published"\)/);
+  assert.match(scriptRoute, /if \(row\.status !== "published" \|\| !row\.is_active\)/);
   assert.match(scriptRoute, /currentCaller\(\{/);
   assert.match(scriptRoute, /runsShows\(caller\) \|\| \(row\.user_id && row\.user_id === caller\.userId\)/);
 });
