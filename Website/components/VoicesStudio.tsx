@@ -19,6 +19,7 @@ const endpoint = "/api/me/voice-keys";
 const sourceNames: Record<string, string> = {
   edge: "Free voices",
   kokoro: "Free voices",
+  pocket: "NEON voices",
   openai: "OpenAI",
   assemblyai: "AssemblyAI",
   elevenlabs: "ElevenLabs",
@@ -295,7 +296,8 @@ function VoiceBrowser({
           {shown.map((v) => (
             <li key={v.id} style={{ padding: "8px 0", borderTop: "1px solid var(--line, #333)", display: "flex", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
               <div>
-                <div>{describedLabel(v)}</div>
+                {/* A line never ends on a bar. */}
+                <div>{describedLabel(v).replaceAll(" | ", " |\u00a0")}</div>
                 <div className="muted" style={{ fontSize: 12 }}>
                   {sourceNames[v.source] ?? v.source}
                   {voiceBy(v.id) ? ` · ${voiceBy(v.id)}` : ""}

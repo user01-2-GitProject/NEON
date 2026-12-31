@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { HOST_PRESETS } from "@/lib/voices";
+import { HOST_PRESETS, describedLabel } from "@/lib/voices";
 import { readJson } from "@/components/generation-client";
 import { SHOWS_STAY } from "@/lib/contact";
 import {
@@ -206,7 +206,7 @@ export default function ShowCard() {
   const voiceSelect = (i: 0 | 1, id: string) => (
     <select id={id} value={draft.hosts[i].voice} onChange={(e) => setHost(i, { voice: e.target.value })}>
       {HOST_PRESETS.map((p) => (
-        <option key={p.id} value={p.id}>{p.label}</option>
+        <option key={p.id} value={p.id}>{describedLabel({ id: p.voice, label: p.label })}</option>
       ))}
     </select>
   );

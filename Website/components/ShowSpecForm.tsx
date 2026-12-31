@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { CADENCES, CADENCE_LABELS, DAY_SHORT } from "@/lib/cadence";
 import { GENRES } from "@/lib/genres";
 import VoiceWordChips from "@/components/VoiceWordChips";
-import { TIMEZONE_OPTIONS, HOST_PRESETS, VOICE_CATALOG, VOICE_GENDERS, ELEVENLABS_SIGNUP_URL, creditedLabel, needsOwnKey, reservedFor, voiceFits, type CatalogVoice } from "@/lib/voices";
+import { TIMEZONE_OPTIONS, HOST_PRESETS, VOICE_CATALOG, VOICE_GENDERS, ELEVENLABS_SIGNUP_URL, creditedLabel, describedLabel, needsOwnKey, reservedFor, voiceFits, type CatalogVoice } from "@/lib/voices";
 import {
   BODY_TEMPLATE,
   MAX_SHOW_GENRES,
@@ -697,7 +697,7 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                   }}
                   title={h.label}
                 >
-                  {h.label}
+                  {describedLabel({ id: h.voice, label: h.label, sounds: ownWords[h.voice] })}
                 </button>
               ))}
             </div>
