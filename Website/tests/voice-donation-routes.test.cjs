@@ -169,10 +169,10 @@ test("a test copy's made-up hum isn't checked for words, and a member can't ask 
   const hum = () => line.POST(new Request(`${URL_}/line?n=0&sound=test`, { method: "POST", headers: { "content-type": "audio/wav" }, body: talk }));
   jar.neon_donation_test = KEY;
   await post(yes);
-  assert.equal((await say(0)).status, 400);
+  assert.equal((await say(0)).status, 422);
   assert.equal((await hum()).status, 200);
   process.env.VOICE_DONATIONS = "on";
   session = { user: { email: "ann@example.com" } };
   await post(yes);
-  assert.equal((await hum()).status, 400);
+  assert.equal((await hum()).status, 422);
 });
