@@ -25,6 +25,6 @@ export async function signupOffer(): Promise<SignupOffer> {
   return {
     soon: !view.live,
     free: view.live ? freeOffer(view) : `Free accounts get ${shows} show${shows === 1 ? "" : "s"} and ${episodesPerMonth} episodes a month.`,
-    plans: view.plans.map((p) => ({ name: p.price_cents ? `${p.name}, ${p.price_label}/mo` : `${p.name}, free`, lines: planLines(view, p).join(", ") })),
+    plans: view.plans.map((p) => ({ name: p.price_cents ? `${p.name}, ${p.price_label}/mo` : `${p.name}, free`, lines: planLines(view, p).map((l, i) => (i ? l.charAt(0).toLowerCase() + l.slice(1) : l)).join(", ") })),
   };
 }

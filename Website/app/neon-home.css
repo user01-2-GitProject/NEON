@@ -2023,6 +2023,25 @@
 :is(.quick-show, .show-lines) p a:not(.btn) { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .quick-show button[type="submit"] { margin-top: 8px; }
 .show-lines > p { margin: 0; }
+/* The details after the four questions: the button stays in view all the way down. */
+.show-make { max-width: 760px; margin: 0 auto 96px; }
+.show-make h1 { margin: 18px 0 12px; font-family: var(--font-display); font-size: clamp(24px, 6vw, 30px); line-height: 1.2; }
+.show-make h1:focus { outline: none; }
+.show-make-bar {
+  position: sticky; top: calc(48px + env(safe-area-inset-top, 0px)); z-index: 20;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 14px; padding: 12px;
+  border: 3px double #ba9d6d; background: #f9f2e2; color: #10283a;
+}
+.show-make-bar button { min-height: 48px; padding: 0 28px; border-radius: 0; font-size: 17px; }
+.show-make-bar p { flex: 1 1 200px; margin: 0; font-size: 15px; }
+.show-make-bar .error { flex-basis: 100%; color: #9b1c1f; }
+.show-make-bar .error a { color: inherit; text-decoration: underline; }
+.show-make-note { margin: 0 0 12px; }
+.show-make fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.show-make > .linklike { min-height: 44px; margin-top: 10px; text-decoration: underline; }
+/* A line you tab to stops below the bar, not under it. */
+.show-make .show-line :is(textarea, select, input, button) { scroll-margin-top: 170px; }
+.show-make .show-lines { margin-bottom: 0; }
 .show-lines .show-lines-status { color: #10283a; font-weight: 600; }
 .show-lines h2 { margin-top: 20px; }
 .show-lines .show-lines-status + section h2 { margin-top: 0; }
