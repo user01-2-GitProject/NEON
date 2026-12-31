@@ -83,15 +83,16 @@
 .studio-shelf { color: #f9f2e2; }
 .studio-shelf + .studio-shelf { border-top: 1px solid #a8895e; }
 .studio-shelf h2 { margin: 0; font: bold clamp(28px, 3vw, 44px)/1.12 var(--font-display); }
+.studio-shelf .studio-unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .studio-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 20px; flex-wrap: wrap; margin-bottom: 18px; }
-.studio-list { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
+.studio-list { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; }
 .studio-card {
   display: grid;
-  grid-template-columns: 30% minmax(0,1fr);
-  gap: 16px;
+  grid-template-columns: 56px minmax(0,1fr);
+  gap: 10px;
   align-items: center;
   background: #f9f2e2;
-  padding: 12px;
+  padding: 8px;
   color: #10283a;
   overflow-wrap: anywhere;
   text-decoration: none;
@@ -99,11 +100,12 @@
 .community-rooms {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 18px 0 0;
+  margin: 0;
   border: 3px double #d9c79a;
   background: #10283a url("/brand/community-rooms.webp") center / cover no-repeat;
 }
-.community-rooms + .studio-list { margin-top: 24px; }
+.community-rooms + .studio-head { margin: clamp(18px, 2vw, 28px) 0 12px; }
+#discover .studio-shelf { padding-bottom: 14px; }
 .community-rooms a {
   position: relative;
   display: flex;
@@ -134,8 +136,8 @@
 }
 .studio-card:hover strong { text-decoration: underline; }
 .studio-card img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
-.studio-card small { display: block; font-size: 14px; color: #765329; margin-bottom: 5px; }
-.studio-card strong { font: bold 19px/1.2 var(--font-display); }
+.studio-card small { display: block; font-size: 13px; line-height: 1.25; color: #765329; margin-bottom: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.studio-card strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: bold 15px/1.2 var(--font-display); }
 .studio-shelf .home-video-frame { width: 100%; }
 .studio-lead :focus-visible, .studio-shelf :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 @media (max-width: 1050px) {
@@ -148,8 +150,10 @@
   .studio-copy { font-size: 16px; }
 }
 @media (max-width: 680px) {
-  .studio-list { grid-template-columns: minmax(0,1fr); gap: 10px; }
-  .studio-card { grid-template-columns: 80px minmax(0,1fr); gap: 12px; }
+  .studio-list { grid-template-columns: minmax(0,1fr); gap: 8px; }
+  /* One slim row each; ten fit where seven did. */
+  .studio-card:nth-child(n + 11) { display: none; }
+  .studio-card strong { font-size: 16px; }
 }
 
 .studio-links { display: flex; flex-wrap: wrap; gap: 0 22px; }
