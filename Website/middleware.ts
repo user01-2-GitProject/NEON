@@ -53,7 +53,7 @@ export default auth(async (req) => {
   if (pathname === "/api/voices/sample" && req.method === "GET") return NextResponse.next();
   if (pathname === "/api/voice-services" && req.method === "GET" && !req.headers.get("authorization")) return NextResponse.next();
   if (pathname === "/api/viewer" && req.method === "GET" && !req.headers.get("authorization")) return NextResponse.next();
-  if (pathname === "/api/live/channel" || pathname === "/api/live/channel/heartbeat" || /^\/api\/live\/turns\/[^/]+\/audio$/.test(pathname)) {
+  if (((req.method === "GET" || req.method === "HEAD") && pathname === "/api/live/channel") || pathname === "/api/live/channel/heartbeat" || /^\/api\/live\/turns\/[^/]+\/audio$/.test(pathname)) {
     return NextResponse.next();
   }
   // Recorded lives and the live schedule: anyone can read them. The routes

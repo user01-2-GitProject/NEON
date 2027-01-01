@@ -68,12 +68,14 @@ export default async function ShowPage({
   const justSaved = query.saved === "1";
 
   const show = await getShow(id);
-  if (!show || (guest && !show.is_active)) notFound();
+  if (!show) notFound();
   // The person who made the show runs it too: they see its drafts and run
   // history, make episodes and edit the setup. `owner` (NEON's own admins)
   // stays the gate for network tools: official badge, fact-check council,
   // source material, publishing by hand. Those APIs refuse members.
   const manager = owner || canManageOwnShow(session, show);
+  // A hidden show is only for the people who run it, not every signed-in member.
+  if (!show.is_active && !manager && !staff) notFound();
 
   // This page is both the owner's workbench and the public show page
   // (guests may read it), so every query below returns only what its viewer

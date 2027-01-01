@@ -86,13 +86,7 @@ export default async function BrowsePage({ searchParams }: { searchParams: Promi
       </header>
       <section className="genre-content">
         {dbError ? (
-          <>
-            <p className="muted">We couldn&apos;t load the shows right now. Please try again in a bit.</p>
-            <details>
-              <summary>Technical details</summary>
-              <p className="error">{dbError}</p>
-            </details>
-          </>
+          <p className="muted">We couldn&apos;t load the shows right now. Please try again in a bit.</p>
         ) : shows.length === 0 ? (
           <p className="muted">No shows available yet.</p>
         ) : (

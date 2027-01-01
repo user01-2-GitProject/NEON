@@ -85,13 +85,7 @@ export default async function SubscriptionsPage() {
               <p className="muted">{email}</p>
               <h3>Favorites</h3>
               {dbError ? (
-                <>
-                  <p className="muted">We couldn&apos;t load your library right now. Please try again in a bit.</p>
-                  <details>
-                    <summary>Technical details</summary>
-                    <p className="error">{dbError}</p>
-                  </details>
-                </>
+                <p className="muted">We couldn&apos;t load your library right now. Please try again in a bit.</p>
               ) : episodes.length === 0 ? (
                 <>
                   <p className="muted">You&apos;re not following any shows yet.</p>
