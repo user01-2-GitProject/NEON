@@ -30,7 +30,8 @@ type Made = { url: string; file: File };
 const APPS = ["tiktok", "instagram", "youtube", "facebook"] as const;
 const BARS = 110;
 
-export default function ClipMaker({ episode }: { episode: ClipEpisode }) {
+/** `onNeon`: an owner, who can put the clip in the row on the home page. */
+export default function ClipMaker({ episode, onNeon = false }: { episode: ClipEpisode; onNeon?: boolean }) {
   const [heard, setHeard] = useState<Heard | null>(null);
   const [listening, setListening] = useState(0);
   const [problem, setProblem] = useState<string | null>(null);
@@ -40,6 +41,7 @@ export default function ClipMaker({ episode }: { episode: ClipEpisode }) {
   const [starting, setStarting] = useState(true);
   const [making, setMaking] = useState<number | null>(null);
   const [made, setMade] = useState<Made | null>(null);
+  const [posted, setPosted] = useState<"no" | "sending" | "yes">("no");
   const [pictures, setPictures] = useState<{ cover: HTMLImageElement | null; logo: HTMLImageElement | null } | null>(null);
   const [canSend, setCanSend] = useState(false);
   const stop = useRef(new AbortController());
@@ -102,6 +104,7 @@ export default function ClipMaker({ episode }: { episode: ClipEpisode }) {
       const name = `${episode.title.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").toLowerCase().slice(0, 60) || "neon"}-clip.mp4`;
       const file = new File([blob], name, { type: "video/mp4" });
       setCanSend(window.matchMedia("(pointer: coarse)").matches && Boolean(navigator.canShare?.({ files: [file] })));
+      setPosted("no");
       setMade({ url: URL.createObjectURL(blob), file });
       top.current?.focus();
     } catch (err) {
@@ -110,6 +113,23 @@ export default function ClipMaker({ episode }: { episode: ClipEpisode }) {
       if (!(err instanceof CantMakeVideo)) console.error(err);
     } finally {
       setMaking(null);
+    }
+  }
+
+  async function putOnNeon(file: File) {
+    setProblem(null);
+    setPosted("sending");
+    try {
+      const res = await fetch(`/api/clips?episode=${episode.id}`, { method: "POST", headers: { "Content-Type": "video/mp4" }, body: file });
+      if (!res.ok) throw new Error(((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? "");
+      const { id } = (await res.json()) as { id: string };
+      // Without its still the clip shows a moment of the video instead, so this may fail.
+      const still = picture && (await stillOf(picture));
+      if (still) await fetch(`/api/clips/${id}`, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: still }).catch(() => {});
+      setPosted("yes");
+    } catch (err) {
+      setPosted("no");
+      setProblem((err instanceof TypeError ? "" : (err as Error).message) || "The clip didn't get to NEON. Try again in a minute.");
     }
   }
 
@@ -140,6 +160,9 @@ export default function ClipMaker({ episode }: { episode: ClipEpisode }) {
               {APPS.map((app) => <svg key={app} viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="currentColor" d={BRAND_ICONS[app].path} /></svg>)}
             </p>
             <a className={canSend ? "btn secondary" : "btn"} href={made.url} download={made.file.name}>{canSend ? "Save to my phone" : "Download the video"}</a>
+            {onNeon ? (posted === "yes" ? <p role="status">It&apos;s on NEON. <Link href="/#discover">See it on the home page</Link></p> : (
+              <button type="button" disabled={posted === "sending"} onClick={() => void putOnNeon(made.file)}>{posted === "sending" ? "Putting it on NEON…" : "Put it on NEON"}</button>
+            )) : null}
             <CopyButton text={words} label="Copy the words to post" done="Words copied" />
             <p className="clip-note">When you post, switch on the app&apos;s AI label. These apps ask for it.</p>
             <button type="button" className="secondary" onClick={() => setMade(null)}>Pick a different part</button>
@@ -172,6 +195,15 @@ export default function ClipMaker({ episode }: { episode: ClipEpisode }) {
       {picture && cut && heard && !made ? <Preview picture={picture} busy={making !== null} sound={() => heard.sound.slice(cut.from, cut.to)} /> : null}
     </div>
   );
+}
+
+/** One moment of the clip, as the picture people see before they press play. */
+async function stillOf(picture: ClipPicture): Promise<Blob | null> {
+  const canvas = Object.assign(document.createElement("canvas"), { width: CLIP_WIDTH, height: CLIP_HEIGHT });
+  const c = canvas.getContext("2d");
+  if (!c) return null;
+  painter(picture)(c, Math.min(1.5, picture.seconds / 2));
+  return new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.82));
 }
 
 function Progress({ label, done }: { label: string; done: number }) {
