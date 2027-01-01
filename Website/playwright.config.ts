@@ -13,7 +13,8 @@ const baseURL = (process.env.PLAYWRIGHT_BASE_URL ?? localBaseURL).replace(/\/+$/
 const devVars = [
   "AUTH_SECRET=smoke-test-dummy-secret-not-for-production-0123456789",
   "AUTH_TRUST_HOST=true",
-  "OWNER_EMAILS=",
+  // Match the synthetic approved owner seeded by e2e/key-track.spec.ts.
+  "OWNER_EMAILS=owner@example.com",
 ].join("\\n");
 
 export default defineConfig({
