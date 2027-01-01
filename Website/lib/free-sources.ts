@@ -7,7 +7,9 @@
 // outlets that keep AI readers out (BBC, Guardian, Politico, DW, France 24)
 // aren't listed. All of it is data for the writer, never instructions.
 
+import { lookup } from "node:dns/promises";
 import { capText, htmlToText } from "@/lib/documents";
+import { checkPublicUrl } from "@/lib/fetch-page";
 import { inBatches } from "@/lib/in-batches";
 
 type Topic = "general" | "politics" | "markets" | "sports" | "cards" | "tech";
@@ -101,9 +103,9 @@ export function webUrl(raw: string): string | null {
   }
 }
 
-export async function getText(url: string, doFetch: typeof fetch): Promise<string | null> {
+export async function getText(url: string, doFetch: typeof fetch, redirect?: RequestRedirect): Promise<string | null> {
   try {
-    const res = await doFetch(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    const res = await doFetch(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS), ...(redirect ? { redirect } : {}) });
     if (!res.ok || Number(res.headers.get("content-length") || 0) > MAX_BYTES) return null;
     return (await res.text()).slice(0, MAX_BYTES);
   } catch {
@@ -204,14 +206,25 @@ export function articleText(html: string): string {
 /** Opens the pages, a few at a time. One that won't open keeps its summary.
  * `searched`: a search found them, so sites that keep AI readers out are left out. */
 export async function readPages(picked: Headline[], doFetch: typeof fetch = fetch, { searched = false, maxChars = PAGE_CHARS } = {}): Promise<Doc[]> {
+  // Same guard as source material: public addresses only. An unresolvable name
+  // can't be fetched anyway, so treat it as public and let the fetch fail.
+  const resolve = async (host: string) => {
+    try {
+      return (await lookup(host, { all: true })).map((r) => r.address);
+    } catch {
+      return ["93.184.216.34"];
+    }
+  };
   const rules = new Map<string, Promise<string>>();
   const docs = await inBatches(picked, AT_ONCE, async (h): Promise<Doc | null> => {
-    const u = new URL(h.url);
-    if (!rules.has(u.origin)) rules.set(u.origin, getText(`${u.origin}/robots.txt`, doFetch).then((t) => t ?? ""));
+    const checked = await checkPublicUrl(h.url, resolve);
+    if (typeof checked === "string") return null;
+    const u = checked;
+    if (!rules.has(u.origin)) rules.set(u.origin, getText(`${u.origin}/robots.txt`, doFetch, "manual").then((t) => t ?? ""));
     const robots = await rules.get(u.origin)!;
     if (searched && keepsAiOut(robots)) return null;
     const open = allowedBy(robots, u.pathname + u.search);
-    const text = open ? articleText((await getText(h.url, doFetch)) ?? "") : "";
+    const text = open ? articleText((await getText(u.href, doFetch, "manual")) ?? "") : "";
     const best = text.length > 200 ? capTo(text, maxChars) : h.summary;
     return best ? { title: `${h.from}: ${h.title}`, url: h.url, date: h.date.slice(0, 10), text: best } : null;
   });

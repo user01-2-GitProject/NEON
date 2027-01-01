@@ -40,21 +40,22 @@ function recordingSql(respond) {
   return fn;
 }
 
-function patchRoute(sql) {
+function patchRoute(sql, caller = { role: "owner", ownerApproved: true }) {
   return compile("app/api/episodes/[id]/route.ts", {
     "next/server": require("next/server"),
+    "@/lib/require-caller": { requireCaller: async () => caller },
     "@/lib/db": { sql },
     "@/lib/errors": require("../lib/errors.ts"),
     "@/lib/storage": { getStorage: () => ({ delete: async () => {} }) },
   }).PATCH;
 }
 
-function patch(sql, body, raw = false) {
+function patch(sql, body, raw = false, caller) {
   const req = new Request(`https://app.test/api/episodes/${EPISODE_ID}`, {
     method: "PATCH",
     ...(raw ? { body } : { body: JSON.stringify(body) }),
   });
-  return patchRoute(sql)(req, { params: Promise.resolve({ id: EPISODE_ID }) });
+  return patchRoute(sql, caller)(req, { params: Promise.resolve({ id: EPISODE_ID }) });
 }
 
 async function errorOf(res) {
@@ -120,6 +121,15 @@ test("PATCH refuses bad flags and bad statuses in plain words before writing", a
   assert.equal((await patch(sql, {})).status, 400);
   assert.equal((await patch(sql, "not json", true)).status, 400);
   assert.equal(sql.calls.length, 0);
+});
+
+test("staff can publish but cannot change the official badge", async () => {
+  const staff = { role: "staff", ownerApproved: false };
+  const sql = recordingSql(() => [{ id: EPISODE_ID, status: "published" }]);
+  assert.equal((await patch(sql, { status: "published" }, false, staff)).status, 200);
+  const badge = recordingSql(() => []);
+  assert.equal((await patch(badge, { is_official: true }, false, staff)).status, 403);
+  assert.equal(badge.calls.length, 0);
 });
 
 test("PATCH reports a missing episode in plain words", async () => {

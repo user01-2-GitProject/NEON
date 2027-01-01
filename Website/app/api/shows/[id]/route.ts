@@ -34,6 +34,12 @@ export async function GET(req: Request, { params }: Params) {
 export async function PATCH(req: Request, { params }: Params) {
   const { id } = await params;
   const body = await req.json().catch(() => ({}));
+  const caller = await currentCaller({ session: await auth(), authHeader: req.headers.get("authorization"), db: sql });
+  const owner = caller?.role === "owner";
+  // Staff may edit a show's settings, but these flags stay owner-only.
+  if (!owner && (body.is_official !== undefined || body.fact_check_strict !== undefined || body.made_with_muse !== undefined)) {
+    return NextResponse.json({ error: "Only the owner can change that." }, { status: 403 });
+  }
 
   const existing = (await sql`select * from shows where id = ${id}`) as Show[];
   const show = existing[0];
@@ -58,18 +64,16 @@ export async function PATCH(req: Request, { params }: Params) {
       ? Math.max(1, Math.min(120, Math.round(Number(body.target_minutes))))
       : show.target_minutes;
   const isActive = body.is_active !== undefined ? Boolean(body.is_active) : show.is_active;
-  // is_official: owner-side toggle for the NEON-official badge. Middleware
-  // already gates PATCH to owners, so any true/false value is honored.
+  // is_official: owner-side toggle for the NEON-official badge (checked above).
   if (body.is_official !== undefined) {
     await sql`update shows set is_official = ${Boolean(body.is_official)} where id = ${id}`;
   }
   // fact_check_council: owner opt-in that holds auto episodes as drafts until
-  // the fact-check council passes them. Owner-gated by middleware like is_official.
+  // the fact-check council passes them.
   if (body.fact_check_council !== undefined) {
     const on = body.fact_check_council === true;
     if (!on && councilRequired(show)) {
-      const caller = await currentCaller({ session: await auth(), authHeader: req.headers.get("authorization"), db: sql });
-      if (caller?.role !== "owner") {
+      if (!owner) {
         return NextResponse.json({ error: "News and current-events shows always go through the fact check crew." }, { status: 400 });
       }
     }

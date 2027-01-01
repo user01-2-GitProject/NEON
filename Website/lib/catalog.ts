@@ -65,7 +65,7 @@ export async function listFollowingFeed(db: SqlFn, email: string, limit = 100): 
     from episodes e
     join shows s on s.id = e.show_id
     join subscriptions sub on sub.show_id = s.id
-    where sub.subscriber_email = ${email} and e.status = 'published'
+    where sub.subscriber_email = ${email} and e.status = 'published' and s.is_active
     order by e.published_at desc nulls last, e.created_at desc
     limit ${capped}
   `) as (Omit<FeedEpisode, "corrections"> & { corrections: string | null })[];

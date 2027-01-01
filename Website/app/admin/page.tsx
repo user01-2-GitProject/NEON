@@ -175,6 +175,7 @@ export default async function AdminPage() {
           </dl>
         </section>
 
+        {view.role === "owner" ? (
         <section className="panel">
           <h2>User accounts</h2>
           <p className="muted">{users.length} registered {users.length === 1 ? "user" : "users"}.</p>
@@ -213,6 +214,7 @@ export default async function AdminPage() {
             </table>
           </div>
         </section>
+        ) : null}
 
         <section className="panel">
           <h2>Service accounts</h2>
