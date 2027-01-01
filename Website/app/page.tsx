@@ -68,7 +68,8 @@ export default async function HomePage() {
   let dbError = false;
   // NEON Live runs only while someone is listening; flag it when it is.
   let listening = 0;
-  const [railsResult, viewersResult, playedResult, membershipResult] = await Promise.allSettled([
+  const stripe = stripeConfig();
+  const [railsResult, viewersResult, playedResult, membershipResult, foundingResult] = await Promise.allSettled([
     getHomeRails(sql, email, { tiles: true, episodes: 36 }),
     activeViewers(sql),
     // The featured box leads with this week's most played shows.
@@ -79,6 +80,7 @@ export default async function HomePage() {
       group by e.show_id order by plays desc limit 7
     ` as Promise<{ show_id: string }[]>,
     getMembershipConfig(),
+    stripe ? readFoundingCoupon(stripe) : Promise.resolve(null),
   ]);
   if (railsResult.status === "fulfilled") {
     rails = railsResult.value;
@@ -92,9 +94,9 @@ export default async function HomePage() {
   // The same settings as /plans, so the two pages never disagree.
   const config = membershipResult.status === "fulfilled" ? membershipResult.value : null;
   const memberships = config && publicPlans(config);
-  const stripe = stripeConfig();
-  const foundingNote = memberships && stripe
-    ? foundingOfferNote(await readFoundingCoupon(stripe), {
+  const founding = foundingResult.status === "fulfilled" ? foundingResult.value : null;
+  const foundingNote = memberships
+    ? foundingOfferNote(founding, {
       creator: memberships.plans.find((p) => p.id === "creator")?.price_label ?? "$4.99",
       producer: memberships.plans.find((p) => p.id === "producer")?.price_label ?? "$9.99",
     })
