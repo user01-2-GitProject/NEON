@@ -13,12 +13,16 @@ export default function HomeAscent({ enteredAtHome }: { enteredAtHome: boolean }
 
   useEffect(() => {
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const replay = () => {
+      setVisible(true);
+      setPlaying(true);
+    };
     try {
       if (enteredAtHome && !motion.matches && !location.hash && !location.search && !scrollY && !localStorage.getItem(seen)) {
-        setVisible(true);
+        localStorage.setItem(seen, "1");
+        replay();
       }
     } catch {}
-    const replay = () => setVisible(true);
     const changed = () => {
       if (motion.matches) finish();
     };
@@ -34,7 +38,6 @@ export default function HomeAscent({ enteredAtHome }: { enteredAtHome: boolean }
     setSource("");
     setPlaying(false);
     setVisible(false);
-    try { localStorage.setItem(seen, "1"); } catch {}
   }
 
   useLayoutEffect(() => {
@@ -105,7 +108,7 @@ export default function HomeAscent({ enteredAtHome }: { enteredAtHome: boolean }
       if (["ArrowDown", "ArrowUp", "PageUp", "PageDown", "Home", "End", "Escape"].includes(event.key)) pause();
     }
     if (playing) {
-      if (scrollY < root.offsetHeight - stage.offsetHeight) {
+      if (source && scrollY < root.offsetHeight - stage.offsetHeight) {
         video.play().catch(error => {
           if (error.name !== "AbortError") pause();
         });
@@ -131,7 +134,7 @@ export default function HomeAscent({ enteredAtHome }: { enteredAtHome: boolean }
       window.removeEventListener("touchmove", pause);
       window.removeEventListener("keydown", interrupt);
     };
-  }, [visible, playing]);
+  }, [visible, playing, source]);
 
   if (!visible) return null;
   return (

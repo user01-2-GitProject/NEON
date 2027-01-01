@@ -184,7 +184,7 @@ test("The Ascent hands off to the homepage and can be replayed", async ({ page }
   await page.goto("/");
   const skip = page.getByRole("button", { name: "Skip intro" });
   await expect(skip).toBeVisible();
-  await page.getByRole("button", { name: "Play intro", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Pause intro" })).toBeVisible();
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(10);
   await page.getByRole("button", { name: "Pause intro" }).click();
   await page.locator(".ascent").evaluate(el => window.scrollTo(0, el.getBoundingClientRect().height));
@@ -198,6 +198,7 @@ test("The Ascent hands off to the homepage and can be replayed", async ({ page }
   await expect(page.getByRole("button", { name: "Replay intro" })).toBeVisible();
   await expect(skip).toHaveCount(0);
   await page.getByRole("button", { name: "Replay intro" }).click();
+  await expect.poll(() => page.evaluate(() => document.querySelector<HTMLVideoElement>(".ascent video")?.currentTime)).toBeGreaterThan(0);
   await skip.click();
   await expect(page.locator("header.site-header")).toBeInViewport();
 });
@@ -211,6 +212,7 @@ test("reduced motion opens the homepage directly", async ({ page }) => {
 
 test("the intro film follows scrolling in both directions", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Pause intro" }).click();
   const film = page.locator(".ascent video");
   const time = () => film.evaluate((video: HTMLVideoElement) => video.currentTime);
   await page.locator(".ascent").evaluate(el => window.scrollTo(0, el.getBoundingClientRect().height * 7 / 16));
