@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { keyRefused, noteCheckoutTrouble } from "@/lib/checkout-check";
 import { sql } from "@/lib/db";
 import { getMembershipConfig } from "@/lib/membership";
 import { isPaidTier } from "@/lib/membership-plans";
@@ -40,6 +41,9 @@ export async function POST(req: Request) {
   } catch (e) {
     if (e instanceof PurchaseError) return NextResponse.json({ error: e.message }, { status: 409 });
     captureServerException(e, "stripe checkout");
+    await noteCheckoutTrouble(sql, typeof wanted === "string" ? wanted : wanted.tier, e);
+    // Waiting a minute only helps when it isn't our own set-up.
+    if (keyRefused(e)) return NextResponse.json({ error: "The checkout isn't working right now. You haven't been charged." }, { status: 502 });
     return NextResponse.json({ error: "We couldn't open the checkout. Try again in a minute." }, { status: 502 });
   }
 }

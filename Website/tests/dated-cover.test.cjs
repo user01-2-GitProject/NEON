@@ -145,6 +145,7 @@ test("the one-minute cron stamps covers right after it releases episodes, only w
     "./lib/dated-cover": { DATED_COVERS_DUE_SQL: "covers" },
     "./lib/free-queue-due": { FREE_QUEUE_DUE_SQL: "line" },
     "./lib/machine-jobs-due": { MACHINE_JOBS_DUE_SQL: "machines" },
+    "./lib/checkout-check-due": { CHECKOUT_CHECK_DUE_SQL: "checkout" },
     "./lib/live-due": { LIVE_END_DUE_SQL: "live-end", LIVE_START_DUE_SQL: "live-start" },
   };
   new Function("require", "exports", js)((name) => imports[name], worker);
@@ -152,10 +153,10 @@ test("the one-minute cron stamps covers right after it releases episodes, only w
   const tick = (minute) => worker.default.scheduled({ cron: "* * * * *", scheduledTime: Date.UTC(2026, 11, 27, 22, minute) }, env, {});
 
   await tick(0);
-  assert.deepEqual(calls.splice(0), ["publish", "live-end", "live-start", "line", "machines", "covers"], "nothing waiting, nothing drawn");
+  assert.deepEqual(calls.splice(0), ["publish", "live-end", "live-start", "line", "machines", "checkout", "covers"], "nothing waiting, nothing drawn");
   waiting = [{ id: "x" }];
   await tick(0);
-  assert.deepEqual(calls.splice(0), ["publish", "live-end", "live-start", "line", "machines", "covers", "POST /api/cron/dated-covers Bearer s"]);
+  assert.deepEqual(calls.splice(0), ["publish", "live-end", "live-start", "line", "machines", "checkout", "covers", "POST /api/cron/dated-covers Bearer s"]);
   status = 500;
   await tick(1); // quiet: tried again next minute
   await assert.rejects(tick(0), /dated covers failed/); // reported on the hour
@@ -165,7 +166,7 @@ test("the one-minute cron stamps covers right after it releases episodes, only w
   [waiting, inLine] = [[], [{ due: 1 }]];
   calls.splice(0);
   await tick(0);
-  assert.deepEqual(calls.splice(0), ["publish", "live-end", "live-start", "line", "POST /api/cron/free-queue Bearer s", "reported: 500 x", "machines", "covers"]);
+  assert.deepEqual(calls.splice(0), ["publish", "live-end", "live-start", "line", "POST /api/cron/free-queue Bearer s", "reported: 500 x", "machines", "checkout", "covers"]);
 });
 
 test("the cover route needs the cron secret", async () => {
