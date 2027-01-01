@@ -28,3 +28,12 @@ test("every one has its own name in lists and a free voice that stands in", () =
     assert.ok(v.EDGE_VOICES.some((e) => e.id === x.standIn) && x.standIn !== "edge:en-GB-RyanNeural", x.id);
   }
 });
+
+// jimmy, Jan 1: "we dont need any foreign language ones if there are those. just english for now"
+test("only English recordings, and the voices that stay keep their numbers", () => {
+  const names = new Map(made);
+  for (const gone of ["volunteer-004", "volunteer-074", "volunteer-155", "volunteer-219"]) assert.ok(!names.has(gone), gone);
+  assert.ok(![...names.values()].some((file) => /spanish|malay/i.test(file)));
+  assert.equal(names.get("volunteer-005"), "voice-donations/sujan_daikoawaj_enhanced.wav");
+  assert.equal(made.length, 206);
+});
