@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import GenreCarousel from "@/components/GenreCarousel";
+import HomeAscent from "@/components/HomeAscent";
 
 const BARE = ["/login", "/signup", "/mobile-connect"];
 
@@ -36,6 +37,7 @@ type Me = { avatar_url: string | null; initial: string };
 
 export default function SiteHeader() {
   const path = usePathname() ?? "/";
+  const [enteredAtHome] = useState(path === "/");
   const masthead = useRef<HTMLElement>(null);
   const [pinned, setPinned] = useState(false);
   useEffect(() => {
@@ -77,6 +79,7 @@ export default function SiteHeader() {
 
   return (
     <>
+      {path === "/" && <HomeAscent enteredAtHome={enteredAtHome} />}
       <header className="site-header" ref={masthead}>
         <div className="site-header-row">
           <Link href="/" className="site-brand" aria-label="NEON, home">

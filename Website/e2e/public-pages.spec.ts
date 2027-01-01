@@ -179,3 +179,45 @@ test("Create a show on a genre page opens a bigger box in the middle of the scre
   await page.waitForURL(/start(=|%3D)idea/);
   expect(await page.evaluate(() => localStorage.getItem("neon.idea.v1"))).toBe("Lighthouses nobody visits");
 });
+
+test("The Ascent hands off to the homepage and can be replayed", async ({ page }) => {
+  await page.goto("/");
+  const skip = page.getByRole("button", { name: "Skip intro" });
+  await expect(skip).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pause intro" })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(10);
+  await page.getByRole("button", { name: "Pause intro" }).click();
+  await page.locator(".ascent").evaluate(el => window.scrollTo(0, el.getBoundingClientRect().height));
+  await expect(skip).toHaveCount(0);
+  await expect(page.locator("header.site-header")).toBeInViewport();
+  await expect(page.locator(".bottom-nav")).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await expect(page.locator(".site-header-desks")).toHaveAttribute("data-pinned", "true");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Replay intro" })).toBeVisible();
+  await expect(skip).toHaveCount(0);
+  await page.getByRole("button", { name: "Replay intro" }).click();
+  await expect.poll(() => page.evaluate(() => document.querySelector<HTMLVideoElement>(".ascent video")?.currentTime)).toBeGreaterThan(0);
+  await skip.click();
+  await expect(page.locator("header.site-header")).toBeInViewport();
+});
+
+test("reduced motion opens the homepage directly", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator("header.site-header")).toBeInViewport();
+  await expect(page.locator(".ascent")).toHaveCount(0);
+});
+
+test("the intro film follows scrolling in both directions", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Pause intro" }).click();
+  const film = page.locator(".ascent video");
+  const time = () => film.evaluate((video: HTMLVideoElement) => video.currentTime);
+  await page.locator(".ascent").evaluate(el => window.scrollTo(0, el.getBoundingClientRect().height * 7 / 16));
+  await expect.poll(time).toBeCloseTo(19.75, 0);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(time).toBeCloseTo(0, 1);
+  await expect(film).toHaveJSProperty("paused", true);
+});

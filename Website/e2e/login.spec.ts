@@ -23,6 +23,7 @@ test("sign-up page offers Google and shows the plans", async ({ page }) => {
 
 test("visitors see a Sign up button in the header", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Skip intro" }).click();
   await page.getByRole("link", { name: "Sign up" }).click();
   await expect(page).toHaveURL(/\/signup$/);
 });
