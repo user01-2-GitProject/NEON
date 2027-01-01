@@ -79,9 +79,7 @@ export async function GET(req: Request, { params }: Params) {
   const category = sports && genreIncludesShow(sports, show) ? "Sports" : VALID_CATEGORIES.has(settings.rss_category) ? settings.rss_category : "Technology";
   const explicit = settings.rss_explicit === "true" ? "true" : "false";
 
-  const fwdHost = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
-  const fwdProto = req.headers.get("x-forwarded-proto") ?? "https";
-  const origin = fwdHost ? `${fwdProto}://${fwdHost}` : new URL(req.url).origin;
+  const origin = new URL(req.url).origin;
   const feedUrl = new URL(`/feed/${token}`, origin).href;
   // Episodes are numbered oldest = 1 in <itunes:episode>, so titles never
   // need "Episode 12:" in them (Apple asks for the number in the tag).

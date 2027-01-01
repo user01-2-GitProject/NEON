@@ -99,11 +99,28 @@ test("home shows the network name and logo between the carousel and the live pla
   assert.match(home, /neon-logo-orbit-still\.png/);
 });
 
-test("genre desks share the blue and cream editorial layout at three sizes", () => {
-  assert.match(genre, /genre-card-featured/);
+test("genre desks keep the editorial colors and responsive square covers", () => {
+  assert.match(genre, /className="genre-squares"/);
+  assert.match(genre, /s.id in \(select value from json_each\(\$\{ids\}\)\)[\s\S]*limit 60/);
+  assert.match(genre, /<EpisodeSquare[\s\S]*?isOfficial=\{episode.is_official\}[\s\S]*?corrections=\{parseCorrections\(episode.corrections\)\}/);
+  assert.match(genre, /genre-card genre-lead-card/);
   assert.match(genreCss, /\.genre-page \{[^}]*background: #183341/);
   assert.match(genreCss, /\.genre-lead-card, \.genre-card-featured \{ background: #F9F2E2/);
-  assert.match(genreCss, /@media \(min-width: 700px\)/);
-  assert.match(genreCss, /@media \(min-width: 1100px\)/);
-  assert.match(genreCss, /grid-template-columns: repeat\(3/);
+  assert.match(genreCss, /\.genre-squares \{[^}]*grid-template-columns: repeat\(2,/);
+  assert.match(genreCss, /@media \(min-width: 700px\) \{ \.genre-squares \{[^}]*grid-template-columns: repeat\(3,/);
+  assert.match(genreCss, /@media \(min-width: 1100px\) \{ \.genre-squares \{[^}]*grid-template-columns: repeat\(4,/);
+  assert.match(genreCss, /\.episode-square-art \{[^}]*aspect-ratio: 1 \/ 1/);
+  const square = readFileSync("components/EpisodeSquare.tsx", "utf8");
+  assert.match(square, /<PlayButton/);
+  assert.match(square, /<CorrectionFlag compact/);
+  assert.match(square, /isOfficial \? <OfficialBadge/);
+});
+
+test("animated playback remains a native accessible button", () => {
+  const play = readFileSync("components/PlayButton.tsx", "utf8");
+  const playerCss = readFileSync("app/player.css", "utf8");
+  assert.match(play, /<button type="button"[^>]*data-playing=\{playing\}[^>]*aria-label=\{label\}[^>]*onClick=\{onToggle\}/);
+  assert.doesNotMatch(play, /type="checkbox"/);
+  assert.match(playerCss, /\.play-button:focus-visible/);
+  assert.match(playerCss, /@media \(prefers-reduced-motion: reduce\) \{\s*\.play-button-triangle, \.play-button-bar, \.play-button\[aria-busy="true"\] \{ animation: none; \}/);
 });

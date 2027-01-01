@@ -229,7 +229,20 @@ test("the intro film plays only when asked", async ({ page }) => {
   await expect(play).toBeEnabled();
   await page.waitForTimeout(1500);
   expect(await page.evaluate(() => scrollY)).toBe(0);
-  await expect(page.locator(".ascent video")).toHaveJSProperty("paused", true);
+  const film = page.locator(".ascent video");
+  expect(await film.evaluate((video: HTMLVideoElement) => video.played.length)).toBe(0);
+  // A phone's first touch wakes the film, and it stops at once.
+  await film.evaluate((video: HTMLVideoElement) => {
+    video.addEventListener("pause", () => { video.dataset.stopped = "yes"; });
+    window.dispatchEvent(new Event("touchstart"));
+  });
+  await expect(film).toHaveAttribute("data-stopped", "yes");
+  await page.waitForTimeout(500);
+  await expect(film).toHaveJSProperty("paused", true);
+  expect(await film.evaluate((video: HTMLVideoElement) => video.currentTime)).toBeLessThan(0.1);
+  // Even if the browser starts it by itself.
+  await film.evaluate((video: HTMLVideoElement) => video.play().catch(() => {}));
+  await expect(film).toHaveJSProperty("paused", true);
   await play.click();
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(10);
   await page.mouse.wheel(0, 200);

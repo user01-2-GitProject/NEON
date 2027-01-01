@@ -10,7 +10,9 @@ const exportsObj = {};
 new Function("require", "exports", compiled)((name) => {
   if (name === "@/lib/feed-store") return { readFeedText: async () => null, serveFeedFile: async () => null };
   if (name === "@/lib/website-feed") return { ...require("../lib/website-feed.ts"), websiteFedShowId: () => null, websiteAudio: async () => null };
-  if (name === "@/lib/db") return { sql: async () => { throw new Error("hand-made feeds never read the database"); } };
+  if (name === "@/lib/db") return { sql: async () => [] };
+  if (name === "@/lib/show-slug") return require("../lib/show-slug.ts");
+  if (name === "@/app/feed/[token]/route") return { GET: async () => new Response("token feed", { status: 200 }) };
   if (name === "@/app/api/episodes/[id]/audio/route") return {};
   assert.equal(name, "@/lib/legacy-feeds");
   return lib;

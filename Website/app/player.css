@@ -146,3 +146,53 @@
 .player-seek::-moz-range-progress { height: 4px; background: #D9C79A; }
 .player-seek::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: #F9F2E2; }
 .player-seek::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #F9F2E2; }
+
+/* Jimmy's play/pause morph (components/PlayButton.tsx), ported from
+   styled-components to plain CSS. Colour follows context, not white
+   everywhere: navy icon on the gold round buttons, cream on navy squares. */
+.play-button {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  cursor: pointer;
+}
+.play-button:focus-visible { outline: 2px solid #F6E2A4; outline-offset: 2px; }
+.play-button-icon { position: relative; width: 22px; height: 22px; pointer-events: none; }
+.play-button-triangle {
+  position: absolute;
+  top: 50%;
+  left: 54%;
+  width: 0;
+  height: 0;
+  border-top: 10px solid transparent;
+  border-bottom: 10px solid transparent;
+  border-left: 16px solid currentColor;
+  transform: translate(-50%, -50%);
+}
+.play-button-bar {
+  position: absolute;
+  top: 50%;
+  width: 5px;
+  height: 20px;
+  background: currentColor;
+  transform: translateY(-50%);
+}
+.play-button-bar-left { left: 3px; }
+.play-button-bar-right { right: 3px; }
+@keyframes play-button-fill {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes play-button-fill-bar {
+  from { opacity: 0; transform: translateY(-50%) scaleY(0.4); }
+  to { opacity: 1; transform: translateY(-50%) scaleY(1); }
+}
+.play-button[data-playing="false"] .play-button-bar { display: none; }
+.play-button[data-playing="false"] .play-button-triangle { animation: play-button-fill 220ms cubic-bezier(0.23, 1, 0.32, 1); }
+.play-button[data-playing="true"] .play-button-triangle { display: none; }
+.play-button[data-playing="true"] .play-button-bar { animation: play-button-fill-bar 220ms cubic-bezier(0.23, 1, 0.32, 1); }
+.play-button[aria-busy="true"] { animation: player-wait 900ms ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) {
+  .play-button-triangle, .play-button-bar, .play-button[aria-busy="true"] { animation: none; }
+}

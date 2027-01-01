@@ -20,6 +20,7 @@ import { showHref } from "@/lib/genres";
 import { viewingAsOwner } from "@/lib/view-as-server";
 import { activeViewers } from "@/lib/live-channel";
 import { getMembershipConfig, publicPlans } from "@/lib/membership";
+import { foundingOfferNote, readFoundingCoupon, stripeConfig } from "@/lib/stripe-billing";
 import { subscriberEmail } from "@/lib/subscriptions";
 import { BLOG_POSTS, GALLERY, YOUTUBE_CHANNEL_URL, homeVideoSrc } from "@/lib/home-media";
 
@@ -72,7 +73,8 @@ export default async function HomePage() {
   let dbError = false;
   // NEON Live runs only while someone is listening; flag it when it is.
   let listening = 0;
-  const [railsResult, viewersResult, playedResult, membershipResult, clipsResult, ownerResult] = await Promise.allSettled([
+  const stripe = stripeConfig();
+  const [railsResult, viewersResult, playedResult, membershipResult, foundingResult, clipsResult, ownerResult] = await Promise.allSettled([
     getHomeRails(sql, email, { tiles: true, episodes: 36 }),
     activeViewers(sql),
     // The featured box leads with this week's most played shows.
@@ -83,6 +85,7 @@ export default async function HomePage() {
       group by e.show_id order by plays desc limit 7
     ` as Promise<{ show_id: string }[]>,
     getMembershipConfig(),
+    stripe ? readFoundingCoupon(stripe) : Promise.resolve(null),
     listClips(sql),
     viewingAsOwner(session),
   ]);
@@ -101,6 +104,13 @@ export default async function HomePage() {
   // The same settings as /plans, so the two pages never disagree.
   const config = membershipResult.status === "fulfilled" ? membershipResult.value : null;
   const memberships = config && publicPlans(config);
+  const founding = foundingResult.status === "fulfilled" ? foundingResult.value : null;
+  const foundingNote = memberships
+    ? foundingOfferNote(founding, {
+      creator: memberships.plans.find((p) => p.id === "creator")?.price_label ?? "$4.99",
+      producer: memberships.plans.find((p) => p.id === "producer")?.price_label ?? "$9.99",
+    })
+    : null;
 
   // Featured: this week's most played official shows, topped up with the rest.
   const byId = new Map([...rails.everything, ...rails.official].map((show) => [show.id, show]));
@@ -414,6 +424,7 @@ export default async function HomePage() {
             <p>Every plan includes {memberships.plans[0].standard_per_day === 1 ? "one standard episode" : `${memberships.plans[0].standard_per_day} standard episodes`} a day, custom hosts and publishing. <Link href="/plans">See the plans</Link></p>
             <PlanTiers
               memberships={memberships}
+              foundingNote={foundingNote}
               action={(plan) => (memberships.on_sale && plan.price_cents && !plan.on_sale ? <p className="plan-action">Coming soon</p> : null)}
             />
           </div>

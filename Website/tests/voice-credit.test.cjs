@@ -391,6 +391,7 @@ test("buying: a limit first, fixed amounts, never more than the most held, not w
   assert.equal(form.get("automatic_tax[enabled]"), "true");
   assert.equal(form.get("billing_address_collection"), "required");
   assert.equal(form.get("customer_update[address]"), "auto");
+  assert.equal(form.get("discounts[0][coupon]"), null);
   await topUp(sql, "ann", 19_500);
   assert.equal((await buy(1000)).status, 409);
   caller = { ...member, tokenId: "tok" };

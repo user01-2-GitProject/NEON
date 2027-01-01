@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireCaller } from "@/lib/require-caller";
 import { sql } from "@/lib/db";
 import { safeErrorMessage, sanitizeError } from "@/lib/errors";
 import { getStorage } from "@/lib/storage";
@@ -62,6 +63,14 @@ export async function PATCH(req: Request, { params }: Params) {
       { error: safeErrorMessage("An episode can only be published or a draft.") },
       { status: 400 }
     );
+  }
+  // Staff may publish and hold episodes, but the official badge stays owner-only.
+  if (hasOfficial) {
+    const caller = await requireCaller(req);
+    if (caller instanceof NextResponse) return caller;
+    if (caller.role !== "owner") {
+      return NextResponse.json({ error: "Only the owner can change that." }, { status: 403 });
+    }
   }
 
   try {
