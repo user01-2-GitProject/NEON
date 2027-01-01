@@ -22,3 +22,16 @@ test("cover palette is stable per show and the title always fits", async () => {
     assert.ok(size >= 64 && size <= 200, `${t}: ${size}`);
   }
 });
+
+test("long show names fit the cover in NEON's font", async () => {
+  const { coverFontSize } = await import("../lib/cover.ts");
+  // Widths of Playfair Display Bold, measured from public/dated-covers/playfair-display-700.woff.
+  const em = { DISCOVER: 5.2, CREATE: 3.93 };
+  for (const [word, wide] of Object.entries(em)) assert.ok(wide * coverFontSize(word) <= 1180, word);
+  assert.ok(coverFontSize("THE EXTRAORDINARILY LONG HISTORY OF INTERNATIONAL TELECOMMUNICATIONS") < coverFontSize("Diamond Hands"));
+  const { readFileSync } = require("node:fs");
+  const route = readFileSync("app/art/[id]/route.tsx", "utf8");
+  assert.match(route, /fontFamily: "Playfair Display"/);
+  // An uploaded cover is answered before anything is drawn.
+  assert.ok(route.indexOf("if (uploaded)") < route.indexOf("new ImageResponse("));
+});

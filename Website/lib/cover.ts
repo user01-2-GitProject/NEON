@@ -38,20 +38,46 @@ export function coverPalette(seed: string): CoverPalette {
   return { from, to, glow, angle: 90 + (h % 180) };
 }
 
-// Font size that keeps the title inside the square at 1400px.
+// Letter widths of Playfair Display Bold, in ems, rounded up. A letter that
+// isn't listed counts as a wide one.
+const WIDTHS: [string, number][] = [
+  [" .,:;!'’‘ijl", 0.33], ["ftrJI1sz", 0.48], ["aceghkvxybdnopquéèêëáàâäíìîïóòôöúùûüñç023456789?-", 0.62],
+  ["ABEFLPSTVXYZCDGHKNOQRUwÉÈÀÁÑÖÜ–", 0.8], ["mMW&—", 0.97],
+];
+const EMS = new Map(WIDTHS.flatMap(([letters, em]) => [...letters].map((c) => [c, em] as const)));
+const ems = (text: string) => [...text].reduce((sum, c) => sum + (EMS.get(c) ?? 1), 0);
+
+const COVER_TEXT = { width: 1180, height: 980, lineHeight: 1.05 };
+
+// Font size that keeps the title inside the square at 1400px: the longest word
+// fits on one line, and all the lines fit between the name tag and the bar.
 export function coverFontSize(title: string): number {
-  const longestWord = Math.max(1, ...title.split(/\s+/).map((w) => w.length));
-  const byWord = Math.floor(1100 / (longestWord * 0.62));
-  const byLength = title.length <= 12 ? 200 : title.length <= 24 ? 160 : title.length <= 48 ? 120 : 92;
-  return Math.max(64, Math.min(byWord, byLength));
+  const words = title.trim().split(/\s+/);
+  for (let size = 200; size > 40; size -= 4) {
+    let lines = 1;
+    let line = 0;
+    let fits = true;
+    for (const word of words) {
+      const w = ems(word) * size;
+      if (w > COVER_TEXT.width) fits = false;
+      const next = line ? line + EMS.get(" ")! * size + w : w;
+      if (next > COVER_TEXT.width) { lines += 1; line = w; } else line = next;
+    }
+    if (fits && lines * size * COVER_TEXT.lineHeight <= COVER_TEXT.height) return size;
+  }
+  return 40;
 }
 
+// Goes into the address of every generated cover, so a change to how they are
+// drawn reaches the pages and feeds that keep a copy. Raise it with the look.
+const COVER_LOOK = "playfair-1";
+
 // Where a show's artwork lives: its own image if set, otherwise its generated
-// cover. The version changes with the title so caches pick up renames.
+// cover. The version changes with the title and the look, so caches pick up both.
 // Only links on NEON's own sites are used; anything else stored earlier falls
 // back to the free cover, so no outside picture reaches a public feed.
 // A cover an owner uploaded is served by /art/[id] itself.
 export function artworkPath(show: { id: string; title: string; image_url?: string | null }): string {
   if (isTrustedArtworkUrl(show.image_url) || isUploadedCoverPath(show.id, show.image_url)) return show.image_url as string;
-  return `/art/${show.id}?v=${hashString(show.title).toString(36)}`;
+  return `/art/${show.id}?v=${hashString(`${show.title}|${COVER_LOOK}`).toString(36)}`;
 }
