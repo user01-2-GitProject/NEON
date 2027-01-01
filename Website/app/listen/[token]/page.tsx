@@ -13,6 +13,7 @@ import { formatDate } from "@/lib/format-date";
 import { playerLink, shareArtPath } from "@/lib/share-links";
 import { showVersion } from "@/lib/sharing";
 import type { Show, Episode } from "@/lib/types";
+import { resolvedPublicFeedPath } from "@/lib/show-slug";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -82,11 +83,14 @@ export default async function ListenPage({ params }: Params) {
   const show = await getShow(token);
   if (!show) notFound();
 
-  const episodes = (await sql`
-    select * from episodes
-    where show_id = ${show.id} and status = 'published'
-    order by published_at desc nulls last, created_at desc
-  `) as Episode[];
+  const [episodes, feedPath] = await Promise.all([
+    sql`
+      select * from episodes
+      where show_id = ${show.id} and status = 'published'
+      order by published_at desc nulls last, created_at desc
+    ` as Promise<Episode[]>,
+    resolvedPublicFeedPath(sql, show),
+  ]);
 
   return (
     <>
@@ -94,7 +98,7 @@ export default async function ListenPage({ params }: Params) {
         <h1>
           <span className="brand">NEON</span> Podcasts
         </h1>
-        <Link href={`/feed/${token}`} className="btn secondary">
+        <Link href={feedPath} className="btn secondary">
           RSS feed
         </Link>
       </header>

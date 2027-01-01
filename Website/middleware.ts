@@ -35,6 +35,10 @@ export default auth(async (req) => {
   if (/^\/embed(?:\/|$)/i.test(pathname) && !PLAYER_PATH.test(pathname)) return new NextResponse("Not found", { status: 404 });
   if (PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/"))) return NextResponse.next();
   if (isLegacyPublicPath(pathname)) return NextResponse.next();
+  // Public podcast feeds. The route answers 404 unless an active show owns the slug.
+  if ((req.method === "GET" || req.method === "HEAD") && /^\/[a-z0-9]+(?:-[a-z0-9]+)*\/feed\.xml$/.test(pathname)) {
+    return NextResponse.next();
+  }
   if (isGuestPage(pathname, req.method)) return NextResponse.next();
   // NEON Live channel: guests can watch, send "I'm here" and play aired audio.
   // The routes check everything themselves (owner-only PATCH, aired-only audio).
