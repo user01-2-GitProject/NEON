@@ -10,7 +10,7 @@
 
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
-import PlayIcon from "@/components/PlayIcon";
+import PlayButton from "@/components/PlayButton";
 import ShareButton from "@/components/ShareButton";
 import { closeEpisode, clock, cycleSpeed, holdNext, playNext, restorePlayer, seekEpisode, toggleEpisode, toggleStation, usePlayer } from "@/lib/player-store";
 import { cornerByKey, FIRST_PLACE, nearestCorner, readPlace, savePlace, type Corner, type Place } from "@/lib/player-place";
@@ -158,9 +158,7 @@ export default function MiniPlayer() {
       </Link>
       <div className="mini-player-controls">
         {open && !station ? <button type="button" className="mini-player-btn" onClick={() => seekEpisode(time - 15)} disabled={!duration} aria-label="Back 15 seconds">−15</button> : null}
-        <button key="play" type="button" className="player-round" onClick={() => (station ? toggleStation() : toggleEpisode(track))} aria-label={playing ? "Pause" : "Play"} aria-busy={loading}>
-          <PlayIcon playing={playing} size={22} />
-        </button>
+        <PlayButton key="play" className="player-round" playing={playing} loading={loading} onToggle={() => (station ? toggleStation() : toggleEpisode(track))} label={playing ? "Pause" : "Play"} />
         {open && !station ? (
           <>
             <button type="button" className="mini-player-btn" onClick={() => seekEpisode(time + 15)} disabled={!duration} aria-label="Forward 15 seconds">+15</button>

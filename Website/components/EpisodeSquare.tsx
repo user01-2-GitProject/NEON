@@ -5,7 +5,7 @@
 // playback carries on when the page changes.
 
 import Link from "next/link";
-import PlayIcon from "@/components/PlayIcon";
+import PlayButton from "@/components/PlayButton";
 import { toggleEpisode, useEpisode, type Track } from "@/lib/player-store";
 
 export default function EpisodeSquare({ track, showId, showTitle }: { track: Track; showId: string; showTitle: string }) {
@@ -15,16 +15,13 @@ export default function EpisodeSquare({ track, showId, showTitle }: { track: Tra
       <div className="episode-square-art">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={track.art} alt="" width={480} height={480} loading="lazy" />
-        <button
-          type="button"
+        <PlayButton
           className="episode-square-play"
-          data-playing={playing}
-          onClick={() => toggleEpisode(track)}
-          aria-label={`${playing ? "Pause" : "Play"} ${track.title}`}
-          aria-busy={loading}
-        >
-          <PlayIcon playing={playing} size={26} />
-        </button>
+          playing={playing}
+          loading={loading}
+          onToggle={() => toggleEpisode(track)}
+          label={`${playing ? "Pause" : "Play"} ${track.title}`}
+        />
       </div>
       <p className="genre-show-name"><Link className="show-title-text" href={`/shows/${showId}`}>{showTitle}</Link></p>
       <h3><Link className="episode-title-text" href={`/episodes/${track.id}`}>{track.title}</Link></h3>
