@@ -37,14 +37,22 @@ export const WEBHOOK_EVENTS = [
   "charge.dispute.closed",
 ] as const;
 
-export type StripeConfig = { secretKey: string; webhookSecret: string; livemode: boolean; tax: boolean };
+export type StripeConfig = { secretKey: string; webhookSecret: string; livemode: boolean };
+
+/** Stripe Tax on every Checkout Session. Customers are created with an email
+ * and no address, so Checkout collects a billing address and saves it. */
+export const CHECKOUT_AUTOMATIC_TAX = {
+  automatic_tax: { enabled: true },
+  billing_address_collection: "required",
+  customer_update: { address: "auto" },
+} as const;
 
 /** Stripe settings from Worker secrets, or null when Stripe isn't set up here. */
 export function stripeConfig(env: Env = process.env): StripeConfig | null {
   const secretKey = env.STRIPE_SECRET_KEY?.trim();
   const webhookSecret = env.STRIPE_WEBHOOK_SECRET?.trim();
   if (!secretKey || !webhookSecret) return null;
-  return { secretKey, webhookSecret, livemode: /^[sr]k_live_/.test(secretKey), tax: env.STRIPE_TAX_ENABLED === "1" };
+  return { secretKey, webhookSecret, livemode: /^[sr]k_live_/.test(secretKey) };
 }
 
 /** Whether this user can buy: Stripe is live, or it's a sandbox and they're an owner. */
@@ -203,7 +211,7 @@ export async function startCheckout(
       cancel_url: `${origin}/plans`,
       integration_identifier: "hosted_web_0001",
       origin_context: "web",
-      ...(cfg.tax ? { automatic_tax: { enabled: true }, customer_update: { address: "auto" } } : {}),
+      ...CHECKOUT_AUTOMATIC_TAX,
     },
     deps,
   );

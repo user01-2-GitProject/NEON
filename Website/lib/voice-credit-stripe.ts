@@ -2,7 +2,7 @@
 // own checkout page. Nothing is ever charged by itself, and no card is kept
 // here. As with plans, an event from Stripe is only a hint: the payment is
 // always read back from Stripe, and each one counts once.
-import { ensureCustomer, stripeRequest, type StripeConfig } from "@/lib/stripe-billing";
+import { CHECKOUT_AUTOMATIC_TAX, ensureCustomer, stripeRequest, type StripeConfig } from "@/lib/stripe-billing";
 import { creditMonth, MICROS_PER_CENT } from "@/lib/voice-credit";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
@@ -24,7 +24,7 @@ export async function startTopUp(db: SqlFn, cfg: StripeConfig, user: { id: strin
     cancel_url: `${origin}/voices`,
     integration_identifier: "hosted_web_0001",
     origin_context: "web",
-    ...(cfg.tax ? { automatic_tax: { enabled: true }, customer_update: { address: "auto" } } : {}),
+    ...CHECKOUT_AUTOMATIC_TAX,
   }, deps);
   if (!session.url) throw new Error("Stripe returned no checkout address");
   return session.url;
