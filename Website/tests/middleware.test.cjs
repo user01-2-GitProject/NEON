@@ -123,3 +123,17 @@ test("viewer answers guests, but a bearer call still goes through the token chec
   assert.equal((await request("/api/live/status")).status, 200);
   assert.equal((await request("/api/live/status", { authorization: "Bearer invalid" })).status, 200);
 });
+
+test("members may change their own name, picture, preferences and email", async () => {
+  for (const [path, method] of [["/api/me/profile", "PATCH"], ["/api/me/avatar", "POST"], ["/api/me/avatar", "DELETE"], ["/api/me/preferences", "PATCH"], ["/api/me/confirm", "POST"], ["/api/me/email", "PUT"], ["/api/me/sessions", "DELETE"]]) {
+    assert.equal((await request(path, { email: "member@example.com", role: "member", method })).status, 200, path);
+  }
+});
+
+test("a sign-in ended by logging out everywhere can't change anything", async () => {
+  const { useDriver, sql } = require("../lib/db.ts");
+  const { createSqliteClient } = require("../lib/db-sqlite.ts");
+  useDriver(createSqliteClient(":memory:"));
+  await sql`insert into users (id, email, sessions_ended_at) values ('test-user', 'owner@example.com', '2027-01-01T00:00:00Z')`;
+  assert.equal((await request("/api/shows", { email: "owner@example.com", role: "owner", method: "POST" })).status, 401);
+});

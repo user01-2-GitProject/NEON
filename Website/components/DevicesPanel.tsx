@@ -1,5 +1,6 @@
 "use client";
 
+import { myTimeZone } from "@/lib/time-zone";
 import { useEffect, useState } from "react";
 import { scopeLabel } from "@/lib/api-tokens";
 
@@ -15,7 +16,7 @@ type MeToken = {
 function fmt(value: string | null): string {
   if (!value) return "—";
   const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString();
+  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString(undefined, { timeZone: myTimeZone() });
 }
 
 export default function DevicesPanel() {
@@ -103,8 +104,8 @@ export default function DevicesPanel() {
 
   return (
     <section className="panel">
-      <h2>Devices &amp; tokens</h2>
-      <p className="muted">Access tokens issued to your signed-in devices and apps.</p>
+      <h3>Phones and agent keys</h3>
+      <p className="muted">Phones signed in to the NEON app, and keys you made for agents. Switch off any you don&apos;t use.</p>
       {error ? <p className="error">{error}</p> : null}
       <form action="#" onSubmit={createAgentToken}>
         <label htmlFor="agent-token-label">Agent label</label>
@@ -176,7 +177,7 @@ export default function DevicesPanel() {
       {active.length > 0 ? (
         <div style={{ marginTop: 14 }}>
           <button type="button" disabled={busy} onClick={revokeAll}>
-            Sign out all devices
+            Switch off all of these
           </button>
         </div>
       ) : null}

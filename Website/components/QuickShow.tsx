@@ -7,6 +7,7 @@
 // answers. What this page sends and gets back is docs/FOUR-QUESTIONS-CONTRACT.md.
 // Every way into a new show opens this. The older card and wizard still work at
 // /shows/new?form=card and ?guided=1.
+import { myTimeZone } from "@/lib/time-zone";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -77,7 +78,7 @@ export default function QuickShow() {
     plan.current = savedPlan(answers);
     setReady(Boolean(plan.current));
     if (plan.current) return;
-    const got = await send({ step: "plan", answers, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }).catch(lost);
+    const got = await send({ step: "plan", answers, timezone: myTimeZone() }).catch(lost);
     if (got.show) return start(got.show.id);
     if (!got.plan) {
       pressed.current = false;

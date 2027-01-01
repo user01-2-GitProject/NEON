@@ -226,13 +226,40 @@ export async function startCheckout(
 }
 
 /** Stripe's page for changing card, switching plan, cancelling and invoices. Null if they never bought. */
-export async function openPortal(db: SqlFn, cfg: StripeConfig, userId: string, origin: string, deps: Deps = {}): Promise<string | null> {
+export async function openPortal(db: SqlFn, cfg: StripeConfig, userId: string, origin: string, deps: Deps = {}, opts: { cancel?: boolean; from?: "settings" } = {}): Promise<string | null> {
   const customer = await customerId(db, cfg, userId);
   if (!customer) return null;
+  const back = opts.from === "settings" ? `${origin}/settings#billing` : `${origin}/plans`;
+  // Straight to "Cancel plan", for a plan that isn't cancelled already.
+  const [sub] = opts.cancel ? ((await db`
+    select subscription_id from stripe_subscriptions
+    where user_id = ${userId} and livemode = ${cfg.livemode} and ends_at is null
+      and status not in ('canceled', 'incomplete', 'incomplete_expired')
+    order by plan limit 1
+  `) as { subscription_id: string }[]) : [];
   const session = await stripeRequest<{ url: string }>(
-    cfg.secretKey, "POST", "billing_portal/sessions", { customer, return_url: `${origin}/plans` }, deps,
+    cfg.secretKey, "POST", "billing_portal/sessions", {
+      customer,
+      return_url: back,
+      ...(sub ? { flow_data: {
+        type: "subscription_cancel",
+        subscription_cancel: { subscription: sub.subscription_id },
+        after_completion: { type: "redirect", redirect: { return_url: back } },
+      } } : {}),
+    }, deps,
   );
   return session.url;
+}
+
+/** Whether they ever bought on the website, so there are receipts to show. */
+export async function hasCustomer(db: SqlFn, cfg: StripeConfig | null, userId: string): Promise<boolean> {
+  return cfg !== null && (await customerId(db, cfg, userId)) !== null;
+}
+
+/** Receipts go to the address on the Stripe customer: keep it the account's. */
+export async function updateCustomerEmail(db: SqlFn, cfg: StripeConfig | null, userId: string, email: string, deps: Deps = {}): Promise<void> {
+  const customer = cfg && (await customerId(db, cfg, userId));
+  if (cfg && customer) await stripeRequest(cfg.secretKey, "POST", `customers/${customer}`, { email }, deps);
 }
 
 type StripeSubscription = {

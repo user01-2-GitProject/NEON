@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 // Local secrets vault (../SECRETS.env, git-ignored). Values already set in the
 // environment or .env.local win. Missing on Vercel, which has its own copy
 // (npm run secrets:push).
@@ -27,8 +28,12 @@ const OLD_SHOW_PAGES = {
 // These were in vercel.json, which the website's current host doesn't read.
 const OLD_FEEDS = [...Object.keys(OLD_SHOW_PAGES), "the-going-rate"];
 
+const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Shown in Settings, so someone writing to us can say which version they have.
+  env: { NEON_VERSION: [pkg.version, process.env.GITHUB_SHA?.slice(0, 7)].filter(Boolean).join(" · ") },
   ...(workerBuild
     ? { turbopack: { resolveAlias: { "@aws-sdk/client-s3": workerUnused, "msedge-tts": workerUnused } } }
     : {}),
