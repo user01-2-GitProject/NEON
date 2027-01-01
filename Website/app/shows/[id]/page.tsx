@@ -23,6 +23,7 @@ import ShowSpecPanel from "@/components/ShowSpecPanel";
 import VoiceClonesPanel from "@/components/VoiceClonesPanel";
 import { auth } from "@/auth";
 import { showPlayStats } from "@/lib/plays";
+import { resolvedPublicFeedPath } from "@/lib/show-slug";
 import { parseVoicesUsed, voicesCredit } from "@/lib/voices";
 
 import "./show-detail.css";
@@ -84,7 +85,7 @@ export default async function ShowPage({
   // so fire them together in one Promise.all instead of paying one
   // round-trip per query. The show lookup stays first so a missing show
   // still 404s without running the five reads behind it.
-  const [briefings, pronunciations, episodes, runs, qaRunRows, plays] = await Promise.all([
+  const [briefings, pronunciations, episodes, runs, qaRunRows, plays, feedPath] = await Promise.all([
     (async () =>
       (await sql`
         select * from show_briefings where show_id = ${id} and ${owner} order by uploaded_at desc
@@ -116,6 +117,7 @@ export default async function ShowPage({
         order by started_at desc
       `) as FactCheckRunView[])(),
     showPlayStats(sql, id),
+    resolvedPublicFeedPath(sql, show),
   ]);
 
   // Build the council prompts here, on the server, so the client only sees
@@ -198,6 +200,7 @@ export default async function ShowPage({
         {manager && query.episodeCoverFailed === "1" && !show.default_episode_art_url && <p role="alert" className="error">The episode cover failed to upload. Retry below with Upload episode cover.</p>}
         {asked ? (
           <FirstEpisode
+            mayOverride={owner}
             key={`${asked.id}-${askedEpisode?.audio_url ? "ready" : "making"}`}
             showId={id}
             title={show.title}
@@ -208,6 +211,7 @@ export default async function ShowPage({
           />
         ) : showFirst ? (
           <FirstEpisode
+            mayOverride={owner}
             key={firstReady ? "ready" : "making"}
             showId={id}
             title={show.title}
@@ -234,7 +238,7 @@ export default async function ShowPage({
               {owner ? <ShowSpecPanel showId={id} /> : null}
               {owner ? <SteeringPanel showId={id} initialStyleGuide={show.style_guide} initialRules={pronunciations} /> : null}
               {owner && show.narration_mode !== "external" ? <VoiceClonesPanel showId={id} showTitle={show.title} /> : null}
-              <ShowRecords showId={id} owner={owner} rssToken={show.rss_token} councilEnabled={councilEnabled} councilStrict={councilStrict} runs={runs} episodes={episodes.map(({ id: episodeId, duration_seconds }) => ({ id: episodeId, duration_seconds }))} />
+              <ShowRecords showId={id} owner={owner} rssToken={show.rss_token} feedPath={feedPath} councilEnabled={councilEnabled} councilStrict={councilStrict} runs={runs} episodes={episodes.map(({ id: episodeId, duration_seconds }) => ({ id: episodeId, duration_seconds }))} />
             </AdvancedOptions>
           ) : null}
 

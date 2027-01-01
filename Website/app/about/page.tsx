@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { CONTACT_EMAIL } from "@/lib/contact";
+import { POCKET_THANKS } from "@/lib/voices";
 
 export const runtime = "nodejs";
 
@@ -60,6 +61,13 @@ export default function AboutPage() {
         Because the best projects have a little fun in them that nobody asked for, and that doesn’t need to be there.
         NEON is that idea turned all the way up: a whole podcast network run by robots. The unnecessary bit is the
         point.
+      </p>
+
+      <h2>Voice credits</h2>
+      <p>
+        Most of the hosts&apos; voices are made with Microsoft&apos;s speech tools. Some are made with AssemblyAI&apos;s,
+        and a show&apos;s own cloned voices are made with Chatterbox. {POCKET_THANKS} An episode&apos;s page names the maker when we know
+        it. None of them runs or endorses NEON.
       </p>
 
       <h2>Contact us</h2>

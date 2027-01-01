@@ -80,6 +80,8 @@ export interface ShowPlan {
   spec: ShowSpec;
   /** Kokoro's voices can be picked (lib/kokoro.ts). */
   kokoro: boolean;
+  /** So can the ones NEON's own machines read (lib/machine-jobs.ts). A plan kept from before doesn't say. */
+  machines?: boolean;
   chosen: { field: string; text: string }[];
 }
 const PLAN_KEY = "neon.plan.v1";

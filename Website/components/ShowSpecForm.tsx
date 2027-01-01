@@ -1,5 +1,6 @@
 "use client";
 
+import { myTimeZone } from "@/lib/time-zone";
 import TrickyWordsFinder from "@/components/TrickyWordsFinder";
 import { formatTrickyWords, parseTrickyWords } from "@/lib/pronounce";
 import { useRouter } from "next/navigation";
@@ -38,7 +39,7 @@ const DRAFT_KEY = "neon:new-show-draft";
 // length: it still shows in the list so saving other fields never changes it.
 const LENGTHS = [3, 5, 10, 15, 20, 30];
 
-const localZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+const localZone = () => myTimeZone("UTC");
 const freshSpec = (): ShowSpec => ({ ...emptyShowSpec(), cadence: "daily", timezone: localZone() });
 
 function friendly(err: string): string {
@@ -628,6 +629,14 @@ export default function ShowSpecForm({ editShowId }: { editShowId?: string } = {
                           ))}
                         </optgroup>
                       ))}
+                      {/* Nobody says who the volunteers are, so they aren't under men or women. */}
+                      {offered.some((o) => !o.gender && fits(o)) ? (
+                        <optgroup label="Free voices · Volunteers">
+                          {offered.filter((o) => !o.gender && fits(o)).map((o) => (
+                            <option key={o.id} value={o.id}>{creditedLabel(o)}</option>
+                          ))}
+                        </optgroup>
+                      ) : null}
                       {VOICE_GENDERS.map((g) => (
                         <optgroup key={`premium-${g.id}`} label={`Premium voices${siteKeys ? "" : " (your own key)"} · ${g.label}`}>
                           {catalog.filter(

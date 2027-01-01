@@ -25,6 +25,8 @@ export interface TierRules {
   name: string;
   /** A month, in cents. 0 is free. */
   cents: number;
+  /** Can be bought once paid memberships are on sale. Off: "Coming soon". */
+  sold: boolean;
   shows: number;
   standardPerDay: number;
   maxMinutes: number;
@@ -91,18 +93,20 @@ export const DEFAULT_MEMBERSHIPS: MembershipConfig = {
   kokoroLettersPerDay: 1_000_000,
   machineShows: [],
   plans: {
-    listener: { name: "Listener", cents: 0, shows: 3, standardPerDay: 1, maxMinutes: 15, premiumEpisodes: 0, premiumMinutes: 0, voiceMinutes: 0 },
-    creator: { name: "Creator", cents: 499, shows: 5, standardPerDay: 1, maxMinutes: 30, premiumEpisodes: 10, premiumMinutes: 150, voiceMinutes: 0 },
-    producer: { name: "Producer", cents: 999, shows: 15, standardPerDay: 1, maxMinutes: 45, premiumEpisodes: 25, premiumMinutes: 375, voiceMinutes: 0 },
-    network: { name: "Network", cents: 1999, shows: 50, standardPerDay: 1, maxMinutes: 45, premiumEpisodes: 30, premiumMinutes: 1350, voiceMinutes: 600 },
+    listener: { name: "Listener", cents: 0, sold: true, shows: 3, standardPerDay: 1, maxMinutes: 15, premiumEpisodes: 0, premiumMinutes: 0, voiceMinutes: 0 },
+    creator: { name: "Creator", cents: 499, sold: true, shows: 5, standardPerDay: 1, maxMinutes: 30, premiumEpisodes: 10, premiumMinutes: 150, voiceMinutes: 0 },
+    producer: { name: "Producer", cents: 999, sold: true, shows: 15, standardPerDay: 1, maxMinutes: 45, premiumEpisodes: 25, premiumMinutes: 375, voiceMinutes: 0 },
+    // Waits for its cloned-voice minutes (jimmy, Dec 31: sell the other two).
+    network: { name: "Network", cents: 1999, sold: false, shows: 50, standardPerDay: 1, maxMinutes: 45, premiumEpisodes: 30, premiumMinutes: 1350, voiceMinutes: 600 },
   },
 };
 
-/** Stripe product ids are fixed; a price is found by its lookup key. */
-export const STRIPE_TIERS: Record<PaidTier, { productId: string; lookupKey: string }> = {
-  creator: { productId: "neon_creator", lookupKey: "neon_creator_monthly" },
-  producer: { productId: "neon_producer", lookupKey: "neon_producer_monthly" },
-  network: { productId: "neon_network", lookupKey: "neon_network_monthly" },
+/** Stripe product ids are fixed; a price is found by its lookup key. `livePriceId` is the same price by
+ * its own id, for a key that may sell but not look prices up (lib/stripe-billing.ts startCheckout). */
+export const STRIPE_TIERS: Record<PaidTier, { productId: string; lookupKey: string; livePriceId: string }> = {
+  creator: { productId: "neon_creator", lookupKey: "neon_creator_monthly", livePriceId: "price_1UsV4SDXxlZFfLZle31ThZkf" },
+  producer: { productId: "neon_producer", lookupKey: "neon_producer_monthly", livePriceId: "price_1UsV4TDXxlZFfLZlEo1QrMW6" },
+  network: { productId: "neon_network", lookupKey: "neon_network_monthly", livePriceId: "price_1UsV4UDXxlZFfLZlkBSp5WCG" },
 };
 
 /** Where an old Light or Glow account stands until it is moved for good. */
@@ -151,6 +155,7 @@ const FIELDS: Record<Exclude<keyof MembershipConfig, "plans" | "voiceServices">,
 const PLAN_FIELDS: Record<keyof TierRules, Check> = {
   name: (v) => (typeof v === "string" && v.trim().length > 0 && v.length <= 40 ? null : "needs to be a name of up to 40 letters"),
   cents: whole(0, 100_000),
+  sold: flag,
   shows: whole(0, 1000),
   standardPerDay: whole(0, 24),
   maxMinutes: whole(1, 120),

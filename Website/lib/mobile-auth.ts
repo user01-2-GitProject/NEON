@@ -4,6 +4,7 @@ import { roleForEmail } from "@/lib/auth";
 export type GoogleTokenInfo = {
   email?: unknown;
   email_verified?: unknown;
+  sub?: unknown;
   aud?: unknown;
 };
 
@@ -63,10 +64,17 @@ export async function exchangeGoogleIdToken(opts: {
     return { status: 401, body: { error: "That sign-in came from an app we don't know." } };
   }
   const verified = info.email_verified === true || info.email_verified === "true";
-  const email =
+  let email =
     typeof info.email === "string" ? info.email.trim().toLowerCase() : null;
   if (!verified || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { status: 401, body: { error: "Your Google email isn't verified yet. Verify it with Google, then try again." } };
+  }
+
+  // The Google account may belong to someone who changed their NEON email since.
+  const sub = typeof info.sub === "string" && info.sub ? info.sub : null;
+  if (sub) {
+    const linked = (await db`select email from users where google_sub = ${sub} limit 1`) as { email: string }[];
+    if (linked[0]) email = linked[0].email;
   }
 
   const role = roleForEmail(email);
@@ -80,6 +88,7 @@ export async function exchangeGoogleIdToken(opts: {
   `) as { id: string; role: string }[];
   const userId = users[0].id;
   const storedRole = users[0].role;
+  if (sub) await db`update users set google_sub = ${sub} where id = ${userId} and google_sub is null`;
 
   const token = genToken();
   await db`

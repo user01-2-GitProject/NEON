@@ -15,7 +15,7 @@ import { recordCall } from "@/lib/cost-log";
 import { FREE_RESEARCHER, FREE_WRITER, RESEARCHER_MODEL, WRITER_MODEL, freeFetch, holdsJson, isFree, writerModel, OPENROUTER_CHAT_URL } from "@/lib/free-models";
 import { asResults, matching, readPages, sharedHeadlines, topicsOf, wikipedia, type Doc, type Headline } from "@/lib/free-sources";
 import { modelOptions, modelTimeoutMs } from "@/lib/model-options";
-import { freeOnly, freeOnlySend } from "@/lib/resources";
+import { forMember, memberSend } from "@/lib/resources";
 import { isCurrentShow, isPastShow, setupAnswer, setupSection } from "@/lib/show-kind";
 
 export const RESEARCH_HEADING = /^##\s+Look (?:things )?up before each episode\s*$/im;
@@ -38,6 +38,8 @@ export interface Research {
   model: string;
   inputTokens: number;
   outputTokens: number;
+  /** The stories a search picked, for the look-ups that go into them. */
+  pool?: Headline[];
 }
 
 // The "Look up before each episode" section of a show's setup, or null when
@@ -137,7 +139,28 @@ export interface ResearchArgs {
   pickStories?: { count: number };
   /** A true story from the past: encyclopedia articles, not today's news. */
   past?: boolean;
+  /** What a show with an exact target covers and leaves out, in its own words
+   * (showTarget). It is searched for instead of read off the day's headlines. */
+  target?: string;
+  /** Stories already found by an earlier look-up of this episode. */
+  pool?: Headline[];
 }
+
+/** The target of a show made from the four questions; "" for every other show,
+ * which is looked up the way it always was. */
+export function showTarget(styleGuide: string | null | undefined): string {
+  const text = styleGuide || "";
+  const target = setupSection(text, "The target");
+  if (!target) return "";
+  const owner = setupSection(text, "In the owner's words").split("\n").filter((l) => !/^The owner has changed lines/i.test(l)).join("\n").trim();
+  const feelings = setupSection(text, "What the owner likes and doesn't");
+  return [cap(target, 600), ...(owner ? [`The owner's own words:\n${cap(owner, 900)}`] : []), ...(feelings ? [cap(feelings, 400)] : [])].join("\n");
+}
+
+const targetRules = (target: string): string[] => [
+  `This show covers one exact thing. What it covers and leaves out: ${target}`,
+  "Keep only what fits that. What the show leaves out stays out, however big the news is. If only a few results fit, use those few and never fill up with others. When the show wants variety, keep different kinds.",
+];
 
 function pickRules(pastTitles: string[]): string[] {
   const titles = pastTitles.map((t) => cap(t.replace(/\s+/g, " ").trim(), 120)).filter(Boolean);
@@ -178,6 +201,7 @@ export function buildResearchPrompt(a: ResearchArgs, given = false): { system: s
     "Do not write the episode. Do not add opinions.",
     ...(a.pickSubject ? pickRules(a.pickSubject.pastTitles) : []),
     ...(a.pickStories ? storyRules(a.pickStories.count) : []),
+    ...(a.target ? targetRules(a.target) : []),
     ...(a.priority
       ? [`The show owner says the most important part of this podcast is: "${a.priority}". Weigh that most heavily when choosing what to look up and which facts to keep.`]
       : []),
@@ -264,12 +288,17 @@ const MAX_PLAN_HEADLINES = 150;
 
 const lookbackDays = (brief: string) => (/30 days/i.test(brief) ? 31 : /24 hours|yesterday|today/i.test(brief) ? 3 : 8);
 
-export function choicePrompt(a: ResearchArgs, all: Headline[]): { system: string; user: string } {
+/** How far back a search goes, from how the show asks for it. */
+export const searchDays = (brief: string): number =>
+  /\b(?:months?|30 days)\b/i.test(brief) ? 31 : /\b(?:two weeks|weeks|week or two|fortnight|14 days)\b/i.test(brief) ? 15 : /\b(?:24 hours|yesterday|today)\b/i.test(brief) ? 4 : 10;
+
+export function choicePrompt(a: ResearchArgs, all: Headline[], max = MAX_OPEN): { system: string; user: string } {
   return {
     system: [
       "You choose what a podcast researcher reads for one part of the next episode.",
       `Today is ${a.today}.${a.airDate ? ` The episode airs ${a.airDate}.` : ""}`,
-      ...(all.length ? [`"open": the numbers of up to ${MAX_OPEN} headlines whose articles answer what's asked, the most useful first. Different outlets on the same story are good: they confirm each other.`] : []),
+      ...(all.length ? [`"open": the numbers of up to ${max} headlines whose articles answer what's asked, the most useful first. Different outlets on the same story are good: they confirm each other.`] : []),
+      ...(a.target ? [...targetRules(a.target), 'Leave "open" empty when none fit.'] : []),
       a.pickSubject
         ? `"wikipedia": ${MAX_ARTICLES} real people, cases or events that each fit the show, as the titles of their Wikipedia articles. Choose well documented ones, and none of these earlier episodes: ${a.pickSubject.pastTitles.slice(0, 40).join("; ") || "(none)"}.`
         : a.past
@@ -285,11 +314,44 @@ export function choicePrompt(a: ResearchArgs, all: Headline[]): { system: string
   };
 }
 
-function readChoice(text: string, all: Headline[]): { open: Headline[]; articles: string[] } {
+/** A show with an exact target needs at least this many pages that fit, or it
+ * searches again in other words. */
+const ENOUGH = 5;
+/** Pages opened to plan an episode's stories, and how much of each is read. */
+const MAX_OPEN_PLAN = 14;
+const PLAN_PAGE_CHARS = 3500;
+/** A slow first search isn't followed by a second: the run has 15 minutes. */
+const SEARCH_AGAIN_WITHIN_MS = 150_000;
+const MAX_PHRASES = 8;
+
+export function searchPrompt(a: ResearchArgs, tried: string[] = []): { system: string; user: string } {
+  return {
+    system: [
+      "You write the web searches that find the stories for the next episode of a podcast.",
+      `Today is ${a.today}. The searches already look only at recent pages, so leave out dates.`,
+      `Write ${MAX_PHRASES} searches of two to four plain words, the way a person would type them. Each one is for a different kind of thing the show covers, so that together they reach everything it asks for. Use concrete words that would stand in a headline. No quotation marks, site names or show names.`,
+      "Never search for something the show leaves out.",
+      ...(tried.length ? [`These searches found too little that fits: ${tried.join("; ")}. Write new ones in other words: other names for the same thing, the makers, tools, materials or places involved.`] : []),
+      `Return ONLY JSON: {"searches":["...","..."]}`,
+    ].join("\n"),
+    user: [`SHOW: ${a.showTitle}`, `ABOUT: ${a.showDescription || "(none)"}`, `WHAT IT COVERS AND LEAVES OUT: ${a.target}`, "", "WHAT TO LOOK UP:", a.brief].join("\n"),
+  };
+}
+
+function readSearches(text: string): string[] {
+  const obj = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)) as { searches?: unknown };
+  return [...new Set((Array.isArray(obj.searches) ? obj.searches : []).map((s) => oneLine(s, 60)).filter(Boolean))].slice(0, MAX_PHRASES);
+}
+
+/** The notes end with what wasn't found. A writer who reads that tells
+ * listeners about it, so it stays out of the script's source material. */
+export const withoutMisses = (notes: string): string => notes.replace(/\n+[ \t]*(?:#{1,6}[ \t]*)?\**Couldn['’]t confirm\b[\s\S]*$/i, "").trim();
+
+function readChoice(text: string, all: Headline[], max = MAX_OPEN): { open: Headline[]; articles: string[] } {
   const obj = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)) as { open?: unknown; wikipedia?: unknown };
   const open = (Array.isArray(obj.open) ? obj.open : []).flatMap((n) => all[Number(n) - 1] ?? []);
   const articles = (Array.isArray(obj.wikipedia) ? obj.wikipedia : []).map((s) => oneLine(s, 120)).filter(Boolean);
-  return { open: [...new Set(open)].slice(0, MAX_OPEN), articles: [...new Set(articles)].slice(0, MAX_ARTICLES) };
+  return { open: [...new Set(open)].slice(0, max), articles: [...new Set(articles)].slice(0, MAX_ARTICLES) };
 }
 
 /** The notes with only the results they cite, numbered in that order, so [2] in
@@ -308,21 +370,40 @@ export function citedOnly(notes: string, docs: Pick<Doc, "title" | "url">[]): { 
   return { notes: text.trim().slice(0, MAX_NOTES_CHARS), sources: used.map(({ url, title }) => ({ url, title: oneLine(title, 200) })) };
 }
 
+const NOTHING_FITS = "Couldn't find anything new that fits this show, so no episode was made. Try again in a day or two, or widen what the show covers.";
+
 /** A look-up over free sources: the model picks from today's headlines and
  * Wikipedia, the website opens those pages, and the model takes the facts out
  * of them under the same rules as a web search. No paid search plugin. */
 async function sourcedLookUp(a: ResearchArgs, model: string, apiKey: string, fetchImpl: typeof fetch): Promise<Research> {
   const used = { inputTokens: 0, outputTokens: 0 };
-  const ask = async (system: string, user: string, usable?: (text: string) => boolean): Promise<string> => {
+  // DeepSeek thinks before it answers. With room for 3,000 tokens it could spend
+  // them all on that and answer nothing ("the search came back empty", Dec 30),
+  // so it gets room, and an answer that can't be used is asked for again without
+  // the thinking. A short list needs no thinking at all.
+  const ask = async (system: string, user: string, usable?: (text: string) => boolean, quick = false): Promise<string> => {
+    if (isFree(model)) return askOnce(system, user, usable, {});
+    const plain = { max_tokens: 6000, reasoning: { enabled: false } };
+    try {
+      const first = await askOnce(system, user, usable, quick ? plain : { max_tokens: 16_000, reasoning: { effort: "low" } }, quick ? 30_000 : 100_000);
+      if (!usable || usable(first)) return first;
+      console.warn("[research] the answer couldn't be used, asking again");
+    } catch (err) {
+      console.warn(`[research] asking again: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    return askOnce(system, user, usable, plain, quick ? 30_000 : 60_000);
+  };
+  const askOnce = async (system: string, user: string, usable: ((text: string) => boolean) | undefined, room: Record<string, unknown>, timeoutMs?: number): Promise<string> => {
     const init = {
       method: "POST",
+      ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
         "HTTP-Referer": process.env.OPENROUTER_SITE_URL || "https://www.needlesslyengineeredonlinenetwork.com",
         "X-Title": "NEON Podcasts",
       },
-      body: JSON.stringify({ model, ...modelOptions(model, 3000), messages: [{ role: "system", content: system }, { role: "user", content: user }] }),
+      body: JSON.stringify({ model, ...modelOptions(model, 3000), ...room, messages: [{ role: "system", content: system }, { role: "user", content: user }] }),
     };
     const res = isFree(model)
       ? await freeFetch("research", init, { send: (u, i) => fetchImpl(u, i), usable })
@@ -340,6 +421,48 @@ async function sourcedLookUp(a: ResearchArgs, model: string, apiKey: string, fet
   };
 
   const past = Boolean(a.past || a.pickSubject);
+  if (a.target && !past) {
+    const max = a.pickStories ? MAX_OPEN_PLAN : MAX_OPEN;
+    let all = a.pool ?? [];
+    let open: Headline[] = [];
+    let articles: string[] = [];
+    const choose = async () => {
+      if (!all.length) return;
+      const p = choicePrompt(a, all, max);
+      const got = readChoice(await ask(p.system, p.user, holdsJson, true), all, max);
+      open = [...new Set([...got.open, ...open])].slice(0, max);
+      articles = got.articles;
+    };
+    if (all.length) await choose();
+    // Searched twice at most, the second time in other words.
+    const tried: string[] = [];
+    const startedAt = Date.now();
+    for (let round = 0; !a.pool?.length && round < 2 && open.length < ENOUGH && Date.now() - startedAt < SEARCH_AGAIN_WITHIN_MS; round++) {
+      const p = searchPrompt(a, tried);
+      const searches = readSearches(await ask(p.system, p.user, holdsJson, true));
+      tried.push(...searches);
+      const urls = new Set(open.map((h) => h.url));
+      const { searchStories } = await import("@/lib/story-search");
+      const found = (await searchStories(searches, searchDays(a.brief))).filter((h) => !urls.has(h.url));
+      console.warn(`[research] searched for ${searches.join("; ")}: ${found.length} found`);
+      if (!found.length) continue;
+      all = [...open, ...found];
+      await choose();
+    }
+    const [pages, background] = await Promise.all([
+      readPages(open, fetch, { searched: true, ...(a.pickStories ? { maxChars: PLAN_PAGE_CHARS } : {}) }),
+      a.pickStories ? [] : wikipedia(articles),
+    ]);
+    if (!pages.length) throw new Error(NOTHING_FITS);
+    const docs = [...pages, ...background];
+    const { system, userText } = buildResearchPrompt(a, true);
+    const answer = await ask(system, `${userText}\n\nWEB SEARCH RESULTS:\n${asResults(docs)}`, (text) => /\[\d/.test(text));
+    const { notes, sources } = citedOnly(withoutMisses(answer), docs);
+    if (!sources.length) throw new Error(NOTHING_FITS);
+    const read = new Set(pages.map((d) => d.url));
+    return { notes, sources, model, ...used, pool: open.filter((h) => read.has(h.url)) };
+  }
+
   const all = past ? [] : await sharedHeadlines(topicsOf(`${a.showTitle} ${a.showDescription} ${a.brief}`), lookbackDays(a.brief));
   let docs: Doc[];
   if (a.pickStories && all.length) {
@@ -362,7 +485,7 @@ async function sourcedLookUp(a: ResearchArgs, model: string, apiKey: string, fet
 }
 
 export async function lookUp(a: ResearchArgs, given: typeof fetch = fetch): Promise<Research> {
-  const fetchImpl = freeOnly() ? (freeOnlySend((u, i) => given(u, i)) as typeof fetch) : given;
+  const fetchImpl = forMember() ? (memberSend((u, i) => given(u, i)) as typeof fetch) : given;
   const cfg = await resolveLlmConfig();
   if (cfg.provider !== "openrouter") {
     throw new Error("Looking things up needs OpenRouter. Pick it under Settings, or remove the \"Look up before each episode\" section.");
@@ -508,7 +631,7 @@ export async function lookUpTopics(
   if (!stories.length) return single(plan);
   // Dealt out in turns, so the big stories don't all land in one look-up.
   const groups = Array.from({ length: Math.min(count, stories.length) }, (_, i) => stories.filter((_s, n) => n % count === i));
-  const results = await Promise.allSettled(groups.map((group) => lookUp({ ...a, brief: topicBrief(group, a.brief) }, fetchImpl)));
+  const results = await Promise.allSettled(groups.map((group) => lookUp({ ...a, brief: topicBrief(group, a.brief), ...(plan.pool ? { pool: plan.pool } : {}) }, fetchImpl)));
   const parts = results.flatMap((r, i) => (r.status === "fulfilled" ? [{ title: `Stories ${i + 1}`, found: r.value }] : []));
   // The plan's own facts repeat the others, so they only stand in for a
   // look-up that failed: a search hiccup must not cost the episode its slot.

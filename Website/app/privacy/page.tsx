@@ -12,7 +12,7 @@ export default function PrivacyPage() {
     <main className="container">
       <p><Link href="/">← NEON Podcasts</Link></p>
       <h1>Privacy Policy</h1>
-      <p>Last updated: December 24, 2026</p>
+      <p>Last updated: December 31, 2026</p>
 
       <section className="panel" aria-label="The short version">
         <h2>The short version</h2>
@@ -52,6 +52,8 @@ export default function PrivacyPage() {
       <p>Depending on what you use, we also keep:</p>
       <ul>
         <li>the display name, username and picture you add to your profile;</li>
+        <li>the time zone and notification choice you set in Settings;</li>
+        <li>the id of the Google account you sign in with, so changing your email doesn&apos;t lock you out;</li>
         <li>keys you save for AI voice services, used only to make your own audio;</li>
         <li>messages you post in Live chat, which other people can see, for about 3 days;</li>
         <li>a notification address for your phone, if you turn on notifications in the app;</li>
@@ -94,7 +96,7 @@ export default function PrivacyPage() {
 
       <h2>Purchases</h2>
       <p>
-        If you buy NEON Light or NEON Glow, Stripe handles the payment on its own pages. We never see your full card
+        If you buy a paid plan, Stripe handles the payment on its own pages. We never see your full card
         number. We give Stripe your email address and account id so a payment can be matched to your account, and Stripe
         gives us your plan, its status and its renewal date, which we store with your account.
       </p>
@@ -147,7 +149,7 @@ export default function PrivacyPage() {
         data can also stay in our nightly safety backups after you delete your account.
       </p>
       <p>
-        You can also ask us for a copy of your information, or to correct or delete it, by writing to the address below.
+        You can download a copy of your information from Settings on the website. You can also ask us for one, or to correct or delete it, by writing to the address below.
         Depending on where you live, the law may give you more rights, including complaining to your data protection
         authority.
       </p>

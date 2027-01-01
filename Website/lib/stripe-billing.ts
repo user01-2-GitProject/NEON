@@ -21,6 +21,7 @@ import { STRIPE_PLANS, type PaidPlan } from "@/lib/plans";
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 type FetchFn = typeof fetch;
 type Env = Record<string, string | undefined>;
+type Deps = { fetchFn?: FetchFn };
 
 export const STRIPE_API_VERSION = "2026-12-16.endive";
 /** Everything that can change a plan or voice credit. Renewals and failed payments arrive as subscription.updated. */
@@ -37,14 +38,96 @@ export const WEBHOOK_EVENTS = [
   "charge.dispute.closed",
 ] as const;
 
-export type StripeConfig = { secretKey: string; webhookSecret: string; livemode: boolean; tax: boolean };
+export type StripeConfig = { secretKey: string; webhookSecret: string; livemode: boolean };
+
+/** Stripe Tax on every Checkout Session. Customers are created with an email
+ * and no address, so Checkout collects a billing address and saves it. */
+export const CHECKOUT_AUTOMATIC_TAX = {
+  automatic_tax: { enabled: true },
+  billing_address_collection: "required",
+  customer_update: { address: "auto" },
+} as const;
+
+/** Live coupon James created for the founding offer. Test mode uses the same
+ * id if an equivalent test coupon exists; otherwise checkout stays at full price. */
+export const FOUNDING_COUPON_ID = "NEON_FOUNDING50";
+const FOUNDING_TIERS = new Set<PaidTier>(["creator", "producer"]);
+const FOUNDING_CAP = 50;
+
+/** Shown on Stripe's checkout page while the founding discount is applied. */
+export const FOUNDING_CHECKOUT_NOTE =
+  "Founding offer: 50% off for your first 3 months. After that, you pay the regular monthly price.";
+
+type FoundingCoupon = {
+  id?: string;
+  valid?: boolean;
+  times_redeemed?: number;
+  max_redemptions?: number | null;
+  applies_to?: { products?: string[] } | null;
+};
+
+/** True while Stripe still says the coupon can be redeemed. */
+export function foundingCouponOpen(coupon: FoundingCoupon | null | undefined): boolean {
+  if (!coupon || coupon.valid === false) return false;
+  const used = coupon.times_redeemed ?? 0;
+  const cap = coupon.max_redemptions ?? FOUNDING_CAP;
+  return used < cap;
+}
+
+function couponCovers(coupon: FoundingCoupon, productId: string): boolean {
+  const products = coupon.applies_to?.products;
+  return !products?.length || products.includes(productId);
+}
+
+function couponRejected(err: unknown): boolean {
+  return err instanceof StripeApiError && (err.status === 400 || err.status === 404)
+    && /coupon|discount|promotion|redeem/i.test(err.message);
+}
+
+/** Reads the founding coupon. Null when it is missing or the key may not look. */
+export async function readFoundingCoupon(cfg: StripeConfig, deps: Deps = {}): Promise<FoundingCoupon | null> {
+  try {
+    return await stripeRequest<FoundingCoupon>(
+      cfg.secretKey, "GET", `coupons/${FOUNDING_COUPON_ID}`, { expand: { 0: "applies_to" } }, deps,
+    );
+  } catch {
+    return null;
+  }
+}
+
+/** Plans-page note. Spots left only when Stripe returned the live counts. */
+export function foundingOfferNote(
+  coupon: FoundingCoupon | null | undefined,
+  prices: { creator: string; producer: string } = { creator: "$4.99", producer: "$9.99" },
+): string | null {
+  if (!foundingCouponOpen(coupon) || !coupon) return null;
+  const offer = `Founding offer: Get 50% off Creator (${prices.creator}/month) or Producer (${prices.producer}/month) for your first 3 months. After that, you pay the regular price.`;
+  if (typeof coupon.max_redemptions === "number" && typeof coupon.times_redeemed === "number") {
+    const left = Math.max(0, coupon.max_redemptions - coupon.times_redeemed);
+    return `${offer} ${left} of ${coupon.max_redemptions} founding spots left.`;
+  }
+  return `${offer} First 50 founding members.`;
+}
+
+async function foundingForCheckout(
+  cfg: StripeConfig,
+  plan: PaidPlan | { tier: PaidTier; cents: number },
+  deps: Deps,
+): Promise<boolean> {
+  if (typeof plan === "string" || !FOUNDING_TIERS.has(plan.tier)) return false;
+  const coupon = await readFoundingCoupon(cfg, deps);
+  // A missing read is not proof the offer is gone: try to apply it, and fall
+  // back if Stripe refuses. A live read that says used up or invalid skips it.
+  if (!coupon) return true;
+  return foundingCouponOpen(coupon) && couponCovers(coupon, STRIPE_TIERS[plan.tier].productId);
+}
 
 /** Stripe settings from Worker secrets, or null when Stripe isn't set up here. */
 export function stripeConfig(env: Env = process.env): StripeConfig | null {
   const secretKey = env.STRIPE_SECRET_KEY?.trim();
   const webhookSecret = env.STRIPE_WEBHOOK_SECRET?.trim();
   if (!secretKey || !webhookSecret) return null;
-  return { secretKey, webhookSecret, livemode: /^[sr]k_live_/.test(secretKey), tax: env.STRIPE_TAX_ENABLED === "1" };
+  return { secretKey, webhookSecret, livemode: /^[sr]k_live_/.test(secretKey) };
 }
 
 /** Whether this user can buy: Stripe is live, or it's a sandbox and they're an owner. */
@@ -102,8 +185,6 @@ export async function stripeRequest<T>(
   return json;
 }
 
-type Deps = { fetchFn?: FetchFn };
-
 async function customerId(db: SqlFn, cfg: StripeConfig, userId: string): Promise<string | null> {
   const rows = (await db`
     select customer_id from stripe_customers where user_id = ${userId} and livemode = ${cfg.livemode} limit 1
@@ -143,6 +224,29 @@ export async function currentSubscription(db: SqlFn, cfg: StripeConfig, userId: 
   return row ? { plan: row.plan, tier: row.tier ?? null, status: row.status, periodEnd: row.period_end, endsAt: row.ends_at } : null;
 }
 
+const wrongPrice = (lookupKey: string, cents: number) =>
+  new Error(`Stripe's price for ${lookupKey} isn't the one in Settings (${cents} cents). Nobody was charged.`);
+
+/** The Stripe price of a plan. `checked` is false when the key may not look
+ * prices up, so what it charges is still to be seen on the checkout itself. */
+async function priceFor(cfg: StripeConfig, plan: PaidPlan | { tier: PaidTier; cents: number }, deps: Deps): Promise<{ id: string; checked: boolean }> {
+  const { lookupKey, productId } = typeof plan === "string" ? STRIPE_PLANS[plan] : STRIPE_TIERS[plan.tier];
+  let prices: { data: { id: string; product: string; unit_amount?: number | null; currency?: string }[] };
+  try {
+    prices = await stripeRequest(cfg.secretKey, "GET", "prices", { lookup_keys: { 0: lookupKey }, active: true }, deps);
+  } catch (e) {
+    // The live key was made without "Prices: Read". It may still sell a price it is given.
+    if (e instanceof StripeApiError && e.status === 403 && cfg.livemode && typeof plan !== "string") {
+      return { id: STRIPE_TIERS[plan.tier].livePriceId, checked: false };
+    }
+    throw e;
+  }
+  const price = prices.data.find((p) => p.product === productId);
+  if (!price) throw new Error(`Stripe has no active price ${lookupKey}. Run scripts/stripe-setup.ts.`);
+  if (typeof plan !== "string" && (price.unit_amount !== plan.cents || price.currency !== "usd")) throw wrongPrice(lookupKey, plan.cents);
+  return { id: price.id, checked: true };
+}
+
 /** Starts a purchase. Returns the address of Stripe's checkout page. A
  * membership names the price people were shown; if Stripe's is different,
  * nobody is charged. */
@@ -157,15 +261,7 @@ export async function startCheckout(
   if (await currentSubscription(db, cfg, user.id)) {
     throw new PurchaseError("You already have a plan. Use Manage plan to switch or cancel it.");
   }
-  const { lookupKey, productId } = typeof plan === "string" ? STRIPE_PLANS[plan] : STRIPE_TIERS[plan.tier];
-  const prices = await stripeRequest<{ data: { id: string; product: string; unit_amount?: number | null; currency?: string }[] }>(
-    cfg.secretKey, "GET", "prices", { lookup_keys: { 0: lookupKey }, active: true }, deps,
-  );
-  const price = prices.data.find((p) => p.product === productId);
-  if (!price) throw new Error(`Stripe has no active price ${lookupKey}. Run scripts/stripe-setup.ts.`);
-  if (typeof plan !== "string" && (price.unit_amount !== plan.cents || price.currency !== "usd")) {
-    throw new Error(`Stripe's price for ${lookupKey} isn't the one in Settings (${plan.cents} cents). Nobody was charged.`);
-  }
+  const price = await priceFor(cfg, plan, deps);
 
   const customer = await ensureCustomer(db, cfg, user, deps);
   // A checkout left open in another tab could be paid as well: close it first.
@@ -175,35 +271,76 @@ export async function startCheckout(
   for (const old of open.data) {
     await stripeRequest(cfg.secretKey, "POST", `checkout/sessions/${old.id}/expire`, {}, deps);
   }
-  const session = await stripeRequest<{ url: string | null }>(
-    cfg.secretKey,
-    "POST",
-    "checkout/sessions",
-    {
-      mode: "subscription",
-      customer,
-      client_reference_id: user.id,
-      line_items: [{ price: price.id, quantity: 1 }],
-      success_url: `${origin}/plans?done=1`,
-      cancel_url: `${origin}/plans`,
-      integration_identifier: "hosted_web_0001",
-      origin_context: "web",
-      ...(cfg.tax ? { automatic_tax: { enabled: true }, customer_update: { address: "auto" } } : {}),
-    },
-    deps,
-  );
+  const founding = await foundingForCheckout(cfg, plan, deps);
+  const sessionBody = (withFounding: boolean) => ({
+    mode: "subscription" as const,
+    customer,
+    client_reference_id: user.id,
+    line_items: [{ price: price.id, quantity: 1 }],
+    success_url: `${origin}/plans?done=1`,
+    cancel_url: `${origin}/plans`,
+    integration_identifier: "hosted_web_0001",
+    origin_context: "web",
+    ...CHECKOUT_AUTOMATIC_TAX,
+    ...(withFounding ? {
+      discounts: [{ coupon: FOUNDING_COUPON_ID }],
+      custom_text: { submit: { message: FOUNDING_CHECKOUT_NOTE } },
+    } : {}),
+  });
+  let session: { id: string; url: string | null; amount_subtotal?: number | null; currency?: string | null };
+  try {
+    session = await stripeRequest(cfg.secretKey, "POST", "checkout/sessions", sessionBody(founding), deps);
+  } catch (e) {
+    // Used up between the read and the create, or the key cannot attach it:
+    // sell at the regular price rather than refuse the buyer.
+    if (!founding || !couponRejected(e)) throw e;
+    session = await stripeRequest(cfg.secretKey, "POST", "checkout/sessions", sessionBody(false), deps);
+  }
+  // The price couldn't be looked up beforehand: see what this page would
+  // charge, and close it before anyone gets its address if that's wrong.
+  if (!price.checked && typeof plan !== "string" && (session.amount_subtotal !== plan.cents || session.currency !== "usd")) {
+    await stripeRequest(cfg.secretKey, "POST", `checkout/sessions/${session.id}/expire`, {}, deps);
+    throw wrongPrice(STRIPE_TIERS[plan.tier].lookupKey, plan.cents);
+  }
   if (!session.url) throw new Error("Stripe returned no checkout address");
   return session.url;
 }
 
 /** Stripe's page for changing card, switching plan, cancelling and invoices. Null if they never bought. */
-export async function openPortal(db: SqlFn, cfg: StripeConfig, userId: string, origin: string, deps: Deps = {}): Promise<string | null> {
+export async function openPortal(db: SqlFn, cfg: StripeConfig, userId: string, origin: string, deps: Deps = {}, opts: { cancel?: boolean; from?: "settings" } = {}): Promise<string | null> {
   const customer = await customerId(db, cfg, userId);
   if (!customer) return null;
+  const back = opts.from === "settings" ? `${origin}/settings#billing` : `${origin}/plans`;
+  // Straight to "Cancel plan", for a plan that isn't cancelled already.
+  const [sub] = opts.cancel ? ((await db`
+    select subscription_id from stripe_subscriptions
+    where user_id = ${userId} and livemode = ${cfg.livemode} and ends_at is null
+      and status not in ('canceled', 'incomplete', 'incomplete_expired')
+    order by plan limit 1
+  `) as { subscription_id: string }[]) : [];
   const session = await stripeRequest<{ url: string }>(
-    cfg.secretKey, "POST", "billing_portal/sessions", { customer, return_url: `${origin}/plans` }, deps,
+    cfg.secretKey, "POST", "billing_portal/sessions", {
+      customer,
+      return_url: back,
+      ...(sub ? { flow_data: {
+        type: "subscription_cancel",
+        subscription_cancel: { subscription: sub.subscription_id },
+        after_completion: { type: "redirect", redirect: { return_url: back } },
+      } } : {}),
+    }, deps,
   );
   return session.url;
+}
+
+/** Whether they ever bought on the website, so there are receipts to show. */
+export async function hasCustomer(db: SqlFn, cfg: StripeConfig | null, userId: string): Promise<boolean> {
+  return cfg !== null && (await customerId(db, cfg, userId)) !== null;
+}
+
+/** Receipts go to the address on the Stripe customer: keep it the account's. */
+export async function updateCustomerEmail(db: SqlFn, cfg: StripeConfig | null, userId: string, email: string, deps: Deps = {}): Promise<void> {
+  const customer = cfg && (await customerId(db, cfg, userId));
+  if (cfg && customer) await stripeRequest(cfg.secretKey, "POST", `customers/${customer}`, { email }, deps);
 }
 
 type StripeSubscription = {

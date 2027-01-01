@@ -169,7 +169,7 @@ test("the share menu has the links, codes and feed for an episode", async () => 
   const menu = await res.json();
   assert.equal(menu.link, `${SITE}/episodes/${NEW}?t=83`);
   assert.equal(menu.native.url, menu.link);
-  assert.equal(menu.subscribe.feed_url, `${SITE}/feed/feedtoken1`);
+  assert.equal(menu.subscribe.feed_url, `${SITE}/tea-script-toast/feed.xml`);
   assert.equal(menu.qr.png, `${SITE}/qr/episode/${NEW}?format=png&t=83`);
   assert.deepEqual(menu.embed.shapes.map((s) => s.id), ["wide", "narrow"]);
   for (const { html } of menu.embed.shapes) {
@@ -177,9 +177,26 @@ test("the share menu has the links, codes and feed for an episode", async () => 
     assert.match(html, /title="Newest &lt;b&gt;one&lt;\/b&gt; on NEON"/);
   }
   assert.match(menu.widget.html, new RegExp(`^<script async src="${SITE}/widget\\.js" data-show="${SHOW}" data-position="bottom-right" data-size="compact"></script>$`));
-  for (const app of menu.apps) assert.ok(/^(https|sms|mailto):/.test(app.href) && !/[<>"\s]/.test(app.href), app.id);
+  for (const app of menu.apps) assert.ok(/^(https|sms|mailto|fb-messenger):/.test(app.href) && !/[<>"\s]/.test(app.href), app.id);
+  // The six the menu shows first, on a phone.
+  assert.deepEqual(menu.apps.slice(0, 6).map((app) => app.id), ["sms", "facebook", "whatsapp", "x", "email", "reddit"]);
+  assert.equal(new Set(menu.apps.map((app) => app.id)).size, 14);
   // A moment past the end is brought back inside the episode.
   assert.equal((await (await GET(req(`/api/share?kind=episode&id=${NEW}&t=99999`))).json()).moment, 599);
+});
+
+test("an episode can be saved by anybody, and only what the feed lets out", async () => {
+  const { GET: share } = await import("../app/api/share/route.ts");
+  const { downloadPath } = await import("../lib/sharing.ts");
+  const file = async (kind, id) => (await (await share(req(`/api/share?kind=${kind}&id=${id}`))).json()).download;
+  assert.equal(await file("episode", NEW), `${SITE}/api/episodes/${NEW}/audio?feed=feedtoken1&download=1`);
+  assert.equal(await file("show", SHOW), null);
+  assert.equal(await file("live", "live"), null);
+  for (const id of [DRAFT, SCHEDULED, SECRET]) assert.equal(await file("episode", id), undefined);
+  // An older row holds the whole address. A file kept somewhere else can't be named by us.
+  assert.equal(downloadPath(`https://www.needlesslyengineeredonlinenetwork.com/api/episodes/${OLD}/audio`, "k"), `/api/episodes/${OLD}/audio?feed=k&download=1`);
+  assert.equal(downloadPath("https://cdn.example.com/a.mp3", "k"), null);
+  assert.equal(downloadPath(null, "k"), null);
 });
 
 test("NEON Live has a menu and a player, and says so politely when nothing is on", async () => {

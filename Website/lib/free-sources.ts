@@ -10,7 +10,7 @@
 import { capText, htmlToText } from "@/lib/documents";
 import { inBatches } from "@/lib/in-batches";
 
-type Topic = "general" | "politics" | "markets" | "sports" | "cards";
+type Topic = "general" | "politics" | "markets" | "sports" | "cards" | "tech";
 
 const FEEDS: { url: string; name: string; topics: Topic[] }[] = [
   { url: "https://feeds.npr.org/1001/rss.xml", name: "NPR", topics: ["general"] },
@@ -46,6 +46,9 @@ const FEEDS: { url: string; name: string; topics: Topic[] }[] = [
   { url: "https://www.sportscollectorsdaily.com/feed/", name: "Sports Collectors Daily", topics: ["cards"] },
   { url: "https://www.beckett.com/news/feed/", name: "Beckett", topics: ["cards"] },
   { url: "https://www.cardboardconnection.com/feed", name: "Cardboard Connection", topics: ["cards"] },
+  // Only for shows that search (lib/story-search.ts): topicsOf never picks it.
+  { url: "https://hackaday.com/blog/feed/", name: "Hackaday", topics: ["tech"] },
+  { url: "https://newatlas.com/index.rss", name: "New Atlas", topics: ["tech"] },
 ];
 
 const HEADERS = { "User-Agent": "NEON-Podcasts/1.0 (+source material fetch)", Accept: "text/html,application/rss+xml,application/xml;q=0.9,*/*;q=0.5" };
@@ -59,7 +62,7 @@ const PAGE_CHARS = 7000;
 const WIKI_CHARS = 14_000;
 const WIKI_MAIN_CHARS = 45_000;
 
-export interface Headline { title: string; url: string; from: string; date: string; summary: string }
+export interface Headline { title: string; url: string; from: string; date: string; summary: string; /** The search service that found it. */ by?: string }
 export interface Doc { title: string; url: string; date?: string; text: string }
 
 /** What a show is about, from its own words. */
@@ -86,7 +89,7 @@ export function parseFeed(xml: string, from: string): Headline[] {
   });
 }
 
-function webUrl(raw: string): string | null {
+export function webUrl(raw: string): string | null {
   try {
     const u = new URL(raw);
     if (u.protocol !== "https:" || u.username || u.password || u.port) return null;
@@ -98,7 +101,7 @@ function webUrl(raw: string): string | null {
   }
 }
 
-async function getText(url: string, doFetch: typeof fetch): Promise<string | null> {
+export async function getText(url: string, doFetch: typeof fetch): Promise<string | null> {
   try {
     const res = await doFetch(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (!res.ok || Number(res.headers.get("content-length") || 0) > MAX_BYTES) return null;
@@ -170,6 +173,27 @@ export function allowedBy(robots: string, path: string): boolean {
   return best.allow;
 }
 
+/** Does this site keep AI readers out? Checked for pages a search found; the
+ * feeds above were picked by hand. */
+export function keepsAiOut(robots: string): boolean {
+  let aboutAi = false;
+  let naming = false;
+  for (const line of robots.split(/\r?\n/)) {
+    const m = /^\s*(user-agent|allow|disallow)\s*:\s*([^#]*)/i.exec(line);
+    if (!m) continue;
+    const value = m[2].trim();
+    if (m[1].toLowerCase() === "user-agent") {
+      if (!naming) aboutAi = false;
+      naming = true;
+      if (/^(?:gptbot|chatgpt-user|claudebot|claude-web|anthropic-ai|ccbot)$/i.test(value)) aboutAi = true;
+      continue;
+    }
+    naming = false;
+    if (aboutAi && m[1].toLowerCase() === "disallow" && value === "/") return true;
+  }
+  return false;
+}
+
 /** The article's own words: its paragraphs, without menus and link lists. */
 export function articleText(html: string): string {
   const body = html.replace(/<(script|style|noscript|nav|header|footer|aside|form|figure)\b[\s\S]*?<\/\1>/gi, " ");
@@ -177,15 +201,18 @@ export function articleText(html: string): string {
   return paragraphs.join("\n");
 }
 
-/** Opens the pages, a few at a time. One that won't open keeps its summary. */
-export async function readPages(picked: Headline[], doFetch: typeof fetch = fetch): Promise<Doc[]> {
+/** Opens the pages, a few at a time. One that won't open keeps its summary.
+ * `searched`: a search found them, so sites that keep AI readers out are left out. */
+export async function readPages(picked: Headline[], doFetch: typeof fetch = fetch, { searched = false, maxChars = PAGE_CHARS } = {}): Promise<Doc[]> {
   const rules = new Map<string, Promise<string>>();
   const docs = await inBatches(picked, AT_ONCE, async (h): Promise<Doc | null> => {
     const u = new URL(h.url);
     if (!rules.has(u.origin)) rules.set(u.origin, getText(`${u.origin}/robots.txt`, doFetch).then((t) => t ?? ""));
-    const open = allowedBy(await rules.get(u.origin)!, u.pathname + u.search);
+    const robots = await rules.get(u.origin)!;
+    if (searched && keepsAiOut(robots)) return null;
+    const open = allowedBy(robots, u.pathname + u.search);
     const text = open ? articleText((await getText(h.url, doFetch)) ?? "") : "";
-    const best = text.length > 200 ? capTo(text, PAGE_CHARS) : h.summary;
+    const best = text.length > 200 ? capTo(text, maxChars) : h.summary;
     return best ? { title: `${h.from}: ${h.title}`, url: h.url, date: h.date.slice(0, 10), text: best } : null;
   });
   return docs.filter((d): d is Doc => d !== null);

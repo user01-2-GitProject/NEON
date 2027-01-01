@@ -310,7 +310,7 @@ test("the menu: own keys first, NEON's price only where it is sold, and a paid l
 
 // ---------- Buying it ----------
 
-const CFG = { secretKey: "rk_live_x", webhookSecret: "whsec_x", livemode: true, tax: false };
+const CFG = { secretKey: "rk_live_x", webhookSecret: "whsec_x", livemode: true };
 function stripe(things) {
   const calls = [];
   return { calls, things, fetchFn: async (url, init = {}) => {
@@ -388,6 +388,10 @@ test("buying: a limit first, fixed amounts, never more than the most held, not w
   assert.equal((await buy(1000)).url, "https://checkout.stripe.com/c/9");
   const [, form] = sent.at(-1);
   assert.deepEqual(["mode", "customer", "line_items[0][price_data][unit_amount]", "metadata[neon_voice_credit]"].map((k) => form.get(k)), ["payment", "cus_9", "1000", "1000"]);
+  assert.equal(form.get("automatic_tax[enabled]"), "true");
+  assert.equal(form.get("billing_address_collection"), "required");
+  assert.equal(form.get("customer_update[address]"), "auto");
+  assert.equal(form.get("discounts[0][coupon]"), null);
   await topUp(sql, "ann", 19_500);
   assert.equal((await buy(1000)).status, 409);
   caller = { ...member, tokenId: "tok" };

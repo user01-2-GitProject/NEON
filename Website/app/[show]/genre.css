@@ -135,17 +135,41 @@
 .genre-page[data-desk] .genre-hero h1 { font-size: clamp(38px, 7vw, 88px); }
 .genre-page[data-desk] .genre-lead-card { margin-top: 18px; }
 .desk-prompt { margin-top: 20px; max-width: 100%; text-shadow: none; }
-.desk-prompt summary {
-  width: fit-content;
+.desk-prompt-open {
   cursor: pointer;
   background: #ead09b;
   color: #132d3b;
   padding: 12px 18px;
-  font-weight: bold;
+  font: bold 16px/1.5 var(--font-body);
   border: 2px outset #e6c389;
 }
-.desk-prompt form { width: min(100%, 24rem); background: #10283a; padding: 16px; }
-.desk-prompt textarea { display: block; margin: 10px 0; width: 100%; font-size: 16px; }
+/* The box itself, in the middle of the part of the screen that can be seen
+   (components/DeskPrompt.tsx sets --seen-* when a phone's keyboard is up). */
+.desk-prompt-box {
+  position: fixed;
+  inset: calc(var(--seen-top, 0px) + var(--seen-height, 100dvh) / 2) 0 auto;
+  transform: translateY(-50%);
+  box-sizing: border-box;
+  width: min(40rem, 100% - 24px);
+  max-width: none;
+  max-height: calc(var(--seen-height, 100dvh) - 24px);
+  margin: 0 auto;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 3px double #c9ac79;
+  border-radius: 0;
+  background: #10283a;
+  color: #F9F2E2;
+}
+.desk-prompt-box::backdrop { background: rgba(4, 14, 20, 0.72); }
+.desk-prompt-box form { padding: clamp(18px, 4vw, 32px); }
+.desk-prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.desk-prompt-head h2 { margin: 0; font-size: clamp(26px, 5vw, 36px); line-height: 1.15; }
+.desk-prompt-box .desk-prompt-close { min-height: 44px; margin-right: -12px; padding: 6px 12px; border: 0; background: none; color: inherit; font: bold 17px/1.2 var(--font-body); cursor: pointer; }
+.desk-prompt-box label { margin: 14px 0 0; color: inherit; font-size: 17px; }
+.desk-prompt-box textarea { display: block; box-sizing: border-box; margin: 10px 0 16px; width: 100%; min-height: 130px; font-size: 18px; line-height: 1.4; }
+.desk-prompt-box form .btn { min-height: 50px; padding: 8px 24px; font-size: 18px; }
 .desk-prompt :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 @media (max-width: 680px) {
   .genre-page[data-desk] .genre-hero-copy {
@@ -156,3 +180,26 @@
   .genre-hero .genre-kicker { color: #ffe2a5; }
   .genre-page[data-desk="tech"] h1 { max-width: 11ch; line-height: 1.04; }
 }
+
+/* Genre pages: a bunch of 1:1 episode squares, play button on the cover. */
+.genre-squares { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; list-style: none; padding: 0; margin: 0; }
+@media (min-width: 700px) { .genre-squares { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .genre-squares { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; } }
+.episode-square { min-width: 0; }
+.episode-square-art { position: relative; aspect-ratio: 1 / 1; border: 1px solid rgba(168, 137, 94, 0.6); background: #1E3D4D; overflow: hidden; }
+.episode-square-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.episode-square-play {
+  position: absolute; right: .6rem; bottom: .6rem;
+  display: grid; place-items: center; width: 52px; height: 52px; min-height: 0; padding: 0;
+  border: 0; border-radius: 50%; cursor: pointer;
+  background: #183341; color: #F9F2E2; border: 2px solid #A8895E;
+  box-shadow: 0 4px 14px rgba(4, 14, 20, 0.5);
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.episode-square-play:hover { transform: scale(1.06); }
+.episode-square-play:active { transform: scale(0.94); }
+.episode-square-play[aria-busy="true"] { animation: player-wait 900ms ease-in-out infinite alternate; }
+.episode-square .genre-show-name { margin-top: .55rem; font-size: .85rem; }
+.episode-square h3 { margin: .15rem 0 0; font-size: 1rem; line-height: 1.25; }
+@media (prefers-reduced-motion: reduce) { .episode-square-play { transition: none; animation: none; } }
+.play-button.episode-square-play { position: absolute; color: #F9F2E2; width: 52px; height: 52px; }

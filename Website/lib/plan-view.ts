@@ -1,7 +1,7 @@
 // Which plan a page names as yours: the memberships once they are switched on
 // (lib/membership-plans.ts, live), the old ones until then.
 import { getMembershipConfig, membershipOf, publicPlans } from "@/lib/membership";
-import { planLines, freeOffer, type SignupOffer } from "@/lib/plan-words";
+import { EPISODE_KINDS, planLines, freeOffer, type SignupOffer } from "@/lib/plan-words";
 import { planOf } from "@/lib/limits";
 import { PLAN_CAPS, PLAN_NAMES, type Plan } from "@/lib/plans";
 
@@ -25,6 +25,12 @@ export async function signupOffer(): Promise<SignupOffer> {
   return {
     soon: !view.live,
     free: view.live ? freeOffer(view) : `Free accounts get ${shows} show${shows === 1 ? "" : "s"} and ${episodesPerMonth} episodes a month.`,
-    plans: view.plans.map((p) => ({ name: p.price_cents ? `${p.name}, ${p.price_label}/mo` : `${p.name}, free`, lines: planLines(view, p).map((l, i) => (i ? l.charAt(0).toLowerCase() + l.slice(1) : l)).join(", ") })),
+    premium: EPISODE_KINDS.premium,
+    plans: view.plans.map((p) => {
+      // Said once for a plan nobody can buy yet, not again for a part of it.
+      const unsold = view.on_sale && Boolean(p.price_cents) && !p.on_sale;
+      const lines = unsold ? [...planLines(view, p).map((l) => l.replace(" (coming soon)", "")), "Coming soon"] : planLines(view, p);
+      return { name: p.price_cents ? `${p.name}, ${p.price_label}/mo` : `${p.name}, free`, lines: lines.map((l, i) => (i ? l.charAt(0).toLowerCase() + l.slice(1) : l)).join(", ") };
+    }),
   };
 }

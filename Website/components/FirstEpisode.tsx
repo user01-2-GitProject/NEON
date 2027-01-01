@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { makeEpisodeAudio, offersPlans, plainFailure, pollRun, readJson, waitingLine } from "@/components/generation-client";
+import { MakeAudioButton } from "@/components/EpisodesPanel";
 import ShareButton from "@/components/ShareButton";
 import { toggleEpisode, useEpisode } from "@/lib/player-store";
 import type { Episode, Run } from "@/lib/types";
@@ -49,7 +50,7 @@ function TimeSoFar({ since }: { since: string }) {
   return <p className="first-episode-clock">Working for {minutes ? `${minutes} min ` : ""}{seconds % 60} sec so far</p>;
 }
 
-export default function FirstEpisode({ showId, title, art, run, episode, asked = false }: {
+export default function FirstEpisode({ showId, title, art, run, episode, asked = false, mayOverride = false }: {
   showId: string;
   title: string;
   art: string;
@@ -59,6 +60,8 @@ export default function FirstEpisode({ showId, title, art, run, episode, asked =
   episode: Pick<Episode, "id" | "title" | "status" | "audio_url"> | null;
   /** They just pressed the button, so bring this into view. */
   asked?: boolean;
+  /** The site owner, who may have a script read aloud that did not pass its checks. */
+  mayOverride?: boolean;
 }) {
   const router = useRouter();
   const { playing, loading } = useEpisode(episode?.id ?? "");
@@ -134,6 +137,7 @@ export default function FirstEpisode({ showId, title, art, run, episode, asked =
 
   if (ready && episode) {
     return (
+      <>
       <section className="panel first-episode" aria-labelledby="first-episode-title">
         <h2 id="first-episode-title">Your episode is ready</h2>
         <p>{episode.title}</p>
@@ -143,7 +147,6 @@ export default function FirstEpisode({ showId, title, art, run, episode, asked =
         <p><Link href={`/shows/${showId}/lines`}>Change anything about this show</Link></p>
         {episode.status === "published" ? (
           <div className="first-episode-actions">
-            <ShareButton kind="show" id={showId} title={title} />
             <Link href={`/shows/${showId}/edit#schedule`} className="btn secondary">Get new ones on a schedule</Link>
           </div>
         ) : (
@@ -152,6 +155,15 @@ export default function FirstEpisode({ showId, title, art, run, episode, asked =
           </p>
         )}
       </section>
+      {episode.status === "published" ? (
+        <section className="share-nudge" aria-labelledby="share-nudge-title">
+          <h2 id="share-nudge-title">Tell people about it</h2>
+          <p>NEON can make a short video of the best part.</p>
+          <Link href={`/episodes/${episode.id}/clip`} className="btn">Make my clip</Link>
+          <ShareButton kind="episode" id={episode.id} title={episode.title} label="Share the episode" className="btn secondary" clip={`/episodes/${episode.id}/clip`} />
+        </section>
+      ) : null}
+      </>
     );
   }
 
@@ -175,7 +187,15 @@ export default function FirstEpisode({ showId, title, art, run, episode, asked =
           <p className="muted">{waiting ? null : "It usually takes about ten minutes. "}You can close this page. NEON keeps working, and the episode will be here when you come back.</p>
         </>
       ) : stage === "held" ? (
-        <p>NEON wrote it but hasn&apos;t read it aloud, because it didn&apos;t pass its checks yet. The script is further down this page.</p>
+        <>
+          <p>NEON wrote it but hasn&apos;t read it aloud, because it didn&apos;t pass its checks yet. The script is further down this page.</p>
+          {mayOverride && latest.current?.episodeId ? (
+            <>
+              <p className="muted">You can have it read aloud as it is. It stays a draft until you publish it.</p>
+              <MakeAudioButton episodeId={latest.current.episodeId} held />
+            </>
+          ) : null}
+        </>
       ) : (
         <>
           <p className={stage === "failed" ? "error" : "muted"} role={stage === "failed" ? "alert" : undefined}>

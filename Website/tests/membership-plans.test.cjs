@@ -9,6 +9,7 @@ test("nothing is switched on until someone does it, and everyone gets one free e
   assert.deepEqual(Object.values(plans).map((p) => priceLabel(p.cents)), ["Free", "$4.99", "$9.99", "$19.99"]);
   assert.deepEqual(Object.values(plans).map((p) => [p.shows, p.maxMinutes]), [[3, 15], [5, 30], [15, 45], [50, 45]]);
   assert.deepEqual(Object.values(plans).map((p) => [p.premiumEpisodes, p.voiceMinutes]), [[0, 0], [10, 0], [25, 0], [30, 600]]);
+  assert.deepEqual(Object.values(plans).map((p) => p.sold), [true, true, true, false], "Network waits for its cloned voices");
   const { creditOpen, voiceServices } = parseMembershipConfig(null);
   assert.equal(creditOpen, false);
   assert.ok(Object.values(voiceServices).every((s) => s.priceMicros === 0), "prices are set in Settings, not in public code");

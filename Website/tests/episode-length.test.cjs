@@ -100,6 +100,35 @@ test("a script that comes back short is asked for again, with what it left out",
   assert.equal(asked.length, 1);
 });
 
+test("a script that stays too long loses whole lines, and nothing gets reworded", async () => {
+  const { generateScript } = await import("../lib/claude.ts");
+  const { withoutLines } = await import("../lib/long-script.ts");
+  // 100 words a line: 1,800 where 1,100 were asked.
+  const lines = Array.from({ length: 18 }, (_, i) => `${i % 2 ? "Ben" : "Ana"}: ${words(99, `line${i + 1}`)}`);
+  const script = lines.join("\n");
+  const without = (...n) => lines.filter((_, i) => !n.includes(i + 1)).join("\n");
+  const asked = [];
+  const run = (cuts) => withFetch(async (_url, init) => {
+    const { content } = JSON.parse(init.body).messages[1];
+    asked.push(content);
+    return reply(/lines numbered/.test(content) ? cuts : { title: "T", show_notes: "n", script });
+  }, () => { asked.length = 0; return generateScript(ARGS); });
+
+  let out = await run({ cuts: [[5, 7], [10, 12], [14, 15]] });
+  assert.equal(asked.length, 3, "written, asked to be shorter, then cut");
+  assert.match(asked[2], /is 1800 words long and must be about 1100[\s\S]*\n18\. Ben: line18/);
+  assert.equal(out.result.script, without(5, 6, 7, 10, 11, 12), "it stops once it fits");
+  assert.deepEqual([out.result.title, out.inputTokens], ["T", 30]);
+
+  // The opening, the ending and anything that makes it too short stay in.
+  assert.equal(withoutLines(script, 1100, [[1, 4], [16, 18], [3, 16], ["x", 5], [9, 8], [6, 7]]), without(6, 7));
+  // An answer that says nothing keeps the script.
+  for (const cuts of [{}, "sorry"]) assert.equal((await run(cuts)).result.script, script);
+  // One host in long paragraphs is cut by the sentence.
+  const solo = Array.from({ length: 20 }, (_, i) => words(10, `s${i + 1}`)).join(" ");
+  assert.equal(withoutLines(solo, 160, [[4, 6]]), solo.replace(/s4[\s\S]*?(?=s7)/, ""));
+});
+
 test("each part of a long episode is brought to its length", async () => {
   const { generateScript } = await import("../lib/claude.ts");
   const out = await withFetch(async (_url, init) => {

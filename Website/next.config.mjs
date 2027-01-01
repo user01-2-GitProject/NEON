@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 // Local secrets vault (../SECRETS.env, git-ignored). Values already set in the
 // environment or .env.local win. Missing on Vercel, which has its own copy
 // (npm run secrets:push).
@@ -27,8 +28,12 @@ const OLD_SHOW_PAGES = {
 // These were in vercel.json, which the website's current host doesn't read.
 const OLD_FEEDS = [...Object.keys(OLD_SHOW_PAGES), "the-going-rate"];
 
+const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Shown in Settings, so someone writing to us can say which version they have.
+  env: { NEON_VERSION: [pkg.version, process.env.GITHUB_SHA?.slice(0, 7)].filter(Boolean).join(" · ") },
   ...(workerBuild
     ? { turbopack: { resolveAlias: { "@aws-sdk/client-s3": workerUnused, "msedge-tts": workerUnused } } }
     : {}),
@@ -83,7 +88,7 @@ const nextConfig = {
   // and same-origin audio, so those directives need a nonce design first
   // (see .jules/sentinel.md, 2026-12-02). Every directive below is safe
   // by construction — none of them can break a fetch, script, or style.
-  // The app frames nothing, captures no mic/camera, and posts forms
+  // The app frames nothing, captures no mic/camera (but on /voices/donate, below), and posts forms
   // same-origin only (verified 2026-12-02).
   //
   // Deliberately no upgrade-insecure-requests (removed 2026-12-05): in the
@@ -108,6 +113,11 @@ const nextConfig = {
             value: "camera=(), microphone=(), geolocation=()",
           },
         ],
+      },
+      // The one page that records: people read four lines to donate their voice.
+      {
+        source: "/voices/donate",
+        headers: [{ key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" }],
       },
       // No other site may show a NEON page in a frame, except the players under
       // /embed/ (Jimmy, 2026-12-30). Those carry their own, stricter policy

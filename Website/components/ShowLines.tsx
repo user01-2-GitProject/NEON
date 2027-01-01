@@ -145,8 +145,8 @@ export default function ShowLines({ showId, plan, keep, settled }: {
   function changePlan(change?: Change): boolean {
     const now = draft.current!;
     try {
-      const spec = change ? changeLines(now.spec, [change], now.kokoro) : now.spec;
-      setGroups(readLines(spec, now.kokoro));
+      const spec = change ? changeLines(now.spec, [change], now.kokoro, now.machines) : now.spec;
+      setGroups(readLines(spec, now.kokoro, now.machines));
       setProblem(null);
       if (change) {
         draft.current = { ...now, spec };
@@ -156,7 +156,7 @@ export default function ShowLines({ showId, plan, keep, settled }: {
       return true;
     } catch (err) {
       if (!(err instanceof LineError)) throw err;
-      if (err.code !== "value") setGroups(readLines(now.spec, now.kokoro));
+      if (err.code !== "value") setGroups(readLines(now.spec, now.kokoro, now.machines));
       setSaved("");
       setProblem({ key: err.key, text: err.message });
       return false;

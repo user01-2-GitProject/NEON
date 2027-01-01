@@ -48,6 +48,10 @@ const ago = (minutes: number) => `-${minutes} minutes`;
 const KEY = /^Bearer (neonm_[0-9a-f]{64})$/;
 
 export interface Machine { id: string; name: string; helps_after: number }
+/** A voice someone gave NEON (lib/voice-donation.ts): no machine has it, the ones
+ * that can copy a voice get its clip with each piece. */
+const DONATED = "donated-*";
+const isDonated = (name: string) => /^donated-/i.test(name);
 export interface MachineRow extends Machine { enabled: boolean; voices: string[]; last_seen_at: string | null; last_done_at: string | null; working: boolean }
 
 /** What a key is for: reading voices aloud, or handing things in for NEON Live
@@ -119,16 +123,16 @@ export interface Work { id: string; claim: string; voice: string; text: string }
 /** The voices a machine says it has. Anything that doesn't look like a name is dropped. */
 export const voicesIn = (body: unknown): string[] => {
   const voices = (body as { voices?: unknown } | null)?.voices;
-  return Array.isArray(voices) ? [...new Set(voices.filter((v): v is string => typeof v === "string" && /^[\w-]{1,60}$/.test(v)))].slice(0, 500) : [];
+  return Array.isArray(voices) ? [...new Set(voices.filter((v): v is string => typeof v === "string" && /^[\w-]{1,60}$/.test(v) && !isDonated(v)))].slice(0, 500) : [];
 };
 
 /** The next piece for this machine, or null. It works on one at a time, so
  * asking again means it has dropped the one it had. */
-export async function takeNext(db: Db, machine: Machine, voices: string[]): Promise<Work | null> {
+export async function takeNext(db: Db, machine: Machine, voices: string[], copies = false): Promise<Work | null> {
   const claim = bytesToHex(crypto.getRandomValues(new Uint8Array(16)));
   const list = JSON.stringify(voices);
   const [, , , rows] = await db.transaction((tx) => [
-    tx`update machines set last_seen_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), voices = ${list} where id = ${machine.id}`,
+    tx`update machines set last_seen_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), voices = ${list}, copies = ${copies} where id = ${machine.id}`,
     tx`
       update machines set resting_until = strftime('%Y-%m-%dT%H:%M:%fZ','now', ${`+${REST_MINUTES} minutes`})
       where id = ${machine.id} and exists (select 1 from machine_jobs where machine_id = ${machine.id} and state = 'taken')
@@ -144,8 +148,12 @@ export async function takeNext(db: Db, machine: Machine, voices: string[]): Prom
         where (j.state = 'waiting' or (j.state in ('taken', 'saving') and j.taken_until < strftime('%Y-%m-%dT%H:%M:%fZ','now')))
           and j.tries < ${MAX_TRIES}
           and j.created_at <= strftime('%Y-%m-%dT%H:%M:%fZ','now', ${`-${machine.helps_after} seconds`})
-          and j.voice in (select value from json_each(${list}))
-          and case when j.recording glob 'sample-*' then 1 when j.recording glob 'narrate-*'
+          and (j.voice in (select value from json_each(${list}))
+            -- A donated voice only while it is given, or to its donor's own ear.
+            or (${copies} and j.voice glob ${DONATED} and exists (select 1 from voice_donations d where j.voice = 'donated-' || d.id
+              and (d.status = 'in_use' or (d.status = 'recording' and j.recording = 'donation-' || d.id)))))
+          and case when j.recording glob 'donation-*' or j.recording glob 'sample-*' then 1
+            when j.recording glob 'narrate-*'
             then exists (select 1 from app_settings a where a.key = 'narrate_job:' || j.episode_id and a.value = 'running')
             else exists (select 1 from runs r where r.id = j.recording and r.status = 'running') end
         order by j.created_at, j.recording, j.position limit 1
@@ -307,10 +315,12 @@ export async function machinesOut(db: Db, recording: string, voices: string[], a
       coalesce((select min(state = 'done') from machine_jobs where recording = ${recording}), 0) as all_in,
       (select count(*) from json_each(${JSON.stringify([...new Set(voices.map(voiceName))])}) v where not exists (
         select 1 from machines m where m.enabled = 1
-          and exists (select 1 from json_each(m.voices) h where h.value = v.value)
+          and (exists (select 1 from json_each(m.voices) h where h.value = v.value) or (v.value glob ${DONATED} and m.copies = 1))
           and (m.last_seen_at > strftime('%Y-%m-%dT%H:%M:%fZ','now', ${ago(SEEN_MINUTES)})
             or exists (select 1 from machine_jobs j where j.machine_id = m.id and j.state in ('taken', 'saving') and j.taken_until > strftime('%Y-%m-%dT%H:%M:%fZ','now')))
       )) as nobody_has,
+      (select count(*) from json_each(${JSON.stringify([...new Set(voices.map(voiceName).filter(isDonated))])}) v
+        where not exists (select 1 from voice_donations d where 'donated-' || d.id = v.value and d.status = 'in_use')) as not_given,
       (select count(*) from machine_jobs where recording = ${recording} and state <> 'done' and tries >= ${MAX_TRIES}
         and (state = 'waiting' or taken_until < strftime('%Y-%m-%dT%H:%M:%fZ','now'))) as given_up,
       coalesce((select min(created_at) from machine_jobs where recording = ${recording}) < strftime('%Y-%m-%dT%H:%M:%fZ','now', ${ago(LONGEST_WAIT_MINUTES)}), 0) as too_long,
@@ -318,7 +328,9 @@ export async function machinesOut(db: Db, recording: string, voices: string[], a
         and coalesce((select max(last_done_at) from machines), '') < strftime('%Y-%m-%dT%H:%M:%fZ','now', ${ago(STUCK_MINUTES)}) as stuck,
       coalesce(${about.slot ?? null} > strftime('%Y-%m-%dT%H:%M:%fZ','now')
         and ${about.slot ?? null} < strftime('%Y-%m-%dT%H:%M:%fZ','now', ${`+${SLOT_MINUTES} minutes`}), 0) as slot_near
-  `) as Record<"all_in" | "nobody_has" | "given_up" | "too_long" | "stuck" | "slot_near", number>[];
+  `) as Record<"all_in" | "nobody_has" | "not_given" | "given_up" | "too_long" | "stuck" | "slot_near", number>[];
+  // Taken back or paused, even after its last piece came in: nothing new is made with it.
+  if (now.not_given) return "a donated voice isn't given any more";
   // Every piece is in: it doesn't matter who is still on.
   if (now.all_in) return null;
   if (now.nobody_has) return "no machine with this voice is on";
@@ -340,7 +352,10 @@ export async function tendLine(db: Db): Promise<Job[]> {
     // again lines its missing pieces up anew.
     tx`
       delete from machine_jobs where created_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-2 days')
-        or case when recording glob 'sample-*' then created_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 hours') when recording glob 'narrate-*'
+        or case when recording glob 'donation-*'
+          then not exists (select 1 from voice_donations d where recording = 'donation-' || d.id and d.status = 'recording')
+          when recording glob 'sample-*' then created_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 hours')
+          when recording glob 'narrate-*'
           then not exists (select 1 from app_settings a where a.key = 'narrate_job:' || episode_id and a.value = 'running')
           else not exists (select 1 from runs r where r.id = recording and r.status = 'running') end
     `,
@@ -354,7 +369,7 @@ export async function tendLine(db: Db): Promise<Job[]> {
     `,
   ]);
   const rows = (await db`
-    select j.recording, j.resume, json_group_array(distinct j.voice) as voices, e.show_id, r.scheduled_for as slot,
+    select j.recording, j.resume, json_group_array(distinct j.voice) as voices, e.show_id, coalesce(r.scheduled_for, e.scheduled_for) as slot,
       sum(j.state <> 'done') as missing, max(j.done_at) < strftime('%Y-%m-%dT%H:%M:%fZ','now', ${ago(FORGOTTEN_MINUTES)}) as forgotten
     from machine_jobs j join episodes e on e.id = j.episode_id left join runs r on r.id = j.recording
     where j.parked = 1 group by j.recording

@@ -8,9 +8,13 @@ import { resumeRecordings } from "@/lib/clone-render";
 import { purgeExpiredSignInCodes } from "@/lib/app-sign-in";
 import { sweepLapsedPlans } from "@/lib/entitlements";
 import { checkFreeModels } from "@/lib/free-models-check";
+import { checkStorySearch } from "@/lib/story-search-check";
 import { sendOwedKeyAlert } from "@/lib/openrouter-alert";
 import { expireStaleEpisodes } from "@/lib/expire-episodes";
 import { skipFinishedSlots } from "@/lib/finished-slots";
+import { getStorage } from "@/lib/storage";
+import { readAgain } from "@/lib/voice-donation-again";
+import { tendDonations } from "@/lib/voice-donation";
 import { captureServerException } from "@/sentry.server.config";
 import { AHEAD_MAX_HOURS, shouldStartEpisode, type UpcomingShow } from "@/lib/make-ahead";
 import { PUBLISH_DUE_SQL } from "@/lib/publish-due";
@@ -36,7 +40,12 @@ export async function GET(req: Request) {
   await reapStuckRuns();
   await purgeExpiredSignInCodes(sql).catch(() => {});
   await sweepLapsedPlans(sql).catch(() => {});
-  await checkFreeModels().catch((err) => captureServerException(err, "free models check"));
+  await Promise.all([
+    checkFreeModels().catch((err) => captureServerException(err, "free models check")),
+    checkStorySearch().catch((err) => captureServerException(err, "story search check")),
+    tendDonations(sql, getStorage()).catch((err) => captureServerException(err, "donated voices"))
+      .then(readAgain).catch((err) => captureServerException(err, "donated voices, reading again")),
+  ]);
   await expireStaleEpisodes(sql).catch((err) => captureServerException(err, "expire stale episodes"));
 
   // A worker can die mid-run. Release abandoned claims after a safe buffer.

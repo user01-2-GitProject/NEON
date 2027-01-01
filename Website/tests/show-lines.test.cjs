@@ -181,6 +181,7 @@ function route({ role = "member", conflicts = 0, put } = {}) {
     "@/lib/moderation": { MODERATED_CHARS: 100, moderate: async ({ text }) => { seen.moderated.push(text); return /forbidden/.test(text) ? { ok: false, reason: "No." } : { ok: true }; } },
     "@/lib/show-lines": lib,
     "@/lib/kokoro": { kokoroOpen: async () => false },
+    "@/lib/machine-jobs": { machinesMayRead: async () => false },
   };
   const compiled = ts.transpileModule(readFileSync("app/api/shows/[id]/lines/route.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const exports = {};

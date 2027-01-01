@@ -9,7 +9,7 @@ import { trackCosts } from "@/lib/cost-log";
 import { creditFor, getMembershipConfig, resourcesForRun } from "@/lib/membership";
 import { mayUseClonedVoices, voiceCredit, withResources } from "@/lib/resources";
 import { checkCreditFor } from "@/lib/voice-credit";
-import { castVoices, forgetCast, standInAfter } from "@/lib/voice-stand-in";
+import { castVoices, forgetCast, standInAfter, stillGiven } from "@/lib/voice-stand-in";
 
 /**
  * Records the next piece of a run's episode. After the last one it joins them
@@ -59,18 +59,22 @@ async function recordEpisode(episodeId: string, runId: string, lane?: Lane): Pro
   if (!recorded) return { complete: false };
 
   const audio = await joinPieces(runId, episodeId, pieces);
+  const given = JSON.stringify(cast.donated ?? []);
   const completed = (await sql`
     update runs set status = 'done', tts_provider = ${audio.provider},
       heartbeat_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), finished_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
     where id = ${runId} and status = 'running'
       and not exists (select 1 from runs n where n.episode_id = runs.episode_id and (n.started_at, n.id) > (runs.started_at, runs.id))
+      and not exists (select 1 from json_each(${given}) g where not exists (select 1 from voice_donations d where d.id = g.value and d.status = 'in_use'))
     returning id
   `) as { id: string }[];
+  // A donated voice was taken back just now: the next step reads it all with a stand-in.
+  if (!completed[0] && !(await stillGiven(sql, cast.donated))) return { complete: false };
   const saved = completed[0]
     ? ((await sql`
         update episodes set audio_url = ${getStorage().url(episodeId)}, byte_size = ${audio.size},
           audio_content_type = ${audio.contentType}, duration_seconds = coalesce(${audio.seconds}, episodes.duration_seconds),
-          voices = ${JSON.stringify({ by: audio.providers, instead_of: cast.out })},
+          voices = ${JSON.stringify({ by: audio.providers, instead_of: cast.out, ...(cast.donated?.length ? { donated: cast.donated } : {}) })},
           status = case when review.hold then episodes.status
             when episodes.scheduled_for > strftime('%Y-%m-%dT%H:%M:%fZ','now') then 'scheduled'
             else 'published' end,
@@ -87,9 +91,15 @@ async function recordEpisode(episodeId: string, runId: string, lane?: Lane): Pro
           from runs r join shows s on s.id = r.show_id where r.id = ${runId}
         ) as review
         where id = ${episodeId}
+          and not exists (select 1 from json_each(${given}) g where not exists (select 1 from voice_donations d where d.id = g.value and d.status = 'in_use'))
         returning id
       `) as { id: string }[])
     : [];
+  if (completed[0] && !saved[0] && !(await stillGiven(sql, cast.donated))) {
+    // Between those two steps: the same.
+    await sql`update runs set status = 'running', finished_at = null where id = ${runId} and status = 'done'`;
+    return { complete: false };
+  }
   if (!saved[0]) throw new Error("The generation run ended before its audio could be saved.");
   await getStorage().deletePieces(runId);
   await forgetCast(runId);

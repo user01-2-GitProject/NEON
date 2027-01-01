@@ -26,7 +26,7 @@ const SAMPLE_SCRIPT = `HOST: Happy Monday, everybody, and welcome back! Today is
 HOST: The city council voted 7 to 2 last night to approve the new bike lanes.`;
 const SAMPLE_SOURCES = `City council minutes: the bike lane measure passed 6 to 3 on Thursday night.`;
 
-const box: React.CSSProperties = { width: "100%", boxSizing: "border-box", fontFamily: "inherit", fontSize: 14, padding: 10, borderRadius: 8 };
+const box: React.CSSProperties = { width: "100%", boxSizing: "border-box", fontFamily: "inherit", fontSize: 14, padding: 10, borderRadius: 0 };
 const pre: React.CSSProperties = { whiteSpace: "pre-wrap", wordBreak: "break-word", fontSize: 12, maxHeight: 240, overflow: "auto", margin: "6px 0 0" };
 
 function today(): string {

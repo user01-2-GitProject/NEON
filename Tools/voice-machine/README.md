@@ -11,7 +11,7 @@ One computer of our own, reading episodes aloud with [Pocket TTS](https://github
    ./install.sh https://the-website-or-test-copy
    ```
 
-   It asks for your password once and for the key. It needs `uv` and `ffmpeg`, and a Hugging Face login that accepted Pocket TTS's conditions.
+   It asks for your password once and for the key. It needs `uv`, `ffmpeg` for the whole computer (`sudo apt install ffmpeg`, not a copy in your own folder), and a Hugging Face login that accepted Pocket TTS's conditions.
 3. Settings shows the machine as **On** within a minute.
 
 A show is read by a machine only when it is on the list (`machineShows` in the membership settings) and one of its hosts has a voice whose id starts with `pocket:`.
@@ -25,13 +25,14 @@ A show is read by a machine only when it is on the list (`machineShows` in the m
 | Stop it on the machine | `sudo systemctl disable --now neon-voice` |
 | Replace a lost key | Switch the machine off for good, add it again under a new name, then `./install.sh https://address --new-key` |
 | Find good voices | `uv run check_voices.py` scores a folder of recordings and makes a page to listen to the best |
-| Add a voice | Give it a NEON name. Add `name=recording` to `voices` in `install.sh` and a line to `POCKET_VOICES` in `Website/lib/voices.ts`, then run `install.sh` again. The machine reads its sample by itself, the next time it has nothing to do |
+| Add a voice | Check its licence allows commercial use and give it a NEON name. Add `name recording` to `voices.txt` and the same name to `POCKET_VOICES` in `Website/lib/voices.ts` (a test keeps them the same), then run `install.sh` again. The machine reads its sample by itself, the next time it has nothing to do |
 
 ## What keeps it safe
 
 - It only reaches out. Nothing on the machine listens.
 - Its key can ask for a piece and hand one in, and nothing else.
 - What people write is only ever read aloud. It never becomes a command, a file name or a line in the log.
+- A voice that a member gave NEON (`Website/lib/voice-donation.ts`) comes with each piece it is needed for. It is in memory while that piece is read, never on the disk, and gone afterwards. There is nothing to clean up here when someone takes their voice back.
 - It runs as its own user, can't see anyone's files or reach the home network, and gives way to everything else on the machine.
 - The website keeps a piece only from the machine that holds it, and only if it is an mp3 in our format that fits the words.
 

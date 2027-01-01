@@ -10,7 +10,7 @@ const assert = require("node:assert/strict");
 async function securityHeaders(path = "/settings") {
   const { default: config } = await import("../next.config.mjs");
   const entries = await config.headers();
-  assert.deepEqual(entries.map((e) => e.source), ["/:path*", "/((?!embed/).*)"]);
+  assert.deepEqual(entries.map((e) => e.source), ["/:path*", "/voices/donate", "/((?!embed/).*)"]);
   const hit = entries.filter((e) => e.source === "/:path*" || new RegExp(`^${e.source}$`).test(path));
   return new Map(hit.flatMap((e) => e.headers).map((h) => [h.key, h.value]));
 }
@@ -30,6 +30,11 @@ test("serves the five security headers on every other path", async () => {
     headers.get("Content-Security-Policy"),
     "object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
   );
+});
+
+test("only the page where people donate their voice may use the microphone", async () => {
+  assert.equal((await securityHeaders("/voices/donate")).get("Permissions-Policy"), "camera=(), microphone=(self), geolocation=()");
+  for (const path of ["/voices", "/voices/donated", "/voices/check", "/live"]) assert.match((await securityHeaders(path)).get("Permissions-Policy"), /microphone=\(\)/);
 });
 
 test("CSP blocks framing and plugins, and upgrade-insecure-requests stays out", async () => {

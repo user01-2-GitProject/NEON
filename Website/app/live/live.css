@@ -113,12 +113,12 @@
 .live-still-sub { margin: 0; color: #B9C3C5; font-size: 15px; }
 
 /* NEON Live chat */
-.live-chat { display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; }
+.live-chat { display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--panel); border: 1px solid var(--border); border-radius: 0; }
 .live-chat-title { margin: 0; font-size: 16px; color: var(--heading); }
 .live-chat-list { list-style: none; margin: 0; padding: 0; max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
 .live-chat-msg { font-size: 14px; line-height: 1.4; color: var(--text); overflow-wrap: anywhere; }
 .live-chat-name { font-weight: 700; margin-right: 6px; color: var(--accent); }
-.live-chat-onair { margin-right: 6px; padding: 0 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; background: var(--accent); color: var(--on-accent); border-radius: 4px; }
+.live-chat-onair { margin-right: 6px; padding: 0 6px; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; background: var(--accent); color: var(--on-accent); border-radius: 0; }
 .live-chat-empty, .live-chat-gate, .live-chat-hint { margin: 0; font-size: 13px; color: var(--muted); }
 .live-chat-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .live-chat-name-input { flex: 0 1 130px; min-width: 0; }
@@ -127,11 +127,11 @@
 .live-chat-error { width: 100%; margin: 0; font-size: 13px; color: var(--danger); }
 .live-chat-msg { position: relative; }
 .live-chat-mod { display: inline-block; margin-left: 6px; }
-.live-chat-mod > summary { list-style: none; cursor: pointer; padding: 0 6px; color: var(--muted); border-radius: 4px; }
+.live-chat-mod > summary { list-style: none; cursor: pointer; padding: 0 6px; color: var(--muted); border-radius: 0; }
 .live-chat-mod > summary::-webkit-details-marker { display: none; }
 .live-chat-mod[open] > summary { background: var(--panel-2); color: var(--text); }
 .live-chat-mod-menu { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
-.live-chat-mod-menu button { font-size: 12px; padding: 4px 8px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); border-radius: 6px; cursor: pointer; }
+.live-chat-mod-menu button { font-size: 12px; padding: 4px 8px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); border-radius: 0; cursor: pointer; }
 .live-chat-mod-tag { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
 .live-page > .live-chat { margin: 0 16px; }
 /* On phones and tablets a 16:9 box is too short for the transcript plus
@@ -239,6 +239,7 @@
 .radio-signal::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 10px; border-radius: 50%; background: #e3b96c; }
 .radio-signal[data-active=true]::before { background: #ff4439; box-shadow: 0 0 12px #ff4a39; }
 .radio-face h1 { color: inherit; font: bold clamp(38px,6vw,78px)/1 var(--font-display); margin: 10px 0 22px; text-shadow: 0 3px 6px #091c2a; }
+.radio-soon { margin: -8px 0 22px; max-width: 21em; font-size: clamp(16px, 2vw, 20px); line-height: 1.45; text-shadow: 0 2px 4px #091c2a; }
 .radio-controls { display: flex; flex-wrap: wrap; gap: 10px; }
 .radio-controls button { min-height: 44px; padding: 8px 18px; background: #142f41; color: #fff3d6; border: 2px outset #d9c79a; cursor: pointer; font-weight: bold; }
 .radio-controls button:first-child { background: #ead09b; color: #10283a; }
@@ -280,4 +281,45 @@
 @media (max-width: 720px) {
   .station-desk { grid-template-columns: 1fr; }
   .station-now { border-inline-end: 0; border-block-end: 1px solid #c5a36e; }
+}
+
+/* Coming soon: more words than usual, so more shade behind them. */
+.radio-banner-soon { background: linear-gradient(90deg, #081823f2 25%, transparent 75%), url("/brand/desks/live.webp") center / cover; }
+.radio-banner-soon h1 { max-width: 6.5em; text-wrap: balance; font-size: clamp(38px, 5vw, 64px); }
+@media (max-width: 680px) {
+  .radio-banner-soon { background: linear-gradient(0deg, #081823f2 45%, #08182380), url("/brand/desks/live.webp") 60% center / cover; }
+}
+
+/* Each note rises from the radio, sways and fades. */
+.radio-banner-soon { position: relative; overflow: hidden; }
+.radio-banner-soon .radio-face { position: relative; }
+.radio-notes { position: absolute; inset: 0; pointer-events: none; }
+.radio-notes svg {
+  position: absolute; bottom: 42%; width: clamp(30px, 4.5vw, 58px); fill: #ffdfa0; opacity: 0;
+  filter: drop-shadow(0 2px 5px #081823);
+  animation: radio-note 7s ease-in-out infinite;
+}
+.radio-notes svg:nth-child(1) { left: 54%; }
+.radio-notes svg:nth-child(2) { left: 62%; animation-delay: -2s; fill: #ff8a70; }
+.radio-notes svg:nth-child(3) { left: 70%; animation-delay: -4s; }
+.radio-notes svg:nth-child(4) { left: 77%; animation-delay: -1s; fill: #8fe0d0; }
+.radio-notes svg:nth-child(5) { left: 84%; animation-delay: -5s; }
+.radio-notes svg:nth-child(6) { left: 90%; animation-delay: -3s; fill: #ff8a70; }
+.radio-notes svg:nth-child(7) { left: 66%; animation-delay: -6s; fill: #8fe0d0; }
+@keyframes radio-note {
+  0% { transform: translate(0, 40px) rotate(-10deg) scale(.6); opacity: 0; }
+  20% { opacity: 1; }
+  50% { transform: translate(18px, -70px) rotate(10deg) scale(1); }
+  75% { opacity: 1; }
+  100% { transform: translate(-8px, -190px) rotate(-8deg) scale(1.1); opacity: 0; }
+}
+@media (max-width: 680px) {
+  /* Gone before they reach the words. */
+  .radio-notes { mask-image: linear-gradient(transparent 64%, #000 76%); }
+  .radio-notes svg { bottom: 8%; }
+}
+/* Standing still: the notes stay, spread out. */
+@media (prefers-reduced-motion: reduce) {
+  .radio-notes svg { animation: none; opacity: 1; }
+  .radio-notes svg:nth-child(even) { transform: translateY(-70px) rotate(10deg); }
 }

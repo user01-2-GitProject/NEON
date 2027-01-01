@@ -621,10 +621,12 @@ function UploadAudio({ episodeId }: { episodeId: string }) {
   );
 }
 
-function MakeAudioButton({ episodeId, runId, redo = false }: { episodeId: string; runId?: string; redo?: boolean }) {
+/** `held`: the script is already known not to have passed, so the first tap is
+ * the override ("Make audio anyway") and there is no refusal to get past. */
+function MakeAudioButton({ episodeId, runId, redo = false, held = false }: { episodeId: string; runId?: string; redo?: boolean; held?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const [armed, setArmed] = useState(false);
+  const [armed, setArmed] = useState(held && !redo);
   const [error, setError] = useState<string | null>(null);
   const watching = useRef(false);
 
@@ -682,9 +684,9 @@ function MakeAudioButton({ episodeId, runId, redo = false }: { episodeId: string
       // The second tap on a held script is the owner's own call, so it goes
       // straight to the server job. The episode still stays a draft.
       if (!redo && runId && !armed) {
-        const { held } = await makeEpisodeAudio(episodeId, runId);
-        if (held) {
-          setError("This script hasn't passed its checks, so it wasn't read aloud.");
+        const { held: stopped } = await makeEpisodeAudio(episodeId, runId);
+        if (stopped) {
+          setError("This script hasn't passed its checks. Press Make audio anyway to have it read aloud as it is.");
           setBusy(false);
           setArmed(true);
           return;
@@ -699,12 +701,12 @@ function MakeAudioButton({ episodeId, runId, redo = false }: { episodeId: string
         body: JSON.stringify({ redo }),
       });
       await readJson(res, "narrate-episode");
-      setArmed(false);
+      setArmed(held && !redo);
       await watchServer();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
       setBusy(false);
-      setArmed(false);
+      setArmed(held && !redo);
     }
   }
 
@@ -726,6 +728,8 @@ function MakeAudioButton({ episodeId, runId, redo = false }: { episodeId: string
     </span>
   );
 }
+
+export { MakeAudioButton };
 
 function RegenerateButton({ episodeId }: { episodeId: string }) {
   const router = useRouter();
@@ -914,7 +918,8 @@ export default function EpisodesPanel({
           const fixRequest = qaRuns.find((run) => run.episode_id === ep.id)?.fix_request ?? null;
           const showFactCheck = owner && (councilEnabled || factCheckHasInfo(factCheck));
           const prompts = owner ? councilPrompts[ep.id] : undefined;
-          const makeAudio = (redo = false) => <MakeAudioButton episodeId={ep.id} runId={runs.find((run) => run.episode_id === ep.id)?.id} redo={redo} />;
+          const failedCheck = owner && (factCheck?.council?.verdict ?? factCheck?.verdict) === "fail";
+          const makeAudio = (redo = false) => <MakeAudioButton episodeId={ep.id} runId={runs.find((run) => run.episode_id === ep.id)?.id} redo={redo} held={failedCheck} />;
           const notes = (
             <>
               {qa ? <QaNotes qa={qa} episodeId={ep.id} hasAudio={!!ep.audio_url} request={fixRequest} /> : null}
@@ -1004,8 +1009,10 @@ export default function EpisodesPanel({
 
             {owner && !ep.audio_url ? (
               <p className="muted" style={{ marginTop: 8 }}>
-                No audio yet. A script is read aloud once it passes its checks. You can also narrate it yourself
-                (e.g. in Muse), upload the file, then publish.
+                {failedCheck
+                  ? "No audio yet: the fact check found problems. Make audio anyway reads the script as it is, and the episode stays a draft until you publish it."
+                  : "No audio yet. A script is read aloud once it passes its checks."}{" "}
+                You can also narrate it yourself (e.g. in Muse), upload the file, then publish.
               </p>
             ) : null}
 
@@ -1035,10 +1042,11 @@ export default function EpisodesPanel({
 }
 
 /** For Advanced options: the feed, who checks episodes, and what happened to each one. */
-export function ShowRecords({ showId, owner, rssToken, councilEnabled, councilStrict, runs, episodes }: {
+export function ShowRecords({ showId, owner, rssToken, feedPath, councilEnabled, councilStrict, runs, episodes }: {
   showId: string;
   owner: boolean;
   rssToken: string;
+  feedPath?: string;
   councilEnabled: boolean;
   councilStrict: boolean;
   runs: Run[];
@@ -1048,7 +1056,7 @@ export function ShowRecords({ showId, owner, rssToken, councilEnabled, councilSt
     <div className="panel">
       <h2>Feed and history</h2>
       <p className="muted" style={{ overflowWrap: "anywhere" }}>
-        RSS feed: <a href={`/feed/${rssToken}`}>{`/feed/${rssToken}`}</a>. Submit this URL once
+        RSS feed: <a href={feedPath ?? `/feed/${rssToken}`}>{feedPath ?? `/feed/${rssToken}`}</a>. Submit this URL once
         to Apple Podcasts Connect and Spotify for Podcasters; newly published episodes then
         appear there automatically.
       </p>

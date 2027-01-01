@@ -3,6 +3,7 @@ import NextAuth from "next-auth";
 import authConfig from "@/auth.config";
 import { sql } from "@/lib/db";
 import { effectiveRole } from "@/lib/auth";
+import { sessionState } from "@/lib/account-settings";
 import { GENRES } from "@/lib/genres";
 import { isLegacyPublicPath } from "@/lib/legacy-feeds";
 import { bearerForbiddenPath, bearerToken, bearerRequestAllowed, isCreatorPath, isSelfServicePath, isStaffPath, tokenHash, type ApiTokenScope } from "@/lib/api-tokens";
@@ -16,7 +17,8 @@ const PLAYER_PATH = /^\/embed\/(?:(?:episode|show)\/[0-9a-f-]{36}|live(?:\/now|\
 function isGuestPage(pathname: string, method: string): boolean {
   if (method !== "GET" && method !== "HEAD") return false;
   if (pathname === "/" || pathname === "/browse" || pathname === "/ask" || pathname === "/subscriptions" || pathname === "/plans" || pathname === "/live" || pathname === "/forum" || pathname.startsWith("/forum/") || GENRE_PATHS.has(pathname)) return true;
-  if (/^\/episodes\/[0-9a-f-]{36}$/i.test(pathname)) return true;
+  // Making a clip uses only what the episode's own page already shows and plays.
+  if (/^\/episodes\/[0-9a-f-]{36}(?:\/clip)?$/i.test(pathname)) return true;
   return /^\/shows\/[^/]+$/.test(pathname) && pathname !== "/shows/new";
 }
 // Decode the v5 session with Auth.js while keeping Node-only password code out of Edge.
@@ -33,6 +35,10 @@ export default auth(async (req) => {
   if (/^\/embed(?:\/|$)/i.test(pathname) && !PLAYER_PATH.test(pathname)) return new NextResponse("Not found", { status: 404 });
   if (PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/"))) return NextResponse.next();
   if (isLegacyPublicPath(pathname)) return NextResponse.next();
+  // Public podcast feeds. The route answers 404 unless an active show owns the slug.
+  if ((req.method === "GET" || req.method === "HEAD") && /^\/[a-z0-9]+(?:-[a-z0-9]+)*\/feed\.xml$/.test(pathname)) {
+    return NextResponse.next();
+  }
   if (isGuestPage(pathname, req.method)) return NextResponse.next();
   // NEON Live channel: guests can watch, send "I'm here" and play aired audio.
   // The routes check everything themselves (owner-only PATCH, aired-only audio).
@@ -58,12 +64,17 @@ export default auth(async (req) => {
   // The share menu: links, embed code and feeds of what anyone can already see.
   // And what plays after a published episode, for the player on every page.
   if (/^\/api\/episodes\/[0-9a-f-]{36}\/queue$/i.test(pathname) && req.method === "GET") return NextResponse.next();
+  // The clips on the home page. The route plays only what is up there.
+  if ((req.method === "GET" || req.method === "HEAD") && /^\/api\/clips\/[0-9a-f-]{36}$/.test(pathname)) return NextResponse.next();
   if (pathname === "/api/share" && (req.method === "GET" || req.method === "HEAD")) return NextResponse.next();
   // Google Play's notifications (Pub/Sub push); the route checks its shared secret.
   if (pathname === "/api/billing/play/rtdn" && req.method === "POST") return NextResponse.next();
   // NEON's own machines: ask for a piece to read, and hand it in. The routes
   // check the machine's own key, which opens nothing else.
-  if (req.method === "POST" && (pathname === "/api/machine/next" || /^\/api\/machine\/pieces\/[0-9a-f]{32}$/.test(pathname))) return NextResponse.next();
+  if (req.method === "POST" && (pathname === "/api/machine/next" || /^\/api\/machine\/(?:pieces|clips)\/[0-9a-f]{32}$/.test(pathname))) return NextResponse.next();
+  // Donated voices, where they are switched on: these pages and routes check
+  // everything themselves (lib/voice-donation-door.ts), and take no app key.
+  if (process.env.VOICE_DONATIONS && /^\/(?:voices\/(?:donate|donated|check)|api\/voice-donations(?:\/.*)?)$/.test(pathname)) return NextResponse.next();
   // NEON Live's desk, on a test copy. The page and routes check who it is
   // themselves (lib/station-door.ts), and a bot's key opens only its own door.
   if (process.env.STATION_TEST === "1" && (/^\/(?:api\/)?station$/.test(pathname) || pathname === "/api/station/enter" || pathname === "/api/machine/station")) return NextResponse.next();
@@ -124,6 +135,13 @@ export default auth(async (req) => {
     loginUrl.pathname = pathname.startsWith("/shows/new") ? "/signup" : "/login";
     loginUrl.searchParams.set("next", pathname + req.nextUrl.search);
     return NextResponse.redirect(loginUrl);
+  }
+  // A sign-in ended by "log out everywhere" may change nothing. Reads are
+  // checked by auth() in the pages and routes, and so is this if the lookup fails.
+  if (pathname.startsWith("/api/") && !["GET", "HEAD", "OPTIONS"].includes(req.method)) {
+    const user = req.auth?.user as { id?: string; signedInAt?: unknown } | undefined;
+    const state = user?.id ? await sessionState(sql, user.id, user.signedInAt).catch(() => null) : null;
+    if (state?.ended) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
   }
   // Any signed-in user (member or owner) may manage their own subscriptions,
   // devices/tokens, and account deletion.

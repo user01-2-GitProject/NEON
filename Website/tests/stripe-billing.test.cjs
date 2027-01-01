@@ -5,7 +5,7 @@ const { readFileSync } = require("node:fs");
 const ts = require("typescript");
 
 const WHSEC = "whsec_test";
-const CFG = { secretKey: "rk_test_x", webhookSecret: WHSEC, livemode: false, tax: false };
+const CFG = { secretKey: "rk_test_x", webhookSecret: WHSEC, livemode: false };
 const USER = { id: "u1", email: "buyer@example.com" };
 const soon = () => Math.floor(Date.now() / 1000) + 30 * 86400;
 
@@ -36,6 +36,7 @@ function fakeStripe(state = {}) {
     calls.push({ method, path, query: u.searchParams, body: new URLSearchParams(init.body), headers: init.headers });
     const ok = (body) => new Response(JSON.stringify(body));
     if (state.down) return new Response(JSON.stringify({ error: { message: "down" } }), { status: 500 });
+    if (path === "prices" && state.noPrices) return new Response(JSON.stringify({ error: { code: "more_permissions_required", message: "Permission denied." } }), { status: 403 });
     if (path === "prices") {
       const key = u.searchParams.get("lookup_keys[0]");
       return ok({ data: [{ id: `price_${key}`, product: key.replace("_monthly", ""), unit_amount: state.cents ?? 499, currency: "usd" }] });
@@ -47,7 +48,18 @@ function fakeStripe(state = {}) {
         : ok({ id: "cus_1", deleted: true });
     }
     if (path === "checkout/sessions" && method === "GET") return ok({ data: state.open ?? [] });
-    if (path === "checkout/sessions") return ok({ url: "https://checkout.stripe.com/c/1" });
+    if (path === `coupons/NEON_FOUNDING50`) {
+      if (state.couponMissing) return new Response(JSON.stringify({ error: { code: "resource_missing", message: "No such coupon: 'NEON_FOUNDING50'" } }), { status: 404 });
+      if (state.couponDenied) return new Response(JSON.stringify({ error: { code: "more_permissions_required", message: "Permission denied." } }), { status: 403 });
+      return ok(state.coupon ?? { id: "NEON_FOUNDING50", valid: true, times_redeemed: 0, max_redemptions: 50, applies_to: { products: ["neon_creator", "neon_producer"] } });
+    }
+    if (path === "checkout/sessions") {
+      const body = new URLSearchParams(init.body);
+      if (state.couponRejected && body.get("discounts[0][coupon]")) {
+        return new Response(JSON.stringify({ error: { message: "This coupon cannot be redeemed because it has reached its max redemptions." } }), { status: 400 });
+      }
+      return ok({ id: "cs_1", url: "https://checkout.stripe.com/c/1", amount_subtotal: state.charges, currency: "usd" });
+    }
     if (path.endsWith("/expire")) return ok({});
     if (path === "billing_portal/sessions") return ok({ url: "https://billing.stripe.com/p/1" });
     if (path.startsWith("subscriptions/")) {
@@ -84,12 +96,15 @@ test("checkout sells the right price to a remembered customer and closes older c
   assert.equal(body.customer, "cus_1");
   assert.equal(body["line_items[0][price]"], "price_neon_light_monthly");
   assert.equal(body.success_url, "https://neon.test/plans?done=1");
-  assert.equal(body["automatic_tax[enabled]"], undefined);
+  assert.equal(body["automatic_tax[enabled]"], "true");
+  assert.equal(body.billing_address_collection, "required");
+  assert.equal(body["customer_update[address]"], "auto");
   assert.ok(!Object.keys(body).some((k) => k.startsWith("payment_method_types")));
 
-  await startCheckout(sql, { ...CFG, tax: true }, USER, "glow", "https://neon.test", stripe);
+  await startCheckout(sql, CFG, USER, "glow", "https://neon.test", stripe);
   assert.equal(stripe.calls.filter((c) => c.path === "customers").length, 1, "the customer is reused");
   assert.equal(stripe.calls.at(-1).body.get("automatic_tax[enabled]"), "true");
+  assert.equal(stripe.calls.at(-1).body.get("billing_address_collection"), "required");
   assert.equal(stripe.calls.at(-1).body.get("customer_update[address]"), "auto");
 });
 
@@ -395,4 +410,82 @@ test("a new plan: sold only at the price in Settings, and kept with the day its 
   stripe.state.sub = subscription({ status: "canceled" }, { price: { product: "neon_network" } });
   await syncSubscription(sql, CFG, "sub_1", stripe);
   assert.deepEqual(await membershipOf(sql, "u1", false), { tier: "listener", since: null });
+});
+
+test("a live key that may not look prices up still sells, and a wrong price never reaches the buyer", async () => {
+  const { startCheckout } = require("../lib/stripe-billing.ts");
+  const { STRIPE_TIERS } = require("../lib/membership-plans.ts");
+  const live = { ...CFG, secretKey: "rk_live_x", livemode: true };
+  const sql = await freshDb();
+  for (const [tier, cents] of [["creator", 499], ["producer", 999]]) {
+    const stripe = fakeStripe({ noPrices: true, charges: cents });
+    assert.equal(await startCheckout(sql, live, USER, { tier, cents }, "https://neon.test", stripe), "https://checkout.stripe.com/c/1");
+    assert.equal(stripe.calls.at(-1).body.get("line_items[0][price]"), STRIPE_TIERS[tier].livePriceId);
+  }
+  const wrong = fakeStripe({ noPrices: true, charges: 599 });
+  await assert.rejects(startCheckout(sql, live, USER, { tier: "creator", cents: 499 }, "https://neon.test", wrong), /Nobody was charged/);
+  assert.equal(wrong.calls.at(-1).path, "checkout/sessions/cs_1/expire", "the page is closed again");
+  await assert.rejects(startCheckout(sql, CFG, USER, { tier: "creator", cents: 499 }, "https://neon.test", fakeStripe({ noPrices: true })), /Permission denied/, "a sandbox has other prices");
+});
+
+test("Creator and Producer checkouts take the founding coupon while it is open", async () => {
+  const { startCheckout, foundingOfferNote, FOUNDING_CHECKOUT_NOTE } = require("../lib/stripe-billing.ts");
+  const sql = await freshDb();
+  const stripe = fakeStripe();
+  await startCheckout(sql, CFG, USER, { tier: "creator", cents: 499 }, "https://neon.test", stripe);
+  const body = stripe.calls.at(-1).body;
+  assert.equal(body.get("discounts[0][coupon]"), "NEON_FOUNDING50");
+  assert.equal(body.get("custom_text[submit][message]"), FOUNDING_CHECKOUT_NOTE);
+  assert.equal(body.get("allow_promotion_codes"), null);
+  assert.equal(body.get("automatic_tax[enabled]"), "true");
+  assert.equal(body.get("billing_address_collection"), "required");
+  assert.equal(body.get("customer_update[address]"), "auto");
+  assert.match(foundingOfferNote({ valid: true, times_redeemed: 3, max_redemptions: 50 }), /47 of 50 founding spots left/);
+  assert.equal(foundingOfferNote({ valid: false, times_redeemed: 3, max_redemptions: 50 }), null);
+  assert.equal(foundingOfferNote({ valid: true, times_redeemed: 50, max_redemptions: 50 }), null);
+});
+
+test("a used-up or invalid founding coupon falls back to the regular price", async () => {
+  const { startCheckout } = require("../lib/stripe-billing.ts");
+  const sql = await freshDb();
+  for (const coupon of [
+    { valid: false, times_redeemed: 2, max_redemptions: 50 },
+    { valid: true, times_redeemed: 50, max_redemptions: 50 },
+  ]) {
+    const stripe = fakeStripe({ coupon, cents: 999 });
+    await startCheckout(sql, CFG, USER, { tier: "producer", cents: 999 }, "https://neon.test", stripe);
+    const body = stripe.calls.filter((c) => c.method === "POST" && c.path === "checkout/sessions").at(-1).body;
+    assert.equal(body.get("discounts[0][coupon]"), null);
+    assert.equal(body.get("custom_text[submit][message]"), null);
+    assert.equal(body.get("automatic_tax[enabled]"), "true");
+  }
+});
+
+test("if Stripe refuses the founding coupon at create time, checkout retries without it", async () => {
+  const { startCheckout } = require("../lib/stripe-billing.ts");
+  const sql = await freshDb();
+  const stripe = fakeStripe({ couponRejected: true });
+  assert.equal(await startCheckout(sql, CFG, USER, { tier: "creator", cents: 499 }, "https://neon.test", stripe), "https://checkout.stripe.com/c/1");
+  const creates = stripe.calls.filter((c) => c.method === "POST" && c.path === "checkout/sessions");
+  assert.equal(creates.length, 2);
+  assert.equal(creates[0].body.get("discounts[0][coupon]"), "NEON_FOUNDING50");
+  assert.equal(creates[1].body.get("discounts[0][coupon]"), null);
+});
+
+test("Network, old plans, and a missing test coupon do not keep a founding discount", async () => {
+  const { startCheckout } = require("../lib/stripe-billing.ts");
+  const sql = await freshDb();
+  const network = fakeStripe({ cents: 1999 });
+  await startCheckout(sql, CFG, USER, { tier: "network", cents: 1999 }, "https://neon.test", network);
+  assert.equal(network.calls.at(-1).body.get("discounts[0][coupon]"), null);
+  assert.ok(!network.calls.some((c) => c.path.startsWith("coupons/")));
+
+  const light = fakeStripe();
+  await startCheckout(sql, CFG, USER, "light", "https://neon.test", light);
+  assert.equal(light.calls.at(-1).body.get("discounts[0][coupon]"), null);
+
+  const missing = fakeStripe({ couponMissing: true, couponRejected: true });
+  assert.equal(await startCheckout(sql, CFG, USER, { tier: "creator", cents: 499 }, "https://neon.test", missing), "https://checkout.stripe.com/c/1");
+  const creates = missing.calls.filter((c) => c.method === "POST" && c.path === "checkout/sessions");
+  assert.equal(creates.at(-1).body.get("discounts[0][coupon]"), null);
 });

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getPreferences } from "@/lib/account-settings";
 import { sql } from "@/lib/db";
 import { currentUserId } from "@/lib/me";
 
@@ -83,6 +84,12 @@ export async function POST(req: Request) {
   }
   const input = parsePushTokenInput(body);
   if (!input) return NextResponse.json({ error: "invalid push token payload" }, { status: 400 });
+
+  // Turned off in Settings: nothing is kept until they turn it on again. Not
+  // "ok", so the app doesn't tell them notifications are on.
+  if (!(await getPreferences(sql, userId)).notifications) {
+    return NextResponse.json({ error: "Notifications are off in your NEON settings." }, { status: 409 });
+  }
 
   // A token already held by another account is not this caller's to claim.
   if (!(await storePushToken(sql, userId, input))) {

@@ -12,6 +12,7 @@ import { publicAudioPath } from "@/lib/catalog";
 import { artworkPath, hashString } from "@/lib/cover";
 import type { EmbedEpisode } from "@/lib/embed-page";
 import { LIVE_ID, SITE_ORIGIN, pagePath, shareArtPath, type ShareKind, type ShareTarget } from "@/lib/share-links";
+import { resolvedPublicFeedPath } from "@/lib/show-slug";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 
@@ -28,6 +29,8 @@ type ShowRow = {
   default_episode_art_url: string | null;
   apple_podcasts_url: string | null;
   spotify_url: string | null;
+  slug?: string | null;
+  is_active?: boolean | number;
 };
 type EpisodeRow = { id: string; title: string; show_notes: string | null; audio_url: string | null; duration_seconds: number | null; image_url: string | null };
 
@@ -52,7 +55,7 @@ export async function findEpisode(db: SqlFn, id: string): Promise<SharedEpisode 
   const rows = (await db`
     select e.id, e.title, e.show_notes, e.audio_url, e.duration_seconds, e.image_url,
            s.id as show_id, s.title as show_title, s.description, s.rss_token, s.image_url as show_image_url,
-           s.default_episode_art_url, s.apple_podcasts_url, s.spotify_url
+           s.default_episode_art_url, s.apple_podcasts_url, s.spotify_url, s.slug, s.is_active
     from episodes e join shows s on s.id = e.show_id
     where e.id = ${id.toLowerCase()} and e.status = 'published' and s.is_active
   `) as SharedEpisode[];
@@ -64,7 +67,7 @@ export async function findShow(db: SqlFn, id: string, length = LIST_LENGTH): Pro
   const [shows, episodes] = await Promise.all([
     db`
       select id as show_id, title as show_title, description, rss_token, image_url as show_image_url,
-             default_episode_art_url, apple_podcasts_url, spotify_url
+             default_episode_art_url, apple_podcasts_url, spotify_url, slug, is_active
       from shows s where s.id = ${id.toLowerCase()} and s.is_active
     ` as Promise<ShowRow[]>,
     db`
@@ -117,6 +120,13 @@ export function showVersion(row: CoverRow): string {
   return hashString([row.show_title, showArt(row)].join("|")).toString(36);
 }
 
+/** Where an episode's file is saved from: published ones on NEON's own storage, the same people the feed lets in. */
+export function downloadPath(audioUrl: string | null, rssToken: string): string | null {
+  // An older row can hold the whole address of its own file.
+  const audio = publicAudioPath(audioUrl?.replace(/^https:\/\/(www\.)?needlesslyengineeredonlinenetwork\.com(?=\/api\/)/, "") ?? null, rssToken);
+  return audio?.startsWith("/api/episodes/") ? `${audio}&download=1` : null;
+}
+
 /** One episode, ready for a player. Null when it has no audio yet. */
 export function embedEpisode(row: SharedEpisode, origin: string): EmbedEpisode | null {
   const audio = publicAudioPath(row.audio_url, row.rss_token);
@@ -133,7 +143,11 @@ export function embedEpisode(row: SharedEpisode, origin: string): EmbedEpisode |
   };
 }
 
-const feedOf = (row: ShowRow, origin: string) => ({ url: `${origin}/feed/${row.rss_token}`, apple: row.apple_podcasts_url, spotify: row.spotify_url });
+const feedOf = async (db: SqlFn, row: ShowRow, origin: string) => ({
+  url: `${origin}${await resolvedPublicFeedPath(db, { id: row.show_id, slug: row.slug, title: row.show_title, rss_token: row.rss_token, is_active: row.is_active ?? true })}`,
+  apple: row.apple_podcasts_url,
+  spotify: row.spotify_url,
+});
 
 /** Everything lib/share-links.ts needs to build a menu, or null when it can't be shared. */
 export async function shareTarget(db: SqlFn, kind: ShareKind, id: string, origin: string): Promise<ShareTarget | null> {
@@ -143,16 +157,18 @@ export async function shareTarget(db: SqlFn, kind: ShareKind, id: string, origin
   if (kind === "episode") {
     const row = await findEpisode(db, id);
     if (!row) return null;
+    const file = downloadPath(row.audio_url, row.rss_token);
     return {
       kind, id: row.id, title: row.title, show: { id: row.show_id, title: row.show_title },
       description: shortNote(row.show_notes), version: episodeVersion(row), seconds: row.duration_seconds,
-      feed: feedOf(row, origin), embeds: Boolean(row.audio_url) && !(await embedsOff(db, row.show_id)),
+      feed: await feedOf(db, row, origin), embeds: Boolean(row.audio_url) && !(await embedsOff(db, row.show_id)),
+      download: file && `${origin}${file}`,
     };
   }
   const row = await findShow(db, id);
   if (!row) return null;
   return {
     kind, id: row.show_id, title: row.show_title, show: null, description: shortNote(row.description), version: showVersion(row),
-    seconds: null, feed: feedOf(row, origin), embeds: !(await embedsOff(db, row.show_id)),
+    seconds: null, feed: await feedOf(db, row, origin), embeds: !(await embedsOff(db, row.show_id)),
   };
 }

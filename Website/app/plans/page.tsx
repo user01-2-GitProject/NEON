@@ -7,7 +7,7 @@ import { sql } from "@/lib/db";
 import { getMembershipConfig, membershipOf, publicPlans } from "@/lib/membership";
 import { isPaidTier } from "@/lib/membership-plans";
 import { PLAN_CAPS, PLAN_NAMES } from "@/lib/plans";
-import { canBuy, currentSubscription, stripeConfig } from "@/lib/stripe-billing";
+import { canBuy, currentSubscription, foundingOfferNote, readFoundingCoupon, stripeConfig } from "@/lib/stripe-billing";
 
 import "../neon-home.css";
 import "../studio-home.css";
@@ -26,12 +26,17 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
   const { done } = await searchParams;
   const caller = await currentCaller({ session: await auth(), authHeader: null, db: sql });
   const cfg = stripeConfig();
-  const [config, sub, mine] = await Promise.all([
+  const [config, sub, mine, founding] = await Promise.all([
     getMembershipConfig(),
     caller && cfg ? currentSubscription(sql, cfg, caller.userId) : null,
     caller ? membershipOf(sql, caller.userId) : null,
+    cfg ? readFoundingCoupon(cfg) : null,
   ]);
   const memberships = publicPlans(config);
+  const foundingNote = foundingOfferNote(founding, {
+    creator: memberships.plans.find((p) => p.id === "creator")?.price_label ?? "$4.99",
+    producer: memberships.plans.find((p) => p.id === "producer")?.price_label ?? "$9.99",
+  });
   // Guests see the buttons once plans are really on sale; they sign up first.
   const onSale = config.live && config.onSale && canBuy(cfg, caller?.role === "owner" && caller.ownerApproved);
   // Until the switch, everyone is on the limits from before.
@@ -56,11 +61,12 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
         <p>Every plan includes custom hosts and publishing.</p>
         <PlanTiers
           memberships={memberships}
-          action={({ id, name }) =>
+          foundingNote={foundingNote}
+          action={({ id, name, on_sale }) =>
             id === tier ? <p className="plan-action"><b>Your plan</b></p>
             : !config.live && id === "listener" ? <p className="plan-action">Coming soon</p>
             : !isPaidTier(id) || sub ? null
-            : !onSale ? <p className="plan-action">Coming soon</p>
+            : !onSale || !on_sale ? <p className="plan-action">Coming soon</p>
             : !caller ? <p className="plan-action"><Link href="/signup?next=/plans" className="btn">Sign up to get {name}</Link></p>
             : <div className="plan-action"><PlanButton plan={id}>Get {name}</PlanButton></div>}
         />

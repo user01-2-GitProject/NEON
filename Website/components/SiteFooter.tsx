@@ -43,6 +43,10 @@ export default function SiteFooter() {
           ))}
         </nav>
         <nav className="site-footer-legal" aria-label="Legal and about">
+          {pathname === "/" && <>
+            <button type="button" className="site-footer-link ascent-replay" onClick={() => window.dispatchEvent(new Event("neon:replay-ascent"))}>Replay intro</button>
+            <span className="site-footer-sep" aria-hidden="true">·</span>
+          </>}
           <Link href="/forum" className="site-footer-link">Forum</Link>
           <span className="site-footer-sep" aria-hidden="true">·</span>
           <Link href="/about" className="site-footer-link">About</Link>

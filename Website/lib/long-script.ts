@@ -8,7 +8,7 @@
 // script, which every check reads whole. Only the first part opens the episode
 // and only the last one closes it. Pure: lib/claude.ts makes the calls.
 
-import { episodeWords, partWords, wordCount } from "@/lib/script-length";
+import { episodeWords, partWords, WORD_TOLERANCE, wordCount } from "@/lib/script-length";
 
 /** Scripts up to this many words are written in one go. */
 export const LONG_WORDS = 2000;
@@ -50,7 +50,7 @@ export function edgeRule(i: number, count: number): string {
     : "The episode is already under way: start straight in on this part's first topic. No greeting, no welcome, no introductions, no recap.";
   const close = i === count - 1
     ? "Close with a short outro."
-    : "The episode carries on after this part: end on its last point. No sign-off, no thanks, no summary, no teaser for a later part.";
+    : "The episode carries on after this part: end on its last point. No sign-off, no thanks, no summary, no teaser for a later part, and don't start on anything the outline gives a later part.";
   return `- You are writing ${ordinal(i, count)} of one continuous episode. ${open} ${close} Never mention parts.`;
 }
 
@@ -101,6 +101,48 @@ export function longerRequest(script: string, target: number, what: string, look
     `If there is nothing true left to add, answer {"script":"UNCHANGED"}.`,
     ...SCRIPT_ONLY,
   ].join("\n");
+}
+
+/** A script with fewer lines than this is cut by the sentence. */
+const MIN_LINES = 12;
+/** The opening and the ending always stay. */
+const EDGE_UNITS = 2;
+
+/** The pieces of a script that can be left out. Joined, they are the script. */
+const units = (script: string): string[] => {
+  const lines = script.split(/(?<=\n)/);
+  return lines.filter((l) => l.trim()).length >= MIN_LINES ? lines : script.split(/(?<=[.!?]["”']?\s+)(?=\S)/);
+};
+
+/** Asks which lines to leave out of a script that is still too long after it
+ * was written again. Only their numbers come back, so nothing gets reworded. */
+export function cutRequest(script: string, target: number): string {
+  return [
+    `This finished podcast script is ${wordCount(script)} words long and must be about ${target}, so about ${wordCount(script) - target} words have to go. THE SCRIPT, with its lines numbered:`,
+    "---",
+    ...units(script).map((u, i) => `${i + 1}. ${u.trim()}`),
+    "---",
+    "Pick what to leave out: whole exchanges or side points that nobody will miss, the least important first. What stays is read exactly as it is, so it must still make sense: never cut a question and keep its answer, or cut something a later line refers back to. Cut from every topic rather than dropping one that the opening or the ending names.",
+    'Return ONLY a JSON object with exactly one key: cuts, an array of [first line, last line] pairs, such as {"cuts":[[12,15],[40,41]]}. Together they should add up to the words that have to go.',
+  ].join("\n");
+}
+
+/** The script without those lines. Cuts are taken in the order given, until it
+ * fits; one that would make it too short, or touch the opening or the ending,
+ * is skipped. */
+export function withoutLines(script: string, target: number, cuts: unknown): string {
+  const all = units(script);
+  const gone = new Set<number>();
+  const kept = () => all.filter((_, i) => !gone.has(i)).join("").trim();
+  for (const cut of Array.isArray(cuts) ? cuts : []) {
+    if (wordCount(kept()) <= target * (1 + WORD_TOLERANCE)) break;
+    const [from, to] = Array.isArray(cut) ? cut.map(Number) : [];
+    if (!Number.isInteger(from) || !Number.isInteger(to) || from > to || from <= EDGE_UNITS || to > all.length - EDGE_UNITS) continue;
+    const added = Array.from({ length: to - from + 1 }, (_, n) => from - 1 + n).filter((i) => !gone.has(i));
+    added.forEach((i) => gone.add(i));
+    if (isShort(kept(), target)) added.forEach((i) => gone.delete(i));
+  }
+  return kept();
 }
 
 const SCRIPT_ONLY = [
@@ -176,7 +218,7 @@ export function fixNotesRequest(title: string, showNotes: string, notes: string)
 const STRAY_OPENING =
   /\b(?:welcome (?:back|to|in)\b|hello,? (?:and|everyone|everybody|listeners|again)\b|hi,? (?:everyone|everybody|there|listeners)\b|good (?:morning|afternoon|evening)\b|(?:in|on) (?:today'?s|this) (?:episode|show)\b|(?:earlier|previously|last time),? (?:we|on)\b|in (?:part (?:one|two|\d)|the (?:last|previous) (?:part|segment))\b|as (?:we|I) (?:discussed|covered|said|mentioned)\b|to recap\b|I'?m \w+,? your host\b)/i;
 const STRAY_CLOSING =
-  /\b(?:(?:thanks|thank you)(?: so much)?(?: again)? for (?:listening|joining|tuning|being)|that'?s (?:all|it|a wrap|our show)\b|that does it for\b|until (?:next time|then|tomorrow)|see you (?:next|tomorrow|soon|then)|signing off|good ?bye|join us (?:next|tomorrow|again)|(?:in|coming up in) the next part|(?:next|coming) up,? (?:in|we)|take care,? (?:everyone|everybody)|before we (?:go|wrap)|to wrap (?:up|things))/i;
+  /\b(?:(?:thanks|thank you)(?: so much)?(?: again)? for (?:listening|joining|tuning|being)|that'?s (?:all|it|a wrap|our show)\b|that does it for\b|until (?:next time|then|tomorrow)|see you (?:next|tomorrow|soon|then)|signing off|good ?bye|join us (?:next|tomorrow|again)|(?:in|coming up in) the next part|(?:next|coming) up,? (?:in|we)|(?:and |that'?s |it'?s |is |are |coming up )next[.!]?$|take care,? (?:everyone|everybody)|before we (?:go|wrap)|to wrap (?:up|things))/i;
 
 const EDGE_SENTENCES = 3;
 const sentences = (text: string) => text.split(/(?<=[.!?]["”']?)\s+/).filter(Boolean);
