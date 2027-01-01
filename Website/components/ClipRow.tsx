@@ -1,0 +1,53 @@
+"use client";
+
+// The row of tall clips under "Latest episodes". One plays at a time.
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
+import type { HomeClip } from "@/lib/clips";
+import { pauseEpisode } from "@/lib/player-store";
+
+const clipPath = (id: string) => `/api/clips/${id}`;
+
+export default function ClipRow({ clips, owner }: { clips: HomeClip[]; owner: boolean }) {
+  const row = useRef<HTMLUListElement>(null);
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [asking, setAsking] = useState<string | null>(null);
+
+  function onlyThis(playing: HTMLVideoElement) {
+    pauseEpisode();
+    row.current?.querySelectorAll("video").forEach((video) => { if (video !== playing) video.pause(); });
+  }
+
+  async function takeDown(id: string) {
+    if (asking !== id) return setAsking(id);
+    setError(null);
+    try {
+      if (!(await fetch(clipPath(id), { method: "DELETE" })).ok) throw new Error("refused");
+      router.refresh();
+    } catch {
+      setError("The clip wasn't taken down. Try again in a minute.");
+    }
+    setAsking(null);
+  }
+
+  return (
+    <>
+      {error ? <p role="alert">{error}</p> : null}
+      <ul className="clip-row" ref={row}>
+        {clips.map((clip) => (
+          <li key={clip.id}>
+            {/* #t shows a moment of the clip before it plays, where a phone would show nothing. */}
+            <video src={`${clipPath(clip.id)}#t=0.5`} controls playsInline preload="metadata" aria-label={`Clip from ${clip.episode_title}, ${clip.show_title}`} onPlay={(e) => onlyThis(e.currentTarget)} />
+            <Link href={`/episodes/${clip.episode_id}`}>
+              <small className="show-title-text">{clip.show_title}</small>
+              <strong className="episode-title-text">{clip.episode_title}</strong>
+            </Link>
+            {owner ? <button type="button" className="secondary" onClick={() => void takeDown(clip.id)}>{asking === clip.id ? "Yes, take it down" : "Take down"}</button> : null}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
