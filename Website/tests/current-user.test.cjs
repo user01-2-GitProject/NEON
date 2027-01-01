@@ -79,3 +79,26 @@ test("currentCaller for a browser session has no token; revoked/unknown tokens r
   assert.equal(await currentCaller({ session: null, authHeader: "Bearer npt_" + "d".repeat(64), db: fakeSql([]) }), null);
   assert.equal(await currentCaller({ session: null, authHeader: null, db: fakeSql() }), null);
 });
+
+test("a write-token caller must have write scope; an old owner key loses owner authority", async (t) => {
+  const { useDriver, sql } = require("../lib/db.ts");
+  const { createSqliteClient } = require("../lib/db-sqlite.ts");
+  const { currentCaller } = require("../lib/current-user.ts");
+  const { tokenHash } = require("../lib/api-tokens.ts");
+  const old = process.env.OWNER_EMAILS;
+  process.env.OWNER_EMAILS = "boss@example.com";
+  t.after(() => { if (old === undefined) delete process.env.OWNER_EMAILS; else process.env.OWNER_EMAILS = old; });
+  useDriver(createSqliteClient(":memory:"));
+  await sql`insert into users (id, email, role, owner_approved) values ('boss', 'boss@example.com', 'owner', true)`;
+  const read = "npt_" + "a".repeat(64);
+  const write = "npt_" + "b".repeat(64);
+  await sql`insert into api_tokens (token_hash, label, scope, created_by) values
+    (${await tokenHash(read)}, 'agent:reader', 'read_only', 'boss'),
+    (${await tokenHash(write)}, 'agent:writer', 'read_write', 'boss')`;
+  const call = (token, requireWriteToken) => currentCaller({ session: null, authHeader: "Bearer " + token, db: sql, requireWriteToken });
+  assert.equal((await call(read, false)).role, "owner");
+  assert.equal(await call(read, true), null);
+  assert.equal((await call(write, true)).role, "owner");
+  process.env.OWNER_EMAILS = "";
+  assert.equal((await call(write, true)).role, "member");
+});

@@ -8,11 +8,12 @@ import { currentCaller, type Caller } from "@/lib/current-user";
 // this just folds the five-line call plus the "Please sign in first."
 // guard that every API route repeats into one spelling, so the guard text
 // and the auth wiring can only drift in one place.
-export async function requireCaller(req: Request): Promise<Caller | NextResponse> {
+export async function requireCaller(req: Request, { requireWriteToken = false } = {}): Promise<Caller | NextResponse> {
   const caller = await currentCaller({
     session: await auth(),
     authHeader: req.headers.get("authorization"),
     db: sql,
+    requireWriteToken,
   });
   return caller ?? NextResponse.json({ error: "Please sign in first." }, { status: 401 });
 }

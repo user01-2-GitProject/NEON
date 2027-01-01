@@ -57,7 +57,7 @@ export async function POST(req: Request) {
   }
 
   if (typeof body?.on !== "boolean") return NextResponse.json({ error: "Say yes or no." }, { status: 400 });
-  const caller = await requireCaller(req);
+  const caller = await requireCaller(req, { requireWriteToken: true });
   if (caller instanceof NextResponse) return caller;
   if (body.on) await joinEmailList(sql, caller.email, emailSource(body.source));
   else await leaveEmailList(sql, caller.email, emailSource(body.source));

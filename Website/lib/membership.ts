@@ -1,6 +1,7 @@
 // The membership rules: which plan someone is on, what they have used, and
 // whether they can make another episode. The numbers are settings
 // (lib/membership-plans.ts). Everything here is off until `live` is on.
+import { effectiveRole } from "@/lib/auth";
 import { zonedToUtc } from "@/lib/cadence";
 import {
   LEGACY_TIER, changeMembershipConfig, isTier, parseMembershipConfig, premiumAllowance, priceLabel, TIERS,
@@ -398,20 +399,20 @@ export async function resourcesForRun(db: SqlFn, showId: string, runId: string |
   if (!config) return undefined;
   try {
     const rows = (await db`
-      select s.user_id, u.role, u.owner_approved,
+      select s.user_id, u.role, u.email, u.owner_approved,
         g.kind, g.voice_minutes, g.voice_credit,
         exists (select 1 from runs r where r.id = ${runId ?? null} and r.resources is not null) as members
       from shows s left join users u on u.id = s.user_id
         left join generation_charges g on g.run_id = ${runId ?? null} and g.user_id = s.user_id
       where s.id = ${showId}
-    `) as { user_id: string | null; role: string | null; owner_approved: unknown; kind: EpisodeKind | null; voice_minutes: number | null; voice_credit: number | null; members: unknown }[];
+    `) as { user_id: string | null; role: string | null; email: string | null; owner_approved: unknown; kind: EpisodeKind | null; voice_minutes: number | null; voice_credit: number | null; members: unknown }[];
     const row = rows[0];
     // Asked for by a member who has deleted their account since.
     if (row && !row.user_id && Boolean(Number(row.members))) return { ...FREE_RESOURCES, freeModels: config.freeModels };
     // A show with no owner on record is one of NEON's from before accounts. An
     // owner's episode is NEON's too, unless it was counted like a member's:
     // that is how a plan is tried out before anyone can buy it.
-    if (!row || !row.user_id || (row.role === "owner" && Boolean(row.owner_approved) && !row.kind)) return undefined;
+    if (!row || !row.user_id || (effectiveRole(row.role, row.email) === "owner" && Boolean(row.owner_approved) && !row.kind)) return undefined;
     const { tier } = await membershipOf(db, row.user_id);
     const premium = row.kind === "premium" && config.premiumOpen;
     return {
