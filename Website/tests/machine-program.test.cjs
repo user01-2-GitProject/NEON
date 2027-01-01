@@ -4,7 +4,7 @@ const { test, mock } = require("node:test");
 const assert = require("node:assert/strict");
 const { spawn, spawnSync } = require("node:child_process");
 const { createServer } = require("node:http");
-const { existsSync, mkdtempSync, writeFileSync, chmodSync } = require("node:fs");
+const { readFileSync, existsSync, mkdtempSync, writeFileSync, chmodSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 
@@ -124,4 +124,10 @@ test("the machine opens nothing but the website's own kind of clip", { skip }, (
   assert.equal(ok(toWav(new Int16Array(24000 * 30 + 1))), "False");
   assert.equal(ok(toWav(new Int16Array(0))), "False");
   assert.equal(ok(Buffer.from("RIFF".padEnd(100, "x"))), "False");
+});
+
+test("the installer wants an ffmpeg the reader can use, not one in someone's home", () => {
+  const install = readFileSync(join(program, "..", "install.sh"), "utf8");
+  assert.match(install, /PATH=\/usr\/local\/bin:\/usr\/bin:\/bin command -v ffmpeg/);
+  assert.match(readFileSync(join(program, "..", "neon-voice.service"), "utf8"), /ProtectHome=yes/);
 });
