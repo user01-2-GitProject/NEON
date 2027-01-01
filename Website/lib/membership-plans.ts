@@ -101,11 +101,12 @@ export const DEFAULT_MEMBERSHIPS: MembershipConfig = {
   },
 };
 
-/** Stripe product ids are fixed; a price is found by its lookup key. */
-export const STRIPE_TIERS: Record<PaidTier, { productId: string; lookupKey: string }> = {
-  creator: { productId: "neon_creator", lookupKey: "neon_creator_monthly" },
-  producer: { productId: "neon_producer", lookupKey: "neon_producer_monthly" },
-  network: { productId: "neon_network", lookupKey: "neon_network_monthly" },
+/** Stripe product ids are fixed; a price is found by its lookup key. `livePriceId` is the same price by
+ * its own id, for a key that may sell but not look prices up (lib/stripe-billing.ts startCheckout). */
+export const STRIPE_TIERS: Record<PaidTier, { productId: string; lookupKey: string; livePriceId: string }> = {
+  creator: { productId: "neon_creator", lookupKey: "neon_creator_monthly", livePriceId: "price_1UsV4SDXxlZFfLZle31ThZkf" },
+  producer: { productId: "neon_producer", lookupKey: "neon_producer_monthly", livePriceId: "price_1UsV4TDXxlZFfLZlEo1QrMW6" },
+  network: { productId: "neon_network", lookupKey: "neon_network_monthly", livePriceId: "price_1UsV4UDXxlZFfLZlkBSp5WCG" },
 };
 
 /** Where an old Light or Glow account stands until it is moved for good. */

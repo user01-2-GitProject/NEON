@@ -64,11 +64,11 @@ test("a checkout check opens the plan's page for an owner, once", async () => {
 test("a key without a permission is named, and no part of a key is kept", async () => {
   const { runCheckoutCheck } = require("../lib/checkout-check.ts");
   const sql = await freshDb({ ask: "creator", userId: "o1" });
-  await runCheckoutCheck(sql, CFG, "https://neon.test", stripe(["prices"]));
+  await runCheckoutCheck(sql, CFG, "https://neon.test", stripe(["customers"]));
   const out = await answer(sql);
   assert.equal(out.result, "refused");
   assert.equal(out.status, 403);
-  assert.deepEqual(Object.keys(out.permissions).filter((k) => out.permissions[k] !== "yes"), ["Prices: read"]);
+  assert.deepEqual(Object.keys(out.permissions).filter((k) => out.permissions[k] !== "yes"), ["Customers: write"]);
   assert.doesNotMatch(JSON.stringify(out), /rk_live/);
 });
 
