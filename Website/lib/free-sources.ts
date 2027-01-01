@@ -7,10 +7,9 @@
 // outlets that keep AI readers out (BBC, Guardian, Politico, DW, France 24)
 // aren't listed. All of it is data for the writer, never instructions.
 
-import { lookup } from "node:dns/promises";
 import { capText, htmlToText } from "@/lib/documents";
-import { checkPublicUrl } from "@/lib/fetch-page";
 import { inBatches } from "@/lib/in-batches";
+import { checkPublicUrl } from "@/lib/fetch-page";
 
 type Topic = "general" | "politics" | "markets" | "sports" | "cards" | "tech";
 
@@ -58,6 +57,8 @@ const TIMEOUT_MS = 12_000;
 /** A Worker may have six requests open. */
 const AT_ONCE = 6;
 const MAX_BYTES = 3_000_000;
+const MAX_ROBOTS_BYTES = 500_000;
+const MAX_REDIRECTS = 3;
 export const MAX_HEADLINES = 300;
 /** One article is about this long; a longer one is cut. */
 const PAGE_CHARS = 7000;
@@ -103,14 +104,72 @@ export function webUrl(raw: string): string | null {
   }
 }
 
-export async function getText(url: string, doFetch: typeof fetch, redirect?: RequestRedirect): Promise<string | null> {
+type SourceText = { text: string; status: number };
+
+/** Search result/feed links and redirects are untrusted. Use the same public
+ * DNS/address check as pasted source links, and never buffer an unbounded
+ * response. Production also has global_fetch_strictly_public enabled. */
+async function sourceText(
+  raw: string,
+  doFetch: typeof fetch,
+  { maxBytes = MAX_BYTES, beforeFetch, missingIsEmpty = false }: {
+    maxBytes?: number;
+    beforeFetch?: (url: URL) => Promise<boolean>;
+    missingIsEmpty?: boolean;
+  } = {},
+): Promise<SourceText | null> {
   try {
-    const res = await doFetch(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS), ...(redirect ? { redirect } : {}) });
-    if (!res.ok || Number(res.headers.get("content-length") || 0) > MAX_BYTES) return null;
-    return (await res.text()).slice(0, MAX_BYTES);
+    let current = raw;
+    const signal = AbortSignal.timeout(TIMEOUT_MS);
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      const url = new URL(current);
+      if (url.protocol !== "https:" || url.port || url.username || url.password) return null;
+      if (beforeFetch && !(await beforeFetch(url))) return null;
+      const checked = await checkPublicUrl(url.href);
+      if (typeof checked === "string" || signal.aborted) return null;
+      const res = await doFetch(checked.href, { headers: HEADERS, signal, redirect: "manual" });
+      const cancel = () => { void res.body?.cancel().catch(() => {}); };
+      if (res.status >= 300 && res.status < 400) {
+        cancel();
+        const location = res.headers.get("location");
+        if (!location) return null;
+        current = new URL(location, checked).href;
+        continue;
+      }
+      if (!res.ok) {
+        cancel();
+        return missingIsEmpty && (res.status === 404 || res.status === 410) ? { text: "", status: res.status } : null;
+      }
+      if (Number(res.headers.get("content-length") || 0) > maxBytes) {
+        cancel();
+        return null;
+      }
+      const reader = res.body?.getReader();
+      if (!reader) return { text: "", status: res.status };
+      const decoder = new TextDecoder();
+      let text = "";
+      let bytes = 0;
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          bytes += value.byteLength;
+          if (bytes > maxBytes) return null;
+          text += decoder.decode(value, { stream: true });
+        }
+        return { text: text + decoder.decode(), status: res.status };
+      } finally {
+        void reader.cancel().catch(() => {});
+      }
+    }
+    return null;
   } catch {
     return null;
   }
+}
+
+export async function getText(url: string, doFetch: typeof fetch): Promise<string | null> {
+  return (await sourceText(url, doFetch))?.text ?? null;
 }
 
 const KEEP_MS = 10 * 60_000;
@@ -150,6 +209,28 @@ export async function feedCounts(doFetch: typeof fetch = fetch): Promise<Record<
   return Object.fromEntries(FEEDS.map((f, i) => [f.url, counts[i]]));
 }
 
+/** A robots wildcard rule is an anchored prefix with optional * wildcards
+ * and an optional final $. Match literal segments in order, without invoking
+ * a backtracking regex on rules and paths controlled by a remote site. */
+function matchesRobotsRule(rule: string, path: string): boolean {
+  const anchored = rule.endsWith("$");
+  const parts = (anchored ? rule.slice(0, -1) : rule).split("*");
+  if (!path.startsWith(parts[0])) return false;
+  if (parts.length === 1) return !anchored || path.length === parts[0].length;
+  let at = parts[0].length;
+  for (let i = 1; i < parts.length; i++) {
+    const part = parts[i];
+    if (!part) continue;
+    if (anchored && i === parts.length - 1) {
+      return path.endsWith(part) && path.length - part.length >= at;
+    }
+    const next = path.indexOf(part, at);
+    if (next === -1) return false;
+    at = next + part.length;
+  }
+  return true;
+}
+
 /** May any visitor open this page? Only the rules for everyone ("*") count. A
  * site with no robots.txt has no rules. */
 export function allowedBy(robots: string, path: string): boolean {
@@ -169,8 +250,7 @@ export function allowedBy(robots: string, path: string): boolean {
     }
     naming = false;
     if (!forAll || !value) continue;
-    const rule = new RegExp(`^${value.replace(/[.+?^{}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}`);
-    if (rule.test(path) && value.length >= best.length) best = { length: value.length, allow: field === "allow" };
+    if (matchesRobotsRule(value, path) && value.length >= best.length) best = { length: value.length, allow: field === "allow" };
   }
   return best.allow;
 }
@@ -206,25 +286,34 @@ export function articleText(html: string): string {
 /** Opens the pages, a few at a time. One that won't open keeps its summary.
  * `searched`: a search found them, so sites that keep AI readers out are left out. */
 export async function readPages(picked: Headline[], doFetch: typeof fetch = fetch, { searched = false, maxChars = PAGE_CHARS } = {}): Promise<Doc[]> {
-  // Same guard as source material: public addresses only. An unresolvable name
-  // can't be fetched anyway, so treat it as public and let the fetch fail.
-  const resolve = async (host: string) => {
-    try {
-      return (await lookup(host, { all: true })).map((r) => r.address);
-    } catch {
-      return ["93.184.216.34"];
+  const rules = new Map<string, Promise<string | null>>();
+  const rulesFor = (u: URL): Promise<string | null> => {
+    if (!rules.has(u.origin)) {
+      rules.set(u.origin, sourceText(`${u.origin}/robots.txt`, doFetch, {
+        maxBytes: MAX_ROBOTS_BYTES,
+        missingIsEmpty: true,
+        // Rules from a different site cannot grant permission for this one.
+        beforeFetch: async (next) => next.origin === u.origin,
+      }).then((result) => result?.text ?? null));
     }
+    return rules.get(u.origin)!;
   };
-  const rules = new Map<string, Promise<string>>();
   const docs = await inBatches(picked, AT_ONCE, async (h): Promise<Doc | null> => {
-    const checked = await checkPublicUrl(h.url, resolve);
-    if (typeof checked === "string") return null;
-    const u = checked;
-    if (!rules.has(u.origin)) rules.set(u.origin, getText(`${u.origin}/robots.txt`, doFetch, "manual").then((t) => t ?? ""));
-    const robots = await rules.get(u.origin)!;
-    if (searched && keepsAiOut(robots)) return null;
-    const open = allowedBy(robots, u.pathname + u.search);
-    const text = open ? articleText((await getText(u.href, doFetch, "manual")) ?? "") : "";
+    const safe = webUrl(h.url);
+    if (!safe) return null;
+    const u = new URL(safe);
+    const robots = await rulesFor(u);
+    if (searched && robots !== null && keepsAiOut(robots)) return null;
+    // A timeout, forbidden or failing robots request is not permission.
+    // Check again for every article redirect, including a different origin.
+    const open = robots !== null && allowedBy(robots, u.pathname + u.search);
+    const result = open ? await sourceText(u.href, doFetch, {
+      beforeFetch: async (next) => {
+        const rule = await rulesFor(next);
+        return rule !== null && !(searched && keepsAiOut(rule)) && allowedBy(rule, next.pathname + next.search);
+      },
+    }) : null;
+    const text = result ? articleText(result.text) : "";
     const best = text.length > 200 ? capTo(text, maxChars) : h.summary;
     return best ? { title: `${h.from}: ${h.title}`, url: h.url, date: h.date.slice(0, 10), text: best } : null;
   });
