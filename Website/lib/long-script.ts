@@ -50,7 +50,7 @@ export function edgeRule(i: number, count: number): string {
     : "The episode is already under way: start straight in on this part's first topic. No greeting, no welcome, no introductions, no recap.";
   const close = i === count - 1
     ? "Close with a short outro."
-    : "The episode carries on after this part: end on its last point. No sign-off, no thanks, no summary, no teaser for a later part.";
+    : "The episode carries on after this part: end on its last point. No sign-off, no thanks, no summary, no teaser for a later part, and don't start on anything the outline gives a later part.";
   return `- You are writing ${ordinal(i, count)} of one continuous episode. ${open} ${close} Never mention parts.`;
 }
 
@@ -218,7 +218,7 @@ export function fixNotesRequest(title: string, showNotes: string, notes: string)
 const STRAY_OPENING =
   /\b(?:welcome (?:back|to|in)\b|hello,? (?:and|everyone|everybody|listeners|again)\b|hi,? (?:everyone|everybody|there|listeners)\b|good (?:morning|afternoon|evening)\b|(?:in|on) (?:today'?s|this) (?:episode|show)\b|(?:earlier|previously|last time),? (?:we|on)\b|in (?:part (?:one|two|\d)|the (?:last|previous) (?:part|segment))\b|as (?:we|I) (?:discussed|covered|said|mentioned)\b|to recap\b|I'?m \w+,? your host\b)/i;
 const STRAY_CLOSING =
-  /\b(?:(?:thanks|thank you)(?: so much)?(?: again)? for (?:listening|joining|tuning|being)|that'?s (?:all|it|a wrap|our show)\b|that does it for\b|until (?:next time|then|tomorrow)|see you (?:next|tomorrow|soon|then)|signing off|good ?bye|join us (?:next|tomorrow|again)|(?:in|coming up in) the next part|(?:next|coming) up,? (?:in|we)|take care,? (?:everyone|everybody)|before we (?:go|wrap)|to wrap (?:up|things))/i;
+  /\b(?:(?:thanks|thank you)(?: so much)?(?: again)? for (?:listening|joining|tuning|being)|that'?s (?:all|it|a wrap|our show)\b|that does it for\b|until (?:next time|then|tomorrow)|see you (?:next|tomorrow|soon|then)|signing off|good ?bye|join us (?:next|tomorrow|again)|(?:in|coming up in) the next part|(?:next|coming) up,? (?:in|we)|(?:and |that'?s |it'?s |is |are |coming up )next[.!]?$|take care,? (?:everyone|everybody)|before we (?:go|wrap)|to wrap (?:up|things))/i;
 
 const EDGE_SENTENCES = 3;
 const sentences = (text: string) => text.split(/(?<=[.!?]["”']?)\s+/).filter(Boolean);
