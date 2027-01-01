@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 
-const CFG = { secretKey: "rk_live_x", webhookSecret: "w", livemode: true, tax: false };
+const CFG = { secretKey: "rk_live_x", webhookSecret: "w", livemode: true };
 const PRICES = { neon_creator_monthly: 499, neon_producer_monthly: 999 };
 
 async function freshDb(question) {

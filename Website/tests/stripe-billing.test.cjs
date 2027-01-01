@@ -5,7 +5,7 @@ const { readFileSync } = require("node:fs");
 const ts = require("typescript");
 
 const WHSEC = "whsec_test";
-const CFG = { secretKey: "rk_test_x", webhookSecret: WHSEC, livemode: false, tax: false };
+const CFG = { secretKey: "rk_test_x", webhookSecret: WHSEC, livemode: false };
 const USER = { id: "u1", email: "buyer@example.com" };
 const soon = () => Math.floor(Date.now() / 1000) + 30 * 86400;
 
@@ -85,12 +85,15 @@ test("checkout sells the right price to a remembered customer and closes older c
   assert.equal(body.customer, "cus_1");
   assert.equal(body["line_items[0][price]"], "price_neon_light_monthly");
   assert.equal(body.success_url, "https://neon.test/plans?done=1");
-  assert.equal(body["automatic_tax[enabled]"], undefined);
+  assert.equal(body["automatic_tax[enabled]"], "true");
+  assert.equal(body.billing_address_collection, "required");
+  assert.equal(body["customer_update[address]"], "auto");
   assert.ok(!Object.keys(body).some((k) => k.startsWith("payment_method_types")));
 
-  await startCheckout(sql, { ...CFG, tax: true }, USER, "glow", "https://neon.test", stripe);
+  await startCheckout(sql, CFG, USER, "glow", "https://neon.test", stripe);
   assert.equal(stripe.calls.filter((c) => c.path === "customers").length, 1, "the customer is reused");
   assert.equal(stripe.calls.at(-1).body.get("automatic_tax[enabled]"), "true");
+  assert.equal(stripe.calls.at(-1).body.get("billing_address_collection"), "required");
   assert.equal(stripe.calls.at(-1).body.get("customer_update[address]"), "auto");
 });
 

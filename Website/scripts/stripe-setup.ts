@@ -16,8 +16,8 @@ import { STRIPE_API_VERSION, StripeApiError, stripeRequest, WEBHOOK_EVENTS } fro
 
 const SITE = "https://needlesslyengineeredonlinenetwork.com";
 const WEBHOOK_URL = `${SITE}/api/billing/stripe/webhook`;
-// Artificial Intelligence as a Service, cloud based, personal use. Only matters
-// once Stripe Tax is on (STRIPE_TAX_ENABLED=1); check it with your accountant.
+// Artificial Intelligence as a Service, cloud based, personal use. Checkout
+// asks Stripe Tax to calculate tax on every sale; check the code with your accountant.
 const TAX_CODE = "txcd_10105001";
 
 function askHidden(question: string): Promise<string> {
