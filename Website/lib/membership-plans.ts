@@ -28,6 +28,7 @@ export interface TierRules {
   /** Can be bought once paid memberships are on sale. Off: "Coming soon". */
   sold: boolean;
   shows: number;
+  /** Free episodes a day for each show. */
   standardPerDay: number;
   maxMinutes: number;
   /** A month, for each way of counting; premiumUnit says which one applies. */

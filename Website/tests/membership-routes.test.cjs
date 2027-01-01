@@ -26,7 +26,7 @@ const call = async (file, method, path, { id, body } = {}) => {
 const generate = (show, body) => call("../app/api/shows/[id]/generate/route.ts", "POST", "/", { id: show, body });
 const watch = (run) => call("../app/api/runs/[id]/route.ts", "GET", "/", { id: run });
 const cancel = (run) => call("../app/api/runs/[id]/cancel/route.ts", "POST", "/", { id: run });
-const me = () => call("../app/api/me/membership/route.ts", "GET", "/");
+const me = (show) => call("../app/api/me/membership/route.ts", "GET", show ? `/?show=${show}` : "/");
 
 test("Create next episode: made at once when there's room, in line when there isn't, once a day", async () => {
   const sql = await fresh({ freeAtOnce: 1 });
@@ -39,9 +39,6 @@ test("Create next episode: made at once when there's room, in line when there is
   assert.deepEqual(jobs.map((j) => [j.kind, j.runId, j.finishAudio]), [["generate", first.runId, true]]);
   const again = await generate(anns);
   assert.deepEqual([again.runId, again.already], [first.runId, true]);
-  const refused = await generate(second, { kind: "standard" });
-  assert.deepEqual([refused.status, refused.code], [429, "standard_used"]);
-  assert.ok(refused.error && refused.resets_at);
   assert.equal((await generate(second, { kind: "premium" })).code, "premium_closed");
   assert.equal((await generate(second, { kind: "gold" })).status, 400);
 
@@ -53,14 +50,25 @@ test("Create next episode: made at once when there's room, in line when there is
   const seen = await watch(waiting.runId);
   assert.deepEqual([seen.status, seen.state, seen.kind, seen.position, seen.waiting_for], ["running", "waiting", "standard", 1, "turn"]);
 
-  const mine = await me();
+  const mine = await me(bos);
   assert.deepEqual([mine.live, mine.plan.id, mine.standard.allowed, mine.standard.used, mine.standard.left], [true, "listener", 1, 1, 0]);
   assert.deepEqual([mine.shows.allowed, mine.shows.used, mine.shows.left, mine.max_minutes], [3, 1, 2, 15]);
   assert.deepEqual(mine.making.map((r) => [r.run_id, r.state, r.position]), [[waiting.runId, "waiting", 1]]);
 
   assert.equal((await cancel(waiting.runId)).cancelled, true);
-  const after = await me();
+  const after = await me(bos);
   assert.deepEqual([after.standard.left, after.making], [1, []]);
+  // A show that had its free episode today waits for tomorrow; the other one has its own.
+  await sql`update runs set status = 'done', model = 'm' where id = ${first.runId}`;
+  caller = member("ann");
+  const refused = await generate(anns, { kind: "standard" });
+  assert.deepEqual([refused.status, refused.code], [429, "standard_used"]);
+  assert.ok(refused.error && refused.resets_at);
+  assert.equal((await me(anns)).standard.left, 0);
+  assert.equal((await me(second)).standard.left, 1);
+  assert.equal((await generate(second, { kind: "standard" })).status, 202);
+  await sql`update runs set status = 'running' where id = ${first.runId}`;
+  caller = member("bo");
   // Someone else's run can't be seen or stopped.
   assert.equal((await cancel(first.runId)).status, 404);
   assert.equal((await sql`select status from runs where id = ${first.runId}`)[0].status, "running");
@@ -81,7 +89,7 @@ test("a premium episode starts at once, and a show with another voice says what 
   assert.deepEqual([yes.status, yes.kind, yes.state], [202, "premium", "making"]);
   assert.deepEqual(jobs.map((j) => j.runId), [yes.runId]);
   assert.equal((await watch(yes.runId)).kind, "premium");
-  const mine = await me();
+  const mine = await me(plain);
   assert.deepEqual([mine.premium.allowed, mine.premium.used, mine.premium.left, mine.standard.left], [10, 1, 9, 1]);
 
   await saveMembershipConfig({ voicesOpen: true });

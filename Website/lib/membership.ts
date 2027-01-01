@@ -137,23 +137,39 @@ export function premiumMonth(since: string, now: Date): { from: string; to: stri
 
 // ---------- What was used ----------
 
-export interface MemberUsage { standard: number; premium: number; voice: number; shows: number }
+/** `standard` is the whole account today; `standardByShow` the same, show by show. */
+export interface MemberUsage { standard: number; standardByShow: Record<string, number>; premium: number; voice: number; shows: number }
 
 /** What counts against the plan. The view generation_use (db/d1/0026) says what
  * each episode still counts for. */
 export async function memberUsage(db: SqlFn, userId: string, day: string, monthFrom: string, unit: PremiumUnit): Promise<MemberUsage> {
-  const rows = (await db`
+  // Each show has its own free episode. What a deleted show used stays counted
+  // for the account, under no show.
+  const byShow = db`
+    select r.show_id, count(case when u.state = 'used' then 1 end) + max(0, count(case when u.state = 'cancelled' then 1 end) - ${CANCELS_GIVEN_BACK}) as n
+    from generation_use u left join runs r on r.id = u.run_id
+    where u.user_id = ${userId} and u.kind = 'standard' and u.day = ${day}
+    group by r.show_id
+  ` as unknown as Promise<{ show_id: string | null; n: number }[]>;
+  const totals = db`
     select
-      (select count(case when state = 'used' then 1 end) + max(0, count(case when state = 'cancelled' then 1 end) - ${CANCELS_GIVEN_BACK})
-        from generation_use where user_id = ${userId} and kind = 'standard' and day = ${day}) as standard,
       (select coalesce(sum(case when ${unit} = 'minutes' then minutes else 1 end), 0)
         from generation_use where user_id = ${userId} and kind = 'premium' and created_at >= ${monthFrom} and state = 'used') as premium,
       (select coalesce(sum(voice_minutes), 0)
         from generation_use where user_id = ${userId} and created_at >= ${monthFrom} and state = 'used') as voice,
       (select count(*) from shows where user_id = ${userId}) as shows
-  `) as MemberUsage[];
-  return { standard: Number(rows[0]?.standard ?? 0), premium: Number(rows[0]?.premium ?? 0), voice: Number(rows[0]?.voice ?? 0), shows: Number(rows[0]?.shows ?? 0) };
+  ` as unknown as Promise<Omit<MemberUsage, "standard" | "standardByShow">[]>;
+  const [standard, rows] = await Promise.all([byShow, totals]);
+  return {
+    standard: standard.reduce((sum, row) => sum + Number(row.n), 0),
+    standardByShow: Object.fromEntries(standard.flatMap((row) => (row.show_id ? [[row.show_id, Number(row.n)]] : []))),
+    premium: Number(rows[0]?.premium ?? 0), voice: Number(rows[0]?.voice ?? 0), shows: Number(rows[0]?.shows ?? 0),
+  };
 }
+
+/** The most free episodes an account can make in a day: one round of every show
+ * its plan allows. Deleting a show and making another doesn't get past it. */
+export const standardCeiling = (rules: MemberState["rules"]): number => rules.standardPerDay * rules.shows;
 
 export interface MemberState extends Membership {
   config: MembershipConfig;
@@ -181,13 +197,17 @@ export interface VoiceQuote { about_cents: number; most_cents: number; to_spend_
 
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
-export function refuseEpisode(state: MemberState, kind: EpisodeKind, minutes: number): Refusal | null {
+export function refuseEpisode(state: MemberState, kind: EpisodeKind, minutes: number, showId: string): Refusal | null {
   const { config, rules, usage } = state;
   if (kind === "standard") {
-    if (usage.standard < rules.standardPerDay) return null;
+    const all = standardCeiling(rules);
+    const showIsOut = (usage.standardByShow[showId] ?? 0) >= rules.standardPerDay;
+    if (!showIsOut && usage.standard < all) return null;
     return {
       code: "standard_used", status: 429, resets_at: state.dayEndsAt,
-      error: rules.standardPerDay === 1 ? "You've made today's free episode. You get another one tomorrow." : `You've made all ${count(rules.standardPerDay, "free episode")} for today. You get more tomorrow.`,
+      error: !showIsOut ? `You've made all ${count(all, "free episode")} your plan allows in a day. You get more tomorrow.`
+        : rules.standardPerDay === 1 ? "You've made today's free episode for this show. It gets another one tomorrow."
+        : `You've made all ${count(rules.standardPerDay, "free episode")} for this show today. It gets more tomorrow.`,
     };
   }
   if (!config.premiumOpen) return { code: "premium_closed", status: 403, error: "Premium episodes aren't open yet. You can make a standard one." };
@@ -342,9 +362,18 @@ export async function takeEpisode(
         select ${runId}, ${ask.userId}, 'standard', ${day}, ${ask.minutes}, ${credit}, ${now}
         where not exists (select 1 from runs where show_id = ${ask.showId} and status in ('queued', 'running') and scheduled_for is null)
           and (
-            select count(case when state = 'used' then 1 end) + max(0, count(case when state = 'cancelled' then 1 end) - ${CANCELS_GIVEN_BACK})
-            from generation_use where user_id = ${ask.userId} and kind = 'standard' and day = ${day}
+            select count(case when u.state = 'used' then 1 end) + max(0, count(case when u.state = 'cancelled' then 1 end) - ${CANCELS_GIVEN_BACK})
+            from generation_use u join runs r on r.id = u.run_id
+            where u.user_id = ${ask.userId} and u.kind = 'standard' and u.day = ${day} and r.show_id = ${ask.showId}
           ) < ${rules.standardPerDay}
+          and (
+            select coalesce(sum(n), 0) from (
+              select count(case when u.state = 'used' then 1 end) + max(0, count(case when u.state = 'cancelled' then 1 end) - ${CANCELS_GIVEN_BACK}) as n
+              from generation_use u left join runs r on r.id = u.run_id
+              where u.user_id = ${ask.userId} and u.kind = 'standard' and u.day = ${day}
+              group by r.show_id
+            )
+          ) < ${standardCeiling(rules)}
         returning run_id
       `
     : (tx: TxFn) => tx`
@@ -375,7 +404,7 @@ export async function takeEpisode(
 
 /** The same for a run the schedule made. True when it may go ahead; asking
  * again for a run that has its place already is fine. */
-export async function takeScheduled(db: SqlFn, state: MemberState, ask: { userId: string; runId: string; minutes: number; now?: Date }): Promise<boolean> {
+export async function takeScheduled(db: SqlFn, state: MemberState, ask: { userId: string; showId: string; runId: string; minutes: number; now?: Date }): Promise<boolean> {
   const mine = (await db`select 1 as ok from generation_charges where run_id = ${ask.runId}`) as unknown[];
   if (mine.length) return true;
   const now = (ask.now ?? new Date()).toISOString();
@@ -383,9 +412,18 @@ export async function takeScheduled(db: SqlFn, state: MemberState, ask: { userId
     insert into generation_charges (run_id, user_id, kind, day, minutes, created_at)
     select ${ask.runId}, ${ask.userId}, 'standard', ${state.day}, ${ask.minutes}, ${now}
     where (
-      select count(case when state = 'used' then 1 end) + max(0, count(case when state = 'cancelled' then 1 end) - ${CANCELS_GIVEN_BACK})
-      from generation_use where user_id = ${ask.userId} and kind = 'standard' and day = ${state.day}
+      select count(case when u.state = 'used' then 1 end) + max(0, count(case when u.state = 'cancelled' then 1 end) - ${CANCELS_GIVEN_BACK})
+      from generation_use u join runs r on r.id = u.run_id
+      where u.user_id = ${ask.userId} and u.kind = 'standard' and u.day = ${state.day} and r.show_id = ${ask.showId}
     ) < ${state.rules.standardPerDay}
+    and (
+      select coalesce(sum(n), 0) from (
+        select count(case when u.state = 'used' then 1 end) + max(0, count(case when u.state = 'cancelled' then 1 end) - ${CANCELS_GIVEN_BACK}) as n
+        from generation_use u left join runs r on r.id = u.run_id
+        where u.user_id = ${ask.userId} and u.kind = 'standard' and u.day = ${state.day}
+        group by r.show_id
+      )
+    ) < ${standardCeiling(state.rules)}
     on conflict (run_id) do nothing
     returning run_id
   `) as unknown[];

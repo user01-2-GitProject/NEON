@@ -44,7 +44,7 @@ export async function makeMemberEpisode(req: Request, showId: string, userId: st
   const state = await memberState(sql, userId, config);
   const minutes = Math.min(show.target_minutes, state.rules.maxMinutes);
 
-  const refusal = refuseEpisode(state, kind, minutes);
+  const refusal = refuseEpisode(state, kind, minutes, showId);
   if (refusal) return refused(refusal);
   // The member said yes to the price they were shown (`quote`).
   const voices = await planVoices(sql, state, { userId, kind, minutes, need: await voiceNeed(show, userId, config), agreedCents: agreedCents(body) });
@@ -56,7 +56,7 @@ export async function makeMemberEpisode(req: Request, showId: string, userId: st
     const other = await underWay(showId);
     if (other) return answer(other, config, true);
     const later = await memberState(sql, userId, config);
-    const now = refuseEpisode(later, kind, minutes) ?? (voices.voiceMinutes ? refuseClone(later, kind, minutes) : null);
+    const now = refuseEpisode(later, kind, minutes, showId) ?? (voices.voiceMinutes ? refuseClone(later, kind, minutes) : null);
     return now ? refused(now) : NextResponse.json({ error: "Couldn't start that episode. Try again." }, { status: 503 });
   }
   if (kind === "standard") {

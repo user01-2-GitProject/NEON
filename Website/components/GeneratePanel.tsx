@@ -51,11 +51,11 @@ export default function GeneratePanel({
   // written gives the allowance back.
   useEffect(() => {
     if (busy) return;
-    fetch("/api/me/membership", { cache: "no-store" })
+    fetch(`/api/me/membership?show=${encodeURIComponent(showId)}`, { cache: "no-store" })
       .then((res) => (res.ok ? (res.json() as Promise<Mine>) : null))
       .then((m) => setMine(m?.live && !m.unlimited ? m : null))
       .catch(() => {});
-  }, [busy]);
+  }, [busy, showId]);
 
   useEffect(() => {
     if (!runId) return;
@@ -158,10 +158,10 @@ export default function GeneratePanel({
           ) : null}
           <p className="muted" id="kind-means">{EPISODE_KINDS[kind]}</p>
           {mine.standard.left ? (
-            <p className="muted">{mine.standard.left === 1 ? "You have 1 free episode left today." : `You have ${mine.standard.left} free episodes left today.`}</p>
+            <p className="muted">{mine.standard.left === 1 ? "This show has 1 free episode left today." : `This show has ${mine.standard.left} free episodes left today.`}</p>
           ) : mine.standard.resets_at ? (
             <p className="muted">
-              You&apos;ve used today&apos;s free episode. The next one comes {new Date(mine.standard.resets_at).toLocaleString([], { weekday: "long", hour: "numeric", minute: "2-digit" })}.
+              Today&apos;s free episode is used. The next one comes {new Date(mine.standard.resets_at).toLocaleString([], { weekday: "long", hour: "numeric", minute: "2-digit" })}.
             </p>
           ) : null}
         </div>

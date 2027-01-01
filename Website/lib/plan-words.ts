@@ -12,7 +12,7 @@ export function planLines(view: PlansView, plan: PlanView): string[] {
   const soon = (open: boolean) => (open ? "" : " (coming soon)");
   return [
     many(plan.shows, "show"),
-    `${many(plan.standard_per_day, "standard episode")} a day`,
+    `${many(plan.standard_per_day, "standard episode")} a day for each show`,
     `Up to ${plan.max_minutes} minutes an episode`,
     ...(plan.premium_per_month > 0
       ? [`${plan.premium_per_month} premium ${view.premium_unit === "minutes" ? "minutes" : "episodes"} a month${soon(view.premium_open)}`]
@@ -34,13 +34,13 @@ export function kindsShare(view: PlansView): string {
   const voices = view.voices_open
     ? "Both use the same free voices, and a premium one can use cloned voices where the plan includes them."
     : "Both use the same free voices for now.";
-  return `Premium episodes are counted by the month and come on top of your standard episode each day. ${voices}`;
+  return `Premium episodes are counted by the month and come on top of each show's standard episode every day. ${voices}`;
 }
 
-/** "Free accounts get 3 shows and 1 episode a day." */
+/** "Free accounts get 3 shows and 1 episode a day for each show." */
 export function freeOffer(view: PlansView): string {
   const free = view.plans[0];
-  return `Free accounts get ${many(free.shows, "show")} and ${many(free.standard_per_day, "episode")} a day.`;
+  return `Free accounts get ${many(free.shows, "show")} and ${many(free.standard_per_day, "episode")} a day for each show.`;
 }
 
 /** What sign-up shows about the plans. `soon`: the four plans haven't started. */

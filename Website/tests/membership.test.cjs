@@ -22,27 +22,56 @@ test("a plan's month starts on the day it was bought, also after the 31st", () =
   assert.deepEqual(month("2027-02-28T10:00:00Z"), { from: "2027-02-28T10:00:00.000Z", to: "2027-03-31T10:00:00.000Z" });
 });
 
-test("one free episode a day, on every plan, and it is back the next day", async () => {
+test("one free episode a day for each show, on every plan, and it is back the next day", async () => {
   const sql = await fresh();
   await sql`update users set membership = 'network' where id = 'bo'`;
   for (const user of ["ann", "bo"]) {
     const [one, two] = [await addShow(user), await addShow(user)];
     const now = new Date("2026-12-30T20:00:00Z");
-    assert.ok(await take(sql, user, one, { now }));
-    assert.equal(await take(sql, user, two, { now }), null);
-    const refusal = m.refuseEpisode(await state(sql, user, now), "standard", 10);
+    const first = await take(sql, user, one, { now });
+    await finish(first, "done", { model: "m" });
+    assert.equal(await take(sql, user, one, { now }), null, "the same show has had its one");
+    const seen = await state(sql, user, now);
+    const refusal = m.refuseEpisode(seen, "standard", 10, one);
     assert.deepEqual([refusal.code, refusal.status, refusal.resets_at], ["standard_used", 429, "2026-12-31T05:00:00.000Z"]);
-    assert.ok(await take(sql, user, two, { now: new Date("2026-12-31T05:00:01Z") }));
+    assert.match(refusal.error, /for this show/);
+    assert.equal(m.refuseEpisode(seen, "standard", 10, two), null);
+    assert.ok(await take(sql, user, two, { now }), "the other show still has its own");
+    assert.ok(await take(sql, user, one, { now: new Date("2026-12-31T05:00:01Z") }));
   }
+});
+
+test("deleting shows and making new ones never gives more than the plan's shows could make", async () => {
+  const sql = await fresh();
+  for (let i = 0; i < 3; i++) {
+    const show = await addShow("ann");
+    await finish(await take(sql, "ann", show), "done", { model: "m" });
+    await sql`delete from shows where id = ${show}`;
+  }
+  const fourth = await addShow("ann");
+  assert.equal(await take(sql, "ann", fourth), null);
+  const refusal = m.refuseEpisode(await state(sql, "ann"), "standard", 10, fourth);
+  assert.equal(refusal.code, "standard_used");
+  assert.match(refusal.error, /all 3 free episodes/);
+});
+
+test("a schedule gives each show its own episode", async () => {
+  const sql = await fresh();
+  const [one, two] = [await addShow("ann"), await addShow("ann")];
+  const run = async (id, show) => {
+    await sql`insert into runs (id, show_id, status, scheduled_for) values (${id}, ${show}, 'running', ${id})`;
+    return m.takeScheduled(sql, await state(sql, "ann"), { userId: "ann", showId: show, runId: id, minutes: 10 });
+  };
+  assert.deepEqual([await run("r1", one), await run("r2", two), await run("r3", one)], [true, true, false]);
 });
 
 test("two taps at the same moment get one episode", async () => {
   const sql = await fresh();
-  const [one, two] = [await addShow("ann"), await addShow("ann")];
+  const show = await addShow("ann");
   // Both saw that today's episode is still there.
   const seen = await state(sql, "ann");
-  const ask = (showId) => m.takeEpisode(sql, seen, { userId: "ann", showId, kind: "standard", minutes: 10 });
-  const got = await Promise.all([ask(one), ask(two)]);
+  const ask = () => m.takeEpisode(sql, seen, { userId: "ann", showId: show, kind: "standard", minutes: 10 });
+  const got = await Promise.all([ask(), ask()]);
   assert.equal(got.filter(Boolean).length, 1);
   assert.equal((await sql`select count(*) as n from runs`)[0].n, 1);
   assert.equal((await sql`select count(*) as n from generation_charges`)[0].n, 1);

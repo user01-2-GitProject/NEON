@@ -421,7 +421,7 @@ export default async function HomePage() {
         {memberships && <section className="studio-plans" id="memberships" aria-labelledby="membership-title">
           <div className="studio-shelf">
             <h2 id="membership-title">NEON memberships</h2>
-            <p>Every plan includes {memberships.plans[0].standard_per_day === 1 ? "one standard episode" : `${memberships.plans[0].standard_per_day} standard episodes`} a day, custom hosts and publishing. <Link href="/plans">See the plans</Link></p>
+            <p>Every plan includes {memberships.plans[0].standard_per_day === 1 ? "one standard episode" : `${memberships.plans[0].standard_per_day} standard episodes`} a day for each show, custom hosts and publishing. <Link href="/plans">See the plans</Link></p>
             <PlanTiers
               memberships={memberships}
               foundingNote={foundingNote}

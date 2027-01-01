@@ -30,6 +30,7 @@ On the server, call `publicPlans(await getMembershipConfig())` from `lib/members
 }
 ```
 
+- `standard_per_day` is for each show.
 - Four plans, in order: `listener`, `creator`, `producer`, `network`.
 - `premium_unit` is `"episodes"` or `"minutes"`. `premium_per_month` is counted in that unit, so write the label from both. Jimmy hasn't chosen yet.
 - `on_sale: false`: show "Coming soon" where the buy button goes. Each plan has its own `on_sale` too: a paid one whose `sold` setting is off stays "Coming soon" while the others are sold (Network, until cloned voices open).
@@ -59,10 +60,10 @@ Signed-in people and app keys. 401 when signed out.
 }
 ```
 
-- **Today's free episode:** `standard.left > 0` means it's still there. It comes back at `standard.resets_at` (midnight Eastern).
+- **Today's free episode:** every show has its own. Ask with `?show={showId}` and `standard` is about that show: `standard.left > 0` means its episode is still there. Without `show` it's the whole account, up to one round of every show the plan allows. It comes back at `standard.resets_at` (midnight Eastern).
 - **Premium:** resets once a month, on the day the plan started. `resets_at` is `null` on a plan without premium.
 - **An episode that never got written gives the allowance back.** Read the numbers again after one fails.
-- **Cancelling:** the first two standard episodes cancelled in a day are given back. A premium one is given back when it's cancelled within two minutes. Say so on the button's "are you sure".
+- **Cancelling:** the first two standard episodes cancelled in a day are given back, for each show. A premium one is given back when it's cancelled within two minutes. Say so on the button's "are you sure".
 - `making` lists what is waiting or being made, oldest first.
 
 ## 3. Create next episode: `POST /api/shows/{showId}/generate`
@@ -82,7 +83,7 @@ A refusal has `error` (plain words, ready to show), `code`, and `resets_at` when
 
 | Status | `code` | What to offer |
 |---|---|---|
-| 429 | `standard_used` | Today's free episode is used. Show when the next one comes. |
+| 429 | `standard_used` | This show's free episode is used today. Show when the next one comes. |
 | 429 | `premium_used` | The month's premium is used. Bigger plan, or the reset date. |
 | 403 | `premium_plan` | This plan has no premium. Show the plans. |
 | 403 | `premium_closed` | Premium isn't open yet. |

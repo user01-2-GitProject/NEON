@@ -2,7 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { DEFAULT_MEMBERSHIPS, changeMembershipConfig, parseMembershipConfig, priceLabel, STRIPE_TIERS } = require("../lib/membership-plans.ts");
 
-test("nothing is switched on until someone does it, and everyone gets one free episode a day", () => {
+test("nothing is switched on until someone does it, and every show gets one free episode a day", () => {
   const { live, onSale, premiumOpen, voicesOpen, plans } = parseMembershipConfig(null);
   assert.deepEqual({ live, onSale, premiumOpen, voicesOpen }, { live: false, onSale: false, premiumOpen: false, voicesOpen: false });
   assert.deepEqual(Object.values(plans).map((p) => p.standardPerDay), [1, 1, 1, 1]);

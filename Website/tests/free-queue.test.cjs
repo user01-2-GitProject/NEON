@@ -112,7 +112,7 @@ test("switched off, nothing in the line starts", async () => {
   assert.deepEqual(await pump(sql), []);
 });
 
-test("a member's scheduled episode is that day's free one; NEON's own shows go ahead", async () => {
+test("a member's scheduled episode is that show's free one for the day; NEON's own shows go ahead", async () => {
   const sql = await fresh();
   const { decideScheduledBatch } = require("../lib/limits.ts");
   const shows = { ann: await addShow("ann"), second: await addShow("ann"), paid: await addShow("bo", { voice: "elevenlabs:x" }), boss: await addShow("boss") };
@@ -120,8 +120,13 @@ test("a member's scheduled episode is that day's free one; NEON's own shows go a
   for (const [id, show] of Object.entries(shows)) await sql`insert into runs (id, show_id, status, scheduled_for, attempt_count) values (${id}, ${show}, 'running', ${at}, 1)`;
   const { allowed, skipped } = await decideScheduledBatch(sql, Object.entries(shows).map(([id, show_id]) => ({ id, show_id })));
   assert.deepEqual(allowed, ["boss"]);
-  assert.deepEqual(skipped.map((s) => s.runId), ["second", "paid"]);
-  assert.match(skipped[1].reason, /cloned or paid voice/);
+  assert.deepEqual(skipped.map((s) => s.runId), ["paid"]);
+  assert.match(skipped[0].reason, /cloned or paid voice/);
   assert.equal(await status(sql, "ann"), "queued");
-  assert.deepEqual(await pump(sql), ["ann"]);
+  assert.equal(await status(sql, "second"), "queued", "each show has its own");
+  assert.deepEqual((await pump(sql)).sort(), ["ann", "second"]);
+  // The same show can't have another one today.
+  await sql`insert into runs (id, show_id, status, scheduled_for, attempt_count) values ('again', ${shows.ann}, 'running', ${new Date(Date.now() + 1000).toISOString()}, 1)`;
+  const later = await decideScheduledBatch(sql, [{ id: "again", show_id: shows.ann }]);
+  assert.match(later.skipped[0].reason, /for this show/);
 });
