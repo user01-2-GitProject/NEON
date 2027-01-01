@@ -90,7 +90,6 @@ export default function HomeAscent({ enteredAtHome, asked, onAsked }: { enteredA
     const stage = video.parentElement!;
     let frame = 0;
     let revealStart = 0;
-    let stopped = false;
 
     function sync() {
       const height = root.offsetHeight;
@@ -121,6 +120,13 @@ export default function HomeAscent({ enteredAtHome, asked, onAsked }: { enteredA
       frame = requestAnimationFrame(advance);
     }
 
+    // Nobody pressed Play: whatever starts the film, it stops again.
+    const still = () => {
+      if (video.paused) return;
+      video.pause();
+      sync();
+    };
+    const wake = () => void video.play().catch(() => {});
     const pause = () => setPlaying(false);
     function interrupt(event: KeyboardEvent) {
       if (["ArrowDown", "ArrowUp", "PageUp", "PageDown", "Home", "End", "Escape"].includes(event.key)) pause();
@@ -136,12 +142,11 @@ export default function HomeAscent({ enteredAtHome, asked, onAsked }: { enteredA
       window.addEventListener("touchmove", pause);
       window.addEventListener("keydown", interrupt);
     } else if (source) {
-      // iPhones don't draw a film that has never played, so start it and stop at once.
-      video.play().then(() => {
-        if (stopped) return;
-        video.pause();
-        sync();
-      }).catch(() => {});
+      // iPhones don't draw a film that has never played, so the first touch
+      // wakes it and it stops at once. Nothing plays before that.
+      video.addEventListener("playing", still);
+      video.addEventListener("timeupdate", still);
+      window.addEventListener("touchstart", wake, { once: true, passive: true });
     }
     sync();
     video.addEventListener("loadedmetadata", sync);
@@ -149,9 +154,11 @@ export default function HomeAscent({ enteredAtHome, asked, onAsked }: { enteredA
     window.addEventListener("scroll", sync);
     window.addEventListener("resize", sync);
     return () => {
-      stopped = true;
       cancelAnimationFrame(frame);
       video.pause();
+      video.removeEventListener("playing", still);
+      video.removeEventListener("timeupdate", still);
+      window.removeEventListener("touchstart", wake);
       video.removeEventListener("loadedmetadata", sync);
       video.removeEventListener("seeked", sync);
       window.removeEventListener("scroll", sync);
