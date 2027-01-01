@@ -15,7 +15,7 @@ async function anyCaller(req: Request) {
 }
 
 async function ownerCaller(req: Request) {
-  const caller = await anyCaller(req);
+  const caller = await currentCaller({ session: await auth(), authHeader: req.headers.get("authorization"), db: sql, requireWriteToken: true });
   return caller && isLiveOwner(caller) ? caller : null;
 }
 

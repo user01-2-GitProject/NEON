@@ -5,6 +5,7 @@ const { saveMembershipConfig } = require("../../lib/membership.ts");
 
 /** `settings`: changes to the membership settings. They are switched on here. */
 exports.fresh = async (settings = {}) => {
+  process.env.OWNER_EMAILS = "boss@example.com";
   useDriver(createSqliteClient(":memory:"));
   await sql`insert into users (id, email, role, owner_approved) values ('ann', 'ann@example.com', 'member', 0), ('bo', 'bo@example.com', 'member', 0), ('boss', 'boss@example.com', 'owner', 1)`;
   const saved = await saveMembershipConfig({ live: true, ...settings });

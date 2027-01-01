@@ -18,9 +18,12 @@ export function roleForEmail(email: string): "owner" | "staff" | "member" {
 // staff are stored as members and recognised by address, like owners are.
 export const storedRole = (role: string): "owner" | "member" => (role === "owner" ? "owner" : "member");
 
-/** The role a caller acts with: staff when their address is on STAFF_EMAILS. */
+/** Privileged roles must still be on the configured allowlists. A stale
+ * stored owner role must never keep an old key or session privileged. */
 export function effectiveRole(stored: string | null | undefined, email: string | null | undefined): string {
-  return email && roleForEmail(email) === "staff" ? "staff" : stored || "member";
+  const configured = email ? roleForEmail(email) : "member";
+  if (configured === "staff") return "staff";
+  return stored === "owner" && configured === "owner" ? "owner" : "member";
 }
 
 /** An approved owner, or staff: may run shows and episodes for the network. */

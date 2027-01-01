@@ -90,7 +90,10 @@ test("email code sign-in creates the account and mints a token", async () => {
   assert.equal((await verifyEmailCode(sql, { email: "new@example.com", code: "123456" }, { secret: SECRET })).status, 401);
 });
 
-test("an existing user signing in by email keeps their role", async () => {
+test("an existing allowlisted user signing in by email keeps their role", async (t) => {
+  const old = process.env.OWNER_EMAILS;
+  process.env.OWNER_EMAILS = "boss@example.com";
+  t.after(() => { if (old === undefined) delete process.env.OWNER_EMAILS; else process.env.OWNER_EMAILS = old; });
   const { requestEmailCode, verifyEmailCode } = await import("../lib/app-sign-in.ts");
   await sql`insert into users (email, role) values ('boss@example.com', 'owner')`;
   await requestEmailCode(sql, "boss@example.com", { send: async () => {}, secret: SECRET, genCode: () => "000111" });

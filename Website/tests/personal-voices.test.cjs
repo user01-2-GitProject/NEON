@@ -1,12 +1,13 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
+process.env.OWNER_EMAILS = "owner@example.com";
 
 test("synthesis checks billing before contacting paid providers, including site defaults", async (t) => {
   const { sql, useDriver } = require("../lib/db.ts");
   const { createSqliteClient } = require("../lib/db-sqlite.ts");
   const { synthesize } = require("../lib/tts.ts");
   useDriver(createSqliteClient(":memory:"));
-  await sql`insert into users(id,is_lights,is_subscriber,role,owner_approved) values ('free',0,0,'member',0),('lights',1,0,'member',0),('glow',0,1,'member',0),('owner',0,0,'owner',1)`;
+  await sql`insert into users(id,email,is_lights,is_subscriber,role,owner_approved) values ('free','free@example.com',0,0,'member',0),('lights','lights@example.com',1,0,'member',0),('glow','glow@example.com',0,1,'member',0),('owner','owner@example.com',0,0,'owner',1)`;
   await sql`insert into app_settings(key,value) values ('tts_provider','assemblyai'),
     ('assemblyai_api_key','test-network'),('fish_api_key','test-site-fish'),('fish_byok_required','0')`;
   const calls = [];
@@ -41,7 +42,7 @@ test("personal keys stay scoped and take priority without retrying against NEON"
   });
   process.env.LIVE_KEY_SECRET = "temporary-provider-secret-for-unit-test";
   useDriver(createSqliteClient(":memory:"));
-  await sql`insert into users(id,role,owner_approved) values ('free','member',0),('glow','owner',1)`;
+  await sql`insert into users(id,email,role,owner_approved) values ('free','free@example.com','member',0),('glow','owner@example.com','owner',1)`;
   await sql`insert into app_settings(key,value) values ('assemblyai_api_key','network-test')`;
   const calls = [];
   t.mock.method(global, "fetch", async (_, opts) => {
@@ -88,7 +89,7 @@ await openai.audio.speech.create({ model: "gpt-4o-mini-tts", voice: { id: "voice
   const { createSqliteClient } = require("../lib/db-sqlite.ts");
   const { synthesize } = require("../lib/tts.ts");
   useDriver(createSqliteClient(":memory:"));
-  await sql`insert into users(id,role,owner_approved) values ('glow','owner',1)`;
+  await sql`insert into users(id,email,role,owner_approved) values ('glow','owner@example.com','owner',1)`;
   await sql`insert into app_settings(key,value) values ('openai_tts_api_key','test-site-openai')`;
   const bodies = [];
   t.mock.method(global, "fetch", async (_, opts) => {

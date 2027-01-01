@@ -1,4 +1,4 @@
-const { test } = require("node:test");
+const { test, beforeEach } = require("node:test");
 const assert = require("node:assert/strict");
 const { NextRequest } = require("next/server");
 const { encode } = require("next-auth/jwt");
@@ -8,13 +8,22 @@ process.env.AUTH_SECRET = secret;
 process.env.AUTH_TRUST_HOST = "true";
 process.env.OWNER_EMAILS = "owner@example.com";
 const middleware = require("../middleware.ts").default;
+const { useDriver, sql } = require("../lib/db.ts");
+const { createSqliteClient } = require("../lib/db-sqlite.ts");
+beforeEach(async () => {
+  useDriver(createSqliteClient(":memory:"));
+  await sql`insert into users (id, email, role, owner_approved) values
+    ('test-user', 'owner@example.com', 'owner', true),
+    ('member-user', 'member@example.com', 'member', false),
+    ('staff-user', 'staff@example.com', 'member', false)`;
+});
 
 async function request(path, { email, role, method = "GET", authorization, secure = false } = {}) {
   const protocol = secure ? "https" : "http";
   const headers = { host: "localhost:3000", "x-forwarded-proto": protocol };
   if (email) {
     const cookie = secure ? "__Secure-authjs.session-token" : "authjs.session-token";
-    const jwt = await encode({ token: { email, role, sub: "test-user" }, secret, salt: cookie });
+    const jwt = await encode({ token: { email, role, sub: email === "owner@example.com" ? "test-user" : email === "staff@example.com" ? "staff-user" : "member-user" }, secret, salt: cookie });
     headers.cookie = `${cookie}=${jwt}`;
   }
   if (authorization) headers.authorization = authorization;
@@ -136,4 +145,48 @@ test("a sign-in ended by logging out everywhere can't change anything", async ()
   useDriver(createSqliteClient(":memory:"));
   await sql`insert into users (id, email, sessions_ended_at) values ('test-user', 'owner@example.com', '2027-01-01T00:00:00Z')`;
   assert.equal((await request("/api/shows", { email: "owner@example.com", role: "owner", method: "POST" })).status, 401);
+});
+
+test("the public Live read path cannot bypass owner and bearer write permissions", async () => {
+  const { useDriver, sql } = require("../lib/db.ts");
+  const { createSqliteClient } = require("../lib/db-sqlite.ts");
+  const { tokenHash } = require("../lib/api-tokens.ts");
+  useDriver(createSqliteClient(":memory:"));
+  await sql`insert into users (id, email, role, owner_approved) values ('test-user', 'owner@example.com', 'owner', true), ('live-member', 'member@example.com', 'member', false)`;
+  const tokens = [
+    ["npt_" + "a".repeat(64), "read_only", "test-user"],
+    ["npt_" + "b".repeat(64), "read_write", "test-user"],
+    ["npt_" + "c".repeat(64), "read_write", "live-member"],
+  ];
+  for (const [token, scope, user] of tokens) await sql`insert into api_tokens (token_hash, label, scope, created_by) values (${await tokenHash(token)}, 'test', ${scope}, ${user})`;
+  const call = (token, method) => request("/api/live/channel", { authorization: "Bearer " + token, method });
+  assert.equal((await request("/api/live/channel")).status, 200);
+  assert.equal((await request("/api/live/channel", { method: "HEAD" })).status, 200);
+  assert.equal((await request("/api/live/channel/heartbeat", { method: "POST" })).status, 200);
+  assert.equal((await request("/api/live/channel", { method: "PATCH" })).status, 401);
+  assert.equal((await call(tokens[0][0], "PATCH")).status, 403);
+  assert.equal((await call(tokens[1][0], "PATCH")).headers.get("x-middleware-next"), "1");
+  assert.equal((await call(tokens[2][0], "PATCH")).status, 403);
+  assert.equal((await call(tokens[0][0], "GET")).headers.get("x-middleware-next"), "1");
+  process.env.OWNER_EMAILS = "";
+  try {
+    assert.equal((await call(tokens[1][0], "PATCH")).status, 403, "removed owner has no privileged write access");
+  } finally { process.env.OWNER_EMAILS = "owner@example.com"; }
+});
+
+test("stale privileged cookie claims do not authorize writes", async () => {
+  const owner = { email: "owner@example.com", role: "owner", method: "PATCH" };
+  const channel = "/api/live/channel";
+  assert.equal((await request(channel, owner)).headers.get("x-middleware-next"), "1");
+  await sql`update users set owner_approved = false where id = 'test-user'`;
+  assert.equal((await request(channel, owner)).status, 403);
+  await sql`update users set owner_approved = true where id = 'test-user'`;
+  process.env.STAFF_EMAILS = "staff@example.com";
+  const staff = { email: "staff@example.com", role: "staff", method: "PATCH" };
+  const episode = "/api/episodes/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  assert.equal((await request(episode, staff)).headers.get("x-middleware-next"), "1");
+  delete process.env.STAFF_EMAILS;
+  assert.equal((await request(episode, staff)).status, 403);
+  await sql`delete from users where id = 'test-user'`;
+  assert.equal((await request(channel, owner)).status, 401);
 });

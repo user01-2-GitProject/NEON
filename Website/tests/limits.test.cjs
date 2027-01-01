@@ -128,7 +128,8 @@ test("the scheduler batch doesn't count its own claimed runs as prior usage", as
   assert.deepEqual(db.calls[5].values, [["run-1", "run-2"], USER]);
 
   // owner-only batches never read limits or usage
-  const owners = scriptedSql([[{ id: USER, role: "owner", owner_approved: true }]]);
+  process.env.OWNER_EMAILS = "owner@example.com";
+  const owners = scriptedSql([[{ id: USER, email: "owner@example.com", role: "owner", owner_approved: true }]]);
   assert.deepEqual(await decideScheduledBatch(owners, [{ id: "run-1", show_id: "s1" }]), { allowed: ["run-1"], skipped: [] });
   assert.equal(owners.calls.length, 1);
 });
