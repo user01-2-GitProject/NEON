@@ -21,7 +21,8 @@ export default function ClipUpload() {
   async function upload() {
     setBusy(true);
     let left = picked;
-    for (const { file, title } of picked) {
+    // The newest shows first, so the last one goes up first and they end up in the order picked.
+    for (const { file, title } of [...picked].reverse()) {
       setMessage(`Putting up "${title}"…`);
       try {
         const res = await fetch(`/api/clips?title=${encodeURIComponent(title)}`, { method: "POST", headers: { "Content-Type": "video/mp4" }, body: file });
