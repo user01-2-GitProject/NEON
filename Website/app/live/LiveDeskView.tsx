@@ -12,6 +12,9 @@ import type { Studio } from "@/lib/live-studio";
 import { StudioStage, type Signal } from "./StudioStage";
 import styles from "./live-desk-prototype.module.css";
 
+const EIGHTH_NOTE = "M10 2h2c.4 3.6 6.5 4.6 6.5 9.5 0 1.7-.7 3.2-1.7 4.3.6-3.8-2-5.6-4.8-6.3V18a4 3.2 0 1 1-2-2.8z";
+const BEAMED_NOTES = "M8 5 21 2v14.5a3.6 2.9 0 1 1-2-2.6V7.2L10 9.3V19a3.6 2.9 0 1 1-2-2.6z";
+
 export default function LiveDeskView({
   studio,
   signedIn,
@@ -61,6 +64,16 @@ export default function LiveDeskView({
   return (
     <>
       <header className={`radio-banner${comingSoon ? " radio-banner-soon" : ""}`}>
+        {comingSoon ? (
+          // Music notes drifting up out of the radio. Drawn, so they look the same everywhere.
+          <div className="radio-notes" aria-hidden="true">
+            {[0, 1, 2, 3, 4, 5, 6].map((n) => (
+              <svg key={n} viewBox="0 0 24 24">
+                <path d={n % 2 ? EIGHTH_NOTE : BEAMED_NOTES} />
+              </svg>
+            ))}
+          </div>
+        ) : null}
         <div className="radio-face">
           <p className="radio-signal" data-active={signal.active}>{comingSoon ? "NEON LIVE" : signal.badge}</p>
           <h1>{comingSoon ? "Music, coming soon" : "NEON Live"}</h1>

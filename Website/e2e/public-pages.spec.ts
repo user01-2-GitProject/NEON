@@ -72,6 +72,7 @@ test("home links to LIVE, which says music is coming soon", async ({ page }) => 
     await expect(page).toHaveURL(/\/live$/, { timeout: 2000 });
   }).toPass({ timeout: 15000 });
   await expect(page.getByRole("heading", { name: "Music, coming soon", level: 1 })).toBeVisible();
+  await expect(page.locator(".radio-notes svg")).toHaveCount(7);
   // Nothing to tune in to yet.
   await expect(page.locator(".live-stage, .live-chat")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Tune in" })).toHaveCount(0);

@@ -264,3 +264,37 @@
 @media (max-width: 680px) {
   .radio-banner-soon { background: linear-gradient(0deg, #081823f2 45%, #08182380), url("/brand/desks/live.webp") 60% center / cover; }
 }
+
+/* Each note rises from the radio, sways and fades. */
+.radio-banner-soon { position: relative; overflow: hidden; }
+.radio-banner-soon .radio-face { position: relative; }
+.radio-notes { position: absolute; inset: 0; pointer-events: none; }
+.radio-notes svg {
+  position: absolute; bottom: 42%; width: clamp(30px, 4.5vw, 58px); fill: #ffdfa0; opacity: 0;
+  filter: drop-shadow(0 2px 5px #081823);
+  animation: radio-note 7s ease-in-out infinite;
+}
+.radio-notes svg:nth-child(1) { left: 54%; }
+.radio-notes svg:nth-child(2) { left: 62%; animation-delay: -2s; fill: #ff8a70; }
+.radio-notes svg:nth-child(3) { left: 70%; animation-delay: -4s; }
+.radio-notes svg:nth-child(4) { left: 77%; animation-delay: -1s; fill: #8fe0d0; }
+.radio-notes svg:nth-child(5) { left: 84%; animation-delay: -5s; }
+.radio-notes svg:nth-child(6) { left: 90%; animation-delay: -3s; fill: #ff8a70; }
+.radio-notes svg:nth-child(7) { left: 66%; animation-delay: -6s; fill: #8fe0d0; }
+@keyframes radio-note {
+  0% { transform: translate(0, 40px) rotate(-10deg) scale(.6); opacity: 0; }
+  20% { opacity: 1; }
+  50% { transform: translate(18px, -70px) rotate(10deg) scale(1); }
+  75% { opacity: 1; }
+  100% { transform: translate(-8px, -190px) rotate(-8deg) scale(1.1); opacity: 0; }
+}
+@media (max-width: 680px) {
+  /* Gone before they reach the words. */
+  .radio-notes { mask-image: linear-gradient(transparent 64%, #000 76%); }
+  .radio-notes svg { bottom: 8%; }
+}
+/* Standing still: the notes stay, spread out. */
+@media (prefers-reduced-motion: reduce) {
+  .radio-notes svg { animation: none; opacity: 1; }
+  .radio-notes svg:nth-child(even) { transform: translateY(-70px) rotate(10deg); }
+}
