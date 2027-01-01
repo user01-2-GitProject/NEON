@@ -35,6 +35,7 @@ function stripe(without = []) {
     }
     if (path === "customers") return say(200, { id: "cus_1" });
     if (path === "checkout/sessions" && init.method === "GET") return say(200, { data: [] });
+    if (path === "coupons/NEON_FOUNDING50") return say(404, { error: { code: "resource_missing", message: "No such coupon" } });
     if (path === "checkout/sessions") return say(200, { url: `https://checkout.stripe.com/c/${body.get("line_items[0][price]")}` });
     throw new Error(`unexpected ${init.method} ${path}`);
   };
