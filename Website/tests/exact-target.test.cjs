@@ -1,3 +1,10 @@
+// Synthetic source fixtures must not perform real DNS lookups.
+const dnsMock = require("node:dns/promises");
+const { mock: sourceMock, after: afterSourceTests } = require("node:test");
+const { syncBuiltinESMExports } = require("node:module");
+sourceMock.method(dnsMock, "lookup", async () => [{ address: "93.184.216.34", family: 4 }]);
+syncBuiltinESMExports();
+afterSourceTests(() => { sourceMock.restoreAll(); syncBuiltinESMExports(); });
 // A show made from the four questions is about one exact thing. These tests
 // follow one made-up show from its look-up to the review that lets it out.
 const { test, beforeEach, afterEach } = require("node:test");

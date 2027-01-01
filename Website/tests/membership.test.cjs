@@ -221,3 +221,16 @@ test("what an episode cost stays on the member's account after the show is gone"
   const [cost] = await sql`select user_id, ai_usd, voice_characters from member_costs`;
   assert.deepEqual({ ...cost }, { user_id: "ann", ai_usd: 0.75, voice_characters: 900 });
 });
+
+test("removing the owner allowlist removes unlimited generation and NEON voice-key privileges", async () => {
+  const sql = await fresh({ premiumOpen: true });
+  const { showSubject, usesNeonVoiceKeys } = require("../lib/limits.ts");
+  const show = await addShow("boss");
+  assert.equal((await showSubject(sql, show)).isOwner, true);
+  assert.equal(await usesNeonVoiceKeys(sql, "boss"), true);
+  assert.equal(await m.resourcesForRun(sql, show, null), undefined);
+  process.env.OWNER_EMAILS = "";
+  assert.equal((await showSubject(sql, show)).isOwner, false);
+  assert.equal(await usesNeonVoiceKeys(sql, "boss"), false);
+  assert.equal((await m.resourcesForRun(sql, show, null)).kind, "free");
+});

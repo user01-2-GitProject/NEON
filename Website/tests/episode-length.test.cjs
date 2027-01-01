@@ -222,6 +222,7 @@ test("a long history or true-crime show is looked up even when its owner didn't 
 let writer;
 let mocked;
 async function generate({ genres, minutes, style, owner = true, fetchImpl }) {
+  process.env.OWNER_EMAILS = "a@example.test";
   mocked ??= mock.module("../lib/claude.ts", { namedExports: {
     DEFAULT_OPENROUTER_MODEL: "some/model", mostImportant: () => null, estimateCostCents: () => 2,
     generateScript: async (args) => { writer = args; return { result: { title: "T", script: words(100), show_notes: "n" }, model: "m", inputTokens: 1, outputTokens: 1 }; },

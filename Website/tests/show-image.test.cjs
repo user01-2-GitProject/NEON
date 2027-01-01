@@ -175,6 +175,17 @@ test("PATCH won't switch the fact check crew off for a news show, but still allo
   assert.ok(ok.calls.some((c) => c.text.includes("set fact_check_council")));
 });
 
+test("staff can edit show settings but cannot set owner-only flags", async () => {
+  const staff = { userId: "u2", role: "staff", ownerApproved: false };
+  const rename = recordingSql((text) => (text.includes("select * from shows") ? [existing] : [existing]));
+  assert.equal((await patch(rename, { title: "Renamed" }, staff)).status, 200);
+  for (const body of [{ is_official: true }, { fact_check_strict: true }, { made_with_muse: true }]) {
+    const sql = recordingSql(() => [existing]);
+    assert.equal((await patch(sql, body, staff)).status, 403, JSON.stringify(body));
+    assert.equal(sql.calls.length, 0);
+  }
+});
+
 test("the site owner can switch the crew off for a news show, and it stays off until switched back on", async () => {
   const news = { ...existing, genres: ["news"], fact_check_council: true };
   const off = recordingSql(() => [news]);

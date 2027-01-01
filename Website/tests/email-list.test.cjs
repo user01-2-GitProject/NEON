@@ -120,3 +120,20 @@ test("deleting an account takes the address off the list entirely", async () => 
   await deleteAccount(getSql(), id, EMAIL);
   assert.equal(await row(), undefined);
 });
+
+test("a read-only app key cannot change a member's email-list choice", async () => {
+  const { tokenHash } = require("../lib/api-tokens.ts");
+  const [{ id }] = await sql`insert into users (email) values (${EMAIL}) returning id`;
+  const read = "npt_" + "a".repeat(64);
+  const write = "npt_" + "b".repeat(64);
+  await sql`insert into api_tokens (token_hash, label, scope, created_by) values
+    (${await tokenHash(read)}, 'reader', 'read_only', ${id}),
+    (${await tokenHash(write)}, 'writer', 'read_write', ${id})`;
+  const choice = (token, on) => post("", { headers: { "content-type": "application/json", authorization: "Bearer " + token }, body: JSON.stringify({ on, source: "settings" }) });
+  assert.equal((await choice(read, true)).status, 401);
+  assert.equal(await row(), undefined);
+  assert.equal((await choice(write, true)).status, 200);
+  assert.equal((await row()).status, "on");
+  assert.equal((await choice(read, false)).status, 401);
+  assert.equal((await row()).status, "on");
+});

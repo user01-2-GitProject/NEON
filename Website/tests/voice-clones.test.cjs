@@ -223,7 +223,10 @@ test("a voice a host still uses can't be removed; an unused one can, and the con
   await assert.rejects(() => synthesize("Hello.", voice.voice, null, { showId }), /was removed/);
 });
 
-test("cloned voices are for NEON Glow, 4 episodes in 30 days", async () => {
+test("cloned voices are for NEON Glow, 4 episodes in 30 days", async (t) => {
+  const previous = process.env.OWNER_EMAILS;
+  process.env.OWNER_EMAILS = "a@example.com";
+  t.after(() => { if (previous === undefined) delete process.env.OWNER_EMAILS; else process.env.OWNER_EMAILS = previous; });
   const { synthesize } = await import("../lib/tts.ts");
   const uid = await user("a@example.com");
   const sid = await show(uid);

@@ -52,6 +52,8 @@ test("bearer policy: self-service carve-out covers /api/me/tokens* for members",
   assert.equal(isSelfServicePath("/api/me/tokens/abc"), true);
   assert.equal(isSelfServicePath("/api/me"), true);
   assert.equal(isSelfServicePath("/api/me/anything"), false);
+  assert.equal(isSelfServicePath("/api/me/push-token"), true);
+  assert.equal(isSelfServicePath("/api/live/channel/chat"), true);
   assert.equal(isSelfServicePath("/api/shows"), false);
 
   // member read_write may mutate its own tokens...

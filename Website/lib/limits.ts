@@ -3,6 +3,7 @@
 // cost, and by how many shows they have. The caps depend on their plan and live
 // in app_settings so they can change without a deploy.
 
+import { effectiveRole } from "@/lib/auth";
 import { advanceShowSlot } from "@/lib/cadence";
 import { joinQueue } from "@/lib/free-queue";
 import { liveMemberships, memberState, refuseEpisode, refuseShow, takeScheduled, voiceNeed } from "@/lib/membership";
@@ -91,8 +92,8 @@ function isFlag(value: unknown): boolean {
 
 /** Paid voices on NEON's own keys are for approved owners. Members on any plan bring their own key. */
 export async function usesNeonVoiceKeys(db: SqlFn, userId: string): Promise<boolean> {
-  const rows = (await db`select role, owner_approved from users where id = ${userId} limit 1`) as { role: string; owner_approved: unknown }[];
-  return rows[0]?.role === "owner" && isFlag(rows[0].owner_approved);
+  const rows = (await db`select role, email, owner_approved from users where id = ${userId} limit 1`) as { role: string; email: string; owner_approved: unknown }[];
+  return effectiveRole(rows[0]?.role, rows[0]?.email) === "owner" && isFlag(rows[0]?.owner_approved);
 }
 
 // users.is_subscriber means Glow and users.is_lights means Light.
@@ -197,14 +198,14 @@ export function decideGeneration(opts: { isOwner: boolean; usage: Usage; limits:
 // create shows then, so they are treated as owner shows (unlimited).
 export async function showSubject(db: SqlFn, showId: string): Promise<LimitSubject | null> {
   const rows = (await db`
-    select u.id, u.role, u.owner_approved, u.is_subscriber, u.is_lights
+    select u.id, u.role, u.email, u.owner_approved, u.is_subscriber, u.is_lights
     from shows s join users u on u.id = s.user_id
     where s.id = ${showId}
     limit 1
-  `) as { id: string; role: string; owner_approved: boolean; is_subscriber?: unknown; is_lights?: unknown }[];
+  `) as { id: string; role: string; email: string; owner_approved: boolean; is_subscriber?: unknown; is_lights?: unknown }[];
   const row = rows[0];
   if (!row) return null;
-  return { userId: row.id, isOwner: row.role === "owner" && row.owner_approved === true, plan: planFromFlags(row) };
+  return { userId: row.id, isOwner: effectiveRole(row.role, row.email) === "owner" && row.owner_approved === true, plan: planFromFlags(row) };
 }
 
 // One check for an on-demand generation.

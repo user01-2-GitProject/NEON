@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import NextAuth from "next-auth";
 import authConfig from "@/auth.config";
 import { sql } from "@/lib/db";
-import { effectiveRole } from "@/lib/auth";
+import { effectiveRole, roleForEmail } from "@/lib/auth";
 import { sessionState } from "@/lib/account-settings";
 import { GENRES } from "@/lib/genres";
 import { isLegacyPublicPath } from "@/lib/legacy-feeds";
@@ -53,7 +53,9 @@ export default auth(async (req) => {
   if (pathname === "/api/voices/sample" && req.method === "GET") return NextResponse.next();
   if (pathname === "/api/voice-services" && req.method === "GET" && !req.headers.get("authorization")) return NextResponse.next();
   if (pathname === "/api/viewer" && req.method === "GET" && !req.headers.get("authorization")) return NextResponse.next();
-  if (pathname === "/api/live/channel" || pathname === "/api/live/channel/heartbeat" || /^\/api\/live\/turns\/[^/]+\/audio$/.test(pathname)) {
+  if (((req.method === "GET" || req.method === "HEAD") &&
+      (pathname === "/api/live/channel" || /^\/api\/live\/turns\/[^/]+\/audio$/.test(pathname))) ||
+      (req.method === "POST" && pathname === "/api/live/channel/heartbeat")) {
     return NextResponse.next();
   }
   // Recorded lives and the live schedule: anyone can read them. The routes
@@ -140,8 +142,14 @@ export default auth(async (req) => {
   // checked by auth() in the pages and routes, and so is this if the lookup fails.
   if (pathname.startsWith("/api/") && !["GET", "HEAD", "OPTIONS"].includes(req.method)) {
     const user = req.auth?.user as { id?: string; signedInAt?: unknown } | undefined;
-    const state = user?.id ? await sessionState(sql, user.id, user.signedInAt).catch(() => null) : null;
-    if (state?.ended) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
+    try {
+      const state = user?.id ? await sessionState(sql, user.id, user.signedInAt) : null;
+      if (!state || state.ended || state.email.toLowerCase() !== email.toLowerCase()) {
+        return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
+      }
+    } catch {
+      return NextResponse.json({ error: "We couldn't check your sign-in just now. Try again in a minute." }, { status: 503 });
+    }
   }
   // Any signed-in user (member or owner) may manage their own subscriptions,
   // devices/tokens, and account deletion.
@@ -153,11 +161,26 @@ export default auth(async (req) => {
   ) {
     return NextResponse.next();
   }
-  const allowedOwner = (req.auth?.user as { role?: string } | undefined)?.role === "owner" && (process.env.OWNER_EMAILS || "")
-    .split(",").some((owner) => owner.trim().toLowerCase() === email.toLowerCase());
-  const allowedStaff = (req.auth?.user as { role?: string } | undefined)?.role === "staff" && isStaffPath(pathname, req.method);
-  if (pathname.startsWith("/api/") && !["GET", "HEAD", "OPTIONS"].includes(req.method) && !allowedOwner && !allowedStaff) {
-    return NextResponse.json({ error: "You don't have permission to do that." }, { status: 403 });
+  if (pathname.startsWith("/api/") && !["GET", "HEAD", "OPTIONS"].includes(req.method)) {
+    const user = req.auth?.user as { id?: string; role?: string } | undefined;
+    const configured = roleForEmail(email);
+    const ownerClaim = user?.role === "owner" && configured === "owner";
+    const staffClaim = user?.role === "staff" && configured === "staff" && isStaffPath(pathname, req.method);
+    if (!user?.id || (!ownerClaim && !staffClaim)) {
+      return NextResponse.json({ error: "You don't have permission to do that." }, { status: 403 });
+    }
+    // Owner approval can be withdrawn after a cookie was minted. Some
+    // privileged route handlers rely on middleware for their write guard.
+    try {
+      const [row] = (await sql`
+        select role, owner_approved from users where id = ${user.id} and email = ${email.toLowerCase()} limit 1
+      `) as { role: string; owner_approved: boolean }[];
+      if (!row || (ownerClaim && !(row.role === "owner" && row.owner_approved === true))) {
+        return NextResponse.json({ error: "You don't have permission to do that." }, { status: 403 });
+      }
+    } catch {
+      return NextResponse.json({ error: "We couldn't check your sign-in just now. Try again in a minute." }, { status: 503 });
+    }
   }
   return NextResponse.next();
 });

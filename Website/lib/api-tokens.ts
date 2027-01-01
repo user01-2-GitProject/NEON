@@ -45,7 +45,9 @@ export function isSelfServicePath(pathname: string): boolean {
     pathname.startsWith("/api/me/tokens/") ||
     pathname === "/api/me" ||
     // Your own Settings. The routes that need the website itself refuse app keys.
-    /^\/api\/me\/(?:profile|avatar|preferences|confirm|email|sessions)$/.test(pathname) ||
+    /^\/api\/me\/(?:profile|avatar|preferences|confirm|email|sessions|push-token)$/.test(pathname) ||
+    // NEON Live chat: subscribers post their own messages (postChat checks access).
+    pathname === "/api/live/channel/chat" ||
     // NEON Glow: confirming your own Google Play purchase.
     pathname === "/api/billing/play/verify" ||
     // Community message board: any signed-in user may start threads and reply.

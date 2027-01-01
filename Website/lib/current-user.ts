@@ -52,7 +52,7 @@ type CallerRow = {
 // Like currentUserEmail(), but also returns the user id/role and, for a bearer
 // caller, the token's id and label (live sessions derive agent vs human from
 // the label). Revoked tokens resolve to null.
-export async function currentCaller(opts: { session: SessionLike; authHeader: string | null; db: SqlFn }): Promise<Caller | null> {
+export async function currentCaller(opts: { session: SessionLike; authHeader: string | null; db: SqlFn; requireWriteToken?: boolean }): Promise<Caller | null> {
   const sessionEmail = opts.session?.user?.email;
   let rows: CallerRow[];
   if (typeof sessionEmail === "string" && sessionEmail.length > 0) {
@@ -68,6 +68,7 @@ export async function currentCaller(opts: { session: SessionLike; authHeader: st
       from api_tokens t
       join users u on u.id = t.created_by
       where t.token_hash = ${await tokenHash(raw)} and t.revoked_at is null
+        and (not ${opts.requireWriteToken === true} or t.scope = 'read_write')
       limit 1
     `) as CallerRow[];
   }
