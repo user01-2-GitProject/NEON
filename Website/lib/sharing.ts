@@ -12,7 +12,7 @@ import { publicAudioPath } from "@/lib/catalog";
 import { artworkPath, hashString } from "@/lib/cover";
 import type { EmbedEpisode } from "@/lib/embed-page";
 import { LIVE_ID, SITE_ORIGIN, pagePath, shareArtPath, type ShareKind, type ShareTarget } from "@/lib/share-links";
-import { publicFeedPath } from "@/lib/show-slug";
+import { resolvedPublicFeedPath } from "@/lib/show-slug";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 
@@ -143,8 +143,8 @@ export function embedEpisode(row: SharedEpisode, origin: string): EmbedEpisode |
   };
 }
 
-const feedOf = (row: ShowRow, origin: string) => ({
-  url: `${origin}${publicFeedPath({ slug: row.slug, title: row.show_title, rss_token: row.rss_token, is_active: row.is_active ?? true })}`,
+const feedOf = async (db: SqlFn, row: ShowRow, origin: string) => ({
+  url: `${origin}${await resolvedPublicFeedPath(db, { id: row.show_id, slug: row.slug, title: row.show_title, rss_token: row.rss_token, is_active: row.is_active ?? true })}`,
   apple: row.apple_podcasts_url,
   spotify: row.spotify_url,
 });
@@ -161,7 +161,7 @@ export async function shareTarget(db: SqlFn, kind: ShareKind, id: string, origin
     return {
       kind, id: row.id, title: row.title, show: { id: row.show_id, title: row.show_title },
       description: shortNote(row.show_notes), version: episodeVersion(row), seconds: row.duration_seconds,
-      feed: feedOf(row, origin), embeds: Boolean(row.audio_url) && !(await embedsOff(db, row.show_id)),
+      feed: await feedOf(db, row, origin), embeds: Boolean(row.audio_url) && !(await embedsOff(db, row.show_id)),
       download: file && `${origin}${file}`,
     };
   }
@@ -169,6 +169,6 @@ export async function shareTarget(db: SqlFn, kind: ShareKind, id: string, origin
   if (!row) return null;
   return {
     kind, id: row.show_id, title: row.show_title, show: null, description: shortNote(row.description), version: showVersion(row),
-    seconds: null, feed: feedOf(row, origin), embeds: !(await embedsOff(db, row.show_id)),
+    seconds: null, feed: await feedOf(db, row, origin), embeds: !(await embedsOff(db, row.show_id)),
   };
 }
