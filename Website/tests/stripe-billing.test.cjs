@@ -36,6 +36,7 @@ function fakeStripe(state = {}) {
     calls.push({ method, path, query: u.searchParams, body: new URLSearchParams(init.body), headers: init.headers });
     const ok = (body) => new Response(JSON.stringify(body));
     if (state.down) return new Response(JSON.stringify({ error: { message: "down" } }), { status: 500 });
+    if (path === "prices" && state.noPrices) return new Response(JSON.stringify({ error: { code: "more_permissions_required", message: "Permission denied." } }), { status: 403 });
     if (path === "prices") {
       const key = u.searchParams.get("lookup_keys[0]");
       return ok({ data: [{ id: `price_${key}`, product: key.replace("_monthly", ""), unit_amount: state.cents ?? 499, currency: "usd" }] });
@@ -47,7 +48,7 @@ function fakeStripe(state = {}) {
         : ok({ id: "cus_1", deleted: true });
     }
     if (path === "checkout/sessions" && method === "GET") return ok({ data: state.open ?? [] });
-    if (path === "checkout/sessions") return ok({ url: "https://checkout.stripe.com/c/1" });
+    if (path === "checkout/sessions") return ok({ id: "cs_1", url: "https://checkout.stripe.com/c/1", amount_subtotal: state.charges, currency: "usd" });
     if (path.endsWith("/expire")) return ok({});
     if (path === "billing_portal/sessions") return ok({ url: "https://billing.stripe.com/p/1" });
     if (path.startsWith("subscriptions/")) {
@@ -395,4 +396,20 @@ test("a new plan: sold only at the price in Settings, and kept with the day its 
   stripe.state.sub = subscription({ status: "canceled" }, { price: { product: "neon_network" } });
   await syncSubscription(sql, CFG, "sub_1", stripe);
   assert.deepEqual(await membershipOf(sql, "u1", false), { tier: "listener", since: null });
+});
+
+test("a live key that may not look prices up still sells, and a wrong price never reaches the buyer", async () => {
+  const { startCheckout } = require("../lib/stripe-billing.ts");
+  const { STRIPE_TIERS } = require("../lib/membership-plans.ts");
+  const live = { ...CFG, secretKey: "rk_live_x", livemode: true };
+  const sql = await freshDb();
+  for (const [tier, cents] of [["creator", 499], ["producer", 999]]) {
+    const stripe = fakeStripe({ noPrices: true, charges: cents });
+    assert.equal(await startCheckout(sql, live, USER, { tier, cents }, "https://neon.test", stripe), "https://checkout.stripe.com/c/1");
+    assert.equal(stripe.calls.at(-1).body.get("line_items[0][price]"), STRIPE_TIERS[tier].livePriceId);
+  }
+  const wrong = fakeStripe({ noPrices: true, charges: 599 });
+  await assert.rejects(startCheckout(sql, live, USER, { tier: "creator", cents: 499 }, "https://neon.test", wrong), /Nobody was charged/);
+  assert.equal(wrong.calls.at(-1).path, "checkout/sessions/cs_1/expire", "the page is closed again");
+  await assert.rejects(startCheckout(sql, CFG, USER, { tier: "creator", cents: 499 }, "https://neon.test", fakeStripe({ noPrices: true })), /Permission denied/, "a sandbox has other prices");
 });

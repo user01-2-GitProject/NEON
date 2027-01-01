@@ -143,6 +143,29 @@ export async function currentSubscription(db: SqlFn, cfg: StripeConfig, userId: 
   return row ? { plan: row.plan, tier: row.tier ?? null, status: row.status, periodEnd: row.period_end, endsAt: row.ends_at } : null;
 }
 
+const wrongPrice = (lookupKey: string, cents: number) =>
+  new Error(`Stripe's price for ${lookupKey} isn't the one in Settings (${cents} cents). Nobody was charged.`);
+
+/** The Stripe price of a plan. `checked` is false when the key may not look
+ * prices up, so what it charges is still to be seen on the checkout itself. */
+async function priceFor(cfg: StripeConfig, plan: PaidPlan | { tier: PaidTier; cents: number }, deps: Deps): Promise<{ id: string; checked: boolean }> {
+  const { lookupKey, productId } = typeof plan === "string" ? STRIPE_PLANS[plan] : STRIPE_TIERS[plan.tier];
+  let prices: { data: { id: string; product: string; unit_amount?: number | null; currency?: string }[] };
+  try {
+    prices = await stripeRequest(cfg.secretKey, "GET", "prices", { lookup_keys: { 0: lookupKey }, active: true }, deps);
+  } catch (e) {
+    // The live key was made without "Prices: Read". It may still sell a price it is given.
+    if (e instanceof StripeApiError && e.status === 403 && cfg.livemode && typeof plan !== "string") {
+      return { id: STRIPE_TIERS[plan.tier].livePriceId, checked: false };
+    }
+    throw e;
+  }
+  const price = prices.data.find((p) => p.product === productId);
+  if (!price) throw new Error(`Stripe has no active price ${lookupKey}. Run scripts/stripe-setup.ts.`);
+  if (typeof plan !== "string" && (price.unit_amount !== plan.cents || price.currency !== "usd")) throw wrongPrice(lookupKey, plan.cents);
+  return { id: price.id, checked: true };
+}
+
 /** Starts a purchase. Returns the address of Stripe's checkout page. A
  * membership names the price people were shown; if Stripe's is different,
  * nobody is charged. */
@@ -157,15 +180,7 @@ export async function startCheckout(
   if (await currentSubscription(db, cfg, user.id)) {
     throw new PurchaseError("You already have a plan. Use Manage plan to switch or cancel it.");
   }
-  const { lookupKey, productId } = typeof plan === "string" ? STRIPE_PLANS[plan] : STRIPE_TIERS[plan.tier];
-  const prices = await stripeRequest<{ data: { id: string; product: string; unit_amount?: number | null; currency?: string }[] }>(
-    cfg.secretKey, "GET", "prices", { lookup_keys: { 0: lookupKey }, active: true }, deps,
-  );
-  const price = prices.data.find((p) => p.product === productId);
-  if (!price) throw new Error(`Stripe has no active price ${lookupKey}. Run scripts/stripe-setup.ts.`);
-  if (typeof plan !== "string" && (price.unit_amount !== plan.cents || price.currency !== "usd")) {
-    throw new Error(`Stripe's price for ${lookupKey} isn't the one in Settings (${plan.cents} cents). Nobody was charged.`);
-  }
+  const price = await priceFor(cfg, plan, deps);
 
   const customer = await ensureCustomer(db, cfg, user, deps);
   // A checkout left open in another tab could be paid as well: close it first.
@@ -175,7 +190,7 @@ export async function startCheckout(
   for (const old of open.data) {
     await stripeRequest(cfg.secretKey, "POST", `checkout/sessions/${old.id}/expire`, {}, deps);
   }
-  const session = await stripeRequest<{ url: string | null }>(
+  const session = await stripeRequest<{ id: string; url: string | null; amount_subtotal?: number | null; currency?: string | null }>(
     cfg.secretKey,
     "POST",
     "checkout/sessions",
@@ -192,6 +207,12 @@ export async function startCheckout(
     },
     deps,
   );
+  // The price couldn't be looked up beforehand: see what this page would
+  // charge, and close it before anyone gets its address if that's wrong.
+  if (!price.checked && typeof plan !== "string" && (session.amount_subtotal !== plan.cents || session.currency !== "usd")) {
+    await stripeRequest(cfg.secretKey, "POST", `checkout/sessions/${session.id}/expire`, {}, deps);
+    throw wrongPrice(STRIPE_TIERS[plan.tier].lookupKey, plan.cents);
+  }
   if (!session.url) throw new Error("Stripe returned no checkout address");
   return session.url;
 }
