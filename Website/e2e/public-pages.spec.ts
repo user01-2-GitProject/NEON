@@ -183,7 +183,7 @@ test("The Ascent hands off to the homepage and can be replayed", async ({ page }
   await page.getByRole("button", { name: "Play intro", exact: true }).click();
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(10);
   await page.getByRole("button", { name: "Pause intro" }).click();
-  await page.locator(".ascent").evaluate(el => window.scrollTo(0, el.offsetHeight));
+  await page.locator(".ascent").evaluate((el: HTMLElement) => window.scrollTo(0, el.offsetHeight));
   await expect(skip).toHaveCount(0);
   await expect(page.locator("header.site-header")).toBeInViewport();
   await expect(page.locator(".bottom-nav")).toBeVisible();
