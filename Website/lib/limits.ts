@@ -272,7 +272,7 @@ export async function decideScheduledBatch(
 }
 
 /** Memberships on: NEON's own shows go ahead, and a member's scheduled episode
- * is that day's free one. It joins the line, so it is in neither list. */
+ * is that show's free one for the day. It joins the line, so it is in neither list. */
 async function scheduleMembers(db: SqlFn, config: MembershipConfig, candidates: ScheduledCandidate[]) {
   const allowed: string[] = [];
   const skipped: { runId: string; reason: string }[] = [];
@@ -282,17 +282,17 @@ async function scheduleMembers(db: SqlFn, config: MembershipConfig, candidates: 
       continue;
     }
     const [show] = (await db`
-      select s.target_minutes, s.voice_id, s.hosts from runs r join shows s on s.id = r.show_id where r.id = ${runId}
-    `) as { target_minutes: number; voice_id: string | null; hosts: { voice?: string }[] | null }[];
+      select s.id, s.target_minutes, s.voice_id, s.hosts from runs r join shows s on s.id = r.show_id where r.id = ${runId}
+    `) as { id: string; target_minutes: number; voice_id: string | null; hosts: { voice?: string }[] | null }[];
     const state = await memberState(db, subject.userId, config);
     // Nobody is there to agree to a price, so a schedule never spends credit.
     const need = show && (await voiceNeed(show, subject.userId, config));
     if (need && (need.clone || need.paid.length)) {
       skipped.push({ runId, reason: "Scheduled episodes are standard ones, and this show uses a cloned or paid voice. Pick a free voice or add your own key to keep the schedule." });
-    } else if (await takeScheduled(db, state, { userId: subject.userId, runId, minutes: Math.min(show?.target_minutes ?? 1, state.rules.maxMinutes) })) {
+    } else if (await takeScheduled(db, state, { userId: subject.userId, showId: show?.id ?? "", runId, minutes: Math.min(show?.target_minutes ?? 1, state.rules.maxMinutes) })) {
       await joinQueue(db, runId);
     } else {
-      skipped.push({ runId, reason: refuseEpisode(state, "standard", 0)?.error ?? "Today's free episode was already used." });
+      skipped.push({ runId, reason: refuseEpisode(state, "standard", 0, show?.id ?? "")?.error ?? "Today's free episode was already used." });
     }
   }
   return { allowed, skipped };

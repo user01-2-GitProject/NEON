@@ -63,7 +63,7 @@ Claude and Codex agree on API contracts before either builds a feature that cros
 
 Phase 1, generation and memberships
 - [ ] Implement the four-tier membership structure.
-- [ ] Implement one free standard episode per day.
+- [ ] Implement one free standard episode per day for each show (jimmy, Jan 1).
 - [ ] Guarantee free generation uses exclusively free resources.
 - [ ] Prevent automatic fallback to paid resources.
 - [ ] Verify commercial usage rights for generation providers.
@@ -132,7 +132,7 @@ Iggy and Rockefeller work together on pricing, monetization, promotional offers 
 | | Listener | Creator | Producer | Network |
 |---|---:|---:|---:|---:|
 | Monthly | Free | $4.99 | $9.99 | $19.99 |
-| Standard episodes | 1/day | 1/day | 1/day | 1/day |
+| Standard episodes, each show | 1/day | 1/day | 1/day | 1/day |
 | Premium episodes | none | 10/mo | 25/mo | 60/mo |
 | Shows | 3 | 5 | 15 | 50 |
 | Episode length | 15 min | 30 min | 45 min | 60 min |

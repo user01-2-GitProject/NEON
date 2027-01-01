@@ -13,7 +13,7 @@ test("the words for each plan, and what isn't open yet says so", async () => {
     return view.plans.map((p) => planLines(view, p));
   };
   const before = await words();
-  assert.deepEqual(before[0], ["3 shows", "1 standard episode a day", "Up to 15 minutes an episode"]);
+  assert.deepEqual(before[0], ["3 shows", "1 standard episode a day for each show", "Up to 15 minutes an episode"]);
   assert.equal(before[1].at(-1), "10 premium episodes a month (coming soon)");
   assert.equal(before[3].at(-1), "600 cloned voice minutes a month (coming soon)");
   const share = async () => kindsShare(m.publicPlans(await m.getMembershipConfig()));
@@ -29,7 +29,7 @@ test("sign-up and the profile say what is true today", async () => {
   await sql`update users set is_subscriber = 1, plus_source = 'admin' where id = 'bo'`;
   const on = await signupOffer();
   assert.equal(on.premium, EPISODE_KINDS.premium);
-  assert.equal(on.free, "Free accounts get 3 shows and 1 episode a day.");
+  assert.equal(on.free, "Free accounts get 3 shows and 1 episode a day for each show.");
   assert.deepEqual(on.plans.map((p) => p.name), ["Listener, free", "Creator, $4.99/mo", "Producer, $9.99/mo", "Network, $19.99/mo"]);
   assert.deepEqual(await planNameOf(sql, "ann"), { name: "Listener", free: true });
   assert.deepEqual(await planNameOf(sql, "bo"), { name: "Creator", free: false }, "the old Glow account");

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { requireCaller } from "@/lib/require-caller";
-import { liveMemberships, memberState } from "@/lib/membership";
+import { liveMemberships, memberState, standardCeiling } from "@/lib/membership";
 import { getPlanLimits, getUsage, planOf } from "@/lib/limits";
 
 export const runtime = "nodejs";
@@ -15,10 +15,10 @@ export async function GET(req: Request) {
   const isOwner = caller.role === "owner" && caller.ownerApproved;
   const memberships = isOwner ? null : await liveMemberships();
   if (memberships) {
-    // Today's standard episodes. GET /api/me/membership has the whole picture.
+    // Today's standard episodes, over all of their shows. GET /api/me/membership has the whole picture.
     const { usage, rules } = await memberState(sql, caller.userId, memberships);
     return NextResponse.json(
-      { episodes_used: usage.standard, cost_cents_used: 0, episode_limit: rules.standardPerDay, cost_limit: null, role: "member" },
+      { episodes_used: usage.standard, cost_cents_used: 0, episode_limit: standardCeiling(rules), cost_limit: null, role: "member" },
       { headers: { "Cache-Control": "no-store" } },
     );
   }

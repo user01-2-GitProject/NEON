@@ -3,7 +3,7 @@
 // turning to a paid model. Oldest first. Something looks at the line when an
 // episode is asked for, when one finishes, and every minute (worker.ts).
 import type { enqueueJob, Job } from "@/lib/jobs";
-import { liveMemberships, type MemberState } from "@/lib/membership";
+import { liveMemberships, standardCeiling, type MemberState } from "@/lib/membership";
 import type { MembershipConfig } from "@/lib/membership-plans";
 import { NOT_ALLOWED_STATUS } from "@/lib/resources";
 
@@ -167,15 +167,18 @@ export async function makingRun(db: SqlFn, runId: string, config: MembershipConf
   return (await view(db, rows, config, now))[0] ?? null;
 }
 
-/** GET /api/me/membership, apart from the plan itself. */
-export function allowances(state: MemberState, unlimited: boolean) {
+/** GET /api/me/membership, apart from the plan itself. With a show, `standard`
+ * is what that show has left today; without, the whole account. */
+export function allowances(state: MemberState, unlimited: boolean, showId: string | null = null) {
   const { rules, usage, config } = state;
   const left = (allowed: number, used: number) => ({ allowed, used, left: Math.max(0, allowed - used) });
   const none = (used: number) => ({ allowed: null, used, left: null });
   const premium = config.premiumUnit === "minutes" ? rules.premiumMinutes : rules.premiumEpisodes;
+  const all = left(standardCeiling(rules), usage.standard);
+  const show = showId === null ? null : left(rules.standardPerDay, usage.standardByShow[showId] ?? 0);
   return {
     unlimited,
-    standard: { ...(unlimited ? none(usage.standard) : left(rules.standardPerDay, usage.standard)), resets_at: unlimited ? null : state.dayEndsAt },
+    standard: { ...(unlimited ? none(usage.standard) : show ? { ...show, left: Math.min(show.left, all.left) } : all), resets_at: unlimited ? null : state.dayEndsAt },
     premium: {
       open: unlimited || config.premiumOpen, unit: config.premiumUnit,
       ...(unlimited ? none(usage.premium) : left(premium, usage.premium)),
