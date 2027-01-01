@@ -202,4 +202,4 @@
 .episode-square .genre-show-name { margin-top: .55rem; font-size: .85rem; }
 .episode-square h3 { margin: .15rem 0 0; font-size: 1rem; line-height: 1.25; }
 @media (prefers-reduced-motion: reduce) { .episode-square-play { transition: none; animation: none; } }
-.play-button.episode-square-play { color: #F9F2E2; width: 52px; height: 52px; }
+.play-button.episode-square-play { position: absolute; color: #F9F2E2; width: 52px; height: 52px; }

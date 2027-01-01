@@ -92,17 +92,18 @@ export default async function GenrePage({ params }: Props) {
   let episodes: Episode[] = [];
   let unavailable = false;
   try {
-    const latest = (await sql`
+    const active = (await sql`select id, title, genres from shows where is_active`) as { id: string; title: string; genres: string[] | null }[];
+    const ids = JSON.stringify(active.filter((show) => genreIncludesShow(genre, show)).map((show) => show.id));
+    episodes = (await sql`
       select s.id as show_id, s.title as show_title, s.is_official, s.genres, s.rss_token,
              e.id, e.title, e.audio_url, e.corrections, e.image_url,
              s.image_url as show_image_url, s.default_episode_art_url
       from shows s
       join episodes e on e.show_id = s.id and e.status = 'published' and e.audio_url is not null
-      where s.is_active
+      where s.is_active and s.id in (select value from json_each(${ids}))
       order by e.published_at desc nulls last, e.created_at desc, e.id desc
-      limit 240
+      limit 60
     `) as Episode[];
-    episodes = latest.filter(matchesGenre).slice(0, 60);
   } catch {
     unavailable = true;
   }
@@ -138,6 +139,8 @@ export default async function GenrePage({ params }: Props) {
                 <EpisodeSquare
                   showId={episode.show_id}
                   showTitle={episode.show_title}
+                  isOfficial={episode.is_official}
+                  corrections={parseCorrections(episode.corrections)}
                   track={{
                     id: episode.id,
                     src: publicAudioPath(episode.audio_url, episode.rss_token) ?? "",

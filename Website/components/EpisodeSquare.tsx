@@ -6,9 +6,18 @@
 
 import Link from "next/link";
 import PlayButton from "@/components/PlayButton";
+import OfficialBadge from "@/components/OfficialBadge";
+import { CorrectionFlag } from "@/components/CorrectionFlag";
+import type { EpisodeCorrection } from "@/lib/corrections";
 import { toggleEpisode, useEpisode, type Track } from "@/lib/player-store";
 
-export default function EpisodeSquare({ track, showId, showTitle }: { track: Track; showId: string; showTitle: string }) {
+export default function EpisodeSquare({ track, showId, showTitle, isOfficial, corrections }: {
+  track: Track;
+  showId: string;
+  showTitle: string;
+  isOfficial: boolean;
+  corrections: EpisodeCorrection[] | null;
+}) {
   const { playing, loading, failed } = useEpisode(track.id);
   return (
     <div className="episode-square">
@@ -23,8 +32,9 @@ export default function EpisodeSquare({ track, showId, showTitle }: { track: Tra
           label={`${playing ? "Pause" : "Play"} ${track.title}`}
         />
       </div>
-      <p className="genre-show-name"><Link className="show-title-text" href={`/shows/${showId}`}>{showTitle}</Link></p>
+      <p className="genre-show-name"><Link className="show-title-text" href={`/shows/${showId}`}>{isOfficial ? <OfficialBadge size={16} /> : null}{showTitle}</Link></p>
       <h3><Link className="episode-title-text" href={`/episodes/${track.id}`}>{track.title}</Link></h3>
+      <CorrectionFlag compact corrections={corrections} href={`/episodes/${track.id}`} />
       {failed ? <p className="episode-audio-error" role="alert">The audio didn&apos;t load. Press play to try again.</p> : null}
     </div>
   );

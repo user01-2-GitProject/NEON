@@ -90,11 +90,7 @@ export default function EpisodePlayer(props: Props) {
 
         <div className="episode-player-controls" ref={controlsRef}>
           <button type="button" className="episode-player-skip" onClick={() => seekEpisode(time - 15)} disabled={!duration} aria-label="Back 15 seconds">−15</button>
-          {loading && !playing ? (
-            <span className="episode-player-play" aria-busy="true"><span className="episode-player-spinner" aria-hidden="true" /></span>
-          ) : (
-            <PlayButton className={`episode-player-play${playing ? " is-playing" : ""}`} playing={playing} loading={loading} onToggle={toggle} label={playing ? "Pause" : "Play"} />
-          )}
+          <PlayButton className={`episode-player-play${playing ? " is-playing" : ""}`} playing={playing} loading={loading} showSpinner onToggle={toggle} label={playing ? "Pause" : "Play"} />
           <button type="button" className="episode-player-skip" onClick={() => seekEpisode(time + 15)} disabled={!duration} aria-label="Forward 15 seconds">+15</button>
           <button type="button" className="episode-player-speed" onClick={cycleSpeed} aria-label={`Playback speed ${speed} times. Change speed`}>{speed}×</button>
         </div>
