@@ -3,6 +3,7 @@ import NextAuth from "next-auth";
 import authConfig from "@/auth.config";
 import { sql } from "@/lib/db";
 import { effectiveRole } from "@/lib/auth";
+import { sessionState } from "@/lib/account-settings";
 import { GENRES } from "@/lib/genres";
 import { isLegacyPublicPath } from "@/lib/legacy-feeds";
 import { bearerForbiddenPath, bearerToken, bearerRequestAllowed, isCreatorPath, isSelfServicePath, isStaffPath, tokenHash, type ApiTokenScope } from "@/lib/api-tokens";
@@ -127,6 +128,13 @@ export default auth(async (req) => {
     loginUrl.pathname = pathname.startsWith("/shows/new") ? "/signup" : "/login";
     loginUrl.searchParams.set("next", pathname + req.nextUrl.search);
     return NextResponse.redirect(loginUrl);
+  }
+  // A sign-in ended by "log out everywhere" may change nothing. Reads are
+  // checked by auth() in the pages and routes, and so is this if the lookup fails.
+  if (pathname.startsWith("/api/") && !["GET", "HEAD", "OPTIONS"].includes(req.method)) {
+    const user = req.auth?.user as { id?: string; signedInAt?: unknown } | undefined;
+    const state = user?.id ? await sessionState(sql, user.id, user.signedInAt).catch(() => null) : null;
+    if (state?.ended) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
   }
   // Any signed-in user (member or owner) may manage their own subscriptions,
   // devices/tokens, and account deletion.

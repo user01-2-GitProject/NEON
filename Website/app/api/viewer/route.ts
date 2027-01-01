@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
+import { getPreferences } from "@/lib/account-settings";
 import { sql } from "@/lib/db";
 import { getUserProfile } from "@/lib/profile";
 import { requireCaller } from "@/lib/require-caller";
+import { timeZoneCookie } from "@/lib/time-zone";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,7 +14,7 @@ export async function GET(req: Request) {
   const headers = { "Cache-Control": "no-store" };
   const caller = await requireCaller(req);
   if (caller instanceof NextResponse) return NextResponse.json({ user: null }, { headers });
-  const profile = await getUserProfile(sql, caller.userId);
+  const [profile, { timezone }] = await Promise.all([getUserProfile(sql, caller.userId), getPreferences(sql, caller.userId)]);
   const isOwner = caller.role === "owner" && caller.ownerApproved;
   return NextResponse.json(
     {
@@ -24,6 +26,6 @@ export async function GET(req: Request) {
         role: isOwner ? "owner" : "member",
       },
     },
-    { headers },
+    { headers: { ...headers, "Set-Cookie": timeZoneCookie(timezone) } },
   );
 }

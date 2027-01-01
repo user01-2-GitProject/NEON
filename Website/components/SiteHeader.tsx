@@ -4,6 +4,7 @@
 // top row edge to edge, on one line, letters nearly as tall as the logo
 // (Jimmy's sketch, 2026-12-25). The genre carousel sits underneath, with a Sign up button at its
 // right end for visitors (profile is in the bottom bar). Hidden on the sign-in page.
+import { ME_CHANGED } from "@/lib/me-changed";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -52,7 +53,7 @@ export default function SiteHeader() {
   useEffect(() => {
     if (BARE.some((p) => path.startsWith(p))) return;
     let live = true;
-    fetch("/api/viewer", { cache: "no-store" })
+    const load = () => void fetch("/api/viewer", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
         if (!live) return;
@@ -64,8 +65,11 @@ export default function SiteHeader() {
         setLoaded(true);
       })
       .catch(() => { setLoaded(true); });
+    load();
+    window.addEventListener(ME_CHANGED, load);
     return () => {
       live = false;
+      window.removeEventListener(ME_CHANGED, load);
     };
   }, [path]);
   if (BARE.some((p) => path.startsWith(p))) return null;

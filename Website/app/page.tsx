@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Playfair_Display } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
+import { LIVE_COMING_SOON } from "@/lib/live-coming-soon";
 import { cadenceLabel } from "@/lib/cadence";
 import HomeVideo from "@/components/HomeVideo";
 import OfficialBadge from "@/components/OfficialBadge";
@@ -280,7 +281,7 @@ export default async function HomePage() {
 
         <Link href="/live" className="live-strip home-live-desk-link">
           <span className="live-strip-title">NEON Live</span>
-          <span className="live-strip-go">Open the LIVE desk <span aria-hidden="true">→</span></span>
+          <span className="live-strip-go">{LIVE_COMING_SOON ? "Music, coming soon" : "Open the LIVE desk"} <span aria-hidden="true">→</span></span>
         </Link>
 
         {/* A closer look at one show */}

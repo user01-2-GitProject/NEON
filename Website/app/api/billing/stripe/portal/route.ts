@@ -21,7 +21,11 @@ export async function POST(req: Request) {
   const hit = await limiter.hit(`billing:${caller.userId}`);
   if (!hit.ok) return NextResponse.json({ error: "Too many tries. Wait a minute." }, { status: 429 });
   try {
-    const url = await openPortal(sql, cfg, caller.userId, new URL(req.url).origin);
+    const body = (await req.json().catch(() => null)) as { cancel?: unknown; from?: unknown } | null;
+    const url = await openPortal(sql, cfg, caller.userId, new URL(req.url).origin, {}, {
+      cancel: body?.cancel === true,
+      from: body?.from === "settings" ? "settings" : undefined,
+    });
     if (!url) return NextResponse.json({ error: "You haven't bought a plan here." }, { status: 404 });
     return NextResponse.json({ url }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { myTimeZone } from "@/lib/time-zone";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -129,7 +130,7 @@ export default function ShowCard() {
     setBusy(true);
     setError(null);
     try {
-      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York";
+      const timezone = myTimeZone();
       const res = await fetch("/api/shows/spec", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

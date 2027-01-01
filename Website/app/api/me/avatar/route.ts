@@ -65,7 +65,7 @@ export async function POST(req: Request) {
             data = excluded.data,
             updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
     `;
-    await sql`update users set avatar_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') where id = ${caller.userId}`;
+    await sql`update users set avatar_updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), avatar_removed = 0 where id = ${caller.userId}`;
   } catch (err) {
     const code = typeof err === "object" && err && "code" in err ? String((err as { code?: unknown }).code) : "";
     if (code === "42P01" || code === "42703") return NextResponse.json({ error: MISSING_TABLE }, { status: 503 });
@@ -85,7 +85,7 @@ export async function DELETE(req: Request) {
 
   try {
     await sql`delete from user_avatars where user_id = ${caller.userId}`;
-    await sql`update users set avatar_updated_at = null where id = ${caller.userId}`;
+    await sql`update users set avatar_updated_at = null, avatar_removed = 1 where id = ${caller.userId}`;
   } catch (err) {
     const code = typeof err === "object" && err && "code" in err ? String((err as { code?: unknown }).code) : "";
     if (code === "42P01" || code === "42703") return NextResponse.json({ error: MISSING_TABLE }, { status: 503 });

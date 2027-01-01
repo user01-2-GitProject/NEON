@@ -11,6 +11,7 @@ import { AgentHowTo } from "@/components/LiveSessions";
 import LiveReplays, { type ReplayCard } from "@/components/LiveReplays";
 import { listReplays } from "@/lib/live-replays";
 import { LIVE_ID, playerLink } from "@/lib/share-links";
+import { LIVE_COMING_SOON } from "@/lib/live-coming-soon";
 import { easternLabel, listUpcoming, type ScheduledLive } from "@/lib/live-schedule";
 
 import "../neon-home.css";
@@ -23,14 +24,16 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "NEON Live | Listen to the Live Channel",
-  description: "Tune in to NEON Live and catch up on recent episodes from the Needlessly Engineered Online Network.",
+  title: LIVE_COMING_SOON ? "NEON Live | Music, Coming Soon" : "NEON Live | Listen to the Live Channel",
+  description: LIVE_COMING_SOON
+    ? "Music is coming to NEON Live. Meet the DJs and catch up on recent episodes from the Needlessly Engineered Online Network."
+    : "Tune in to NEON Live and catch up on recent episodes from the Needlessly Engineered Online Network.",
   alternates: { canonical: "/live", types: playerLink("live", LIVE_ID) },
   openGraph: {
     type: "website",
     siteName: "NEON",
     title: "NEON Live",
-    description: "Listen live on the Needlessly Engineered Online Network.",
+    description: LIVE_COMING_SOON ? "Music is coming to the Needlessly Engineered Online Network." : "Listen live on the Needlessly Engineered Online Network.",
     url: "/live",
     images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "The NEON network mark" }],
   },
@@ -78,6 +81,8 @@ export default async function LivePage({
   const studio: Studio = studioResult.status === "fulfilled" ? studioResult.value : defaultStudio;
   const isOwner = ownerResult.status === "fulfilled" ? ownerResult.value : false;
   const upcoming: ScheduledLive[] = upcomingResult.status === "fulfilled" ? upcomingResult.value : [];
+  // A scheduled live on air still gets the player.
+  const comingSoon = LIVE_COMING_SOON && !upcoming.some((l) => l.status === "live");
   const scheduledIds = new Set(upcoming.map((l) => l.id));
   const special: LiveSession[] = (sessionsResult.status === "fulfilled" ? sessionsResult.value : []).filter((s) => !scheduledIds.has(s.id));
   const rails = railsResult.status === "fulfilled" ? railsResult.value : null;
@@ -121,7 +126,7 @@ export default async function LivePage({
           {previewStudio && (isOwner || process.env.NODE_ENV === "development") ? (
             <StudioBroadcast signedIn={signedIn} isOwner={isOwner} title={episodes[0]?.title} art={episodes[0]?.image_url}/>
           ) : (
-            <LiveDeskView studio={studio} signedIn={signedIn} isOwner={isOwner} title={episodes[0]?.title} art={episodes[0]?.image_url} />
+            <LiveDeskView comingSoon={comingSoon} studio={studio} signedIn={signedIn} isOwner={isOwner} title={episodes[0]?.title} art={episodes[0]?.image_url} />
           )}
         </section>
 

@@ -706,6 +706,18 @@
 .settings-section {
   margin-top: 24px;
 }
+.settings-jump { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.settings-jump a { padding: 10px 0; font-weight: 600; }
+.settings-section { scroll-margin-top: 80px; }
+.settings-group { margin: 0 0 12px; font-family: var(--font-display); font-size: 22px; }
+.settings-body .panel h3 { margin: 0 0 8px; font-size: 16px; }
+.settings-body .panel h3.settings-split { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border); }
+.settings-body .panel h3 label { margin: 0; font: inherit; color: inherit; }
+.settings-body .profile-settings-panel { margin-top: 0; }
+.settings-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.settings-check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.settings-check input { width: 20px; height: 20px; margin: 0; flex: none; }
+.settings-version { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 .settings-row {
   display: flex;
   align-items: center;

@@ -1,5 +1,6 @@
 "use client";
 
+import { ME_CHANGED } from "@/lib/me-changed";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -68,7 +69,7 @@ export default function BottomNav() {
   useEffect(() => {
     if (pathname?.startsWith("/login") || pathname?.startsWith("/mobile-connect")) return;
     let live = true;
-    fetch("/api/viewer", { cache: "no-store" })
+    const load = () => void fetch("/api/viewer", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
         if (!live) return;
@@ -80,8 +81,11 @@ export default function BottomNav() {
         }
       })
       .catch(() => { if (live) setMe(null); });
+    load();
+    window.addEventListener(ME_CHANGED, load);
     return () => {
       live = false;
+      window.removeEventListener(ME_CHANGED, load);
     };
   }, [pathname]);
   if (pathname?.startsWith("/login") || pathname?.startsWith("/mobile-connect")) return null;

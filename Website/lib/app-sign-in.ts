@@ -220,4 +220,5 @@ export async function purgeExpiredSignInCodes(db: SqlFn, now: () => number = Dat
   const cutoff = new Date(now() - 24 * 3_600_000).toISOString();
   await db`delete from app_connect_codes where expires_at < ${cutoff}`;
   await db`delete from email_login_codes where expires_at < ${cutoff}`;
+  await db`delete from account_codes where expires_at < ${cutoff}`;
 }

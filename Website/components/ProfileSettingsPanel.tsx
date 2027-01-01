@@ -1,6 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { ME_CHANGED } from "@/lib/me-changed";
 
 type Profile = {
   id: string;
@@ -11,6 +13,7 @@ type Profile = {
 };
 
 export default function ProfileSettingsPanel() {
+  const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [displayName, setDisplayName] = useState("");
   const [username, setUsername] = useState("");
@@ -19,6 +22,12 @@ export default function ProfileSettingsPanel() {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
+
+  // The circles in the header and the tab bar, and this page's own top row.
+  function showEverywhere() {
+    window.dispatchEvent(new Event(ME_CHANGED));
+    router.refresh();
+  }
 
   function apply(p: Profile) {
     setProfile(p);
@@ -57,6 +66,7 @@ export default function ProfileSettingsPanel() {
       if (!res.ok || !data.profile) throw new Error(data.error || "Failed to save profile");
       apply(data.profile);
       setSaved(true);
+      showEverywhere();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -76,6 +86,7 @@ export default function ProfileSettingsPanel() {
       if (!res.ok) throw new Error(data.error || "Failed to upload picture");
       setProfile((p) => (p ? { ...p, avatar_url: data.avatar_url ?? p.avatar_url } : p));
       setSaved(true);
+      showEverywhere();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -95,6 +106,7 @@ export default function ProfileSettingsPanel() {
       if (!res.ok) throw new Error(data.error || "Failed to remove picture");
       setProfile((p) => (p ? { ...p, avatar_url: null } : p));
       setSaved(true);
+      showEverywhere();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -106,7 +118,7 @@ export default function ProfileSettingsPanel() {
 
   return (
     <section className="panel profile-settings-panel">
-      <h2>Profile</h2>
+      <h3>Name and photo</h3>
       <p className="muted">Set your display name, username, and profile picture. These apply to your account across NEON.</p>
 
       <div className="profile-settings-avatar-row">
@@ -146,6 +158,7 @@ export default function ProfileSettingsPanel() {
         <label htmlFor="displayName">Display name</label>
         <input
           id="displayName"
+          disabled={profile === null}
           value={displayName}
           onChange={(e) => setDisplayName(e.target.value)}
           placeholder="How your name appears"
@@ -155,6 +168,7 @@ export default function ProfileSettingsPanel() {
         <label htmlFor="username" style={{ marginTop: 12 }}>Username</label>
         <input
           id="username"
+          disabled={profile === null}
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           placeholder="letters, numbers, underscores"
