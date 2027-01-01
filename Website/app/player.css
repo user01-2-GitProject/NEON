@@ -146,3 +146,10 @@
 .player-seek::-moz-range-progress { height: 4px; background: #D9C79A; }
 .player-seek::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: #F9F2E2; }
 .player-seek::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #F9F2E2; }
+
+/* Play triangle morphs into pause bars. */
+.play-icon { display: block; }
+.play-icon path { transform-origin: center; transition: opacity 180ms ease, transform 220ms cubic-bezier(0.23, 1, 0.32, 1); }
+.play-icon[data-playing="false"] .play-icon-bars { opacity: 0; transform: scaleX(0.4); }
+.play-icon[data-playing="true"] .play-icon-triangle { opacity: 0; transform: scale(0.6) rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .play-icon path { transition: none; } }
