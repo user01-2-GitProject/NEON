@@ -45,7 +45,7 @@ test("on sale: the plans that are sold, and Network stays coming soon", async ()
   await fresh();
   const selling = async () => m.publicPlans(await m.getMembershipConfig()).plans.map((p) => p.on_sale);
   assert.deepEqual(await selling(), [false, false, false, false]);
-  await m.saveMembershipConfig({ onSale: true });
+  await m.saveMembershipConfig({ onSale: true, premiumOpen: true });
   assert.deepEqual(await selling(), [false, true, true, false]);
   assert.deepEqual((await signupOffer()).plans.map((p) => p.lines.match(/coming soon/g)?.length ?? 0), [0, 0, 0, 1]);
   await m.saveMembershipConfig({ live: false });
