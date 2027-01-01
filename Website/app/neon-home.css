@@ -2089,3 +2089,60 @@
 .first-episode-clock { margin: 0 0 6px; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .show-detail-actions .btn { min-height: 48px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
 .login-wrap button:not(.linklike) { min-height: 48px; font-size: 17px; }
+
+.ascent { height: 800svh; overflow-anchor: none; }
+.ascent ~ .bottom-nav, .ascent ~ .mini-player { visibility: hidden; }
+.ascent-stage { position: fixed; inset: 0; z-index: 100; overflow: hidden; background: #071420; }
+.ascent-scene, .ascent-scene > span {
+  position: absolute;
+  inset: 0;
+  background: center / cover no-repeat;
+}
+.ascent-scene { opacity: 0; }
+.ascent-street { opacity: 1; background-image: url(/brand/neon-banner-ground.webp); }
+.ascent-studio > span { background-image: url(/brand/ascent/studio.webp); }
+.ascent-doors { transform-origin: 50% 47%; }
+.ascent-doors > span { background-image: url(/brand/ascent/lobby.webp); clip-path: inset(0 49.96% 0 0); }
+.ascent-doors > span + span { clip-path: inset(0 0 0 50%); }
+.ascent-radio { background-image: url(/brand/ascent/radio.webp); }
+.ascent-roof { background-image: url(/brand/ascent/roof.webp); }
+.ascent-tower, .ascent-studio { background: radial-gradient(#37434b, #06111d 72%); }
+.ascent-tower > span { background-image: url(/brand/ascent/tower.webp); background-position: 50% 12%; }
+.ascent-tower i {
+  position: absolute;
+  left: 50%;
+  top: 12%;
+  width: 18vmin;
+  aspect-ratio: 1;
+  border: 1px solid #ffdc92;
+  border-radius: 50%;
+  animation: ascent-pulse 3s linear infinite;
+}
+.ascent-tower i + i { animation-delay: -1.5s; }
+@keyframes ascent-pulse {
+  from { transform: translate(-50%, -50%) scale(.05); }
+  to { transform: translate(-50%, -50%) scale(2); opacity: 0; }
+}
+.ascent-stage button {
+  position: absolute;
+  bottom: max(3%, env(safe-area-inset-bottom));
+  min-height: 44px;
+  color: #ffe2aa;
+  border: 1px solid #ffe2aa77;
+  background: #081825aa;
+  border-radius: 24px;
+  cursor: pointer;
+}
+.ascent-skip { left: 3%; padding: 0 16px; }
+.ascent-play { right: 3%; width: 44px; }
+.ascent-replay { font: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+@media (max-aspect-ratio: 1/1) {
+  .ascent-studio > span, .ascent-tower > span {
+    height: min(100%, 94vw);
+    top: calc(45% - min(45%, 47vw));
+    mask-image: linear-gradient(transparent, #000 9%, #000 83%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ascent-tower i { animation: none; }
+}

@@ -175,3 +175,32 @@ test("Create a show on a genre page opens a bigger box in the middle of the scre
   await page.waitForURL(/start(=|%3D)idea/);
   expect(await page.evaluate(() => localStorage.getItem("neon.idea.v1"))).toBe("Lighthouses nobody visits");
 });
+
+test("The Ascent hands off to the homepage and can be replayed", async ({ page }) => {
+  await page.goto("/");
+  const skip = page.getByRole("button", { name: "Skip intro" });
+  await expect(skip).toBeVisible();
+  await page.getByRole("button", { name: "Play intro", exact: true }).click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(10);
+  await page.getByRole("button", { name: "Pause intro" }).click();
+  await page.locator(".ascent").evaluate(el => window.scrollTo(0, el.offsetHeight));
+  await expect(skip).toHaveCount(0);
+  await expect(page.locator("header.site-header")).toBeInViewport();
+  await expect(page.locator(".bottom-nav")).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await expect(page.locator(".site-header-desks")).toHaveAttribute("data-pinned", "true");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Replay intro" })).toBeVisible();
+  await expect(skip).toHaveCount(0);
+  await page.getByRole("button", { name: "Replay intro" }).click();
+  await skip.click();
+  await expect(page.locator("header.site-header")).toBeInViewport();
+});
+
+test("reduced motion opens the homepage directly", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator("header.site-header")).toBeInViewport();
+  await expect(page.locator(".ascent")).toHaveCount(0);
+});
