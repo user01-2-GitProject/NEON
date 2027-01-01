@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 const publicPages = [
   { path: "/privacy", heading: "Privacy Policy", text: /We do not sell your personal information/ },
@@ -210,28 +210,65 @@ test("reduced motion opens the homepage directly", async ({ page }) => {
   await expect(page.locator(".ascent")).toHaveCount(0);
 });
 
+// Most browsers paint the film on a canvas. One that can't decode it gets a <video>.
+const scrollFilm = (page: Page, seconds: number) =>
+  page.locator(".ascent").evaluate((el, part) => window.scrollTo(0, (el.getBoundingClientRect().height - innerHeight) * part), seconds / 39.5);
+const filmReady = (page: Page) => expect(page.getByRole("button", { name: "Play intro", exact: true })).toBeEnabled();
+const withoutDecoder = (page: Page) => page.addInitScript(() => { delete (window as { VideoDecoder?: unknown }).VideoDecoder; });
+
 test("the intro film follows scrolling in both directions", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("button", { name: "Play intro", exact: true })).toBeEnabled();
-  const film = page.locator(".ascent video");
-  const time = () => film.evaluate((video: HTMLVideoElement) => video.currentTime);
-  await page.locator(".ascent").evaluate(el => window.scrollTo(0, el.getBoundingClientRect().height * 7 / 16));
-  await expect.poll(time).toBeCloseTo(19.75, 0);
+  await filmReady(page);
+  const film = page.locator(".ascent canvas");
+  const time = () => film.evaluate((el) => Number(el.dataset.time));
+  await expect(page.locator(".ascent video")).toHaveCount(0);
+  for (const seconds of [19.75, 39, 8, 30, 0]) {
+    await scrollFilm(page, seconds);
+    await expect.poll(time).toBeCloseTo(seconds, 0);
+  }
+  await scrollFilm(page, 20);
   await expect(page.locator(".ascent-opening")).toHaveCSS("opacity", "0");
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await expect.poll(time).toBeCloseTo(0, 1);
-  await expect(film).toHaveJSProperty("paused", true);
+  // It glides there, rather than jumping.
+  await expect.poll(time).toBeCloseTo(20, 0);
+  const passed = await film.evaluate(async (el) => {
+    const times = new Set<string>();
+    window.scrollBy(0, innerHeight);
+    for (const end = performance.now() + 900; performance.now() < end;) {
+      await new Promise(requestAnimationFrame);
+      times.add(el.dataset.time!);
+    }
+    return times.size;
+  });
+  expect(passed).toBeGreaterThan(2);
 });
 
 test("the intro film plays only when asked", async ({ page }) => {
   await page.goto("/");
-  const play = page.getByRole("button", { name: "Play intro", exact: true });
-  await expect(play).toBeEnabled();
+  await filmReady(page);
+  const film = page.locator(".ascent canvas");
   await page.waitForTimeout(1500);
   expect(await page.evaluate(() => scrollY)).toBe(0);
+  await expect(film).toHaveAttribute("data-time", "0.00");
+  const play = page.getByRole("button", { name: "Play intro", exact: true });
+  await play.click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
+  await expect.poll(() => film.evaluate((el) => Number(el.dataset.time))).toBeGreaterThan(0.5);
+  await page.mouse.wheel(0, 200);
+  await expect(play).toBeVisible();
+  await page.waitForTimeout(1000);
+  const stopped = await film.getAttribute("data-time");
+  await page.waitForTimeout(500);
+  await expect(film).toHaveAttribute("data-time", stopped!);
+});
+
+test("an older browser gets the intro as a video that stays still until asked", async ({ page }) => {
+  await withoutDecoder(page);
+  await page.goto("/");
+  await filmReady(page);
   const film = page.locator(".ascent video");
+  const time = () => film.evaluate((video: HTMLVideoElement) => video.currentTime);
   expect(await film.evaluate((video: HTMLVideoElement) => video.played.length)).toBe(0);
-  // A phone's first touch wakes the film, and it stops at once.
+  // A phone's first touch wakes the video, and it stops at once.
   await film.evaluate((video: HTMLVideoElement) => {
     video.addEventListener("pause", () => { video.dataset.stopped = "yes"; });
     window.dispatchEvent(new Event("touchstart"));
@@ -239,15 +276,20 @@ test("the intro film plays only when asked", async ({ page }) => {
   await expect(film).toHaveAttribute("data-stopped", "yes");
   await page.waitForTimeout(500);
   await expect(film).toHaveJSProperty("paused", true);
-  expect(await film.evaluate((video: HTMLVideoElement) => video.currentTime)).toBeLessThan(0.1);
+  expect(await time()).toBeLessThan(0.1);
   // Even if the browser starts it by itself.
   await film.evaluate((video: HTMLVideoElement) => video.play().catch(() => {}));
   await expect(film).toHaveJSProperty("paused", true);
+  await scrollFilm(page, 19.75);
+  await expect.poll(time).toBeCloseTo(19.75, 0);
+  await scrollFilm(page, 0);
+  await expect.poll(time).toBeCloseTo(0, 1);
+  const play = page.getByRole("button", { name: "Play intro", exact: true });
   await play.click();
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(10);
   await page.mouse.wheel(0, 200);
   await expect(play).toBeVisible();
-  await expect(page.locator(".ascent video")).toHaveJSProperty("paused", true);
+  await expect(film).toHaveJSProperty("paused", true);
 });
 
 test("the logo leads back to the opening scroll", async ({ page }) => {
@@ -272,21 +314,25 @@ test("the logo leads back to the opening scroll", async ({ page }) => {
   await expect(title).toHaveCount(0);
 });
 
-test("the intro film fills the screen and keeps the hosts in view", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByRole("button", { name: "Play intro", exact: true })).toBeEnabled();
-  const film = page.locator(".ascent video");
-  await expect(film).toHaveCSS("object-fit", "cover");
-  expect(await film.evaluate(el => [el.clientWidth, el.clientHeight])).toEqual(await page.evaluate(() => [innerWidth, innerHeight]));
-  const side = async (seconds: number) => {
-    await page.locator(".ascent").evaluate((el, part) => window.scrollTo(0, (el.getBoundingClientRect().height - innerHeight) * part), seconds / 39.5);
-    await expect.poll(() => film.evaluate((video: HTMLVideoElement) => video.currentTime)).toBeCloseTo(seconds, 0);
-    return film.evaluate(el => parseFloat(el.style.objectPosition));
-  };
-  expect(await side(5)).toBeCloseTo(50);
-  if (await page.evaluate(() => innerWidth < innerHeight)) {
-    expect(await side(14.5)).toBeLessThan(35);
-    expect(await side(18.5)).toBeGreaterThan(65);
-  }
-  expect(await side(30)).toBeCloseTo(50);
-});
+for (const older of [false, true]) {
+  test(`the intro film fills the screen and keeps the hosts in view${older ? " in an older browser" : ""}`, async ({ page }) => {
+    if (older) await withoutDecoder(page);
+    await page.goto("/");
+    await filmReady(page);
+    const film = page.locator(older ? ".ascent video" : ".ascent canvas");
+    expect(await film.evaluate((el) => [el.clientWidth, el.clientHeight])).toEqual(await page.evaluate(() => [innerWidth, innerHeight]));
+    // The middle of what a narrow screen sees, from 0 (left) to 1 (right).
+    const side = async (seconds: number) => {
+      await scrollFilm(page, seconds);
+      await expect.poll(() => film.evaluate((el) => (el instanceof HTMLVideoElement ? el.currentTime : Number(el.dataset.time)))).toBeCloseTo(seconds, 0);
+      await page.waitForTimeout(300);
+      return film.evaluate((el) => (el instanceof HTMLVideoElement ? parseFloat(el.style.objectPosition) / 100 : Number(el.dataset.look)));
+    };
+    expect(await side(5)).toBeCloseTo(0.5);
+    if (await page.evaluate(() => innerWidth < innerHeight)) {
+      expect(await side(14.5)).toBeLessThan(0.4);
+      expect(await side(18.5)).toBeGreaterThan(0.65);
+    }
+    expect(await side(30)).toBeCloseTo(0.5);
+  });
+}

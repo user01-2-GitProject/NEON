@@ -2104,8 +2104,8 @@
 
 .ascent { height: 800svh; overflow-anchor: none; }
 .ascent ~ .bottom-nav, .ascent ~ .mini-player { visibility: hidden; }
-.ascent-stage { position: fixed; inset: 0; z-index: 100; overflow: hidden; background: #071420; }
-.ascent-stage video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ascent-stage { position: fixed; inset: 0; z-index: 100; overflow: hidden; background: #071420 url("/brand/ascent/poster.webp") center / cover; }
+.ascent-stage :is(canvas, video) { display: block; width: 100%; height: 100%; object-fit: cover; }
 .ascent-stage button {
   position: absolute;
   bottom: max(3%, env(safe-area-inset-bottom));
