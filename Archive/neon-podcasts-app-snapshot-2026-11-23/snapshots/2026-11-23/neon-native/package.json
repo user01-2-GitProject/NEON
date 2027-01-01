@@ -32,5 +32,8 @@
     "test": "node --experimental-strip-types --test src/lib/*.test.ts",
     "lint": "expo lint"
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "minimatch@>=10": "11.0.33"
+  }
 }
