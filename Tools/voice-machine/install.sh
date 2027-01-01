@@ -10,9 +10,12 @@ website="${1:-}"
 [[ "$website" =~ ^https://[a-z0-9.-]+$ ]] || { echo "Usage: ./install.sh https://the-website-or-test-copy" >&2; exit 1; }
 [[ $EUID -ne 0 ]] || { echo "Run this as yourself, not as root. It asks for sudo when it needs it." >&2; exit 1; }
 cd "$(dirname "$(readlink -f "$0")")"
-for tool in uv ffmpeg sudo systemctl; do
+for tool in uv sudo systemctl; do
   command -v "$tool" >/dev/null || { echo "This computer needs $tool first." >&2; exit 1; }
 done
+# The reader can't see anyone's home folder, so an ffmpeg in ~/.local/bin is no use to it.
+PATH=/usr/local/bin:/usr/bin:/bin command -v ffmpeg >/dev/null ||
+  { echo "This computer needs ffmpeg for everyone, not only in your own folder. On Ubuntu or Mint: sudo apt install ffmpeg" >&2; exit 1; }
 
 home=/opt/neon-voice
 # The system clears this away by itself.
