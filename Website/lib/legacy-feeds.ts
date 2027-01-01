@@ -1,3 +1,5 @@
+import { FEED_EPISODE_CAP } from "@/lib/feed-cap";
+
 // Public podcast feeds from the old site: /<show>/feed.xml plus the episode
 // audio and artwork they reference (/<show>/episodes/*.mp3, /<show>/art/*, ...).
 // The files are still produced by the Cloudflare Pages "neon-feeds" project at
@@ -52,12 +54,11 @@ const CAPPED_LEGACY_SHOWS = new Set<string>([
   "four-season-parenting",
   "rarely-make-history",
 ]);
-const LEGACY_FEED_CAP = 5;
 
 export function capLegacyFeed(body: string, show: string): string {
   if (!CAPPED_LEGACY_SHOWS.has(show)) return body;
   let kept = 0;
-  return body.replace(/<item>[\s\S]*?<\/item>/g, (item) => (++kept <= LEGACY_FEED_CAP ? item : ""));
+  return body.replace(/<item>[\s\S]*?<\/item>/g, (item) => (++kept <= FEED_EPISODE_CAP ? item : ""));
 }
 
 export function looksLikeFeed(contentType: string | null, body: string): boolean {

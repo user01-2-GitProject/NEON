@@ -62,7 +62,7 @@ test("old genre URLs redirect permanently to their canonical pages", async ({ re
   }
 });
 
-test("home links to the dedicated LIVE player", async ({ page }) => {
+test("home links to LIVE, which says music is coming soon", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".mini-player, .live-stage, .home-live-player, audio")).toHaveCount(0);
   // A click in the same frame as the scroll can land on the video frame that was
@@ -71,7 +71,11 @@ test("home links to the dedicated LIVE player", async ({ page }) => {
     await page.locator(".home-live-desk-link").click();
     await expect(page).toHaveURL(/\/live$/, { timeout: 2000 });
   }).toPass({ timeout: 15000 });
-  await expect(page.locator(".live-stage")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Music, coming soon", level: 1 })).toBeVisible();
+  await expect(page.locator(".radio-notes svg")).toHaveCount(7);
+  // Nothing to tune in to yet.
+  await expect(page.locator(".live-stage, .live-chat")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Tune in" })).toHaveCount(0);
 });
 
 test("making a podcast needs an account, and the home page says so", async ({ page, request }) => {
@@ -174,4 +178,96 @@ test("Create a show on a genre page opens a bigger box in the middle of the scre
   await box.getByRole("button", { name: /Continue/ }).click();
   await page.waitForURL(/start(=|%3D)idea/);
   expect(await page.evaluate(() => localStorage.getItem("neon.idea.v1"))).toBe("Lighthouses nobody visits");
+});
+
+test("The Ascent hands off to the homepage and can be replayed", async ({ page }) => {
+  await page.goto("/");
+  const skip = page.getByRole("button", { name: "Skip intro" });
+  await expect(skip).toBeVisible();
+  await expect(page.getByText("Scroll to explore")).toBeVisible();
+  await expect(page.locator(".ascent-title")).toHaveText("NEON");
+  await expect(page.locator(".ascent-title")).toBeInViewport({ ratio: 1 });
+  await page.locator(".ascent").evaluate(el => window.scrollTo(0, el.getBoundingClientRect().height));
+  await expect(skip).toHaveCount(0);
+  await expect(page.locator("header.site-header")).toBeInViewport();
+  await expect(page.locator(".bottom-nav")).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await expect(page.locator(".site-header-desks")).toHaveAttribute("data-pinned", "true");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Replay intro" })).toBeVisible();
+  await expect(skip).toHaveCount(0);
+  await page.getByRole("button", { name: "Replay intro" }).click();
+  await expect(page.getByText("Scroll to explore")).toBeVisible();
+  await skip.click();
+  await expect(page.locator("header.site-header")).toBeInViewport();
+});
+
+test("reduced motion opens the homepage directly", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator("header.site-header")).toBeInViewport();
+  await expect(page.locator(".ascent")).toHaveCount(0);
+});
+
+test("the intro film follows scrolling in both directions", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Play intro", exact: true })).toBeEnabled();
+  const film = page.locator(".ascent video");
+  const time = () => film.evaluate((video: HTMLVideoElement) => video.currentTime);
+  await page.locator(".ascent").evaluate(el => window.scrollTo(0, el.getBoundingClientRect().height * 7 / 16));
+  await expect.poll(time).toBeCloseTo(19.75, 0);
+  await expect(page.locator(".ascent-opening")).toHaveCSS("opacity", "0");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(time).toBeCloseTo(0, 1);
+  await expect(film).toHaveJSProperty("paused", true);
+});
+
+test("the intro film plays only when asked", async ({ page }) => {
+  await page.goto("/");
+  const play = page.getByRole("button", { name: "Play intro", exact: true });
+  await expect(play).toBeEnabled();
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  const film = page.locator(".ascent video");
+  expect(await film.evaluate((video: HTMLVideoElement) => video.played.length)).toBe(0);
+  // A phone's first touch wakes the film, and it stops at once.
+  await film.evaluate((video: HTMLVideoElement) => {
+    video.addEventListener("pause", () => { video.dataset.stopped = "yes"; });
+    window.dispatchEvent(new Event("touchstart"));
+  });
+  await expect(film).toHaveAttribute("data-stopped", "yes");
+  await page.waitForTimeout(500);
+  await expect(film).toHaveJSProperty("paused", true);
+  expect(await film.evaluate((video: HTMLVideoElement) => video.currentTime)).toBeLessThan(0.1);
+  // Even if the browser starts it by itself.
+  await film.evaluate((video: HTMLVideoElement) => video.play().catch(() => {}));
+  await expect(film).toHaveJSProperty("paused", true);
+  await play.click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(10);
+  await page.mouse.wheel(0, 200);
+  await expect(play).toBeVisible();
+  await expect(page.locator(".ascent video")).toHaveJSProperty("paused", true);
+});
+
+test("the logo leads back to the opening scroll", async ({ page }) => {
+  const title = page.locator(".ascent-title");
+  await page.goto("/about");
+  await page.getByRole("link", { name: "NEON, home" }).click();
+  await expect(title).toBeInViewport({ ratio: 1 });
+  await expect(page).toHaveURL(/\/$/);
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await page.getByRole("button", { name: "Skip intro" }).click();
+  await expect(title).toHaveCount(0);
+  await expect(page.locator("header.site-header")).toBeInViewport();
+  await page.waitForTimeout(300);
+  await page.evaluate(() => window.scrollTo(0, 600));
+  await page.getByRole("link", { name: "NEON home", exact: true }).click();
+  await expect(title).toBeInViewport({ ratio: 1 });
+  await page.getByRole("button", { name: "Skip intro" }).click();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByRole("link", { name: "NEON, home" }).click();
+  await page.waitForTimeout(300);
+  await expect(title).toHaveCount(0);
 });

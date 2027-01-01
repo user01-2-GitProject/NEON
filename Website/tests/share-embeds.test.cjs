@@ -169,7 +169,7 @@ test("the share menu has the links, codes and feed for an episode", async () => 
   const menu = await res.json();
   assert.equal(menu.link, `${SITE}/episodes/${NEW}?t=83`);
   assert.equal(menu.native.url, menu.link);
-  assert.equal(menu.subscribe.feed_url, `${SITE}/feed/feedtoken1`);
+  assert.equal(menu.subscribe.feed_url, `${SITE}/tea-script-toast/feed.xml`);
   assert.equal(menu.qr.png, `${SITE}/qr/episode/${NEW}?format=png&t=83`);
   assert.deepEqual(menu.embed.shapes.map((s) => s.id), ["wide", "narrow"]);
   for (const { html } of menu.embed.shapes) {

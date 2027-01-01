@@ -11,7 +11,7 @@ One computer of our own, reading episodes aloud with [Pocket TTS](https://github
    ./install.sh https://the-website-or-test-copy
    ```
 
-   It asks for your password once and for the key. It needs `uv` and `ffmpeg`, and a Hugging Face login that accepted Pocket TTS's conditions.
+   It asks for your password once and for the key. It needs `uv`, `ffmpeg` for the whole computer (`sudo apt install ffmpeg`, not a copy in your own folder), and a Hugging Face login that accepted Pocket TTS's conditions.
 3. Settings shows the machine as **On** within a minute.
 
 A show is read by a machine only when it is on the list (`machineShows` in the membership settings) and one of its hosts has a voice whose id starts with `pocket:`.

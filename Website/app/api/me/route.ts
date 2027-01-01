@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { sql, getSql } from "@/lib/db";
 import { accountDeletionBlock, deleteAccount } from "@/lib/account";
+import { spendAccountCodes } from "@/lib/account-codes";
+import { createLimiter, tooManyResponseInit } from "@/lib/rate-limit";
 import { getUserProfile } from "@/lib/profile";
 import { requireCaller } from "@/lib/require-caller";
 import { deleteStripeCustomer, stripeConfig } from "@/lib/stripe-billing";
@@ -37,12 +39,24 @@ export async function GET(req: Request) {
   );
 }
 
+const limiter = createLimiter("AUTH_RATE_LIMIT");
+
 export async function DELETE(req: Request) {
   const caller = await requireCaller(req);
   if (caller instanceof NextResponse) return caller;
 
   const blocked = accountDeletionBlock(caller.role, caller.tokenLabel);
   if (blocked) return NextResponse.json({ error: blocked.error }, { status: blocked.status });
+
+  // On the website, a code from their email first (POST /api/me/confirm). The
+  // phone app has its own sign-in and doesn't send one yet.
+  if (!caller.tokenId) {
+    const hit = await limiter.hit(`account-check:${caller.userId}`);
+    if (!hit.ok) return NextResponse.json({ error: "Too many tries. Wait a minute." }, tooManyResponseInit(hit.retryAfterSeconds));
+    const body = (await req.json().catch(() => null)) as { code?: unknown } | null;
+    const refused = await spendAccountCodes(sql, [{ userId: caller.userId, purpose: "delete", email: caller.email, code: body?.code }], { secret: process.env.AUTH_SECRET || "" });
+    if (refused) return NextResponse.json({ error: refused.error }, { status: refused.status });
+  }
 
   // Cancel first: once the account is gone nobody could stop the payments.
   try {

@@ -13,6 +13,7 @@
 // the answers and redirects to the show page, whose Edit show button keeps
 // editing.
 
+import { myTimeZone } from "@/lib/time-zone";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -151,7 +152,7 @@ export default function ShowWizard() {
         cadence,
         ...(days.length ? { days } : {}),
         schedule_time: cleanScheduleTime(draft.answers.schedule_time) || "08:00",
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York",
+        timezone: myTimeZone(),
         target_minutes: minutesFromLengthAnswer(draft.answers.length, 10),
         language: "en",
         explicit: /explicit/i.test(draft.answers.explicit || ""),

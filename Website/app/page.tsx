@@ -2,17 +2,22 @@ import type { Metadata } from "next";
 import { Playfair_Display } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
+import { LIVE_COMING_SOON } from "@/lib/live-coming-soon";
 import { cadenceLabel } from "@/lib/cadence";
 import HomeVideo from "@/components/HomeVideo";
 import OfficialBadge from "@/components/OfficialBadge";
 import IdeaBox from "@/components/IdeaBox";
+import ClipRow from "@/components/ClipRow";
+import ClipUpload from "@/components/ClipUpload";
 import PlanTiers, { freeLine } from "@/components/PlanTiers";
 import HomeSquareCarousel, { type HomeSquareTile } from "@/components/HomeSquareCarousel";
 import { auth } from "@/auth";
 import { sql } from "@/lib/db";
 import { shortDate } from "@/lib/format-date";
 import { getHomeRails } from "@/lib/home-rails";
+import { listClips } from "@/lib/clips";
 import { showHref } from "@/lib/genres";
+import { viewingAsOwner } from "@/lib/view-as-server";
 import { activeViewers } from "@/lib/live-channel";
 import { getMembershipConfig, publicPlans } from "@/lib/membership";
 import { foundingOfferNote, readFoundingCoupon, stripeConfig } from "@/lib/stripe-billing";
@@ -69,7 +74,7 @@ export default async function HomePage() {
   // NEON Live runs only while someone is listening; flag it when it is.
   let listening = 0;
   const stripe = stripeConfig();
-  const [railsResult, viewersResult, playedResult, membershipResult, foundingResult] = await Promise.allSettled([
+  const [railsResult, viewersResult, playedResult, membershipResult, foundingResult, clipsResult, ownerResult] = await Promise.allSettled([
     getHomeRails(sql, email, { tiles: true, episodes: 36 }),
     activeViewers(sql),
     // The featured box leads with this week's most played shows.
@@ -81,6 +86,8 @@ export default async function HomePage() {
     ` as Promise<{ show_id: string }[]>,
     getMembershipConfig(),
     stripe ? readFoundingCoupon(stripe) : Promise.resolve(null),
+    listClips(sql),
+    viewingAsOwner(session),
   ]);
   if (railsResult.status === "fulfilled") {
     rails = railsResult.value;
@@ -90,6 +97,9 @@ export default async function HomePage() {
   if (viewersResult.status === "fulfilled") {
     listening = viewersResult.value;
   }
+
+  const clips = clipsResult.status === "fulfilled" ? clipsResult.value : [];
+  const owner = ownerResult.status === "fulfilled" && ownerResult.value;
 
   // The same settings as /plans, so the two pages never disagree.
   const config = membershipResult.status === "fulfilled" ? membershipResult.value : null;
@@ -210,6 +220,18 @@ export default async function HomePage() {
                 </div>
               </>
             )}
+            {/* Tall clips, right under the latest episodes (Jimmy, 2027-01-01). */}
+            {clips.length > 0 || owner ? (
+              <>
+                <div className="studio-head clip-head">
+                  <h2>Clips</h2>
+                </div>
+                {clips.length > 0 ? <ClipRow clips={clips} owner={owner} /> : (
+                  <p>Only you can see this. Add your own videos, or open an episode and press Make a video clip.</p>
+                )}
+                {owner ? <ClipUpload /> : null}
+              </>
+            ) : null}
           </section>
         </div>
 
@@ -269,7 +291,7 @@ export default async function HomePage() {
 
         <Link href="/live" className="live-strip home-live-desk-link">
           <span className="live-strip-title">NEON Live</span>
-          <span className="live-strip-go">Open the LIVE desk <span aria-hidden="true">→</span></span>
+          <span className="live-strip-go">{LIVE_COMING_SOON ? "Music, coming soon" : "Open the LIVE desk"} <span aria-hidden="true">→</span></span>
         </Link>
 
         {/* A closer look at one show */}

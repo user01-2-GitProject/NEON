@@ -4,10 +4,12 @@
 // top row edge to edge, on one line, letters nearly as tall as the logo
 // (Jimmy's sketch, 2026-12-25). The genre carousel sits underneath, with a Sign up button at its
 // right end for visitors (profile is in the bottom bar). Hidden on the sign-in page.
-import { useEffect, useRef, useState } from "react";
+import { ME_CHANGED } from "@/lib/me-changed";
+import { type MouseEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import GenreCarousel from "@/components/GenreCarousel";
+import HomeAscent from "@/components/HomeAscent";
 
 const BARE = ["/login", "/signup", "/mobile-connect"];
 
@@ -35,6 +37,14 @@ type Me = { avatar_url: string | null; initial: string };
 
 export default function SiteHeader() {
   const path = usePathname() ?? "/";
+  const [enteredAtHome] = useState(path === "/");
+  // The logo always leads back to the opening scroll, from any page.
+  const [asked, setAsked] = useState(false);
+  const toOpening = (event: MouseEvent) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (path === "/") event.preventDefault();
+    setAsked(true);
+  };
   const masthead = useRef<HTMLElement>(null);
   const [pinned, setPinned] = useState(false);
   useEffect(() => {
@@ -51,7 +61,7 @@ export default function SiteHeader() {
   useEffect(() => {
     if (BARE.some((p) => path.startsWith(p))) return;
     let live = true;
-    fetch("/api/viewer", { cache: "no-store" })
+    const load = () => void fetch("/api/viewer", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
         if (!live) return;
@@ -63,8 +73,11 @@ export default function SiteHeader() {
         setLoaded(true);
       })
       .catch(() => { setLoaded(true); });
+    load();
+    window.addEventListener(ME_CHANGED, load);
     return () => {
       live = false;
+      window.removeEventListener(ME_CHANGED, load);
     };
   }, [path]);
   if (BARE.some((p) => path.startsWith(p))) return null;
@@ -73,9 +86,10 @@ export default function SiteHeader() {
 
   return (
     <>
+      {path === "/" && <HomeAscent enteredAtHome={enteredAtHome} asked={asked} onAsked={() => setAsked(false)} />}
       <header className="site-header" ref={masthead}>
         <div className="site-header-row">
-          <Link href="/" className="site-brand" aria-label="NEON, home">
+          <Link href="/" className="site-brand" aria-label="NEON, home" scroll={false} onClick={toOpening}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/neon-logo-header.webp" alt="" className="site-brand-mark" />
             <Wordmark />
@@ -84,7 +98,7 @@ export default function SiteHeader() {
       </header>
       <div className="site-header site-header-desks" data-pinned={pinned}>
         {pinned && (
-          <Link className="desks-home" href="/" aria-label="NEON home">
+          <Link className="desks-home" href="/" aria-label="NEON home" scroll={false} onClick={toOpening}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/neon-logo-header.webp" width="32" height="32" alt="" />
           </Link>

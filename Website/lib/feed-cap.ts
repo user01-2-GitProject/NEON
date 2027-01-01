@@ -12,10 +12,12 @@ const CAPPED_SHOW_IDS = new Set([
   "345925cc-0982-410c-9709-dac134f042c5", // 4 Season Parenting
 ]);
 
-const CAP = 5;
+// Shared with episode cleanup: a capped feed lists this many episodes, and
+// the hourly cleanup keeps at least this many published episodes with audio.
+export const FEED_EPISODE_CAP = 5;
 // SQLite treats a negative LIMIT as no limit.
 const NO_LIMIT = -1;
 
 export function feedEpisodeLimit(showId: string): number {
-  return CAPPED_SHOW_IDS.has(showId) ? CAP : NO_LIMIT;
+  return CAPPED_SHOW_IDS.has(showId) ? FEED_EPISODE_CAP : NO_LIMIT;
 }

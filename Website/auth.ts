@@ -3,7 +3,8 @@ import { cookies } from "next/headers";
 import Google from "next-auth/providers/google";
 import authConfig from "@/auth.config";
 import { sql } from "@/lib/db";
-import { roleForEmail, storedRole, verifiedGoogleEmail } from "@/lib/auth";
+import { verifiedGoogleEmail } from "@/lib/auth";
+import { googleUser, sessionState } from "@/lib/account-settings";
 import { SIGNUP_COOKIE, SIGNUP_COOKIE_PATH, applySignupChoice } from "@/lib/email-list";
 import { sanitizeError } from "@/lib/errors";
 import { adoptGoogleAvatar } from "@/lib/google-avatar";
@@ -40,24 +41,27 @@ export const { handlers, auth } = NextAuth({
       if (account?.provider === "google") {
         const email = verifiedGoogleEmail(profile);
         if (!email) throw new Error("Google email was not verified");
-        const role = roleForEmail(email);
-        const rows = (await sql`
-          insert into users (email, password_hash, role, owner_approved)
-          values (${email}, null, ${storedRole(role)}, true)
-          on conflict (email) do update set
-            password_hash = null,
-            role = excluded.role,
-            owner_approved = true
-          returning id
-        `) as { id: string }[];
-        token.sub = rows[0].id;
-        await adoptGoogleAvatar(rows[0].id, profile?.picture);
-        await saveSignupEmailChoice(email);
-        token.email = email;
-        token.role = role;
+        const user = await googleUser(sql, email, account.providerAccountId || null);
+        token.sub = user.id;
+        await adoptGoogleAvatar(user.id, profile?.picture);
+        await saveSignupEmailChoice(user.email);
+        token.email = user.email;
+        token.role = user.role;
+        token.signedInAt = Date.now();
         return token;
       }
       if (user) token.role = (user as { role: string }).role;
+      // Every later visit: "log out everywhere" ends this sign-in, and an email
+      // changed on another device is picked up here.
+      if (token.sub) {
+        try {
+          const now = await sessionState(sql, token.sub, token.signedInAt);
+          if (now?.ended) return null;
+          if (now) token.email = now.email;
+        } catch (error) {
+          sanitizeError(error, "sign-in check");
+        }
+      }
       return token;
     },
   },

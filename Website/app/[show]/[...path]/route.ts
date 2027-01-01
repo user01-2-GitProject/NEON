@@ -1,8 +1,10 @@
 import { readFeedText, serveFeedFile } from "@/lib/feed-store";
 import { capLegacyFeed, isLegacyShow, legacyUpstreamUrl, looksLikeFeed, rewriteLegacyFeed } from "@/lib/legacy-feeds";
 import { addWebsiteEpisodes, websiteAudio, websiteEpisodes, websiteFedShowId } from "@/lib/website-feed";
+import { showForFeedSlug } from "@/lib/show-slug";
 import { sql } from "@/lib/db";
 import { GET as getEpisodeAudio, HEAD as headEpisodeAudio } from "@/app/api/episodes/[id]/audio/route";
+import { GET as getTokenFeed } from "@/app/feed/[token]/route";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,7 +26,18 @@ async function publicFeed(body: string, show: string): Promise<string> {
 
 async function handle(req: Request, { params }: Params) {
   const { show, path } = await params;
-  if (!isLegacyShow(show)) return notFound();
+  // Shows that are not one of the old hand-made feeds still get a public
+  // /<slug>/feed.xml, built from the same episodes as /feed/<token>.
+  if (!isLegacyShow(show)) {
+    if (path.length !== 1 || path[0] !== "feed.xml") return notFound();
+    const found = await showForFeedSlug(sql, show);
+    if (!found) return notFound();
+    const feed = await getTokenFeed(req, { params: Promise.resolve({ token: found.rss_token }) });
+    if (feed.status !== 200 || req.method === "HEAD") return feed;
+    const body = (await feed.text())
+      .split(`/feed/${found.rss_token}`).join(`/${found.slug}/feed.xml`);
+    return new Response(body, { status: 200, headers: feed.headers });
+  }
   const target = legacyUpstreamUrl(show, path);
   if (!target) return notFound();
   const isFeed = path.length === 1 && path[0] === "feed.xml";
