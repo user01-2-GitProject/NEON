@@ -198,6 +198,7 @@ export default async function ShowPage({
         {manager && query.episodeCoverFailed === "1" && !show.default_episode_art_url && <p role="alert" className="error">The episode cover failed to upload. Retry below with Upload episode cover.</p>}
         {asked ? (
           <FirstEpisode
+            mayOverride={owner}
             key={`${asked.id}-${askedEpisode?.audio_url ? "ready" : "making"}`}
             showId={id}
             title={show.title}
@@ -208,6 +209,7 @@ export default async function ShowPage({
           />
         ) : showFirst ? (
           <FirstEpisode
+            mayOverride={owner}
             key={firstReady ? "ready" : "making"}
             showId={id}
             title={show.title}
