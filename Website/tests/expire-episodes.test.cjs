@@ -26,10 +26,12 @@ test("expireStaleEpisodes deletes only old episodes of 'about today' shows", asy
   assert.match(select.text, /status = 'published'/);
   assert.ok(select.values.includes("-48 hours"));
   const del = calls.find((c) => c.text.startsWith("delete from episodes"));
-  assert.deepEqual(del.values, ["daily-old"]);
+  assert.deepEqual(del.values, ["daily-old", 5]);
   assert.match(del.text, /keep = 0/);
-  assert.match(select.text, /newer\.show_id = e\.show_id/);
-  assert.match(del.text, /newer\.show_id = episodes\.show_id/);
+  assert.match(select.text, /kept\.show_id = e\.show_id/);
+  assert.match(del.text, /kept\.show_id = episodes\.show_id/);
+  assert.ok(select.values.includes(5));
+  assert.ok(del.values.includes(5));
 });
 
 test("expireStaleEpisodes pages past evergreen episodes and deletes the row before the audio", async () => {
@@ -55,25 +57,32 @@ test("expireStaleEpisodes pages past evergreen episodes and deletes the row befo
   assert.deepEqual(order, ["row:daily-late", "audio:daily-late"]);
 });
 
-test("a show keeps its newest published episode with audio, and Keep forever still holds", async () => {
-  const { expireStaleEpisodes } = await import("../lib/expire-episodes.ts");
+test("a show keeps its 5 newest published episodes with audio, and Keep forever still holds", async () => {
+  const { expireStaleEpisodes, KEEP_NEWEST_EPISODES } = await import("../lib/expire-episodes.ts");
+  const { FEED_EPISODE_CAP } = await import("../lib/feed-cap.ts");
   const { sql, useDriver } = require("../lib/db.ts");
   const { createSqliteClient } = require("../lib/db-sqlite.ts");
+  assert.equal(KEEP_NEWEST_EPISODES, 5);
+  assert.equal(KEEP_NEWEST_EPISODES, FEED_EPISODE_CAP);
   useDriver(createSqliteClient(":memory:"));
-  const old = new Date(Date.now() - 72 * 3600e3).toISOString();
-  const older = new Date(Date.now() - 96 * 3600e3).toISOString();
-  await sql`insert into shows (id, title, style_guide) values ('weekly', 'Sports Card Trends', ${DAILY}), ('daily', '5W USA', ${DAILY})`;
-  const add = (id, show, at, keep = 0) => sql`
+  const hoursAgo = (hours) => new Date(Date.now() - hours * 3600e3).toISOString();
+  await sql`insert into shows (id, title, style_guide) values
+    ('weekly', 'Sports Card Trends', ${DAILY}),
+    ('daily', '5W USA', ${DAILY})`;
+  const add = (id, show, at, keep = 0, audio = true) => sql`
     insert into episodes (id, show_id, title, status, published_at, audio_url, byte_size, keep)
-    values (${id}, ${show}, ${id}, 'published', ${at}, ${`/api/episodes/${id}/audio`}, 1000, ${keep})`;
-  await add("only", "weekly", old);
-  await add("pinned", "weekly", older, 1);
-  await add("prev", "daily", older);
-  await add("latest", "daily", old);
+    values (${id}, ${show}, ${id}, 'published', ${at}, ${audio ? `/api/episodes/${id}/audio` : null}, ${audio ? 1000 : 0}, ${keep})`;
+  await add("only", "weekly", hoursAgo(72));
+  await add("pinned", "weekly", hoursAgo(200), 1);
+  // Six old playable episodes plus one from the last 48 hours.
+  for (let i = 1; i <= 6; i++) await add(`d${i}`, "daily", hoursAgo(50 + i));
+  await add("fresh", "daily", hoursAgo(12));
+  await add("silent", "daily", hoursAgo(80), 0, false);
   const removed = [];
   const out = await expireStaleEpisodes(sql, { delete: async (id) => removed.push(id) });
-  assert.deepEqual(out, ["prev"]);
-  assert.deepEqual(removed, ["prev"]);
+  // fresh plus d1-d4 are the 5 newest with audio. d5, d6 and the silent row are older than 48 hours.
+  assert.deepEqual(out.sort(), ["d5", "d6", "silent"]);
+  assert.deepEqual(removed.sort(), ["d5", "d6", "silent"]);
   const left = (await sql`select id from episodes order by id`).map((row) => row.id);
-  assert.deepEqual(left, ["latest", "only", "pinned"]);
+  assert.deepEqual(left, ["d1", "d2", "d3", "d4", "fresh", "only", "pinned"]);
 });
