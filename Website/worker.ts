@@ -10,6 +10,7 @@ import { artworkVersion, isEpisodeId } from "./lib/episode-art";
 import { PUBLISH_DUE_SQL } from "./lib/publish-due";
 import { FREE_QUEUE_DUE_SQL } from "./lib/free-queue-due";
 import { MACHINE_JOBS_DUE_SQL } from "./lib/machine-jobs-due";
+import { CHECKOUT_CHECK_DUE_SQL } from "./lib/checkout-check-due";
 import { LIVE_END_DUE_SQL, LIVE_START_DUE_SQL } from "./lib/live-due";
 
 // ffmpeg sidecar (containers/audio); sleeps when idle.
@@ -160,6 +161,16 @@ const app = {
       } catch (err) {
         console.error(`[machines] ${err instanceof Error ? err.message : String(err)}`);
         if (new Date(event.scheduledTime).getUTCMinutes() === 0) Sentry.captureException(err);
+      }
+      // Someone asked whether the checkout opens (lib/checkout-check.ts).
+      try {
+        const asked = await env.DB.prepare(CHECKOUT_CHECK_DUE_SQL).all();
+        if (asked.results.length) {
+          const res = await handler.fetch(internal(env, "/api/cron/checkout-check", { method: "POST" }), env, ctx);
+          if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+        }
+      } catch (err) {
+        console.error(`[checkout check] ${err instanceof Error ? err.message : String(err)}`);
       }
       // Shows with dated covers: stamp the ones made ahead before they air.
       const { results } = await env.DB.prepare(DATED_COVERS_DUE_SQL).all();
