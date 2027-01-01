@@ -2,9 +2,11 @@
 
 import { Cinzel } from "next/font/google";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { openFilm, type Film } from "@/lib/film";
 
 // The opening title matches SPQR's launch screen: same letters, gold and spacing.
 const cinzel = Cinzel({ subsets: ["latin"], preload: false, display: "block" });
+
 const seen = "neon:ascent-seen";
 
 // The film fills the screen, so a phone sees only a tall slice of it: the middle,
@@ -23,10 +25,14 @@ function lookAt(time: number) {
 export default function HomeAscent({ enteredAtHome, asked, onAsked }: { enteredAtHome: boolean; asked: boolean; onAsked: () => void }) {
   const [visible, setVisible] = useState(false);
   const [playing, setPlaying] = useState(false);
+  // The film is painted frame by frame (lib/film.ts). A browser that can't do that gets a <video> with this source.
+  const [painted, setPainted] = useState<Film | null>(null);
   const [source, setSource] = useState("");
+  const paper = useRef<HTMLCanvasElement>(null);
   const film = useRef<HTMLVideoElement>(null);
   const tour = useRef<HTMLDivElement>(null);
   const opening = useRef<HTMLDivElement>(null);
+  const loaded = Boolean(painted || source);
 
   useEffect(() => {
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -64,6 +70,7 @@ export default function HomeAscent({ enteredAtHome, asked, onAsked }: { enteredA
   }, [asked, onAsked]);
 
   function finish() {
+    setPainted(null);
     setSource("");
     setPlaying(false);
     setVisible(false);
@@ -74,24 +81,32 @@ export default function HomeAscent({ enteredAtHome, asked, onAsked }: { enteredA
     window.scrollTo(0, 0);
     const controller = new AbortController();
     let url = "";
-    fetch("/brand/ascent/intro.mp4", { signal: controller.signal })
-      .then(response => {
-        if (!response.ok) throw new Error("Intro unavailable");
-        return response.blob();
-      })
-      .then(blob => {
-        if (controller.signal.aborted) return;
-        url = URL.createObjectURL(blob);
+    let opened: Film | null = null;
+    const gone = () => controller.signal.aborted;
+    async function load() {
+      const response = await fetch("/brand/ascent/intro.mp4", { signal: controller.signal });
+      if (!response.ok) throw new Error("Intro unavailable");
+      const file = await response.arrayBuffer();
+      const useVideo = () => {
+        if (gone()) return;
+        setPainted(null);
+        setPlaying(false);
+        url = URL.createObjectURL(new Blob([file], { type: "video/mp4" }));
         setSource(url);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) {
-          window.scrollTo(0, 0);
-          finish();
-        }
-      });
+      };
+      opened = await openFilm(file, paper.current!, useVideo).catch(() => null);
+      if (gone()) opened?.close();
+      else if (opened) setPainted(opened);
+      else useVideo();
+    }
+    load().catch(() => {
+      if (gone()) return;
+      window.scrollTo(0, 0);
+      finish();
+    });
     return () => {
       controller.abort();
+      opened?.close();
       if (url) URL.revokeObjectURL(url);
     };
   }, [visible]);
@@ -99,12 +114,19 @@ export default function HomeAscent({ enteredAtHome, asked, onAsked }: { enteredA
   useLayoutEffect(() => {
     if (!visible) return;
     const root = tour.current!;
-    const video = film.current!;
-    const stage = video.parentElement!;
+    const stage = opening.current!.parentElement!;
+    const video = film.current;
+    const length = () => painted?.duration ?? video?.duration ?? NaN;
+    const distance = () => root.offsetHeight - stage.offsetHeight;
+    const scrolled = () => Math.max(0, Math.min(1, scrollY / distance())) * length();
     let frame = 0;
+    let before = 0;
     let revealStart = 0;
+    // Where the painted film is. It glides to where the page is, so a flick of the wheel isn't a jump.
+    let shown = painted ? scrolled() : 0;
 
     function aim() {
+      if (!video) return;
       const slice = stage.offsetWidth / stage.offsetHeight / WIDE;
       const left = slice < 1 ? (lookAt(video.currentTime) - slice / 2) / (1 - slice) : .5;
       video.style.objectPosition = `${Math.max(0, Math.min(1, left)) * 100}% 50%`;
@@ -112,7 +134,6 @@ export default function HomeAscent({ enteredAtHome, asked, onAsked }: { enteredA
 
     function sync() {
       const height = root.offsetHeight;
-      const distance = height - stage.offsetHeight;
       if (scrollY >= height - 1) {
         const remaining = Math.max(0, scrollY - height);
         finish();
@@ -120,97 +141,100 @@ export default function HomeAscent({ enteredAtHome, asked, onAsked }: { enteredA
         return;
       }
       opening.current!.style.opacity = String(Math.max(0, 1 - scrollY / (stage.offsetHeight * .6)));
-      stage.style.clipPath = `inset(0 0 ${Math.max(0, scrollY - distance)}px)`;
-      if (playing || video.seeking || !Number.isFinite(video.duration)) return;
-      const time = Math.max(0, Math.min(1, scrollY / distance)) * video.duration;
+      stage.style.clipPath = `inset(0 0 ${Math.max(0, scrollY - distance())}px)`;
+      if (!video || playing || video.seeking || !Number.isFinite(video.duration)) return;
+      const time = scrolled();
       if (Math.abs(video.currentTime - time) > 1 / 60) video.currentTime = time;
       aim();
     }
 
-    function advance(now: number) {
-      aim();
-      const distance = root.offsetHeight - stage.offsetHeight;
-      if (video.ended || scrollY >= distance) {
-        if (!revealStart) revealStart = now - Math.max(0, scrollY - distance) / stage.offsetHeight * 2500;
-        const reveal = Math.min(1, (now - revealStart) / 2500);
-        window.scrollTo(0, distance + reveal * stage.offsetHeight);
-        if (reveal === 1) return;
-      } else if (video.duration) {
-        window.scrollTo(0, distance * video.currentTime / video.duration);
+    function step(now: number) {
+      const passed = Math.min(100, before ? now - before : 0);
+      before = now;
+      if (playing) {
+        if (painted) shown = Math.min(length(), shown + passed / 1000);
+        const time = painted ? shown : video?.currentTime ?? 0;
+        aim();
+        if (scrollY >= distance() || (painted ? shown >= length() : video?.ended)) {
+          if (!revealStart) revealStart = now - Math.max(0, scrollY - distance()) / stage.offsetHeight * 2500;
+          const reveal = Math.min(1, (now - revealStart) / 2500);
+          window.scrollTo(0, distance() + reveal * stage.offsetHeight);
+          if (reveal === 1) return;
+        } else if (length()) window.scrollTo(0, distance() * time / length());
+      } else if (painted) {
+        const goal = scrolled();
+        shown += (goal - shown) * (1 - Math.exp(-passed / 120));
+        if (Math.abs(goal - shown) < .002) shown = goal;
       }
-      frame = requestAnimationFrame(advance);
+      painted?.draw(shown, lookAt(shown));
+      frame = requestAnimationFrame(step);
     }
 
-    // Nobody pressed Play: whatever starts the film, it stops again.
-    const still = () => {
-      if (video.paused) return;
-      video.pause();
-      sync();
-    };
-    const wake = () => void video.play().catch(() => {});
     const pause = () => setPlaying(false);
     function interrupt(event: KeyboardEvent) {
       if (["ArrowDown", "ArrowUp", "PageUp", "PageDown", "Home", "End", "Escape"].includes(event.key)) pause();
     }
+    // Nobody pressed Play: whatever starts the video, it stops again.
+    const still = () => {
+      if (!video || video.paused) return;
+      video.pause();
+      sync();
+    };
+    const wake = () => void video?.play().catch(() => {});
+
     if (playing) {
-      if (source && scrollY < root.offsetHeight - stage.offsetHeight) {
+      if (video && scrollY < distance()) {
         video.play().catch(error => {
           if (error.name !== "AbortError") pause();
         });
       }
-      frame = requestAnimationFrame(advance);
       window.addEventListener("wheel", pause);
       window.addEventListener("touchmove", pause);
       window.addEventListener("keydown", interrupt);
-    } else if (source) {
-      // iPhones don't draw a film that has never played, so the first touch
+    } else if (video) {
+      // iPhones don't draw a video that has never played, so the first touch
       // wakes it and it stops at once. Nothing plays before that.
       video.addEventListener("playing", still);
       video.addEventListener("timeupdate", still);
       window.addEventListener("touchstart", wake, { once: true, passive: true });
     }
+    if (painted || playing) frame = requestAnimationFrame(step);
     sync();
-    video.addEventListener("loadedmetadata", sync);
-    video.addEventListener("seeked", sync);
+    video?.addEventListener("loadedmetadata", sync);
+    video?.addEventListener("seeked", sync);
     window.addEventListener("scroll", sync);
     window.addEventListener("resize", sync);
     return () => {
       cancelAnimationFrame(frame);
-      video.pause();
-      video.removeEventListener("playing", still);
-      video.removeEventListener("timeupdate", still);
+      video?.pause();
+      video?.removeEventListener("playing", still);
+      video?.removeEventListener("timeupdate", still);
+      video?.removeEventListener("loadedmetadata", sync);
+      video?.removeEventListener("seeked", sync);
       window.removeEventListener("touchstart", wake);
-      video.removeEventListener("loadedmetadata", sync);
-      video.removeEventListener("seeked", sync);
       window.removeEventListener("scroll", sync);
       window.removeEventListener("resize", sync);
       window.removeEventListener("wheel", pause);
       window.removeEventListener("touchmove", pause);
       window.removeEventListener("keydown", interrupt);
     };
-  }, [visible, playing, source]);
+  }, [visible, playing, painted, source]);
 
   if (!visible) return null;
   return (
     <div className="ascent" ref={tour}>
       <div className="ascent-stage" role="region" aria-label="The Ascent, a tour of NEON headquarters">
-        <video
-          ref={film}
-          src={source || undefined}
-          poster="/brand/ascent/poster.webp"
-          muted
-          playsInline
-          preload="auto"
-          onError={() => { window.scrollTo(0, 0); finish(); }}
-        />
+        {source
+          ? <video ref={film} src={source} poster="/brand/ascent/poster.webp" muted playsInline preload="auto" onError={() => { window.scrollTo(0, 0); finish(); }} />
+          : <canvas ref={paper} />}
         <div className={`ascent-opening ${cinzel.className}`} ref={opening}>
           <p className="ascent-title">NEON</p>
           <p className="ascent-name">Needlessly Engineered Online Network</p>
           {!playing && <p className="ascent-hint">Scroll to explore <span aria-hidden="true">↓</span></p>}
         </div>
         <button type="button" className="ascent-skip" onClick={() => { window.scrollTo(0, 0); finish(); }}>Skip intro</button>
-        <button type="button" className="ascent-play" disabled={!source} aria-label={!source ? "Loading intro" : playing ? "Pause intro" : "Play intro"} onClick={() => setPlaying(!playing)}>
-          {!source ? "…" : playing ? "Ⅱ Pause" : "▶ Play"}
+        <button type="button" className="ascent-play" disabled={!loaded} aria-label={!loaded ? "Loading intro" : playing ? "Pause intro" : "Play intro"} onClick={() => setPlaying(!playing)}>
+          {!loaded ? "…" : playing ? "Ⅱ Pause" : "▶ Play"}
         </button>
       </div>
     </div>
