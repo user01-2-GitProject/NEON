@@ -23,17 +23,17 @@ test("clips: who may put one up, which are shown, and taking one down", async ()
   const bucket = { put: async (key, bytes, opts) => void saved.set(key, { bytes, type: opts.httpMetadata.contentType }) };
   const status = (n) => (e) => e.status === n;
 
-  await assert.rejects(c.addClip(sql, bucket, member, OUT, mp4()), status(403), "not even the show's own maker");
-  await assert.rejects(c.addClip(sql, bucket, { ...owner, ownerApproved: false }, OUT, mp4()), status(403));
-  await assert.rejects(c.addClip(sql, bucket, owner, DRAFT, mp4()), status(404));
-  await assert.rejects(c.addClip(sql, bucket, owner, "nonsense", mp4()), status(404));
-  await assert.rejects(c.addClip(sql, bucket, owner, OUT, Buffer.from("<html><script>alert(1)</script>")), status(400));
-  await assert.rejects(c.addClip(sql, bucket, owner, OUT, new Uint8Array(c.CLIP_MAX_BYTES + 1)), status(413));
+  await assert.rejects(c.addClip(sql, bucket, member, { episodeId: OUT }, mp4()), status(403), "not even the show's own maker");
+  await assert.rejects(c.addClip(sql, bucket, { ...owner, ownerApproved: false }, { episodeId: OUT }, mp4()), status(403));
+  await assert.rejects(c.addClip(sql, bucket, owner, { episodeId: DRAFT }, mp4()), status(404));
+  await assert.rejects(c.addClip(sql, bucket, owner, { episodeId: "nonsense" }, mp4()), status(404));
+  await assert.rejects(c.addClip(sql, bucket, owner, { episodeId: OUT }, Buffer.from("<html><script>alert(1)</script>")), status(400));
+  await assert.rejects(c.addClip(sql, bucket, owner, { episodeId: OUT }, new Uint8Array(c.CLIP_MAX_BYTES + 1)), status(413));
   assert.equal(saved.size, 0);
 
-  const { id } = await c.addClip(sql, bucket, owner, OUT, mp4());
+  const { id } = await c.addClip(sql, bucket, owner, { episodeId: OUT }, mp4());
   assert.equal(saved.get(c.clipKey(id)).type, "video/mp4");
-  assert.deepEqual((await c.listClips(sql)).map((x) => ({ ...x })), [{ id, has_still: false, episode_id: OUT, episode_title: "Out", show_title: "A show" }]);
+  assert.deepEqual((await c.listClips(sql)).map((x) => ({ ...x })), [{ id, has_still: false, episode_id: OUT, title: "Out", show_title: "A show" }]);
   assert.equal(await c.clipIsUp(sql, id), true);
 
   const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0]);
@@ -53,6 +53,15 @@ test("clips: who may put one up, which are shown, and taking one down", async ()
   assert.deepEqual([(await c.listClips(sql)).length, await c.clipIsUp(sql, id)], [0, false]);
   assert.equal(saved.size, 2, "the video and its still are kept");
   await assert.rejects(c.hideClip(sql, owner, crypto.randomUUID()), status(404));
+
+  // A video made somewhere else: no episode, its own title.
+  await assert.rejects(c.addClip(sql, bucket, member, { title: "Hogs" }, mp4()), status(403));
+  await assert.rejects(c.addClip(sql, bucket, owner, { title: "  " }, mp4()), status(400));
+  const own = await c.addClip(sql, bucket, owner, { title: " Hogs " }, mp4());
+  assert.deepEqual((await c.listClips(sql)).map((x) => ({ ...x })), [{ id: own.id, has_still: false, episode_id: null, title: "Hogs", show_title: null }]);
+  assert.equal(await c.clipIsUp(sql, own.id), true);
+  await c.hideClip(sql, owner, own.id);
+  assert.equal(await c.clipIsUp(sql, own.id), false);
 });
 
 test("the row sits under the latest episodes, and guests can play it", () => {

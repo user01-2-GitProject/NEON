@@ -7,6 +7,7 @@ import HomeVideo from "@/components/HomeVideo";
 import OfficialBadge from "@/components/OfficialBadge";
 import IdeaBox from "@/components/IdeaBox";
 import ClipRow from "@/components/ClipRow";
+import ClipUpload from "@/components/ClipUpload";
 import PlanTiers, { freeLine } from "@/components/PlanTiers";
 import HomeSquareCarousel, { type HomeSquareTile } from "@/components/HomeSquareCarousel";
 import { auth } from "@/auth";
@@ -215,8 +216,9 @@ export default async function HomePage() {
                   <h2>Clips</h2>
                 </div>
                 {clips.length > 0 ? <ClipRow clips={clips} owner={owner} /> : (
-                  <p>Only you can see this. Open an episode, press Make a video clip, then Put it on NEON, and it shows here.</p>
+                  <p>Only you can see this. Add your own videos, or open an episode and press Make a video clip.</p>
                 )}
+                {owner ? <ClipUpload /> : null}
               </>
             ) : null}
           </section>

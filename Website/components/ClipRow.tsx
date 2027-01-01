@@ -39,11 +39,13 @@ export default function ClipRow({ clips, owner }: { clips: HomeClip[]; owner: bo
         {clips.map((clip) => (
           <li key={clip.id}>
             {/* The still stands in until someone presses play. Without one, #t shows a moment of the clip. */}
-            <video src={`${clipPath(clip.id)}${clip.has_still ? "" : "#t=0.5"}`} poster={clip.has_still ? `${clipPath(clip.id)}?still` : undefined} preload={clip.has_still ? "none" : "metadata"} controls playsInline aria-label={`Clip from ${clip.episode_title}, ${clip.show_title}`} onPlay={(e) => onlyThis(e.currentTarget)} />
-            <Link href={`/episodes/${clip.episode_id}`}>
-              <small className="show-title-text">{clip.show_title}</small>
-              <strong className="episode-title-text">{clip.episode_title}</strong>
-            </Link>
+            <video src={`${clipPath(clip.id)}${clip.has_still ? "" : "#t=0.5"}`} poster={clip.has_still ? `${clipPath(clip.id)}?still` : undefined} preload={clip.has_still ? "none" : "metadata"} controls playsInline aria-label={clip.show_title ? `Clip from ${clip.title}, ${clip.show_title}` : `Clip: ${clip.title}`} onPlay={(e) => onlyThis(e.currentTarget)} />
+            {clip.episode_id ? (
+              <Link href={`/episodes/${clip.episode_id}`}>
+                <small className="show-title-text">{clip.show_title}</small>
+                <strong className="episode-title-text">{clip.title}</strong>
+              </Link>
+            ) : <strong>{clip.title}</strong>}
             {owner ? <button type="button" className="secondary" onClick={() => void takeDown(clip.id)}>{asking === clip.id ? "Yes, take it down" : "Take down"}</button> : null}
           </li>
         ))}
