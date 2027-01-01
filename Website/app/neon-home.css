@@ -2146,3 +2146,33 @@
 @media (prefers-reduced-motion: reduce) {
   .ascent-tower i { animation: none; }
 }
+.ascent-scene > svg, .ascent-scene > span > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ascent-scene { visibility: hidden; }
+.ascent-street { visibility: visible; }
+.ascent-reel { animation: ascent-spin 2.4s linear infinite; opacity: .91; }
+.ascent-vinyl { animation: ascent-spin 1.8s linear infinite; }
+.ascent-train { animation: ascent-cross 5s linear infinite; }
+.ascent-needle { stroke: #241915; stroke-width: 2; animation: ascent-meter 1.2s ease-in-out infinite; }
+.ascent-level { transform-origin: 419px 277px; animation: ascent-volume .85s steps(9) infinite alternate; }
+.ascent-disc { stroke: #ffe2a0; stroke-dasharray: 6 23; stroke-width: 2; animation: ascent-groove .5s linear infinite; }
+.ascent-lift { stroke-dasharray: 38 130; animation: ascent-rise 2s ease-in-out infinite; }
+.ascent-flash, .ascent-lift { fill: #fff3b0; filter: drop-shadow(0 0 3px #ffad32); }
+.ascent-flash, .ascent-tower b { animation: ascent-light 1.5s infinite; }
+.ascent-tower b { position: absolute; top: 12%; left: 50%; transform: translate(-50%, -50%); width: 1.5vmin; height: 1.5vmin; border-radius: 50%; background: #fffacb; box-shadow: 0 0 3vmin 1.2vmin #ffad32; }
+.ascent-beam { fill: #ffe09c; opacity: .25; animation: ascent-sweep 5s ease-in-out infinite alternate; }
+@keyframes ascent-cross { from { transform: translateX(-110px); } to { transform: translateX(112px); } }
+@keyframes ascent-spin { to { transform: rotate(1turn); } }
+@keyframes ascent-meter {
+  0%, 100% { transform: rotate(-28deg); }
+  20%, 70% { transform: rotate(32deg); }
+  34%, 89% { transform: rotate(-9deg); }
+  48% { transform: rotate(17deg); }
+}
+@keyframes ascent-volume { 0%, 70% { transform: scaleX(.24); } 40%, 100% { transform: scaleX(.94); } }
+@keyframes ascent-rise { from { stroke-dashoffset: -130; } to { stroke-dashoffset: 38; } }
+@keyframes ascent-groove { to { stroke-dashoffset: -29; } }
+@keyframes ascent-light { 0%, 40%, 100% { opacity: 0; } 55%, 68% { opacity: 1; } }
+@keyframes ascent-sweep { from { transform: rotate(2deg); } to { transform: rotate(72deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .ascent-scene svg, .ascent-tower b { display: none; }
+}

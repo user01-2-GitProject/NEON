@@ -183,7 +183,7 @@ test("The Ascent hands off to the homepage and can be replayed", async ({ page }
   await page.getByRole("button", { name: "Play intro", exact: true }).click();
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(10);
   await page.getByRole("button", { name: "Pause intro" }).click();
-  await page.locator(".ascent").evaluate(el => window.scrollTo(0, el.offsetHeight));
+  await page.locator(".ascent").evaluate(el => window.scrollTo(0, el.getBoundingClientRect().height));
   await expect(skip).toHaveCount(0);
   await expect(page.locator("header.site-header")).toBeInViewport();
   await expect(page.locator(".bottom-nav")).toBeVisible();
@@ -203,4 +203,14 @@ test("reduced motion opens the homepage directly", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("header.site-header")).toBeInViewport();
   await expect(page.locator(".ascent")).toHaveCount(0);
+});
+
+test("the record spins while the camera rests", async ({ page }) => {
+  await page.goto("/");
+  await page.locator(".ascent").evaluate(el => window.scrollTo(0, el.getBoundingClientRect().height * 21 / 40));
+  const record = page.locator(".ascent-radio .ascent-vinyl").first();
+  await expect(record).toBeInViewport();
+  const rotation = () => record.evaluate(el => getComputedStyle(el).transform);
+  const start = await rotation();
+  await expect.poll(rotation).not.toBe(start);
 });
