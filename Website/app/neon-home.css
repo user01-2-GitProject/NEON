@@ -2120,5 +2120,27 @@
   cursor: pointer;
 }
 .ascent-skip { left: 3%; padding: 0 16px; }
-.ascent-play { right: 3%; width: 44px; }
+.ascent-play { right: 3%; padding: 0 16px; }
+.ascent-opening {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 28px;
+  color: #e7cb72;
+  background: linear-gradient(#071420a3, #071420c2);
+  pointer-events: none;
+}
+.ascent-opening p { margin: 0; line-height: 1; white-space: nowrap; }
+.ascent-title { font-size: clamp(3.5rem, 11vw, 7.5rem); font-weight: 700; letter-spacing: .34em; text-indent: .34em; }
+.ascent-name { font-size: clamp(.5rem, 1.1vw, .8rem); font-weight: 600; letter-spacing: .3em; text-indent: .3em; text-transform: uppercase; }
+.ascent-opening .ascent-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(max(3%, env(safe-area-inset-bottom)) + 64px);
+  transform: translateX(-50%);
+  font: 1rem/1 var(--font-body, Georgia, serif);
+}
+@media (max-height: 480px) { .ascent-opening .ascent-hint { bottom: calc(max(3%, env(safe-area-inset-bottom)) + 14px); } }
 .ascent-replay { font: inherit; background: none; border: 0; padding: 0; cursor: pointer; }

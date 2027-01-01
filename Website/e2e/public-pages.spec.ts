@@ -184,9 +184,9 @@ test("The Ascent hands off to the homepage and can be replayed", async ({ page }
   await page.goto("/");
   const skip = page.getByRole("button", { name: "Skip intro" });
   await expect(skip).toBeVisible();
-  await expect(page.getByRole("button", { name: "Pause intro" })).toBeVisible();
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(10);
-  await page.getByRole("button", { name: "Pause intro" }).click();
+  await expect(page.getByText("Scroll to explore")).toBeVisible();
+  await expect(page.locator(".ascent-title")).toHaveText("NEON");
+  await expect(page.locator(".ascent-title")).toBeInViewport({ ratio: 1 });
   await page.locator(".ascent").evaluate(el => window.scrollTo(0, el.getBoundingClientRect().height));
   await expect(skip).toHaveCount(0);
   await expect(page.locator("header.site-header")).toBeInViewport();
@@ -198,7 +198,7 @@ test("The Ascent hands off to the homepage and can be replayed", async ({ page }
   await expect(page.getByRole("button", { name: "Replay intro" })).toBeVisible();
   await expect(skip).toHaveCount(0);
   await page.getByRole("button", { name: "Replay intro" }).click();
-  await expect.poll(() => page.evaluate(() => document.querySelector<HTMLVideoElement>(".ascent video")?.currentTime)).toBeGreaterThan(0);
+  await expect(page.getByText("Scroll to explore")).toBeVisible();
   await skip.click();
   await expect(page.locator("header.site-header")).toBeInViewport();
 });
@@ -212,12 +212,49 @@ test("reduced motion opens the homepage directly", async ({ page }) => {
 
 test("the intro film follows scrolling in both directions", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Pause intro" }).click();
+  await expect(page.getByRole("button", { name: "Play intro", exact: true })).toBeEnabled();
   const film = page.locator(".ascent video");
   const time = () => film.evaluate((video: HTMLVideoElement) => video.currentTime);
   await page.locator(".ascent").evaluate(el => window.scrollTo(0, el.getBoundingClientRect().height * 7 / 16));
   await expect.poll(time).toBeCloseTo(19.75, 0);
+  await expect(page.locator(".ascent-opening")).toHaveCSS("opacity", "0");
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect.poll(time).toBeCloseTo(0, 1);
   await expect(film).toHaveJSProperty("paused", true);
+});
+
+test("the intro film plays only when asked", async ({ page }) => {
+  await page.goto("/");
+  const play = page.getByRole("button", { name: "Play intro", exact: true });
+  await expect(play).toBeEnabled();
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await expect(page.locator(".ascent video")).toHaveJSProperty("paused", true);
+  await play.click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(10);
+  await page.mouse.wheel(0, 200);
+  await expect(play).toBeVisible();
+  await expect(page.locator(".ascent video")).toHaveJSProperty("paused", true);
+});
+
+test("the logo leads back to the opening scroll", async ({ page }) => {
+  const title = page.locator(".ascent-title");
+  await page.goto("/about");
+  await page.getByRole("link", { name: "NEON, home" }).click();
+  await expect(title).toBeInViewport({ ratio: 1 });
+  await expect(page).toHaveURL(/\/$/);
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await page.getByRole("button", { name: "Skip intro" }).click();
+  await expect(title).toHaveCount(0);
+  await expect(page.locator("header.site-header")).toBeInViewport();
+  await page.waitForTimeout(300);
+  await page.evaluate(() => window.scrollTo(0, 600));
+  await page.getByRole("link", { name: "NEON home", exact: true }).click();
+  await expect(title).toBeInViewport({ ratio: 1 });
+  await page.getByRole("button", { name: "Skip intro" }).click();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByRole("link", { name: "NEON, home" }).click();
+  await page.waitForTimeout(300);
+  await expect(title).toHaveCount(0);
 });
