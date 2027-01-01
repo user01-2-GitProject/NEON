@@ -83,6 +83,10 @@ test("a part that greets or signs off is asked again, and trimmed if it still do
 
 test("trimming a labelled line keeps the speaker, and drops a turn left empty", async () => {
   const { trimSeams } = await import("../lib/long-script.ts");
+  // Dec 31, 2026: this one was followed by paper being introduced all over again.
+  assert.equal(trimSeams("Ben: The gears divide it up.\nAna: How did ideas get out of our heads? That's the story of paper, and it's next.", 0, 2), "Ben: The gears divide it up.\nAna: How did ideas get out of our heads?");
+  const fine = "Ana: The bridge comes next to the mill.\nBen: Nobody knew what came next, and you never know what comes next.";
+  assert.equal(trimSeams(fine, 0, 2), fine);
   assert.equal(trimSeams("Ana: Welcome back!\nBen: Hi everyone. The dam broke at noon.\nAna: It did.", 1, 3), "Ben: The dam broke at noon.\nAna: It did.");
   // Words like these in the body are left alone.
   const mid = "A one. B two. C three. The king said goodbye. D four. E five. F six.";
