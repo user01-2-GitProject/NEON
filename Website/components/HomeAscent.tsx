@@ -1,38 +1,54 @@
 "use client";
 
+import { Cinzel } from "next/font/google";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
+// The opening title matches SPQR's launch screen: same letters, gold and spacing.
+const cinzel = Cinzel({ subsets: ["latin"], preload: false, display: "block" });
 const seen = "neon:ascent-seen";
 
-export default function HomeAscent({ enteredAtHome }: { enteredAtHome: boolean }) {
+export default function HomeAscent({ enteredAtHome, asked, onAsked }: { enteredAtHome: boolean; asked: boolean; onAsked: () => void }) {
   const [visible, setVisible] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [source, setSource] = useState("");
   const film = useRef<HTMLVideoElement>(null);
   const tour = useRef<HTMLDivElement>(null);
+  const opening = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    const replay = () => {
+    // Opens still: scrolling moves the film, and playing it is up to the visitor.
+    const open = () => {
+      setPlaying(false);
       setVisible(true);
-      setPlaying(true);
+      window.scrollTo(0, 0);
     };
     try {
       if (enteredAtHome && !motion.matches && !location.hash && !location.search && !scrollY && !localStorage.getItem(seen)) {
         localStorage.setItem(seen, "1");
-        replay();
+        open();
       }
     } catch {}
     const changed = () => {
       if (motion.matches) finish();
     };
-    window.addEventListener("neon:replay-ascent", replay);
+    window.addEventListener("neon:replay-ascent", open);
     motion.addEventListener("change", changed);
     return () => {
-      window.removeEventListener("neon:replay-ascent", replay);
+      window.removeEventListener("neon:replay-ascent", open);
       motion.removeEventListener("change", changed);
     };
   }, [enteredAtHome]);
+
+  // The logo was pressed. With reduced motion it is a plain way home.
+  useEffect(() => {
+    if (!asked) return;
+    onAsked();
+    window.scrollTo(0, 0);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    setPlaying(false);
+    setVisible(true);
+  }, [asked, onAsked]);
 
   function finish() {
     setSource("");
@@ -74,6 +90,7 @@ export default function HomeAscent({ enteredAtHome }: { enteredAtHome: boolean }
     const stage = video.parentElement!;
     let frame = 0;
     let revealStart = 0;
+    let stopped = false;
 
     function sync() {
       const height = root.offsetHeight;
@@ -84,6 +101,7 @@ export default function HomeAscent({ enteredAtHome }: { enteredAtHome: boolean }
         window.scrollTo(0, remaining);
         return;
       }
+      opening.current!.style.opacity = String(Math.max(0, 1 - scrollY / (stage.offsetHeight * .6)));
       stage.style.clipPath = `inset(0 0 ${Math.max(0, scrollY - distance)}px)`;
       if (playing || video.seeking || !Number.isFinite(video.duration)) return;
       const time = Math.max(0, Math.min(1, scrollY / distance)) * video.duration;
@@ -117,6 +135,13 @@ export default function HomeAscent({ enteredAtHome }: { enteredAtHome: boolean }
       window.addEventListener("wheel", pause);
       window.addEventListener("touchmove", pause);
       window.addEventListener("keydown", interrupt);
+    } else if (source) {
+      // iPhones don't draw a film that has never played, so start it and stop at once.
+      video.play().then(() => {
+        if (stopped) return;
+        video.pause();
+        sync();
+      }).catch(() => {});
     }
     sync();
     video.addEventListener("loadedmetadata", sync);
@@ -124,6 +149,7 @@ export default function HomeAscent({ enteredAtHome }: { enteredAtHome: boolean }
     window.addEventListener("scroll", sync);
     window.addEventListener("resize", sync);
     return () => {
+      stopped = true;
       cancelAnimationFrame(frame);
       video.pause();
       video.removeEventListener("loadedmetadata", sync);
@@ -149,9 +175,14 @@ export default function HomeAscent({ enteredAtHome }: { enteredAtHome: boolean }
           preload="auto"
           onError={() => { window.scrollTo(0, 0); finish(); }}
         />
+        <div className={`ascent-opening ${cinzel.className}`} ref={opening}>
+          <p className="ascent-title">NEON</p>
+          <p className="ascent-name">Needlessly Engineered Online Network</p>
+          {!playing && <p className="ascent-hint">Scroll to explore <span aria-hidden="true">↓</span></p>}
+        </div>
         <button type="button" className="ascent-skip" onClick={() => { window.scrollTo(0, 0); finish(); }}>Skip intro</button>
         <button type="button" className="ascent-play" disabled={!source} aria-label={!source ? "Loading intro" : playing ? "Pause intro" : "Play intro"} onClick={() => setPlaying(!playing)}>
-          {!source ? "…" : playing ? "Ⅱ" : "▶"}
+          {!source ? "…" : playing ? "Ⅱ Pause" : "▶ Play"}
         </button>
       </div>
     </div>
