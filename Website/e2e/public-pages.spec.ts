@@ -271,3 +271,22 @@ test("the logo leads back to the opening scroll", async ({ page }) => {
   await page.waitForTimeout(300);
   await expect(title).toHaveCount(0);
 });
+
+test("the intro film fills the screen and keeps the hosts in view", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Play intro", exact: true })).toBeEnabled();
+  const film = page.locator(".ascent video");
+  await expect(film).toHaveCSS("object-fit", "cover");
+  expect(await film.evaluate(el => [el.clientWidth, el.clientHeight])).toEqual(await page.evaluate(() => [innerWidth, innerHeight]));
+  const side = async (seconds: number) => {
+    await page.locator(".ascent").evaluate((el, part) => window.scrollTo(0, (el.getBoundingClientRect().height - innerHeight) * part), seconds / 39.5);
+    await expect.poll(() => film.evaluate((video: HTMLVideoElement) => video.currentTime)).toBeCloseTo(seconds, 0);
+    return film.evaluate(el => parseFloat(el.style.objectPosition));
+  };
+  expect(await side(5)).toBeCloseTo(50);
+  if (await page.evaluate(() => innerWidth < innerHeight)) {
+    expect(await side(14.5)).toBeLessThan(35);
+    expect(await side(18.5)).toBeGreaterThan(65);
+  }
+  expect(await side(30)).toBeCloseTo(50);
+});
