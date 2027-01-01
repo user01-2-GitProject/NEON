@@ -7,6 +7,19 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 const cinzel = Cinzel({ subsets: ["latin"], preload: false, display: "block" });
 const seen = "neon:ascent-seen";
 
+// The film fills the screen, so a phone sees only a tall slice of it: the middle,
+// except while the two hosts are on. Then it goes from her face to his.
+// [seconds into the film, middle of the slice: 0 is the left edge, 1 the right]
+const WIDE = 910 / 512;
+const LOOK = [[12.6, .5], [13.2, .36], [15.2, .35], [17.2, .7], [18.7, .77], [19.3, .79], [19.9, .5]];
+
+function lookAt(time: number) {
+  const next = LOOK.findIndex(([at]) => at > time);
+  if (next < 1) return .5;
+  const [[from, a], [to, b]] = [LOOK[next - 1], LOOK[next]];
+  return a + (b - a) * (time - from) / (to - from);
+}
+
 export default function HomeAscent({ enteredAtHome, asked, onAsked }: { enteredAtHome: boolean; asked: boolean; onAsked: () => void }) {
   const [visible, setVisible] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -91,6 +104,12 @@ export default function HomeAscent({ enteredAtHome, asked, onAsked }: { enteredA
     let frame = 0;
     let revealStart = 0;
 
+    function aim() {
+      const slice = stage.offsetWidth / stage.offsetHeight / WIDE;
+      const left = slice < 1 ? (lookAt(video.currentTime) - slice / 2) / (1 - slice) : .5;
+      video.style.objectPosition = `${Math.max(0, Math.min(1, left)) * 100}% 50%`;
+    }
+
     function sync() {
       const height = root.offsetHeight;
       const distance = height - stage.offsetHeight;
@@ -105,9 +124,11 @@ export default function HomeAscent({ enteredAtHome, asked, onAsked }: { enteredA
       if (playing || video.seeking || !Number.isFinite(video.duration)) return;
       const time = Math.max(0, Math.min(1, scrollY / distance)) * video.duration;
       if (Math.abs(video.currentTime - time) > 1 / 60) video.currentTime = time;
+      aim();
     }
 
     function advance(now: number) {
+      aim();
       const distance = root.offsetHeight - stage.offsetHeight;
       if (video.ended || scrollY >= distance) {
         if (!revealStart) revealStart = now - Math.max(0, scrollY - distance) / stage.offsetHeight * 2500;
