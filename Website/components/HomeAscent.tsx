@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const seen = "neon:ascent-seen";
 
-export default function HomeAscent() {
+export default function HomeAscent({ enteredAtHome }: { enteredAtHome: boolean }) {
   const [visible, setVisible] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [source, setSource] = useState("");
@@ -14,7 +14,7 @@ export default function HomeAscent() {
   useEffect(() => {
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     try {
-      if (!motion.matches && !location.hash && !location.search && !scrollY && !localStorage.getItem(seen)) {
+      if (enteredAtHome && !motion.matches && !location.hash && !location.search && !scrollY && !localStorage.getItem(seen)) {
         setVisible(true);
       }
     } catch {}
@@ -28,7 +28,7 @@ export default function HomeAscent() {
       window.removeEventListener("neon:replay-ascent", replay);
       motion.removeEventListener("change", changed);
     };
-  }, []);
+  }, [enteredAtHome]);
 
   function finish() {
     setSource("");
