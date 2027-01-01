@@ -28,7 +28,7 @@ export default function ClipUpload() {
         const res = await fetch(`/api/clips?title=${encodeURIComponent(title)}`, { method: "POST", headers: { "Content-Type": "video/mp4" }, body: file });
         const answer = (await res.json().catch(() => ({}))) as { id?: string; error?: string };
         if (!res.ok || !answer.id) throw new Error(answer.error ?? "Try again in a minute.");
-        const { poster } = await readVideo(file);
+        const { poster } = await readVideo(file, 0.5);
         // Without its still the clip shows a moment of the video instead, so this may fail.
         if (poster) await fetch(`/api/clips/${answer.id}`, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: poster }).catch(() => {});
         left = left.filter((one) => one.file !== file);
