@@ -62,7 +62,7 @@ test("old genre URLs redirect permanently to their canonical pages", async ({ re
   }
 });
 
-test("home links to the dedicated LIVE player", async ({ page }) => {
+test("home links to LIVE, which says music is coming soon", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".mini-player, .live-stage, .home-live-player, audio")).toHaveCount(0);
   // A click in the same frame as the scroll can land on the video frame that was
@@ -71,7 +71,10 @@ test("home links to the dedicated LIVE player", async ({ page }) => {
     await page.locator(".home-live-desk-link").click();
     await expect(page).toHaveURL(/\/live$/, { timeout: 2000 });
   }).toPass({ timeout: 15000 });
-  await expect(page.locator(".live-stage")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Music, coming soon", level: 1 })).toBeVisible();
+  // Nothing to tune in to yet.
+  await expect(page.locator(".live-stage, .live-chat")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Tune in" })).toHaveCount(0);
 });
 
 test("making a podcast needs an account, and the home page says so", async ({ page, request }) => {

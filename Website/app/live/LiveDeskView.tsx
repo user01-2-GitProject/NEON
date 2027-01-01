@@ -18,12 +18,15 @@ export default function LiveDeskView({
   isOwner,
   title,
   art,
+  comingSoon = false,
 }: {
   studio: Studio;
   signedIn: boolean;
   isOwner: boolean;
   title?: string;
   art?: string;
+  /** Say music is on its way, in place of the player and chat. */
+  comingSoon?: boolean;
 }) {
   const [signal, setSignal] = useState<Signal>({ badge: "STANDBY", active: false });
   const [replay, setReplay] = useState<ReplayCard | null>(null);
@@ -57,10 +60,18 @@ export default function LiveDeskView({
 
   return (
     <>
-      <header className="radio-banner">
+      <header className={`radio-banner${comingSoon ? " radio-banner-soon" : ""}`}>
         <div className="radio-face">
-          <p className="radio-signal" data-active={signal.active}>{signal.badge}</p>
-          <h1>NEON Live</h1>
+          <p className="radio-signal" data-active={signal.active}>{comingSoon ? "NEON LIVE" : signal.badge}</p>
+          <h1>{comingSoon ? "Music, coming soon" : "NEON Live"}</h1>
+          {comingSoon ? (
+            <>
+              <p className="radio-soon">Soul and funk in the morning. Indie and electronic in the evening. Jazz and ambient after midnight.</p>
+              <div className="live-signal" aria-hidden="true">
+                {[0, 1, 2, 3, 4, 5, 6].map((bar) => <span key={bar} />)}
+              </div>
+            </>
+          ) : (
           <div className="radio-controls">
             <button type="button" disabled={!!replay} onClick={() => transport.current?.toggle()}>
               {signal.tuned ? "Pause" : "Tune in"}
@@ -69,6 +80,7 @@ export default function LiveDeskView({
               {showStudio ? "Hide studio" : "View studio"}
             </button>
           </div>
+          )}
         </div>
       </header>
       <div id="radio-studio" hidden={!showStudio && !replay} ref={frame} className="live-desk-frame">
@@ -112,7 +124,7 @@ export default function LiveDeskView({
           </div>
         ) : null}
       </div>
-      <LiveChannelPlayer signedIn={signedIn} isOwner={isOwner} onSignal={setSignal} transport={transport} />
+      {comingSoon ? null : <LiveChannelPlayer signedIn={signedIn} isOwner={isOwner} onSignal={setSignal} transport={transport} />}
     </>
   );
 }

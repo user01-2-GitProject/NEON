@@ -239,6 +239,7 @@
 .radio-signal::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 10px; border-radius: 50%; background: #e3b96c; }
 .radio-signal[data-active=true]::before { background: #ff4439; box-shadow: 0 0 12px #ff4a39; }
 .radio-face h1 { color: inherit; font: bold clamp(38px,6vw,78px)/1 var(--font-display); margin: 10px 0 22px; text-shadow: 0 3px 6px #091c2a; }
+.radio-soon { margin: -8px 0 22px; max-width: 21em; font-size: clamp(16px, 2vw, 20px); line-height: 1.45; text-shadow: 0 2px 4px #091c2a; }
 .radio-controls { display: flex; flex-wrap: wrap; gap: 10px; }
 .radio-controls button { min-height: 44px; padding: 8px 18px; background: #142f41; color: #fff3d6; border: 2px outset #d9c79a; cursor: pointer; font-weight: bold; }
 .radio-controls button:first-child { background: #ead09b; color: #10283a; }
@@ -256,4 +257,10 @@
   .radio-banner { background: linear-gradient(0deg,#081823f0,transparent 90%),url("/brand/desks/live.webp") 60% center / cover; }
   .radio-face { min-height: 285px; align-content: end; }
   .radio-roster > div { grid-template-columns: 1fr; }
+}
+/* Coming soon: more words than usual, so more shade behind them. */
+.radio-banner-soon { background: linear-gradient(90deg, #081823f2 25%, transparent 75%), url("/brand/desks/live.webp") center / cover; }
+.radio-banner-soon h1 { max-width: 6.5em; text-wrap: balance; font-size: clamp(38px, 5vw, 64px); }
+@media (max-width: 680px) {
+  .radio-banner-soon { background: linear-gradient(0deg, #081823f2 45%, #08182380), url("/brand/desks/live.webp") 60% center / cover; }
 }
