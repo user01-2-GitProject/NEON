@@ -73,7 +73,7 @@ A refusal has `error`, in plain words ready to show, and sometimes `code`:
 
 jimmy, Dec 30: after the four questions, "go straight into the 'change anything else about the show' menu/page", with a button that makes the show as is.
 
-1. Send the body above with `"step": "plan"`. It asks the AI and saves nothing. `200` answers `{ "plan": { "spec": { … }, "kokoro": false, "chosen": [ … ] } }`.
+1. Send the body above with `"step": "plan"`. It asks the AI and saves nothing. `200` answers `{ "plan": { "spec": { … }, "kokoro": false, "machines": false, "chosen": [ … ] } }`.
 2. Show the lines with `readLines(spec, kokoro)` and change them with `changeLines(spec, changes, kokoro)`, both from `lib/show-lines.ts`. No request is needed. Keep the plan in the browser with the answers it came from (`savePlan`, `savedPlan`), so the AI is asked once for each set of answers.
 3. Send `{ "spec": { … }, "request_id": "…" }`. That makes the show without the AI and answers `201` with `show`. The refusals are the ones above, and `409` when another show of theirs has that name.
 

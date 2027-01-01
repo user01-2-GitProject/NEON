@@ -240,6 +240,7 @@ function route({ caller = MEMBER, allowed = { allowed: true }, existing = [], re
     "@/lib/errors": { sanitizeError: () => "", friendlyGenerateError: () => ({ message: "We couldn't write this episode just now.", status: 500 }) },
     "@/lib/four-questions": four,
     "@/lib/kokoro": { kokoroOpen: async () => false },
+    "@/lib/machine-jobs": { machinesMayRead: async () => false },
     "@/lib/limits": { checkShowCreation: async () => allowed },
     "@/lib/membership": { longestEpisode: async () => longest },
     "@/lib/rate-limit": { createLimiter: () => ({ hit: async () => ({ ok, retryAfterSeconds: 60 }) }), tooManyResponseInit: () => ({ status: 429 }) },
@@ -316,6 +317,7 @@ test("the plan step saves nothing, and its plan makes the very same show without
   assert.equal(body.show, undefined);
   assert.equal(plan.seen.saved.length, 0);
   assert.equal(body.plan.kokoro, false);
+  assert.equal(body.plan.machines, false);
   assert.ok(body.plan.chosen.length);
 
   const atOnce = route();

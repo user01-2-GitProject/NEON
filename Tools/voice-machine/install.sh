@@ -15,10 +15,6 @@ for tool in uv ffmpeg sudo systemctl; do
 done
 
 home=/opt/neon-voice
-library=hf://kyutai/tts-voices/voice-donations
-# NEON's name for each voice, then the recording it is made from. The machine and
-# the website only ever know NEON's name.
-voices=(bookworm=oldNerd2)
 # The system clears this away by itself.
 work="$(mktemp -d)"
 
@@ -38,18 +34,28 @@ as_voice pip install -q -p "$home/venv" --only-binary :all: --index https://down
 sudo chown -R root:root "$home/python" "$home/venv"
 
 echo "2/4 Making the voice files, with your own Hugging Face login"
+# NEON's name for each voice and the recording it is made from are in voices.txt.
+# The machine and the website only ever know NEON's name.
 mkdir -p "$work/voices"
-for voice in "${voices[@]}"; do
-  # Your login stays with you: only the model and the voice are copied over.
-  HF_HOME="$work/models" HF_TOKEN_PATH="${HF_TOKEN_PATH:-$HOME/.cache/huggingface/token}" \
-    "$home/venv/bin/pocket-tts" export-voice -q "$library/${voice#*=}_enhanced.wav" "$work/voices/${voice%%=*}.safetensors" ||
-    { echo "That needs a Hugging Face login that accepted Pocket TTS's conditions. Run: uvx --from huggingface_hub hf auth login" >&2; exit 1; }
-done
+# A different voice list, or a newer Pocket TTS, makes every file again.
+made="$(cat voices.txt requirements.txt | sha256sum | cut -d' ' -f1)"
+if [[ "$(cat "$home/made" 2>/dev/null || true)" == "$made" ]]; then
+  find "$home/voices" -name '*.safetensors' -printf '%f\n' | sed 's/\.safetensors$//' >"$work/have"
+else
+  : >"$work/have"
+fi
+# Your login stays with you: only the model and the voices are copied over.
+HF_HOME="$work/models" HF_TOKEN_PATH="${HF_TOKEN_PATH:-$HOME/.cache/huggingface/token}" \
+  "$home/venv/bin/python" -I export_voices.py voices.txt "$work/voices" --have "$work/have" ||
+  { echo "That needs a Hugging Face login that accepted Pocket TTS's conditions. Run: uvx --from huggingface_hub hf auth login" >&2; exit 1; }
 
 echo "3/4 Putting everything in its place"
 sudo install -m 644 neon_machine.py "$home/neon_machine.py"
-sudo install -m 644 "$work"/voices/*.safetensors "$home/voices/"
-sudo cp -r "$work/models/." "$home/models/"
+find "$work/voices" -name '*.safetensors' -exec sudo install -m 644 -t "$home/voices" {} +
+# The recordings themselves stay behind: the machine only needs the model.
+rm -rf "$work"/models/hub/models--kyutai--tts-voices
+if [[ -d "$work/models" ]]; then sudo cp -r "$work/models/." "$home/models/"; fi
+printf '%s\n' "$made" | sudo tee "$home/made" >/dev/null
 sudo chmod -R a+rX "$home/voices" "$home/models"
 printf 'WEBSITE=%s\n' "$website" | sudo tee "$home/settings" >/dev/null
 if ! sudo test -s "$home/key" || [[ "${2:-}" == "--new-key" ]]; then

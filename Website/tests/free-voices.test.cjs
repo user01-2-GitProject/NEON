@@ -102,9 +102,10 @@ test("paid voices need the member's own key for that provider", () => {
   assert.equal(needsOwnKey("alloy", { fish: true }), true);
 });
 
-test("every catalog voice is tagged man or woman", async () => {
+// The show form lists the untagged ones in a group of their own.
+test("every catalog voice is tagged man or woman, except recordings that don't say", async () => {
   const { VOICE_CATALOG } = await import("../lib/voices.ts");
-  assert.ok(VOICE_CATALOG.every((v) => v.gender === "man" || v.gender === "woman"));
+  assert.ok(VOICE_CATALOG.every((v) => v.gender === "man" || v.gender === "woman" || (v.source === "pocket" && v.gender === undefined)));
 });
 
 test("reserved voices only read for their own show", async () => {

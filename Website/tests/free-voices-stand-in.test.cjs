@@ -173,7 +173,8 @@ test("the maker stands next to every voice, and in an episode's small print", ()
   assert.equal(v.parseVoicesUsed("not json"), null);
   const { readLines } = require("../lib/show-lines.ts");
   const spec = { title: "T", description: "D", hosts: [{ name: "Rosa", voice: "edge:en-US-AvaNeural" }], genres: [], body: "## About the show\nBoats", cadence: "manual", target_minutes: 10 };
-  const choices = (kokoroToo) => readLines(spec, kokoroToo).flatMap((g) => g.lines).find((l) => l.key === "host.0.voice").choices;
+  const choices = (kokoroToo, machinesToo) => readLines(spec, kokoroToo, machinesToo).flatMap((g) => g.lines).find((l) => l.key === "host.0.voice").choices;
   assert.ok(choices(false).every((c) => /Voice by Microsoft$/.test(c.label)));
   assert.equal(choices(true).filter((c) => /Voice by Kokoro$/.test(c.label)).length, v.KOKORO_VOICES.length);
+  assert.equal(choices(false, true).filter((c) => /Voice by Kyutai's Pocket TTS$/.test(c.label)).length, v.POCKET_VOICES.length);
 });
