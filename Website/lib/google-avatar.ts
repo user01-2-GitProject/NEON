@@ -14,10 +14,11 @@ export async function adoptGoogleAvatar(userId: string, pictureUrl: unknown): Pr
     url.search = "";
     url.pathname = url.pathname.replace(/=s\d+(-c)?$/, "") + "=s400-c";
 
-    const existing = (await sql`select avatar_updated_at from users where id = ${userId} limit 1`) as {
+    const existing = (await sql`select avatar_updated_at, avatar_removed from users where id = ${userId} limit 1`) as {
       avatar_updated_at: string | null;
+      avatar_removed: number;
     }[];
-    if (!existing[0] || existing[0].avatar_updated_at) return;
+    if (!existing[0] || existing[0].avatar_updated_at || Number(existing[0].avatar_removed)) return;
 
     const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
     if (!res.ok) return;

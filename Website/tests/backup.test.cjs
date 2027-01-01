@@ -16,7 +16,7 @@ test("nightly D1 backup runs at 04:00 UTC from the Worker into the backups bucke
 // within minutes, so a nightly copy of them is useless.
 const NOT_BACKED_UP = new Set([
   "episode_audio", "episode_audio_chunks", "live_turn_audio", "show_artwork", "user_avatars",
-  "email_login_codes", "app_connect_codes", "live_channel_viewers",
+  "email_login_codes", "app_connect_codes", "account_codes", "live_channel_viewers",
   // Play counts are analytics that grow with every listen, not data anyone needs restored.
   "episode_plays",
   // Members' own voice keys: one that is deleted has to be gone everywhere.

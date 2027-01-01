@@ -32,6 +32,7 @@ function loadRoute({ currentUserId = async () => USER, sql = fakeSql() } = {}) {
     "next/server": require("next/server"),
     "@/lib/db": { sql },
     "@/lib/me": { currentUserId },
+    "@/lib/account-settings": { getPreferences: async () => ({ timezone: null, notifications: true }) },
   };
   const exports = {};
   new Function("require", "exports", compiled)((name) => {
