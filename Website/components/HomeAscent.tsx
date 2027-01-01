@@ -4,14 +4,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const seen = "neon:ascent-seen";
 
-function ease(value: number) {
-  const t = Math.max(0, Math.min(1, value));
-  return t * t * (3 - 2 * t);
-}
-
 export default function HomeAscent() {
   const [visible, setVisible] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [source, setSource] = useState("");
+  const film = useRef<HTMLVideoElement>(null);
   const tour = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -34,6 +31,7 @@ export default function HomeAscent() {
   }, []);
 
   function finish() {
+    setSource("");
     setPlaying(false);
     setVisible(false);
     try { localStorage.setItem(seen, "1"); } catch {}
@@ -42,18 +40,39 @@ export default function HomeAscent() {
   useLayoutEffect(() => {
     if (!visible) return;
     window.scrollTo(0, 0);
-    const root = tour.current!;
-    const stage = root.querySelector<HTMLElement>(".ascent-stage")!;
-    const scenes = stage.querySelectorAll<HTMLElement>(".ascent-scene");
-    const doors = scenes[2].querySelectorAll("span");
-    const seam = scenes[2].querySelector("svg")!;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let frame = 0;
-    let progress = 0;
-    let last = performance.now();
+    const controller = new AbortController();
+    let url = "";
+    fetch("/brand/ascent/intro.mp4", { signal: controller.signal })
+      .then(response => {
+        if (!response.ok) throw new Error("Intro unavailable");
+        return response.blob();
+      })
+      .then(blob => {
+        if (controller.signal.aborted) return;
+        url = URL.createObjectURL(blob);
+        setSource(url);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          window.scrollTo(0, 0);
+          finish();
+        }
+      });
+    return () => {
+      controller.abort();
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [visible]);
 
-    function draw(now: number) {
-      frame = 0;
+  useLayoutEffect(() => {
+    if (!visible) return;
+    const root = tour.current!;
+    const video = film.current!;
+    const stage = video.parentElement!;
+    let frame = 0;
+    let revealStart = 0;
+
+    function sync() {
       const height = root.offsetHeight;
       const distance = height - stage.offsetHeight;
       if (scrollY >= height - 1) {
@@ -62,139 +81,74 @@ export default function HomeAscent() {
         window.scrollTo(0, remaining);
         return;
       }
-      stage.style.clipPath = 'inset(0 0 ' + Math.max(0, scrollY - distance) + 'px)';
-      const goal = Math.min(5, 5 * scrollY / distance);
-      progress += (goal - progress) * (1 - Math.exp(-(now - last) / 120));
-      last = now;
-      if (Math.abs(goal - progress) < 0.001) progress = goal;
-      const x = reduced ? Math.round(goal) : progress;
-      const step = (n: number) => ease((x - n - 0.15) / 0.7);
-      const [a, b, c, d, e] = [0, 1, 2, 3, 4].map(step);
-      function pose(index: number, opacity: number, scale: number, y = 0) {
-        const style = scenes[index].style;
-        style.opacity = String(opacity);
-        style.visibility = opacity ? "visible" : "hidden";
-        style.transform = reduced ? "none" : `translateY(${y}%) scale(${scale})`;
-      }
-      pose(0, 1 - b, 1 + a * 0.95, -a * 29);
-      pose(1, step(0.72), 1.22 - 0.22 * b + 0.24 * c, 12 * c);
-      const push = ease((x - 1.06) / 0.4);
-      const open = ease((x - 1.4) / 0.45);
-      pose(2, a * (1 - open), 1.28 - 0.28 * a + 1.15 * push);
-      seam.style.opacity = String(1 - ease(open * 15));
-      doors[0].style.transform = `translateX(${-51 * open}%)`;
-      doors[1].style.transform = `translateX(${51 * open}%)`;
-      pose(3, c, 1.18 - 0.18 * c + 0.23 * d, -8 * (1 - c) + 11 * d);
-      pose(4, d, 1.26 - 0.26 * d + 0.4 * e, -12 * (1 - d) + 19 * e);
-      pose(5, e, 1.45 - 0.45 * e, -21 * (1 - e));
-      if (progress !== goal && !reduced) schedule();
+      stage.style.clipPath = `inset(0 0 ${Math.max(0, scrollY - distance)}px)`;
+      if (playing || video.seeking || !Number.isFinite(video.duration)) return;
+      const time = Math.max(0, Math.min(1, scrollY / distance)) * video.duration;
+      if (Math.abs(video.currentTime - time) > 1 / 60) video.currentTime = time;
     }
-    function schedule() {
-      if (!frame) frame = requestAnimationFrame(draw);
-    }
-    draw(last);
-    window.addEventListener("scroll", schedule);
-    window.addEventListener("resize", schedule);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-    };
-  }, [visible]);
 
-  useEffect(() => {
-    if (!playing) return;
-    const root = tour.current!;
-    const start = performance.now() - scrollY / root.offsetHeight * 35000;
-    let frame = requestAnimationFrame(play);
-    function play(now: number) {
-      const fraction = Math.min(1, (now - start) / 35000);
-      window.scrollTo(0, root.offsetHeight * fraction);
-      if (fraction < 1) frame = requestAnimationFrame(play);
+    function advance(now: number) {
+      const distance = root.offsetHeight - stage.offsetHeight;
+      if (video.ended || scrollY >= distance) {
+        if (!revealStart) revealStart = now - Math.max(0, scrollY - distance) / stage.offsetHeight * 2500;
+        const reveal = Math.min(1, (now - revealStart) / 2500);
+        window.scrollTo(0, distance + reveal * stage.offsetHeight);
+        if (reveal === 1) return;
+      } else if (video.duration) {
+        window.scrollTo(0, distance * video.currentTime / video.duration);
+      }
+      frame = requestAnimationFrame(advance);
     }
+
     const pause = () => setPlaying(false);
-    window.addEventListener("wheel", pause);
-    window.addEventListener("touchmove", pause);
-    window.addEventListener("keydown", pause);
+    function interrupt(event: KeyboardEvent) {
+      if (["ArrowDown", "ArrowUp", "PageUp", "PageDown", "Home", "End", "Escape"].includes(event.key)) pause();
+    }
+    if (playing) {
+      if (scrollY < root.offsetHeight - stage.offsetHeight) {
+        video.play().catch(error => {
+          if (error.name !== "AbortError") pause();
+        });
+      }
+      frame = requestAnimationFrame(advance);
+      window.addEventListener("wheel", pause);
+      window.addEventListener("touchmove", pause);
+      window.addEventListener("keydown", interrupt);
+    }
+    sync();
+    video.addEventListener("loadedmetadata", sync);
+    video.addEventListener("seeked", sync);
+    window.addEventListener("scroll", sync);
+    window.addEventListener("resize", sync);
     return () => {
       cancelAnimationFrame(frame);
+      video.pause();
+      video.removeEventListener("loadedmetadata", sync);
+      video.removeEventListener("seeked", sync);
+      window.removeEventListener("scroll", sync);
+      window.removeEventListener("resize", sync);
       window.removeEventListener("wheel", pause);
       window.removeEventListener("touchmove", pause);
-      window.removeEventListener("keydown", pause);
+      window.removeEventListener("keydown", interrupt);
     };
-  }, [playing]);
+  }, [visible, playing]);
 
   if (!visible) return null;
-  const reel = (
-    <g className="ascent-reel">
-      <circle r="48" fill="#baa27a" stroke="#28272a" strokeWidth="3" />
-      <circle r="34" fill="none" stroke="#171c23" strokeWidth="17" strokeDasharray="33 38.21" />
-      <circle r="14" fill="#313039" stroke="#edd09a" strokeWidth="2" />
-      <circle r="5" fill="#cfac74" />
-      <path d="M0 -16V-24 M0 16V24" stroke="#433632" />
-    </g>
-  );
   return (
     <div className="ascent" ref={tour}>
       <div className="ascent-stage" role="region" aria-label="The Ascent, a tour of NEON headquarters">
-        <div className="ascent-scene ascent-street">
-          <svg viewBox="0 0 500 279" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-            <svg x="180" y="119" width="110" height="12" overflow="hidden">
-              <g className="ascent-train">
-                <path d="M0 11V3L4 1H98L107 7V11Z" fill="#242e35" stroke="#96815d" />
-                <path d="M4 5H99" stroke="#ffd792" strokeWidth="3" strokeDasharray="4 2" />
-                <circle cx="104" cy="8" r="2" fill="#fff7cd" />
-              </g>
-            </svg>
-            <circle className="ascent-flash" cx="218" cy="64" r="1.6" />
-          </svg>
-        </div>
-        <div className="ascent-scene ascent-studio"><span>
-          <svg viewBox="0 0 1000 563" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-            <g transform="translate(63 187) matrix(.38 .13 0 .57 0 0)">{reel}</g>
-            <g transform="translate(105 195) matrix(.34 .12 0 .54 0 0)">{reel}</g>
-            <g transform="translate(938 187) matrix(.38 -.13 0 .57 0 0)">{reel}</g>
-            <g transform="translate(898 196) matrix(.32 -.12 0 .52 0 0)">{reel}</g>
-            <g transform="translate(499 355)"><path className="ascent-needle" d="M0 0V-16" /></g>
-            {[195, 206, 217, 787, 798, 809].map((x, i) =>
-              <circle key={x} className="ascent-flash" cx={x} cy="383" r="4" style={{ animationDelay: `-${i * 0.31}s` }} />
-            )}
-            <path className="ascent-disc" d="M143 340h120M731 340h120" />
-          </svg>
-        </span></div>
-        <div className="ascent-scene ascent-doors">
-          <span /><span />
-          <svg viewBox="0 0 500 281" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-            <path className="ascent-lift" d="M250 84V211" stroke="#ffe3a4" strokeWidth="1.5" />
-          </svg>
-        </div>
-        <div className="ascent-scene ascent-radio">
-          <svg viewBox="0 0 1000 563" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-            <g transform="translate(101 103) matrix(.75 .26 0 1.18 0 0)">{reel}</g>
-            <g transform="translate(200 152) matrix(.46 .19 0 .81 0 0)">{reel}</g>
-            <g transform="translate(256 186) matrix(.27 .12 0 .60 0 0)">{reel}</g>
-            <g transform="translate(472 222)"><path className="ascent-needle" d="M0 0V-35" /></g>
-            <g transform="translate(576 222)"><path className="ascent-needle" style={{ animationDelay: "-.17s" }} d="M0 0V-35" /></g>
-            <g transform="translate(495 355) scale(1 .16)">
-              <g className="ascent-vinyl">
-                <circle r="47" stroke="#57432a" strokeWidth="6" strokeDasharray="26 63 17 190" fill="none" />
-                <circle r="97" stroke="#fbdca0" strokeOpacity=".6" strokeWidth="4" strokeDasharray="38 267" fill="none" />
-              </g>
-            </g>
-            <path className="ascent-level" d="M419 277H628" stroke="#ffe09c" strokeWidth="8" strokeDasharray="2 2" />
-          </svg>
-        </div>
-        <div className="ascent-scene ascent-roof">
-          <svg viewBox="0 0 500 281" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-            <g transform="translate(118 43)"><path className="ascent-beam" d="M0 0L-145 -21V10Z" /></g>
-            <circle className="ascent-flash" cx="118" cy="43" r="2" />
-            <circle className="ascent-flash" cx="55" cy="43" r="1.5" style={{ animationDelay: "-.6s" }} />
-          </svg>
-        </div>
-        <div className="ascent-scene ascent-tower"><span><i /><i /><b /></span></div>
+        <video
+          ref={film}
+          src={source || undefined}
+          poster="/brand/ascent/poster.webp"
+          muted
+          playsInline
+          preload="auto"
+          onError={() => { window.scrollTo(0, 0); finish(); }}
+        />
         <button type="button" className="ascent-skip" onClick={() => { window.scrollTo(0, 0); finish(); }}>Skip intro</button>
-        <button type="button" className="ascent-play" aria-label={playing ? "Pause intro" : "Play intro"} onClick={() => setPlaying(!playing)}>
-          {playing ? "Ⅱ" : "▶"}
+        <button type="button" className="ascent-play" disabled={!source} aria-label={!source ? "Loading intro" : playing ? "Pause intro" : "Play intro"} onClick={() => setPlaying(!playing)}>
+          {!source ? "…" : playing ? "Ⅱ" : "▶"}
         </button>
       </div>
     </div>
