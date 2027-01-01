@@ -167,6 +167,7 @@
 .studio-plans { background: #f9f2e2; border-block: 4px double #a8895e; }
 .studio-plans .studio-shelf { color: #10283a; }
 .studio-plans p { margin: 10px 0 22px; font-size: 18px; line-height: 1.4; }
+.studio-plans .founding-offer { margin: 0 0 16px; font-size: 18px; line-height: 1.4; }
 .studio-tiers { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .studio-tiers article { border: 4px double #a8895e; padding: clamp(12px, 1.5vw, 24px); }
 .studio-tiers article:first-child { background: #183341; color: #f9f2e2; }

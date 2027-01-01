@@ -7,7 +7,7 @@
 //
 // It asks for a Stripe key. Make a restricted one (Developers > API keys) with
 // Write on: Products, Prices, Customers, Checkout Sessions, Subscriptions,
-// Customer portal and Webhook Endpoints, and Read on: PaymentIntents, Charges and Disputes. Once a live key is saved, plans are on sale.
+// Customer portal and Webhook Endpoints, and Read on: Coupons, PaymentIntents, Charges and Disputes. Once a live key is saved, plans are on sale.
 import { spawnSync } from "node:child_process";
 import { createInterface } from "node:readline";
 import { PLAN_CAPS, PLAN_NAMES, STRIPE_PLANS, type PaidPlan } from "../lib/plans";

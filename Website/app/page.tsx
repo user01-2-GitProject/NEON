@@ -15,6 +15,7 @@ import { getHomeRails } from "@/lib/home-rails";
 import { showHref } from "@/lib/genres";
 import { activeViewers } from "@/lib/live-channel";
 import { getMembershipConfig, publicPlans } from "@/lib/membership";
+import { foundingOfferNote, readFoundingCoupon, stripeConfig } from "@/lib/stripe-billing";
 import { subscriberEmail } from "@/lib/subscriptions";
 import { BLOG_POSTS, GALLERY, YOUTUBE_CHANNEL_URL, homeVideoSrc } from "@/lib/home-media";
 
@@ -91,6 +92,13 @@ export default async function HomePage() {
   // The same settings as /plans, so the two pages never disagree.
   const config = membershipResult.status === "fulfilled" ? membershipResult.value : null;
   const memberships = config && publicPlans(config);
+  const stripe = stripeConfig();
+  const foundingNote = memberships && stripe
+    ? foundingOfferNote(await readFoundingCoupon(stripe), {
+      creator: memberships.plans.find((p) => p.id === "creator")?.price_label ?? "$4.99",
+      producer: memberships.plans.find((p) => p.id === "producer")?.price_label ?? "$9.99",
+    })
+    : null;
 
   // Featured: this week's most played official shows, topped up with the rest.
   const byId = new Map([...rails.everything, ...rails.official].map((show) => [show.id, show]));
@@ -392,6 +400,7 @@ export default async function HomePage() {
             <p>Every plan includes {memberships.plans[0].standard_per_day === 1 ? "one standard episode" : `${memberships.plans[0].standard_per_day} standard episodes`} a day, custom hosts and publishing. <Link href="/plans">See the plans</Link></p>
             <PlanTiers
               memberships={memberships}
+              foundingNote={foundingNote}
               action={(plan) => (memberships.on_sale && plan.price_cents && !plan.on_sale ? <p className="plan-action">Coming soon</p> : null)}
             />
           </div>

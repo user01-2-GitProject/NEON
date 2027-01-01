@@ -15,13 +15,16 @@ export function freeLine({ plans: [free] }: Plans): string {
 // The four memberships, on the home page and on /plans. Every number comes from
 // the settings (docs/MEMBERSHIP-CONTRACT.md, section 1), so both pages always
 // say the same thing. The looks are in app/studio-home.css.
-export default function PlanTiers({ memberships, action }: {
+export default function PlanTiers({ memberships, action, foundingNote }: {
   memberships: Plans;
   /** What goes under a plan: a buy button, "Your plan"… */
   action?: (plan: Plan) => ReactNode;
+  /** Honest founding-member line, only when Stripe still has the offer open. */
+  foundingNote?: string | null;
 }) {
   return (
     <>
+      {foundingNote ? <p className="founding-offer">{foundingNote}</p> : null}
       <div className="studio-tiers">
         {memberships.plans.map((plan) => (
           <article key={plan.id} aria-label={plan.name}>
