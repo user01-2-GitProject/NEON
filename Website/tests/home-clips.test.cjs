@@ -33,8 +33,15 @@ test("clips: who may put one up, which are shown, and taking one down", async ()
 
   const { id } = await c.addClip(sql, bucket, owner, OUT, mp4());
   assert.equal(saved.get(c.clipKey(id)).type, "video/mp4");
-  assert.deepEqual((await c.listClips(sql)).map((x) => ({ ...x })), [{ id, episode_id: OUT, episode_title: "Out", show_title: "A show" }]);
+  assert.deepEqual((await c.listClips(sql)).map((x) => ({ ...x })), [{ id, has_still: false, episode_id: OUT, episode_title: "Out", show_title: "A show" }]);
   assert.equal(await c.clipIsUp(sql, id), true);
+
+  const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0]);
+  await assert.rejects(c.addStill(sql, bucket, member, id, jpeg), status(403));
+  await assert.rejects(c.addStill(sql, bucket, owner, id, Buffer.from("<svg onload=alert(1)>")), status(400));
+  await c.addStill(sql, bucket, owner, id, jpeg);
+  assert.equal(saved.get(c.stillKey(id)).type, "image/jpeg");
+  assert.equal((await c.listClips(sql))[0].has_still, true);
 
   // An episode that goes back to a draft takes its clip along.
   await sql`update episodes set status = 'draft' where id = ${OUT}`;
@@ -44,7 +51,7 @@ test("clips: who may put one up, which are shown, and taking one down", async ()
   await assert.rejects(c.hideClip(sql, member, id), status(403));
   await c.hideClip(sql, owner, id);
   assert.deepEqual([(await c.listClips(sql)).length, await c.clipIsUp(sql, id)], [0, false]);
-  assert.equal(saved.size, 1, "the video is kept");
+  assert.equal(saved.size, 2, "the video and its still are kept");
   await assert.rejects(c.hideClip(sql, owner, crypto.randomUUID()), status(404));
 });
 

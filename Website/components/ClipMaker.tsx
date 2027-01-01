@@ -122,6 +122,10 @@ export default function ClipMaker({ episode, onNeon = false }: { episode: ClipEp
     try {
       const res = await fetch(`/api/clips?episode=${episode.id}`, { method: "POST", headers: { "Content-Type": "video/mp4" }, body: file });
       if (!res.ok) throw new Error(((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? "");
+      const { id } = (await res.json()) as { id: string };
+      // Without its still the clip shows a moment of the video instead, so this may fail.
+      const still = picture && (await stillOf(picture));
+      if (still) await fetch(`/api/clips/${id}`, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: still }).catch(() => {});
       setPosted("yes");
     } catch (err) {
       setPosted("no");
@@ -191,6 +195,15 @@ export default function ClipMaker({ episode, onNeon = false }: { episode: ClipEp
       {picture && cut && heard && !made ? <Preview picture={picture} busy={making !== null} sound={() => heard.sound.slice(cut.from, cut.to)} /> : null}
     </div>
   );
+}
+
+/** One moment of the clip, as the picture people see before they press play. */
+async function stillOf(picture: ClipPicture): Promise<Blob | null> {
+  const canvas = Object.assign(document.createElement("canvas"), { width: CLIP_WIDTH, height: CLIP_HEIGHT });
+  const c = canvas.getContext("2d");
+  if (!c) return null;
+  painter(picture)(c, Math.min(1.5, picture.seconds / 2));
+  return new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.82));
 }
 
 function Progress({ label, done }: { label: string; done: number }) {
