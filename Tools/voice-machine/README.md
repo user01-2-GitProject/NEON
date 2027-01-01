@@ -25,7 +25,7 @@ A show is read by a machine only when it is on the list (`machineShows` in the m
 | Stop it on the machine | `sudo systemctl disable --now neon-voice` |
 | Replace a lost key | Switch the machine off for good, add it again under a new name, then `./install.sh https://address --new-key` |
 | Find good voices | `uv run check_voices.py` scores a folder of recordings and makes a page to listen to the best |
-| Add a voice | Give it a NEON name. Add `name=recording` to `voices` in `install.sh` and a line to `POCKET_VOICES` in `Website/lib/voices.ts`, then run `install.sh` again. The machine reads its sample by itself, the next time it has nothing to do |
+| Add a voice | Check its licence allows commercial use and give it a NEON name. Add `name recording` to `voices.txt` and the same name to `POCKET_VOICES` in `Website/lib/voices.ts` (a test keeps them the same), then run `install.sh` again. The machine reads its sample by itself, the next time it has nothing to do |
 
 ## What keeps it safe
 

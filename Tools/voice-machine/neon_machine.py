@@ -10,6 +10,7 @@ text and to nothing else: never to a shell, a file name or a log.
 """
 
 import argparse
+import functools
 import json
 import logging
 import os
@@ -26,6 +27,7 @@ from pathlib import Path
 
 ASK_EVERY = 15  # seconds between questions when there is no work
 LONGEST_TEXT = 5000
+VOICES_READY = 4
 LONGEST_ANSWER = 64 * 1024
 # A voice someone gave NEON: 30 seconds of 24 kHz mono 16-bit wav at most.
 DONATED = re.compile(r"donated-[0-9a-f]{32}")
@@ -120,14 +122,15 @@ class PocketVoice:
         torch.set_num_threads(threads)
         self.model = TTSModel.load_model(**({"config": config} if config else {}), temp=temperature)
         self.rate = self.model.sample_rate
-        files = {f.stem: f for f in sorted(folder.glob("*.safetensors")) if VOICE_NAME.fullmatch(f.stem)}
-        self.states = {name: self.model.get_state_for_audio_prompt(f) for name, f in files.items()}
-        self.voices = list(self.states)
+        self.files = {f.stem: f for f in sorted(folder.glob("*.safetensors")) if VOICE_NAME.fullmatch(f.stem)}
+        self.voices = list(self.files)
+        # There are hundreds, so only the last few used are in memory.
+        self.state = functools.lru_cache(maxsize=VOICES_READY)(lambda name: self.model.get_state_for_audio_prompt(self.files[name]))
 
     def read(self, voice: str, text: str, clip: bytes | None = None) -> bytes:
         # A donated voice lives in this call and nowhere else: not on the disk,
         # and not in memory for the next piece.
-        state = self.copy(clip) if clip else self.states[voice]
+        state = self.copy(clip) if clip else self.state(voice)
         # The website takes no more sound than this, so stop there: some text
         # (one endless word) would otherwise keep the model going for half an hour.
         most = int((len(text) / 6 + 10) * self.rate)
@@ -227,7 +230,7 @@ def main() -> None:
     engine = TestTone(args.test_tone, args.test_speed) if args.test_tone else PocketVoice(args.voices, args.temperature, args.threads, args.config)
     if not engine.voices:
         raise SystemExit(f"There are no voices in {args.voices}.")
-    log(f"Ready with {', '.join(engine.voices)}.")
+    log(f"Ready with {len(engine.voices)} voice{'' if len(engine.voices) == 1 else 's'}.")
     while True:
         try:
             wait = one_turn(website, engine)

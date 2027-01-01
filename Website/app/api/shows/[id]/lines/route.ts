@@ -4,6 +4,7 @@ import { GET as readSetup, PUT as saveSetup } from "@/app/api/shows/[id]/spec/ro
 import { currentCaller } from "@/lib/current-user";
 import { sql } from "@/lib/db";
 import { kokoroOpen } from "@/lib/kokoro";
+import { machinesMayRead } from "@/lib/machine-jobs";
 import { MODERATED_CHARS, moderate } from "@/lib/moderation";
 import { LineError, changeLines, readLines, type LineChange } from "@/lib/show-lines";
 import type { ShowSpec } from "@/lib/show-spec";
@@ -38,7 +39,7 @@ async function load(req: Request, params: Params["params"]): Promise<{ spec: Sho
 // (docs/FOUR-QUESTIONS-CONTRACT.md, section 5).
 export async function GET(req: Request, { params }: Params) {
   const now = await load(req, params);
-  return now instanceof Response ? now : NextResponse.json({ groups: readLines(now.spec, await kokoroOpen()) }, { headers: noStore });
+  return now instanceof Response ? now : NextResponse.json({ groups: readLines(now.spec, await kokoroOpen(), await machinesMayRead((await params).id)) }, { headers: noStore });
 }
 
 function readChanges(raw: string): LineChange[] | null {
@@ -66,17 +67,18 @@ export async function PATCH(req: Request, { params }: Params) {
   if (!changes) return NextResponse.json({ error: "That change didn't come through right. Try again." }, { status: 400 });
 
   const kokoro = await kokoroOpen();
+  const machines = await machinesMayRead((await params).id);
   for (let attempt = 1; ; attempt++) {
     const now = await load(req, params);
     if (now instanceof Response) return now;
     let spec: ShowSpec;
     try {
-      spec = changeLines(now.spec, changes, kokoro);
+      spec = changeLines(now.spec, changes, kokoro, machines);
     } catch (err) {
       if (!(err instanceof LineError)) throw err;
       // The latest lines go along, so the page can show them without reloading.
       return NextResponse.json(
-        { error: err.message, code: err.code, key: err.key, ...(err.code === "value" ? {} : { groups: readLines(now.spec, kokoro) }) },
+        { error: err.message, code: err.code, key: err.key, ...(err.code === "value" ? {} : { groups: readLines(now.spec, kokoro, machines) }) },
         { status: err.code === "value" ? 400 : 409 },
       );
     }
@@ -96,6 +98,6 @@ export async function PATCH(req: Request, { params }: Params) {
     }), { params });
     if (res.status === 412 && attempt < TRIES) continue;
     if (!res.ok) return res;
-    return NextResponse.json({ groups: readLines(spec, kokoro) }, { headers: noStore });
+    return NextResponse.json({ groups: readLines(spec, kokoro, machines) }, { headers: noStore });
   }
 }

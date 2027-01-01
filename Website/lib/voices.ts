@@ -95,7 +95,8 @@ export interface CatalogVoice {
   label: string;
   source: VoiceSource;
   free: boolean;
-  gender: "man" | "woman";
+  /** Left out when nobody says: a volunteer's recording comes without it. */
+  gender?: "man" | "woman";
   accent: string;
   /** How it sounds, a word or two at a time: ["deep", "serious"]. */
   sounds?: string[];
@@ -230,15 +231,280 @@ export interface MachineVoice extends CatalogVoice {
   /** The Microsoft voice that reads when no machine can. */
   standIn: string;
 }
-// Each one is made from a recording its speaker gave away for any use (CC0), in
-// the voice-donations folder of huggingface.co/kyutai/tts-voices. The names are
-// NEON's own, for the sound and not the person: the speakers don't work with
-// NEON. Nobody says there where they are from, so there is no accent.
-// A new voice needs a line here and its file on the machines
-// (Tools/voice-machine/README.md); a machine only gets work in voices it has.
-export const POCKET_VOICES: MachineVoice[] = [
-  { id: "pocket:bookworm", label: "Bookworm", source: "pocket", free: true, gender: "man", accent: "", standIn: "edge:en-US-BrianNeural" },
+// Each is made from a recording in huggingface.co/kyutai/tts-voices that may be
+// used commercially: most are CC0, the rest CC BY 4.0 and credited on the About
+// page (POCKET_THANKS). Two of Kyutai's own English voices, cosette and jean, are
+// for non-commercial use only, so they aren't here and mustn't be added.
+// Which recording each is made from is in Tools/voice-machine/voices.txt, and a
+// test keeps the two lists the same. A machine only gets work in voices it has.
+const pocket = (name: string, standIn: string, accent = "", gender?: "man" | "woman"): MachineVoice =>
+  ({ id: `pocket:${name}`, label: "", source: "pocket", free: true, accent, standIn: `edge:${standIn}`, ...(gender ? { gender } : {}) });
+
+// Gender and accent only where the recording's own source states them.
+const POCKET_STOCK: MachineVoice[] = [
+  pocket("reader-01", "en-GB-SoniaNeural", "British", "woman"),
+  pocket("reader-02", "en-GB-LibbyNeural", "British", "woman"),
+  pocket("reader-03", "en-GB-LibbyNeural", "British", "woman"),
+  pocket("reader-04", "en-GB-ThomasNeural", "British", "man"),
+  pocket("reader-05", "en-GB-ThomasNeural", "British", "man"),
+  pocket("reader-06", "en-GB-LibbyNeural", "Scottish", "woman"),
+  pocket("reader-07", "en-CA-ClaraNeural", "Canadian", "woman"),
+  pocket("reader-08", "en-US-SteffanNeural", "American", "man"),
+  pocket("reader-09", "en-US-AvaNeural", "American", "woman"),
+  pocket("reader-10", "en-US-EmmaNeural", "American", "woman"),
+  pocket("reader-11", "en-US-BrianNeural", "American", "man"),
+  pocket("reader-12", "en-US-JennyNeural", "American", "woman"),
+  pocket("reader-13", "en-US-RogerNeural", "American"),
+  pocket("reader-14", "en-GB-SoniaNeural", "British"),
+  pocket("reader-15", "en-GB-ThomasNeural", "British"),
+  pocket("reader-16", "en-GB-ThomasNeural", "British"),
+  pocket("reader-17", "en-GB-LibbyNeural"),
 ];
+
+// People who gave Kyutai their voice for any use (CC0). Nobody says who they are,
+// so there is no gender or accent here, only how the recording measured
+// (Tools/voice-machine/check_voices.py). The stand-in is one of about the same pitch.
+// Best recording first. A line: number, "low" or "high" pitch, then its words.
+// "rough": the recording was short, had long pauses or was hard to make out.
+const VOLUNTEERS = `
+001 low deep
+002 low deep
+003 low
+004 low deep
+005 low deep
+006 high high
+007 low
+008 low bright
+009 low deep
+010 low deep
+011 low deep
+012 low
+013 low
+014 low
+015 high high bright
+016 low mellow
+017 low deep
+018 low mellow
+019 high high
+020 low
+021 low deep
+022 low deep
+023 low deep
+024 low deep bright
+025 high
+026 low deep
+027 low mellow
+028 low
+029 high high
+030 low deep
+031 low
+032 low deep
+033 low
+034 low deep bright
+035 high
+036 low
+037 low
+038 low deep
+039 low mellow
+040 low deep
+041 low deep bright
+042 low
+043 low bright
+044 low bright
+045 high
+046 low deep
+047 low
+048 low mellow
+049 high bright
+050 low deep mellow
+051 low bright
+052 high high
+053 low deep
+054 low deep
+055 low
+056 low
+057 low mellow
+058 low mellow
+059 low
+060 low
+061 low
+062 low deep
+063 low mellow
+064 low
+065 low
+066 low deep mellow
+067 high
+068 low deep
+069 low
+070 low
+071 low deep bright
+072 low deep
+073 low deep bright
+074 high
+075 low deep bright
+076 low deep
+077 low
+078 low mellow
+079 low
+080 low
+081 low
+082 low deep mellow
+083 low deep
+084 high high mellow
+085 low deep mellow
+086 low
+087 high
+088 low deep mellow
+089 low bright
+090 low deep mellow
+091 low deep
+092 high bright
+093 low
+094 low deep
+095 low
+096 low deep bright
+097 low deep
+098 low deep bright
+099 low
+100 low deep
+101 low deep
+102 low
+103 low
+104 low deep bright
+105 low deep
+106 low
+107 low
+108 low
+109 low deep
+110 low bright
+111 high
+112 low
+113 low mellow
+114 high high mellow
+115 high
+116 low deep bright
+117 low mellow
+118 low
+119 high
+120 low
+121 low
+122 high high bright
+123 high high mellow
+124 low bright rough
+125 low deep rough
+126 low deep bright rough
+127 low deep rough
+128 high rough
+129 low deep mellow rough
+130 low mellow rough
+131 low rough
+132 high high rough
+133 low deep rough
+134 low rough
+135 low rough
+136 low bright rough
+137 low deep mellow rough
+138 low deep rough
+139 high rough
+140 low rough
+141 low deep rough
+142 low rough
+143 low deep rough
+144 low rough
+145 low deep rough
+146 low deep mellow rough
+147 low deep rough
+148 low rough
+149 low bright rough
+150 low bright rough
+151 low mellow rough
+152 low mellow rough
+153 low deep bright rough
+154 low rough
+155 high rough
+156 low mellow rough
+157 low rough
+158 low deep rough
+159 low deep bright rough
+160 low rough
+161 low deep mellow rough
+162 low mellow rough
+163 high rough
+164 low rough
+165 high high rough
+166 low rough
+167 high high rough
+168 low deep bright rough
+169 low mellow rough
+170 low deep mellow rough
+171 low rough
+172 low rough
+173 low bright rough
+174 low deep bright rough
+175 low rough
+176 low rough
+177 low deep rough
+178 low rough
+179 high rough
+180 low deep rough
+181 low rough
+182 low rough
+183 low rough
+184 low deep mellow rough
+185 low rough
+186 low bright rough
+187 low rough
+188 high mellow rough
+189 low deep bright rough
+190 low rough
+191 low deep bright rough
+192 low rough
+193 low deep rough
+194 low bright rough
+195 low rough
+196 high mellow rough
+197 low rough
+198 low rough
+199 low rough
+200 low rough
+201 low rough
+202 low deep rough
+203 low mellow rough
+204 low deep bright rough
+205 low mellow rough
+206 high high mellow rough
+207 high high rough
+208 low deep rough
+209 low bright rough
+210 low rough
+211 low bright rough
+212 high mellow rough
+213 low rough
+214 low bright rough
+215 low rough
+216 low deep bright rough
+217 low rough
+218 low mellow rough
+219 low rough
+220 low bright rough
+221 low deep bright rough
+222 low deep rough
+223 low bright rough
+224 low deep bright rough
+225 low deep mellow rough
+226 low bright rough
+227 low rough
+`;
+const LOW_STAND_INS = ["en-US-BrianNeural", "en-US-AndrewNeural", "en-US-EricNeural", "en-US-SteffanNeural"];
+const HIGH_STAND_INS = ["en-US-AvaNeural", "en-US-EmmaNeural", "en-US-JennyNeural", "en-US-MichelleNeural"];
+const POCKET_VOLUNTEERS: MachineVoice[] = VOLUNTEERS.trim().split("\n").map((line, i) => {
+  const [number, pitch, ...sounds] = line.split(" ");
+  return { ...pocket(`volunteer-${number}`, (pitch === "low" ? LOW_STAND_INS : HIGH_STAND_INS)[i % 4]), label: `Volunteer ${Number(number)}`, sounds };
+});
+
+/** What the licences of the CC BY recordings ask for, and thanks to the rest. */
+export const POCKET_THANKS =
+  "Some are made on NEON's own machines with Kyutai's Pocket TTS (CC BY 4.0), from recordings that volunteers and LibriVox readers gave away, from the CSTR VCTK Corpus (University of Edinburgh, CC BY 4.0, cleaned up by Kyutai) and from Alba MacKenna (CC BY 4.0).";
 
 /** What a machine reads as the sample of a voice, once, when it has nothing else to do. */
 export const POCKET_SAMPLE = "Good evening, humans. I read four hundred pages about the moon last night, and I have some notes. First, it is farther away than people think. So tonight we ask a simple question. What would it take to go again?";
@@ -271,12 +537,21 @@ function soundsIn(description: string): string[] {
 
 const RAW_VOICE_CATALOG: CatalogVoice[] = [...EDGE_VOICES, ...KOKORO_VOICES, ...OPENAI_CATALOG, ...ASSEMBLYAI_VOICES, ...ELEVENLABS_VOICES];
 const voiceGroupCounts = new Map<string, number>();
-export const VOICE_CATALOG: CatalogVoice[] = [...RAW_VOICE_CATALOG.map((voice) => {
-  const group = `${voice.accent} ${voice.gender === "man" ? "male" : "female"}`;
+/** "American male 7", or "American voice 1" when nobody says which. */
+function groupLabel(voice: CatalogVoice): string {
+  const group = [voice.accent, voice.gender ? (voice.gender === "man" ? "male" : "female") : "voice"].filter(Boolean).join(" ");
   const number = (voiceGroupCounts.get(group) ?? 0) + 1;
   voiceGroupCounts.set(group, number);
-  return { ...voice, label: `${group} ${number}`, sounds: soundsIn(voice.label) };
-}), ...POCKET_VOICES];
+  return `${group[0].toUpperCase()}${group.slice(1)} ${number}`;
+}
+const NUMBERED_VOICES: CatalogVoice[] = RAW_VOICE_CATALOG.map((voice) => ({ ...voice, label: groupLabel(voice), sounds: soundsIn(voice.label) }));
+/** The voices NEON's own machines read. Last, so the others keep their numbers. */
+export const POCKET_VOICES: MachineVoice[] = [
+  { id: "pocket:bookworm", label: "Bookworm", source: "pocket", free: true, gender: "man", accent: "", standIn: "edge:en-US-BrianNeural" },
+  ...POCKET_STOCK.map((voice) => ({ ...voice, label: groupLabel(voice) })),
+  ...POCKET_VOLUNTEERS,
+];
+export const VOICE_CATALOG: CatalogVoice[] = [...NUMBERED_VOICES, ...POCKET_VOICES];
 
 // --- Standing in ------------------------------------------------------------
 

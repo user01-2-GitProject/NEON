@@ -6,6 +6,7 @@ import { currentCaller } from "@/lib/current-user";
 import { sql } from "@/lib/db";
 import { friendlyGenerateError, sanitizeError } from "@/lib/errors";
 import { kokoroOpen } from "@/lib/kokoro";
+import { machinesMayRead } from "@/lib/machine-jobs";
 import {
   DESIGN_TOKENS,
   answersProblem,
@@ -113,7 +114,7 @@ export async function POST(req: Request) {
   }
 
   const spec = showFromDesign(design, answers, { timezone: timezoneFrom(body.timezone), taken: taken.map((t) => t.title), maxMinutes });
-  if (body.step === "plan") return NextResponse.json({ plan: { spec, kokoro: await kokoroOpen(), chosen: whatWeChose(design, answers, spec) } });
+  if (body.step === "plan") return NextResponse.json({ plan: { spec, kokoro: await kokoroOpen(), machines: await machinesMayRead(null), chosen: whatWeChose(design, answers, spec) } });
   const res = await save(spec);
   if (res.status !== 201) return res;
   const { show } = (await res.json()) as { show: Show };

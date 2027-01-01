@@ -10,7 +10,7 @@
 
 import { CASTING_VOICES, HEADINGS, HEADING_ORDER, LOOK_UP_CHARS, MAX_MINUTES, MIN_MINUTES, NAME, isShrug, line } from "@/lib/four-questions";
 import type { ShowSpec } from "@/lib/show-spec";
-import { KOKORO_VOICES, VOICE_CATALOG, creditedLabel, sameVoice, voiceLabel } from "@/lib/voices";
+import { KOKORO_VOICES, POCKET_VOICES, VOICE_CATALOG, creditedLabel, sameVoice, voiceLabel } from "@/lib/voices";
 
 export type Feeling = "like" | "dislike";
 
@@ -87,7 +87,7 @@ const print = (doc: Section[]): string =>
 const word = (name: string) => new RegExp(`(?<![\\p{L}\\p{N}])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "gu");
 
 /** One show being read or changed. */
-function open(spec: ShowSpec, kokoro = false) {
+function open(spec: ShowSpec, kokoro = false, machines = false) {
   const next: ShowSpec = { ...spec, hosts: spec.hosts.map((h) => ({ ...h })), genres: [...spec.genres] };
   const doc = parse(spec.body);
   const find = (heading: string) => doc.find((s) => s.heading === heading);
@@ -203,7 +203,7 @@ function open(spec: ShowSpec, kokoro = false) {
         rename(i, host.name, v);
       },
     });
-    const free = [...CASTING_VOICES, ...(kokoro ? KOKORO_VOICES : [])].map((v) => ({ value: v.id, label: creditedLabel({ id: v.id, label: voiceLabel(v.id) }) }));
+    const free = [...CASTING_VOICES, ...(kokoro ? KOKORO_VOICES : []), ...(machines ? POCKET_VOICES : [])].map((v) => ({ value: v.id, label: creditedLabel({ id: v.id, label: voiceLabel(v.id) }) }));
     const known = !host.voice || free.some((v) => sameVoice(v.value, host.voice));
     entries.push({
       group, key: `${group}.voice`, label: "Voice", kind: "choice", value: host.voice, required: true, can_rate: false,
@@ -306,9 +306,10 @@ function setFeeling(o: Open, e: Entry, value: string, feeling: Feeling | null): 
 }
 
 /** The page: every line in its group, in the order to show them. `kokoro`: its
- * voices can be picked too (lib/kokoro.ts). */
-export function readLines(spec: ShowSpec, kokoro = false): LineGroup[] {
-  const o = open(spec, kokoro);
+ * voices can be picked too (lib/kokoro.ts). `machines`: so can the ones NEON's
+ * own machines read (lib/machine-jobs.ts). */
+export function readLines(spec: ShowSpec, kokoro = false, machines = false): LineGroup[] {
+  const o = open(spec, kokoro, machines);
   return o.groups.map((g) => ({
     ...g,
     lines: o.entries
@@ -334,8 +335,8 @@ function checked(e: Entry, raw: string): string {
 
 /** The setup with these lines changed. All of them or none: a bad one throws a
  * LineError that says which line and why, in words for the page. */
-export function changeLines(spec: ShowSpec, changes: LineChange[], kokoro = false): ShowSpec {
-  const o = open(spec, kokoro);
+export function changeLines(spec: ShowSpec, changes: LineChange[], kokoro = false, machines = false): ShowSpec {
+  const o = open(spec, kokoro, machines);
   let edited = false;
   for (const c of changes) {
     const e = o.entries.find((x) => x.key === c.key);
