@@ -4,7 +4,7 @@
 // drives the one site-wide player, so playback carries on when the page changes.
 
 import { useRef } from "react";
-import PlayIcon from "@/components/PlayIcon";
+import PlayButton from "@/components/PlayButton";
 import { useReportControls } from "@/components/useReportControls";
 import { clock, seekEpisode, toggleEpisode, useEpisode, type Track } from "@/lib/player-store";
 
@@ -15,9 +15,7 @@ export default function EpisodeAudio({ track }: { track: Track }) {
 
   return (
     <div className="episode-audio" ref={ref} role="group" aria-label={`Audio player: ${track.title}`}>
-      <button type="button" className="player-round" onClick={() => toggleEpisode(track)} aria-label={`${playing ? "Pause" : "Play"} ${track.title}`} aria-busy={loading}>
-        <PlayIcon playing={playing} size={20} />
-      </button>
+      <PlayButton className="player-round" playing={playing} loading={loading} onToggle={() => toggleEpisode(track)} label={`${playing ? "Pause" : "Play"} ${track.title}`} />
       <span className="player-time">{clock(time)}</span>
       <input
         className="player-seek"

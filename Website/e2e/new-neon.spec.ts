@@ -465,6 +465,37 @@ test("the player keeps going from page to page, and Share opens the menu", async
   await shot(page, "player-small");
 });
 
+test("genre squares keep episode links, correction flags and keyboard playback", async ({ page }) => {
+  local(`update shows set genres = '["history"]', is_official = 1 where id = '${SHOW}';
+    update episodes set corrections = '[{"kind":"wrong","note":"A synthetic fact check."}]' where id = '${EPISODES[0]}';
+    with recursive n(i) as (select 1 union all select i+1 from n where i < 241)
+    insert or ignore into episodes (id, show_id, title, audio_url, status, published_at)
+      select 'genre-fixture-' || i, '${PRESS_SHOW}', 'Unrelated newer ' || i, '/audio/test.wav', 'published', '2026-12-30T10:00:00.000Z' from n;`);
+  try {
+    await page.route("**/api/episodes/*/audio**", (route) => route.fulfill({ body: silence(60), contentType: "audio/wav" }));
+    await page.goto("/history");
+    const square = page.locator(".episode-square").filter({ has: page.getByRole("link", { name: "The Man with Two Umbrellas" }) });
+    await expect(square).toHaveCount(1);
+    await expect(square.getByRole("link", { name: /Night Ferry/ })).toHaveAttribute("href", `/shows/${SHOW}`);
+    await expect(square.getByRole("link", { name: /Fact check: 1 flag/ })).toHaveAttribute("href", `/episodes/${EPISODES[0]}#fact-check`);
+    await expect(square.getByRole("img", { name: "NEON official" })).toBeVisible();
+    const art = await square.locator(".episode-square-art").boundingBox();
+    expect(Math.abs(art!.width - art!.height)).toBeLessThan(2);
+    const play = square.getByRole("button", { name: "Play The Man with Two Umbrellas" });
+    await play.focus();
+    await play.press("Enter");
+    const pause = square.getByRole("button", { name: "Pause The Man with Two Umbrellas" });
+    await expect(pause).toBeVisible();
+    await expect(page.getByRole("region", { name: "Now playing" })).toContainText("The Man with Two Umbrellas");
+    await pause.press("Space");
+    await expect(play).toBeVisible();
+  } finally {
+    local(`update shows set genres = '[]', is_official = 0 where id = '${SHOW}';
+      update episodes set corrections = null where id = '${EPISODES[0]}';
+      delete from episodes where show_id = '${PRESS_SHOW}' and id like 'genre-fixture-%';`);
+  }
+});
+
 /** Bursts of hiss with quiet between them, one for each sentence: enough of a voice to line words up with. */
 function voice(sentences: string[], rate = 8000) {
   const loud: number[] = [];

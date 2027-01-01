@@ -11,7 +11,7 @@ import Image from "next/image";
 import OfficialBadge from "@/components/OfficialBadge";
 import Link from "next/link";
 import { useRef, useState, type KeyboardEvent } from "react";
-import PlayIcon from "@/components/PlayIcon";
+import PlayButton from "@/components/PlayButton";
 import { useReportControls } from "@/components/useReportControls";
 import { BRAND_ICONS } from "@/lib/brand-icons";
 import { clock, cycleSpeed, seekEpisode, toggleEpisode, useEpisode, usePlayer } from "@/lib/player-store";
@@ -90,11 +90,7 @@ export default function EpisodePlayer(props: Props) {
 
         <div className="episode-player-controls" ref={controlsRef}>
           <button type="button" className="episode-player-skip" onClick={() => seekEpisode(time - 15)} disabled={!duration} aria-label="Back 15 seconds">−15</button>
-          <button type="button" className={`episode-player-play${playing ? " is-playing" : ""}`} onClick={toggle} aria-label={playing ? "Pause" : "Play"}>
-            {loading && !playing ? (
-              <span className="episode-player-spinner" aria-hidden="true" />
-            ) : <PlayIcon playing={playing} size={30} />}
-          </button>
+          <PlayButton className={`episode-player-play${playing ? " is-playing" : ""}`} playing={playing} loading={loading} showSpinner onToggle={toggle} label={playing ? "Pause" : "Play"} />
           <button type="button" className="episode-player-skip" onClick={() => seekEpisode(time + 15)} disabled={!duration} aria-label="Forward 15 seconds">+15</button>
           <button type="button" className="episode-player-speed" onClick={cycleSpeed} aria-label={`Playback speed ${speed} times. Change speed`}>{speed}×</button>
         </div>
