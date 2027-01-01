@@ -1042,10 +1042,11 @@ export default function EpisodesPanel({
 }
 
 /** For Advanced options: the feed, who checks episodes, and what happened to each one. */
-export function ShowRecords({ showId, owner, rssToken, councilEnabled, councilStrict, runs, episodes }: {
+export function ShowRecords({ showId, owner, rssToken, feedPath, councilEnabled, councilStrict, runs, episodes }: {
   showId: string;
   owner: boolean;
   rssToken: string;
+  feedPath?: string;
   councilEnabled: boolean;
   councilStrict: boolean;
   runs: Run[];
@@ -1055,7 +1056,7 @@ export function ShowRecords({ showId, owner, rssToken, councilEnabled, councilSt
     <div className="panel">
       <h2>Feed and history</h2>
       <p className="muted" style={{ overflowWrap: "anywhere" }}>
-        RSS feed: <a href={`/feed/${rssToken}`}>{`/feed/${rssToken}`}</a>. Submit this URL once
+        RSS feed: <a href={feedPath ?? `/feed/${rssToken}`}>{feedPath ?? `/feed/${rssToken}`}</a>. Submit this URL once
         to Apple Podcasts Connect and Spotify for Podcasters; newly published episodes then
         appear there automatically.
       </p>

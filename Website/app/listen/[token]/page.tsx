@@ -13,6 +13,7 @@ import { formatDate } from "@/lib/format-date";
 import { playerLink, shareArtPath } from "@/lib/share-links";
 import { showVersion } from "@/lib/sharing";
 import type { Show, Episode } from "@/lib/types";
+import { publicFeedPath } from "@/lib/show-slug";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -94,7 +95,7 @@ export default async function ListenPage({ params }: Params) {
         <h1>
           <span className="brand">NEON</span> Podcasts
         </h1>
-        <Link href={`/feed/${token}`} className="btn secondary">
+        <Link href={publicFeedPath(show)} className="btn secondary">
           RSS feed
         </Link>
       </header>

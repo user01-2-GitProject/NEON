@@ -12,6 +12,7 @@ import { publicAudioPath } from "@/lib/catalog";
 import { artworkPath, hashString } from "@/lib/cover";
 import type { EmbedEpisode } from "@/lib/embed-page";
 import { LIVE_ID, SITE_ORIGIN, pagePath, shareArtPath, type ShareKind, type ShareTarget } from "@/lib/share-links";
+import { publicFeedPath } from "@/lib/show-slug";
 
 type SqlFn = (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
 
@@ -28,6 +29,8 @@ type ShowRow = {
   default_episode_art_url: string | null;
   apple_podcasts_url: string | null;
   spotify_url: string | null;
+  slug?: string | null;
+  is_active?: boolean | number;
 };
 type EpisodeRow = { id: string; title: string; show_notes: string | null; audio_url: string | null; duration_seconds: number | null; image_url: string | null };
 
@@ -52,7 +55,7 @@ export async function findEpisode(db: SqlFn, id: string): Promise<SharedEpisode 
   const rows = (await db`
     select e.id, e.title, e.show_notes, e.audio_url, e.duration_seconds, e.image_url,
            s.id as show_id, s.title as show_title, s.description, s.rss_token, s.image_url as show_image_url,
-           s.default_episode_art_url, s.apple_podcasts_url, s.spotify_url
+           s.default_episode_art_url, s.apple_podcasts_url, s.spotify_url, s.slug, s.is_active
     from episodes e join shows s on s.id = e.show_id
     where e.id = ${id.toLowerCase()} and e.status = 'published' and s.is_active
   `) as SharedEpisode[];
@@ -64,7 +67,7 @@ export async function findShow(db: SqlFn, id: string, length = LIST_LENGTH): Pro
   const [shows, episodes] = await Promise.all([
     db`
       select id as show_id, title as show_title, description, rss_token, image_url as show_image_url,
-             default_episode_art_url, apple_podcasts_url, spotify_url
+             default_episode_art_url, apple_podcasts_url, spotify_url, slug, is_active
       from shows s where s.id = ${id.toLowerCase()} and s.is_active
     ` as Promise<ShowRow[]>,
     db`
@@ -140,7 +143,11 @@ export function embedEpisode(row: SharedEpisode, origin: string): EmbedEpisode |
   };
 }
 
-const feedOf = (row: ShowRow, origin: string) => ({ url: `${origin}/feed/${row.rss_token}`, apple: row.apple_podcasts_url, spotify: row.spotify_url });
+const feedOf = (row: ShowRow, origin: string) => ({
+  url: `${origin}${publicFeedPath({ slug: row.slug, title: row.show_title, rss_token: row.rss_token, is_active: row.is_active ?? true })}`,
+  apple: row.apple_podcasts_url,
+  spotify: row.spotify_url,
+});
 
 /** Everything lib/share-links.ts needs to build a menu, or null when it can't be shared. */
 export async function shareTarget(db: SqlFn, kind: ShareKind, id: string, origin: string): Promise<ShareTarget | null> {

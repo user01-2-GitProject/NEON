@@ -42,6 +42,7 @@ export interface Show {
   next_run_at: string | null;
   is_active: boolean;
   created_at: string;
+  slug?: string | null;
 }
 
 export type PronunciationMatchMode = "word" | "substring";

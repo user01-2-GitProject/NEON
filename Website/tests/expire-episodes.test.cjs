@@ -28,6 +28,8 @@ test("expireStaleEpisodes deletes only old episodes of 'about today' shows", asy
   const del = calls.find((c) => c.text.startsWith("delete from episodes"));
   assert.deepEqual(del.values, ["daily-old"]);
   assert.match(del.text, /keep = 0/);
+  assert.match(select.text, /newer\.show_id = e\.show_id/);
+  assert.match(del.text, /newer\.show_id = episodes\.show_id/);
 });
 
 test("expireStaleEpisodes pages past evergreen episodes and deletes the row before the audio", async () => {
@@ -51,4 +53,27 @@ test("expireStaleEpisodes pages past evergreen episodes and deletes the row befo
   const out = await expireStaleEpisodes(db, { delete: async (id) => order.push(`audio:${id}`) });
   assert.deepEqual(out, ["daily-late"]);
   assert.deepEqual(order, ["row:daily-late", "audio:daily-late"]);
+});
+
+test("a show keeps its newest published episode with audio, and Keep forever still holds", async () => {
+  const { expireStaleEpisodes } = await import("../lib/expire-episodes.ts");
+  const { sql, useDriver } = require("../lib/db.ts");
+  const { createSqliteClient } = require("../lib/db-sqlite.ts");
+  useDriver(createSqliteClient(":memory:"));
+  const old = new Date(Date.now() - 72 * 3600e3).toISOString();
+  const older = new Date(Date.now() - 96 * 3600e3).toISOString();
+  await sql`insert into shows (id, title, style_guide) values ('weekly', 'Sports Card Trends', ${DAILY}), ('daily', '5W USA', ${DAILY})`;
+  const add = (id, show, at, keep = 0) => sql`
+    insert into episodes (id, show_id, title, status, published_at, audio_url, byte_size, keep)
+    values (${id}, ${show}, ${id}, 'published', ${at}, ${`/api/episodes/${id}/audio`}, 1000, ${keep})`;
+  await add("only", "weekly", old);
+  await add("pinned", "weekly", older, 1);
+  await add("prev", "daily", older);
+  await add("latest", "daily", old);
+  const removed = [];
+  const out = await expireStaleEpisodes(sql, { delete: async (id) => removed.push(id) });
+  assert.deepEqual(out, ["prev"]);
+  assert.deepEqual(removed, ["prev"]);
+  const left = (await sql`select id from episodes order by id`).map((row) => row.id);
+  assert.deepEqual(left, ["latest", "only", "pinned"]);
 });

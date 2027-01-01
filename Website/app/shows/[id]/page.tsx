@@ -23,6 +23,7 @@ import ShowSpecPanel from "@/components/ShowSpecPanel";
 import VoiceClonesPanel from "@/components/VoiceClonesPanel";
 import { auth } from "@/auth";
 import { showPlayStats } from "@/lib/plays";
+import { publicFeedPath } from "@/lib/show-slug";
 import { parseVoicesUsed, voicesCredit } from "@/lib/voices";
 
 import "./show-detail.css";
@@ -236,7 +237,7 @@ export default async function ShowPage({
               {owner ? <ShowSpecPanel showId={id} /> : null}
               {owner ? <SteeringPanel showId={id} initialStyleGuide={show.style_guide} initialRules={pronunciations} /> : null}
               {owner && show.narration_mode !== "external" ? <VoiceClonesPanel showId={id} showTitle={show.title} /> : null}
-              <ShowRecords showId={id} owner={owner} rssToken={show.rss_token} councilEnabled={councilEnabled} councilStrict={councilStrict} runs={runs} episodes={episodes.map(({ id: episodeId, duration_seconds }) => ({ id: episodeId, duration_seconds }))} />
+              <ShowRecords showId={id} owner={owner} rssToken={show.rss_token} feedPath={publicFeedPath(show)} councilEnabled={councilEnabled} councilStrict={councilStrict} runs={runs} episodes={episodes.map(({ id: episodeId, duration_seconds }) => ({ id: episodeId, duration_seconds }))} />
             </AdvancedOptions>
           ) : null}
 
