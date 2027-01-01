@@ -1,7 +1,7 @@
 "use client";
 // The station's desk (app/station). Everything a bot hands in is shown as plain
 // text: nothing it wrote is ever run or drawn as a page.
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import type { Desk, StationItem } from "@/lib/station-desk";
 import type { Play } from "@/lib/station-hand-in";
 
@@ -67,6 +67,9 @@ export default function StationReview({ first }: { first: View }) {
   }, [seen]);
   const count = (s: Show) => desk.items.filter((i) => i.state === s).length;
   const notes = notesText(desk.items);
+  // This copy's own address, known once the page is open in a browser.
+  const site = useSyncExternalStore(() => () => {}, () => window.location.origin, () => "https://this-website");
+  const plugIn = `hermes mcp add neon-station --url ${site}/api/machine/station/mcp`;
   const bot = desk.bots.find((b) => b.enabled);
   const verdict = (i: StationItem) => <Verdict key={`${i.id}${i.state}${i.word}`} item={i} words={desk.words.map((w) => w.word)} busy={busy} judge={judge} />;
 
@@ -107,6 +110,7 @@ export default function StationReview({ first }: { first: View }) {
             <div className="sd-line" key={i.id}>
               <blockquote>{i.body.text}</blockquote>
               {i.body.song || i.body.effect ? <p className="sd-with">{[i.body.song && `For the song ${i.body.song}`, i.body.effect && `With the sound ${i.body.effect}`].filter(Boolean).join(" · ")}</p> : null}
+              {i.state === "approved" && i.body.seconds ? <audio controls preload="none" src={`/embed/live/audio/break-${i.id}.mp3`} aria-label={`${i.name} says it`} /> : null}
               <Flags item={i} />
               {verdict(i)}
             </div>
@@ -146,8 +150,8 @@ export default function StationReview({ first }: { first: View }) {
       </section>
 
       <section className="sd-card" aria-labelledby="sd-bot">
-        <h2 id="sd-bot">Let Hermes do the pasting</h2>
-        <p>{bot ? "Hermes has a key. It can hand things in and read your notes, and nothing else. It can never approve." : "A key lets Hermes hand things in and read your notes by itself. It can never approve. You don't need this to start."}</p>
+        <h2 id="sd-bot">Plug in Hermes</h2>
+        <p>{bot ? "Hermes has a key. Your DJs can see what's on, hand in breaks and play orders, and read your notes. They can never approve." : "A key lets your DJs see what's on, hand in breaks and play orders, and read your notes by themselves. They can never approve."}</p>
         {key ? (
           <div className="sd-key">
             <p><strong>Copy this now. It won&apos;t be shown again.</strong> Put it in Hermes&apos;s own settings, never in a chat.</p>
@@ -155,6 +159,12 @@ export default function StationReview({ first }: { first: View }) {
             <button type="button" className="btn" onClick={() => copy(key, "Key")}>Copy the key</button>
           </div>
         ) : null}
+        <ol className="sd-steps">
+          <li>Make a key below and copy it.</li>
+          <li>On the computer where Hermes runs, type this in a terminal. Say yes when it asks about a key, and paste it there.<pre tabIndex={0}>{plugIn}</pre></li>
+          <li>Check it: <code>hermes mcp test neon-station</code>. It should list five tools.</li>
+          <li>If each DJ is a Hermes profile of its own, do step 2 once for each, starting with <code>hermes -p the-profile mcp add</code>. They can share the key.</li>
+        </ol>
         <div className="sd-row">
           <button type="button" className="btn secondary" disabled={busy} onClick={async () => { const a = await send({ do: "bot-key" }); if (a?.key) setKey(a.key); }}>{bot ? "Make a new key and end the old one" : "Make a key"}</button>
           {bot ? <button type="button" className="btn secondary" disabled={busy} onClick={async () => { if (await send({ do: "bot-off" })) setKey(null); }}>Switch the key off</button> : null}

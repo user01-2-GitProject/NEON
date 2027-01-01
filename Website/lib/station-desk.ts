@@ -16,10 +16,11 @@ export type Word = { word: string; means: string };
 /** A bot that goes wrong can't bury the desk. */
 const MOST_WAITING = 400;
 
-const read = (rows: Record<string, unknown>[]) => rows.map((r) => {
+const read = (rows: Record<string, unknown>[], breaks: Break[] = []) => rows.map((r) => {
   const item = { ...r, body: JSON.parse(String(r.body)), flags: JSON.parse(String(r.flags)) } as StationItem;
+  if (item.kind === "line" && item.state === "approved" && !item.body.seconds) item.flags.push("It has no recording yet, so nobody hears it. Another thumbs up tries again; the free voices have a daily limit.");
   if (item.kind !== "order") return item;
-  const { list, skipped } = orderList(item.body, 0);
+  const { list, skipped } = orderList(item.body, 0, breaks);
   if (skipped.length) item.flags.push(`Passed over for now: ${skipped.join(", ")}.`);
   if (!list) item.flags.push("Under 30 seconds of sound, so the station keeps playing what it had.");
   return item;
@@ -83,11 +84,12 @@ export async function saveWord(db: Db, word: string, means: string): Promise<boo
 
 export type Desk = { items: StationItem[]; words: Word[] };
 export async function readDesk(db: Db): Promise<Desk> {
-  const [items, words] = await Promise.all([
+  const [items, words, breaks] = await Promise.all([
     db`select id, kind, name, body, flags, state, word, reason, created_at, decided_at from station_items where state <> 'replaced' order by created_at desc, rowid limit 1000`,
     db`select word, means from station_words order by created_at, word`,
+    approvedBreaks(db),
   ]);
-  return { items: read(items), words: words as Word[] };
+  return { items: read(items, breaks), words: words as Word[] };
 }
 
 /** What a bot may see before it makes anything: the words, what exists, and the
@@ -114,18 +116,39 @@ export async function approvedDjs(db: Db): Promise<{ name: string; body: DjBody 
   return rows.map((r) => ({ name: r.name, body: r.body as DjBody }));
 }
 
+export type Break = { id: string; dj: string; song: string | null; seconds: number };
+
+/** The breaks that can be heard: approved and recorded. */
+async function approvedBreaks(db: Db): Promise<Break[]> {
+  const rows = (await db`select id, name, body from station_items where kind = 'line' and state = 'approved' and json_extract(body, '$.seconds') > 0 order by decided_at, rowid`) as { id: string; name: string; body: string }[];
+  return rows.map((r) => { const { song, seconds } = JSON.parse(r.body) as LineBody; return { id: r.id, dj: r.name, song, seconds: seconds ?? 0 }; });
+}
+
+/** Is this break's recording one anybody may hear? */
+export async function breakIsOn(db: Db, id: string): Promise<boolean> {
+  return (await db`select 1 from station_items where id = ${id} and kind = 'line' and state = 'approved' and json_extract(body, '$.seconds') > 0`).length > 0;
+}
+export const breakSrc = (id: string) => `/embed/live/audio/break-${id}.mp3`;
+
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
 /** Turns an approved order into something the clock can play. A step with no
  * sound yet is passed over, and said so, never left as silence. */
-export function orderList(order: OrderBody, from: number): { list: StationList | null; skipped: string[] } {
+export function orderList(order: OrderBody, from: number, breaks: Break[] = []): { list: StationList | null; skipped: string[] } {
   const reels: StationPiece[] = [];
   const skipped = new Set<string>();
   const turn = new Map<string, number>();
-  for (const step of order.play) {
+  for (const [i, step] of order.play.entries()) {
     if ("show" in step) { skipped.add(`${step.show} (shows aren't connected to the test station yet)`); continue; }
     if ("talk" in step) {
-      const talks = talksBy(step.talk);
-      const n = turn.get(step.talk) ?? 0;
-      turn.set(step.talk, n + 1);
+      // A break about a song is only said right before that song.
+      const after = order.play[i + 1];
+      const own = breaks.filter((b) => same(b.dj, step.talk) && (!b.song || (after && "song" in after && same(b.song, after.song))));
+      const fits = own.some((b) => b.song) ? own.filter((b) => b.song) : own;
+      const talks = fits.length ? fits.map((b) => ({ src: breakSrc(b.id), seconds: b.seconds, title: `${b.dj} is talking`, dj: b.dj })) : talksBy(step.talk);
+      const about = `${step.talk.toLowerCase()}|${fits[0]?.song ?? ""}`;
+      const n = turn.get(about) ?? 0;
+      turn.set(about, n + 1);
       if (!talks.length) { skipped.add(`${step.talk} (no voice recorded yet)`); continue; }
       const said = talks[n % talks.length];
       reels.push({ src: said.src, seconds: said.seconds, cues: [{ at: 0, title: said.title, by: null, dj: said.dj, kind: "talk" }] });
@@ -142,5 +165,5 @@ export function orderList(order: OrderBody, from: number): { list: StationList |
 
 export async function approvedOrder(db: Db): Promise<StationList | null> {
   const [row] = (await db`select body, decided_at from station_items where kind = 'order' and state = 'approved' order by decided_at desc limit 1`) as { body: string; decided_at: string }[];
-  return row ? orderList(JSON.parse(row.body) as OrderBody, Date.parse(row.decided_at)).list : null;
+  return row ? orderList(JSON.parse(row.body) as OrderBody, Date.parse(row.decided_at), await approvedBreaks(db)).list : null;
 }

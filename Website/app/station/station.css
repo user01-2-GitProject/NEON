@@ -38,3 +38,7 @@
 .sd-hear small { color: #dfd3ba; font-weight: normal; }
 .sd-card button:disabled { opacity: .55; cursor: default; }
 .sd-empty { padding: 22px; border: 1px dashed #c5a36e; text-align: center; }
+.sd-steps { margin: 0 0 14px; padding-inline-start: 24px; }
+.sd-steps li { margin-block-end: 8px; }
+.sd-steps pre { margin-block: 8px 0; overflow-wrap: anywhere; }
+.sd-line audio { width: 100%; margin-block-end: 10px; }
