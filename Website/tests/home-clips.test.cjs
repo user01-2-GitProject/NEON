@@ -73,7 +73,8 @@ test("the row sits under the latest episodes, and guests can play it", () => {
   assert.ok(at("<h2>Latest episodes</h2>") < at("<h2>Clips</h2>") && at("<h2>Clips</h2>") < at("home-featured-band"));
   assert.match(readFileSync("app/studio-home.css", "utf8"), /\.clip-row video \{[^}]*aspect-ratio: 9 \/ 16/);
   assert.match(readFileSync("middleware.ts", "utf8"), /\/\^\\\/api\\\/clips\\\/\[0-9a-f-\]\{36\}\$\//);
-  assert.match(readFileSync("middleware.ts", "utf8"), /\/\^\\\/clips\\\/\[0-9a-f-\]\{36\}\\\.mp4\$\/i/);
+  assert.match(readFileSync("middleware.ts", "utf8"), /PUBLIC_CLIP/);
+  assert.match(readFileSync("middleware.ts", "utf8"), /clips\/\[0-9a-fA-F\]/);
 });
 
 test("the public .mp4 address serves a homepage clip with ranges, and hides one that is down", async () => {
@@ -107,7 +108,11 @@ test("the public .mp4 address serves a homepage clip with ranges, and hides one 
   const whole = await route.GET(new Request(`https://neon.test/clips/${id}.mp4`), params);
   assert.equal(whole.status, 200);
   assert.equal(whole.headers.get("content-type"), "video/mp4");
+  assert.equal(whole.headers.get("content-length"), String(bytes.byteLength));
   assert.equal(whole.headers.get("accept-ranges"), "bytes");
+  assert.match(whole.headers.get("cache-control") ?? "", /^public\b/);
+  assert.equal(whole.headers.get("content-disposition"), `inline; filename="${id}.mp4"`);
+  assert.equal(whole.headers.get("set-cookie"), null);
   assert.deepEqual(new Uint8Array(await whole.arrayBuffer()), bytes);
 
   const part = await route.GET(new Request(`https://neon.test/clips/${id}.mp4`, { headers: { range: "bytes=0-3" } }), { params: Promise.resolve({ file: `${id}.mp4` }) });
@@ -115,9 +120,12 @@ test("the public .mp4 address serves a homepage clip with ranges, and hides one 
   assert.equal(part.headers.get("content-range"), `bytes 0-3/${bytes.byteLength}`);
   assert.equal(part.headers.get("content-type"), "video/mp4");
 
-  const head = await route.HEAD(new Request(`https://neon.test/clips/${id}.mp4`, { method: "HEAD" }), { params: Promise.resolve({ file: `${id}.mp4` }) });
+  const head = await route.HEAD(new Request(`https://neon.test/clips/${id}.mp4`, { method: "HEAD", headers: { "user-agent": "Metricool" } }), { params: Promise.resolve({ file: `${id}.mp4` }) });
   assert.equal(head.status, 200);
   assert.equal(head.headers.get("content-type"), "video/mp4");
+  assert.equal(head.headers.get("content-length"), String(bytes.byteLength));
+  assert.equal(head.headers.get("content-disposition"), `inline; filename="${id}.mp4"`);
+  assert.equal((await head.arrayBuffer()).byteLength, 0);
 
   const viaApi = await api.GET(new Request(`https://neon.test/api/clips/${id}`), { params: Promise.resolve({ id }) });
   assert.equal(viaApi.status, 200);

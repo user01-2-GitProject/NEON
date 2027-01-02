@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextFetchEvent, type NextMiddleware, type NextRequest } from "next/server";
 import NextAuth from "next-auth";
 import authConfig from "@/auth.config";
 import { sql } from "@/lib/db";
@@ -24,7 +24,9 @@ function isGuestPage(pathname: string, method: string): boolean {
 // Decode the v5 session with Auth.js while keeping Node-only password code out of Edge.
 const { auth } = NextAuth(authConfig);
 
-export default auth(async (req) => {
+const PUBLIC_CLIP = /^\/clips\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.mp4$/i;
+
+const withAuth = auth(async (req) => {
   const { pathname } = req.nextUrl;
   // The 5W Global Atlas lives at /5w; /5W (as written on the board) lands there too.
   // Permanent, so Google keeps /5w as the one address.
@@ -186,4 +188,13 @@ export default auth(async (req) => {
   return NextResponse.next();
 });
 
-export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"] };
+// Schedulers fetch homepage clips as plain files. Auth.js must not run here:
+// its CSRF and callback cookies make the video look login-gated.
+export default function middleware(req: NextRequest, event: NextFetchEvent) {
+  if ((req.method === "GET" || req.method === "HEAD") && PUBLIC_CLIP.test(req.nextUrl.pathname)) {
+    return NextResponse.next();
+  }
+  return (withAuth as unknown as NextMiddleware)(req, event);
+}
+
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|clips/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.mp4$).*)"] };
