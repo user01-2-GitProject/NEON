@@ -63,6 +63,12 @@ test("anonymous, public, and bearer routes keep their policy", async () => {
   assert.equal((await request("/beating-the-s-p/feed.xml")).headers.get("x-middleware-next"), "1");
   assert.equal((await request("/ai-a-ok-with-al-ellem-llm/feed.xml")).headers.get("x-middleware-next"), "1");
   assert.equal((await request("/beating-the-s-p/feed.xml", { method: "POST" })).status, 307);
+  assert.equal((await request("/api/clips/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")).headers.get("x-middleware-next"), "1");
+  assert.equal((await request("/api/clips/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", { method: "HEAD" })).headers.get("x-middleware-next"), "1");
+  assert.equal((await request("/clips/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.mp4")).headers.get("x-middleware-next"), "1");
+  assert.equal((await request("/clips/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.mp4", { method: "HEAD" })).headers.get("x-middleware-next"), "1");
+  assert.equal((await request("/clips/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.mp4", { method: "POST" })).status, 307);
+  assert.equal((await request("/clips/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")).status, 307);
   assert.equal((await request("/api/episodes/example/audio?feed=example")).status, 200);
   assert.equal((await request("/api/episodes/example/audio?feed=example", { method: "HEAD" })).status, 200);
   assert.equal((await request("/api/episodes/example/audio", { method: "HEAD" })).status, 401);

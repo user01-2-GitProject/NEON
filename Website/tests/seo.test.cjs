@@ -13,6 +13,9 @@ test("robots allows the site, hides private areas, and points at the sitemap", a
   assert.ok(rule.allow.includes("/api/episodes/*/audio"));
   // Transcripts say noindex themselves, so Google must be able to open them.
   assert.ok(rule.allow.includes("/api/episodes/*/script"));
+  // Metricool and other schedulers fetch homepage clips. /api/ is otherwise closed.
+  assert.ok(rule.allow.includes("/api/clips/"));
+  assert.ok(rule.allow.includes("/clips/"));
   assert.deepEqual(rule.disallow, ["/api/"]);
   assert.equal(r.sitemap, "https://example.test/sitemap.xml");
 });
