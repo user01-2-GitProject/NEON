@@ -50,7 +50,9 @@ test("the station is off everywhere except a test copy", async () => {
 });
 
 test("the test reels are there and as long as the list says", () => {
-  const pieces = [...TEST_LIST.reels, ...TEST_LIST.cutIns(START, START)];
+  const { STATION_SOUNDS } = require("../lib/station-library.ts");
+  assert.ok(STATION_SOUNDS.every((s) => s.kind !== "song" || s.genre), "every song says its genre");
+  const pieces = [...TEST_LIST.reels, ...TEST_LIST.cutIns(START, START), ...STATION_SOUNDS];
   for (const { src, seconds } of pieces) {
     const file = `public/embed-files/station-test/${src.split("/").pop()}`;
     assert.ok(existsSync(file), file);

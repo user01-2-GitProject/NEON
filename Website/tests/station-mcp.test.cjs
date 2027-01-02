@@ -69,6 +69,8 @@ test("a DJ hands things in through the tools, it all waits, and no tool approves
   const { items: all } = await d.readDesk(sql);
   assert.deepEqual([all.length, all.every((i) => i.state === "waiting")], [3, true]);
   assert.equal((await use("whats_on")).on, true);
+  const { songs } = await use("station_notes");
+  for (const genre of ["EDM", "trap", "jazz"]) assert.ok(songs.some((s) => s.genre === genre), genre);
 });
 
 test("a DJ can ask for only its own notes", async () => {

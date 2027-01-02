@@ -99,7 +99,7 @@ export async function forBots(db: Db) {
   return {
     words,
     djs: items.filter((i) => i.kind === "dj").map((i) => ({ name: i.name, state: i.state })),
-    songs: STATION_SOUNDS.filter((s) => s.kind === "song").map((s) => s.title),
+    songs: STATION_SOUNDS.filter((s) => s.kind === "song").map((s) => ({ title: s.title, genre: s.genre, seconds: s.seconds })),
     effects: STATION_SOUNDS.filter((s) => s.kind === "effect").map((s) => s.title),
     shows: STATION_SHOWS,
     waiting: items.filter((i) => i.state === "waiting").length,

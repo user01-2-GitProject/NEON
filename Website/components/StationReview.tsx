@@ -163,7 +163,7 @@ export default function StationReview({ first }: { first: View }) {
           <li>Make a key below and copy it.</li>
           <li>On the computer where Hermes runs, type this in a terminal. Say yes when it asks about a key, and paste it there.<pre tabIndex={0}>{plugIn}</pre></li>
           <li>Check it: <code>hermes mcp test neon-station</code>. It should list five tools.</li>
-          <li>If each DJ is a Hermes profile of its own, do step 2 once for each, starting with <code>hermes -p the-profile mcp add</code>. They can share the key.</li>
+          <li>If each DJ is a Hermes profile of its own, do step 2 once for each, starting with <code>hermes -p the-profile mcp add</code>. They can share the key. A new DJ later is the same step again.</li>
         </ol>
         <div className="sd-row">
           <button type="button" className="btn secondary" disabled={busy} onClick={async () => { const a = await send({ do: "bot-key" }); if (a?.key) setKey(a.key); }}>{bot ? "Make a new key and end the old one" : "Make a key"}</button>
