@@ -6,6 +6,7 @@ import { readBody } from "@/lib/read-body";
 import { mayUseDesk } from "@/lib/station-door";
 import { handIn, judge, readDesk, saveWord } from "@/lib/station-desk";
 import { HAND_IN_MAX } from "@/lib/station-hand-in";
+import { voiceBreak } from "@/lib/station-voice";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,6 +43,8 @@ export async function POST(req: Request) {
       more = { done };
     } else if (it.do === "judge") {
       if (typeof it.up !== "boolean" || !(await judge(sql, say(it.id), it.up, say(it.word), say(it.reason)))) return no(404, "That isn't on the desk any more.");
+      // The script is right now, so this is the moment it gets a voice.
+      if (it.up) await voiceBreak(sql, say(it.id));
     } else if (it.do === "word") {
       if (!(await saveWord(sql, say(it.word), say(it.means)))) return no(400, "Give the word 1 to 40 letters.");
     } else if (it.do === "bot-key") {

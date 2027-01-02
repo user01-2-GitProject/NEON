@@ -7,7 +7,8 @@
 import { showNamed, soundNamed, STATION_SHOWS, STATION_SOUNDS } from "@/lib/station-library";
 
 export type DjBody = { personality: string; music: string; hours: string[]; voice: string };
-export type LineBody = { text: string; song: string | null; effect: string | null };
+/** `seconds`: how long its recording is, once it has one (lib/station-voice.ts). */
+export type LineBody = { text: string; song: string | null; effect: string | null; seconds?: number };
 export type Play = { song: string } | { effect: string } | { talk: string } | { show: string };
 export type OrderBody = { play: Play[] };
 export type NewItem = { kind: "dj"; name: string; body: DjBody; flags: string[] } | { kind: "line"; name: string; body: LineBody; flags: string[] } | { kind: "order"; name: string; body: OrderBody; flags: string[] };
