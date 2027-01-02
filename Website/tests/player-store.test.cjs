@@ -149,6 +149,36 @@ test("NEON Live: the sign is lit only while a song is really on", async () => {
   assert.equal(store.playerState().station, null);
 });
 
+test("NEON Live: names what's on, moves on by the clock, and stays in line", async () => {
+  const now = Date.now(), iso = (seconds) => new Date(now + seconds * 1000).toISOString();
+  const cue = (at, title, kind = "song") => ({ at, title, by: null, dj: "Dot", kind });
+  const next = { src: "/reel-2.mp3", seconds: 100, started_at: iso(0.1), until: iso(100.1), cues: [cue(0, "Second reel")] };
+  let asked = 0;
+  answers({ on: true, at: iso(0), dj: "Dot", now: { title: "Lamplight", src: "/reel-1.mp3", seconds: 200, started_at: iso(-50), until: iso(60), cues: [cue(0, "Hello", "talk"), cue(20, "Lamplight"), cue(51, "Porch Light")] }, next });
+  const reply = globalThis.fetch;
+  globalThis.fetch = (...args) => { asked += 1; return reply(...args); };
+  store.toggleStation();
+  await soon();
+  const el = made[0];
+  el.at(50.2, 200);
+  assert.equal(store.playerState().track.title, "Lamplight");
+  el.at(51.2, 200);
+  assert.equal(store.playerState().track.title, "Porch Light", "named from the list, without asking");
+  assert.equal(asked, 1);
+  // Three tenths of a second behind the others: a touch faster, never a jump.
+  const real = Date.now;
+  try {
+    Date.now = () => real() + 2000;
+    el.currentTime = 50 + (Date.now() - now) / 1000 - 0.3;
+    el.dispatchEvent(new Event("timeupdate"));
+    assert.equal(el.playbackRate, 1.03);
+    // The reel gives way before its end, and the next one starts with no question asked first.
+    Date.now = () => real() + 60_000;
+    el.dispatchEvent(new Event("timeupdate"));
+    assert.deepEqual([el.src, store.playerState().track.title, store.playerState().playing, asked], ["/reel-2.mp3", "Second reel", true, 1]);
+  } finally { Date.now = real; }
+});
+
 test("the place is kept in this browser, except for an episode only its maker can hear", () => {
   globalThis.localStorage = memory();
   store.toggleEpisode({ ...track("a"), src: "/api/episodes/a/audio?feed=x" });

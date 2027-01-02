@@ -113,6 +113,8 @@
       "STORAGE_PROVIDER": "r2",
       "AUTH_TRUST_HOST": "true",
       "OUTBOUND_FETCH_TIMEOUT_MS": "180000",
+      // Test copies only: plays the station's test reels (lib/station-test-list.ts).
+      "STATION_TEST": "1",
       // Voice donations as a test: only for people with a test link
       // (lib/voice-donation-door.ts). Not set on the live website, so there
       // they don't exist.

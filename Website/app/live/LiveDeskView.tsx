@@ -7,7 +7,9 @@
 import { useEffect, useRef, useState } from "react";
 import LiveChannelPlayer from "@/components/LiveChannelPlayer";
 import { REPLAY_EVENT, REPLAY_TAG, posterUrl, replayDay, replayLength, type ReplayCard } from "@/components/LiveReplays";
-import { EPISODE_PLAY_EVENT } from "@/lib/player-store";
+import { EPISODE_PLAY_EVENT, toggleStation, usePlayer } from "@/lib/player-store";
+import type { StationNow } from "@/lib/station";
+import StationDesk from "./StationDesk";
 import type { Studio } from "@/lib/live-studio";
 import { StudioStage, type Signal } from "./StudioStage";
 import styles from "./live-desk-prototype.module.css";
@@ -21,8 +23,13 @@ export default function LiveDeskView({
   isOwner,
   title,
   art,
+  station,
+  stationTest = false,
   comingSoon = false,
 }: {
+  /** What the music station is playing. Without it the page is the talk channel, as before. */
+  station?: Extract<StationNow, { on: true }> | null;
+  stationTest?: boolean;
   studio: Studio;
   signedIn: boolean;
   isOwner: boolean;
@@ -31,7 +38,12 @@ export default function LiveDeskView({
   /** Say music is on its way, in place of the player and chat. */
   comingSoon?: boolean;
 }) {
-  const [signal, setSignal] = useState<Signal>({ badge: "STANDBY", active: false });
+  const [talk, setSignal] = useState<Signal>({ badge: "STANDBY", active: false });
+  const player = usePlayer();
+  const tuned = Boolean(player.station && player.playing);
+  const signal: Signal = station
+    ? { badge: tuned && player.cue?.kind === "live" ? "LIVE NOW" : "ON AIR", active: tuned, tuned, title: player.cue?.title ?? station.now.title, speaker: player.station?.dj ?? station.dj ?? undefined }
+    : talk;
   const [replay, setReplay] = useState<ReplayCard | null>(null);
   const [showStudio, setShowStudio] = useState(false);
   const transport = useRef<{ toggle: () => void }>(null);
@@ -86,7 +98,7 @@ export default function LiveDeskView({
             </>
           ) : (
           <div className="radio-controls">
-            <button type="button" disabled={!!replay} onClick={() => transport.current?.toggle()}>
+            <button type="button" disabled={!!replay} onClick={() => (station ? toggleStation() : transport.current?.toggle())}>
               {signal.tuned ? "Pause" : "Tune in"}
             </button>
             <button type="button" aria-expanded={showStudio} aria-controls="radio-studio" onClick={() => setShowStudio(!showStudio)}>
@@ -137,7 +149,7 @@ export default function LiveDeskView({
           </div>
         ) : null}
       </div>
-      {comingSoon ? null : <LiveChannelPlayer signedIn={signedIn} isOwner={isOwner} onSignal={setSignal} transport={transport} />}
+      {station ? <StationDesk first={station} test={stationTest} /> : comingSoon ? null : <LiveChannelPlayer signedIn={signedIn} isOwner={isOwner} onSignal={setSignal} transport={transport} />}
     </>
   );
 }

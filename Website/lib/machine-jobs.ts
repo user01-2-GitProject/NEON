@@ -54,11 +54,15 @@ const DONATED = "donated-*";
 const isDonated = (name: string) => /^donated-/i.test(name);
 export interface MachineRow extends Machine { enabled: boolean; voices: string[]; last_seen_at: string | null; last_done_at: string | null; working: boolean }
 
+/** What a key is for: reading voices aloud, or handing things in for NEON Live
+ * (lib/station-desk.ts). A key never opens the other door. */
+export type MachineWork = "voices" | "station";
+
 /** The machine a request comes from, or null. Switching one off closes its key at once. */
-export async function machineFor(db: Db, authorization: string | null): Promise<Machine | null> {
+export async function machineFor(db: Db, authorization: string | null, work: MachineWork = "voices"): Promise<Machine | null> {
   const key = KEY.exec(authorization ?? "")?.[1];
   if (!key) return null;
-  const [machine] = (await db`select id, name, helps_after from machines where key_hash = ${await tokenHash(key)} and enabled = 1`) as Machine[];
+  const [machine] = (await db`select id, name, helps_after from machines where key_hash = ${await tokenHash(key)} and enabled = 1 and work = ${work}`) as Machine[];
   return machine ?? null;
 }
 
@@ -66,7 +70,7 @@ export async function listMachines(db: Db): Promise<MachineRow[]> {
   const rows = (await db`
     select m.id, m.name, m.helps_after, m.enabled, m.voices, m.last_seen_at, m.last_done_at,
       exists (select 1 from machine_jobs j where j.machine_id = m.id and j.state in ('taken', 'saving') and j.taken_until > strftime('%Y-%m-%dT%H:%M:%fZ','now')) as working
-    from machines m order by m.helps_after, m.created_at
+    from machines m where m.work = 'voices' order by m.helps_after, m.created_at
   `) as (Omit<MachineRow, "voices" | "enabled" | "working"> & { voices: string; enabled: unknown; working: unknown })[];
   return rows.map((r) => ({ ...r, enabled: Boolean(r.enabled), working: Boolean(r.working), voices: JSON.parse(r.voices) as string[] }));
 }
@@ -74,11 +78,16 @@ export async function listMachines(db: Db): Promise<MachineRow[]> {
 export const machineNameOk = (name: unknown): name is string => typeof name === "string" && /^[\w][\w .-]{0,39}$/.test(name);
 export const helpsAfterOk = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= 3600;
 
+/** The bots that hand things in for NEON Live. */
+export async function stationBots(db: Db): Promise<{ id: string; name: string; enabled: boolean }[]> {
+  return (await db`select id, name, enabled from machines where work = 'station' order by created_at desc limit 20`) as { id: string; name: string; enabled: boolean }[];
+}
+
 /** Adds a machine. The key is only ever in this answer. */
-export async function addMachine(db: Db, name: string, helpsAfter: number): Promise<{ id: string; key: string }> {
+export async function addMachine(db: Db, name: string, helpsAfter: number, work: MachineWork = "voices"): Promise<{ id: string; key: string }> {
   const key = `neonm_${bytesToHex(crypto.getRandomValues(new Uint8Array(32)))}`;
   const [row] = (await db`
-    insert into machines (name, key_hash, helps_after) values (${name}, ${await tokenHash(key)}, ${helpsAfter}) returning id
+    insert into machines (name, key_hash, helps_after, work) values (${name}, ${await tokenHash(key)}, ${helpsAfter}, ${work}) returning id
   `) as { id: string }[];
   return { id: row.id, key };
 }

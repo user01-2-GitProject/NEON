@@ -11,7 +11,7 @@ import { bearerForbiddenPath, bearerToken, bearerRequestAllowed, isCreatorPath, 
 const GENRE_PATHS = new Set(GENRES.map(({ slug }) => `/${slug}`));
 const PUBLIC_PREFIXES = ["/login", "/signup", "/art", "/episode-art", "/privacy", "/terms", "/email-choices", "/api/email-list", "/api/auth", "/api/cron", "/feed", "/listen", "/_next", "/favicon.ico", "/sw.js", "/manifest.webmanifest", "/brand", "/icon-192.png", "/icon-512.png", "/about", "/robots.txt", "/sitemap.xml", "/og-image.png", "/apple-touch-icon.png", "/5w", "/5W", "/blog", "/atlas", "/5w-atlas.html", "/5w.html", "/google951da3ab6a76f288.html", "/embed", "/embed-files", "/widget.js", "/oembed", "/qr", "/share-art"];
 // The only addresses another website may show in a frame (next.config.mjs).
-const PLAYER_PATH = /^\/embed\/(?:(?:episode|show)\/[0-9a-f-]{36}|live(?:\/now)?|preview)$/;
+const PLAYER_PATH = /^\/embed\/(?:(?:episode|show)\/[0-9a-f-]{36}|live(?:\/now|\/audio\/[a-z0-9-]+\.mp3)?|preview)$/;
 // Pages anyone can read without signing in (signing in is optional for
 // listening). Creating, editing, profile and settings still need an account.
 function isGuestPage(pathname: string, method: string): boolean {
@@ -77,6 +77,9 @@ export default auth(async (req) => {
   // Donated voices, where they are switched on: these pages and routes check
   // everything themselves (lib/voice-donation-door.ts), and take no app key.
   if (process.env.VOICE_DONATIONS && /^\/(?:voices\/(?:donate|donated|check)|api\/voice-donations(?:\/.*)?)$/.test(pathname)) return NextResponse.next();
+  // NEON Live's desk, on a test copy. The page and routes check who it is
+  // themselves (lib/station-door.ts), and a bot's key opens only its own door.
+  if (process.env.STATION_TEST === "1" && (/^\/(?:api\/)?station$/.test(pathname) || pathname === "/api/station/enter" || pathname === "/api/machine/station")) return NextResponse.next();
   // Stripe's notifications; the route checks their signature.
   if (pathname === "/api/billing/stripe/webhook" && req.method === "POST") return NextResponse.next();
   if ((req.method === "GET" || req.method === "HEAD") && /^\/api\/episodes\/[^/]+\/audio$/.test(pathname) && req.nextUrl.searchParams.has("feed")) {

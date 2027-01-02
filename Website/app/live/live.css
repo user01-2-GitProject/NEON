@@ -244,11 +244,12 @@
 .radio-controls button { min-height: 44px; padding: 8px 18px; background: #142f41; color: #fff3d6; border: 2px outset #d9c79a; cursor: pointer; font-weight: bold; }
 .radio-controls button:first-child { background: #ead09b; color: #10283a; }
 .radio-controls button:disabled { opacity: .55; cursor: default; }
-.radio-roster > div { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; align-items: start; }
+.radio-roster > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px,1fr)); gap: 12px; align-items: start; }
 .radio-roster small { color: #ead09b; font: bold 14px var(--font-body); }
 .radio-roster details { padding: 16px; background: #692b35; color: #fff4df; border: 3px double #c5a36e; }
 .radio-roster details:nth-child(2) { background: #125259; }
 .radio-roster details:nth-child(3) { background: #382d56; }
+.radio-roster details:nth-child(4) { background: #142f41; }
 .radio-roster summary { cursor: pointer; }
 .radio-roster span { color: #f7d699; text-transform: uppercase; font-size: 12px; letter-spacing: .1em; }
 .radio-roster strong { display: block; margin: 6px 0; font: bold 24px var(--font-display); }
@@ -258,6 +259,30 @@
   .radio-face { min-height: 285px; align-content: end; }
   .radio-roster > div { grid-template-columns: 1fr; }
 }
+
+/* The music station: what's on, and what follows (StationDesk.tsx). */
+.station-desk { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); width: min(100%, 1180px); margin: 20px auto 0; border: 3px double #c5a36e; background: #142f41; color: #fff4df; }
+.station-now { padding: clamp(18px, 3vw, 32px); border-inline-end: 1px solid #c5a36e; }
+.station-now[data-kind=live] { background: #692b35; }
+.station-kind { margin: 0; color: #f7d699; font: bold 13px var(--font-body); letter-spacing: .14em; text-transform: uppercase; }
+.station-now h2 { margin: 8px 0 6px; color: inherit; font: bold clamp(28px, 4.4vw, 48px)/1.05 var(--font-display); overflow-wrap: anywhere; }
+.station-by { margin: 0 0 18px; color: #dfd3ba; }
+.station-bar { height: 6px; background: #0a1d2a; border: 1px solid #c5a36e; }
+.station-bar span { display: block; height: 100%; background: #ead09b; transition: width .5s linear; }
+.station-foot { display: flex; justify-content: space-between; gap: 12px; margin: 10px 0 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.station-foot strong { color: #f7d699; }
+.station-next { padding: clamp(18px, 3vw, 32px); }
+.station-next h3 { margin: 0 0 6px; color: #f7d699; font: bold 20px var(--font-display); }
+.station-next ol { list-style: none; margin: 0; padding: 0; }
+.station-next li { padding: 10px 0; border-block-start: 1px solid #c5a36e66; }
+.station-next li span, .station-next li small { display: block; color: #dfd3ba; font-size: 13px; }
+.station-next li strong { font: bold 18px var(--font-display); }
+.station-test { grid-column: 1 / -1; margin: 0; padding: 10px clamp(18px, 3vw, 32px); background: #ead09b; color: #10283a; font-size: 14px; }
+@media (max-width: 720px) {
+  .station-desk { grid-template-columns: 1fr; }
+  .station-now { border-inline-end: 0; border-block-end: 1px solid #c5a36e; }
+}
+
 /* Coming soon: more words than usual, so more shade behind them. */
 .radio-banner-soon { background: linear-gradient(90deg, #081823f2 25%, transparent 75%), url("/brand/desks/live.webp") center / cover; }
 .radio-banner-soon h1 { max-width: 6.5em; text-wrap: balance; font-size: clamp(38px, 5vw, 64px); }
