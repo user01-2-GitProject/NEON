@@ -69,5 +69,64 @@ test("the row sits under the latest episodes, and guests can play it", () => {
   const at = (text) => { assert.ok(page.includes(text), text); return page.indexOf(text); };
   assert.ok(at("<h2>Latest episodes</h2>") < at("<h2>Clips</h2>") && at("<h2>Clips</h2>") < at("home-featured-band"));
   assert.match(readFileSync("app/studio-home.css", "utf8"), /\.clip-row video \{[^}]*aspect-ratio: 9 \/ 16/);
-  assert.match(readFileSync("middleware.ts", "utf8"), /req\.method === "GET" \|\| req\.method === "HEAD"\) && \/\^\\\/api\\\/clips/);
+  assert.match(readFileSync("middleware.ts", "utf8"), /\/\^\\\/api\\\/clips\\\/\[0-9a-f-\]\{36\}\$\//);
+  assert.match(readFileSync("middleware.ts", "utf8"), /\/\^\\\/clips\\\/\[0-9a-f-\]\{36\}\\\.mp4\$\/i/);
+});
+
+test("the public .mp4 address serves a homepage clip with ranges, and hides one that is down", async () => {
+  const { mock } = require("node:test");
+  const { createSqliteClient } = await import("../lib/db-sqlite.ts");
+  const { useDriver, sql } = await import("../lib/db.ts");
+  const clips = await import("../lib/clips.ts");
+  useDriver(createSqliteClient(":memory:"));
+  await sql`insert into users (id, email, role, owner_approved) values ('o1', 'o@x.com', 'owner', 1)`;
+  const bytes = mp4();
+  const saved = new Map();
+  const bucket = {
+    put: async (key, body, opts) => void saved.set(key, { bytes: body, type: opts.httpMetadata.contentType }),
+    head: async (key) => {
+      const row = saved.get(key);
+      return row ? { size: row.bytes.byteLength, httpMetadata: { contentType: row.type } } : null;
+    },
+    get: async (key, opts) => {
+      const row = saved.get(key);
+      if (!row) return null;
+      const start = opts?.range?.offset ?? 0;
+      const length = opts?.range?.length ?? row.bytes.byteLength;
+      return { body: row.bytes.subarray(start, start + length) };
+    },
+  };
+  mock.module("../lib/live-replays.ts", {
+    exports: {
+      ...(await import("../lib/live-replays.ts")),
+      replayBucket: async () => bucket,
+    },
+  });
+  const { id } = await clips.addClip(sql, bucket, owner, { title: "Hogs" }, bytes);
+  const route = await import("../app/clips/[file]/route.ts");
+  const api = await import("../app/api/clips/[id]/route.ts");
+  const params = { params: Promise.resolve({ file: `${id}.mp4` }) };
+
+  const whole = await route.GET(new Request(`https://neon.test/clips/${id}.mp4`), params);
+  assert.equal(whole.status, 200);
+  assert.equal(whole.headers.get("content-type"), "video/mp4");
+  assert.equal(whole.headers.get("accept-ranges"), "bytes");
+  assert.deepEqual(new Uint8Array(await whole.arrayBuffer()), bytes);
+
+  const part = await route.GET(new Request(`https://neon.test/clips/${id}.mp4`, { headers: { range: "bytes=0-3" } }), { params: Promise.resolve({ file: `${id}.mp4` }) });
+  assert.equal(part.status, 206);
+  assert.equal(part.headers.get("content-range"), `bytes 0-3/${bytes.byteLength}`);
+  assert.equal(part.headers.get("content-type"), "video/mp4");
+
+  const head = await route.HEAD(new Request(`https://neon.test/clips/${id}.mp4`, { method: "HEAD" }), { params: Promise.resolve({ file: `${id}.mp4` }) });
+  assert.equal(head.status, 200);
+  assert.equal(head.headers.get("content-type"), "video/mp4");
+
+  const viaApi = await api.GET(new Request(`https://neon.test/api/clips/${id}`), { params: Promise.resolve({ id }) });
+  assert.equal(viaApi.status, 200);
+  assert.equal(viaApi.headers.get("content-type"), "video/mp4");
+
+  assert.equal((await route.GET(new Request("https://neon.test/clips/not-a-clip.mp4"), { params: Promise.resolve({ file: "not-a-clip.mp4" }) })).status, 404);
+  await clips.hideClip(sql, owner, id);
+  assert.equal((await route.GET(new Request(`https://neon.test/clips/${id}.mp4`), { params: Promise.resolve({ file: `${id}.mp4` }) })).status, 404);
 });

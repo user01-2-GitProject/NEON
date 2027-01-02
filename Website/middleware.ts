@@ -67,7 +67,11 @@ export default auth(async (req) => {
   // And what plays after a published episode, for the player on every page.
   if (/^\/api\/episodes\/[0-9a-f-]{36}\/queue$/i.test(pathname) && req.method === "GET") return NextResponse.next();
   // The clips on the home page. The route plays only what is up there.
-  if ((req.method === "GET" || req.method === "HEAD") && /^\/api\/clips\/[0-9a-f-]{36}$/.test(pathname)) return NextResponse.next();
+  // /clips/<id>.mp4 is the same video, for schedulers that need a file ending.
+  if ((req.method === "GET" || req.method === "HEAD") && (
+    /^\/api\/clips\/[0-9a-f-]{36}$/.test(pathname)
+    || /^\/clips\/[0-9a-f-]{36}\.mp4$/i.test(pathname)
+  )) return NextResponse.next();
   if (pathname === "/api/share" && (req.method === "GET" || req.method === "HEAD")) return NextResponse.next();
   // Google Play's notifications (Pub/Sub push); the route checks its shared secret.
   if (pathname === "/api/billing/play/rtdn" && req.method === "POST") return NextResponse.next();
