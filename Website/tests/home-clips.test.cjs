@@ -1,8 +1,11 @@
 // The row of tall clips on the home page (jimmy, Jan 1): only owners put one up,
 // only a clip of something that is out is shown, and it can be taken down.
-const { test } = require("node:test");
+const { test, mock } = require("node:test");
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
+
+const clipEnv = {};
+mock.module("@opennextjs/cloudflare", { namedExports: { getCloudflareContext: async () => ({ env: clipEnv }) } });
 
 const owner = { userId: "o1", email: "o@x.com", role: "owner", ownerApproved: true };
 const member = { ...owner, userId: "m1", role: "member", ownerApproved: false };
@@ -74,7 +77,6 @@ test("the row sits under the latest episodes, and guests can play it", () => {
 });
 
 test("the public .mp4 address serves a homepage clip with ranges, and hides one that is down", async () => {
-  const { mock } = require("node:test");
   const { createSqliteClient } = await import("../lib/db-sqlite.ts");
   const { useDriver, sql } = await import("../lib/db.ts");
   const clips = await import("../lib/clips.ts");
@@ -96,12 +98,7 @@ test("the public .mp4 address serves a homepage clip with ranges, and hides one 
       return { body: row.bytes.subarray(start, start + length) };
     },
   };
-  mock.module("../lib/live-replays.ts", {
-    exports: {
-      ...(await import("../lib/live-replays.ts")),
-      replayBucket: async () => bucket,
-    },
-  });
+  clipEnv.AUDIO = bucket;
   const { id } = await clips.addClip(sql, bucket, owner, { title: "Hogs" }, bytes);
   const route = await import("../app/clips/[file]/route.ts");
   const api = await import("../app/api/clips/[id]/route.ts");
